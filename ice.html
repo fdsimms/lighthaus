@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Ice Lighthouse</title>
+<meta name="claude:search" content="A test for the pixel art game Tiny Lighthouse, on a frozen sea. Hold the light on the ice to melt a way from each boat to the dock. The water slowly freezes over again, and boats that get stuck are crushed. Oil is short, so open one way that several boats can use instead of leading each of them in. Old white ice melts slower, and icebergs drift past. Five nights, under northern lights.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-place="ice">
+<main>
+<canvas id="sea" tabindex="0" aria-label="The lighthouse and the frozen sea. Between nights, arrow keys walk the keeper, and Space at the lighthouse starts the night. At night, arrow keys move the light, and Space shines it."></canvas>
+<div class="top" id="top">
+  <div><h1 id="night">The ice lighthouse</h1><p id="say" role="status"></p></div>
+  <div><button class="sq" id="sound" aria-label="Turn the sound off"></button><button class="sq" id="pause" aria-label="Pause" hidden></button></div>
+</div>
+<button class="big" id="start" hidden></button>
+<section id="offer" hidden><div class="offertop"><h2 id="offerword"></h2><div id="offerheld"></div></div><div id="cards"></div></section>
+<div id="held" hidden></div>
+<div class="low" id="low" hidden>
+  <div class="kit"><button id="narrow" aria-label="Narrow light" title="Make the light narrow, to lead one boat (N)" hidden></button></div>
+  <div class="oil" id="oil"><span id="oilword">Oil</span><i><b id="oilbar"></b></i></div>
+  <div class="kit" id="kit"></div>
+</div>
+<section id="panel" aria-live="polite" hidden>
+  <h2>Paused</h2>
+  <p id="pwords"></p>
+  <div id="heldnames" hidden></div>
+  <button class="big" id="go">Keep going</button>
+</section>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

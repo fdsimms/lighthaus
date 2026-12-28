@@ -1,6 +1,7 @@
 // The page: what the player touches, what it says, and the clock that keeps it all going.
 import { DANGERS, knownForecasts, pickForecast } from "./forecasts.js";
 import { DANGER_ICONS, ICONS, UPGRADE_ICONS } from "./pictures.js";
+import { ICE_TITLE, ICE_TONIGHT, iceStart, iceTell } from "./icewords.js";
 import { goHome, LAST_NIGHT, LEAVING, moor, shipIsIn, stay } from "./home.js";
 import { comeOut, isAt, walk, walkTo } from "./island.js";
 import { placeFor } from "./place.js";
@@ -10,26 +11,28 @@ import { choose, has, known, UPGRADES } from "./upgrades.js";
 import { makeView } from "./view.js";
 
 const $ = (id) => document.getElementById(id);
-const sea = $("sea"), view = makeView(sea), calm = matchMedia("(prefers-reduced-motion: reduce)");
+/** On ice.html it's the frozen sea (ice.js). */
+const icy = document.body.dataset.place === "ice", key = (what) => `tiny-lighthouse-${icy ? "ice-" : ""}${what}`;
+const sea = $("sea"), view = makeView(sea, icy), calm = matchMedia("(prefers-reduced-motion: reduce)");
 const here = () => placeFor(innerWidth, innerHeight, devicePixelRatio || 1);
 const many = (n, what) => `${n} ${what}${n === 1 ? "" : "s"}`;
 
 /** What lasts from one run to the next: the longest night, how many keepers sailed home, and the upgrades that were found. */
 function kept() {
   try {
-    return { best: Number(localStorage.getItem("tiny-lighthouse-best")) || 0, homes: Number(localStorage.getItem("tiny-lighthouse-homes")) || 0, found: known(JSON.parse(localStorage.getItem("tiny-lighthouse-found") || "[]")) };
+    return { best: Number(localStorage.getItem(key("best"))) || 0, homes: Number(localStorage.getItem(key("homes"))) || 0, found: known(JSON.parse(localStorage.getItem(key("found")) || "[]")) };
   } catch {
     return {};
   }
 }
 function keep({ best, homes, found }) {
   try {
-    localStorage.setItem("tiny-lighthouse-best", best);
-    localStorage.setItem("tiny-lighthouse-homes", homes);
-    localStorage.setItem("tiny-lighthouse-found", JSON.stringify(found));
+    localStorage.setItem(key("best"), best);
+    localStorage.setItem(key("homes"), homes);
+    localStorage.setItem(key("found"), JSON.stringify(found));
   } catch {}
 }
-const game = newGame(here(), Math.random, kept());
+const game = newGame(here(), Math.random, { ...kept(), icy });
 
 // ===== Words =====
 const TONIGHT = [
@@ -91,8 +94,8 @@ function showTop() {
   if (!ashore) $("night").textContent = `Night ${game.night}`;
   $("use-bell").hidden = !has(game, "bell");
   showBoat();
-  // There's only one boat on night 1.
-  $("narrow").hidden = game.night < 2;
+  // There's only one boat on night 1, and on the ice boats wait for each other.
+  $("narrow").hidden = icy || game.night < 2;
   $("narrow").disabled = game.mode !== "play";
   $("narrow").setAttribute("aria-pressed", !!game.narrow);
   for (const tool of TOOLS) $(`use-${tool}`).disabled = !game.tools[tool] || game.mode !== "play";
@@ -343,6 +346,7 @@ const tell = {
     showFound(found);
   },
 };
+if (icy) Object.assign(tell, iceTell({ game, say, sounds, view, keep, tellAshore }));
 
 // ===== Starting and stopping =====
 /** With a ship in, home from the dock, or another night from the lighthouse. */
@@ -375,7 +379,7 @@ function begin() {
   $("offer").hidden = true;
   showHeld();
   const { night, tonight } = game;
-  say(night === LAST_NIGHT ? "The last boat tonight is your ship home. Lead it to the dock." : night === 6 ? sirens().tonight : TONIGHT[night - 1] ?? (tonight ? `${DANGERS[tonight.more].name} tonight. ${DANGERS[tonight.none].none}` : "Guide the boats in."));
+  say(icy ? ICE_TONIGHT[night - 1] : night === LAST_NIGHT ? "The last boat tonight is your ship home. Lead it to the dock." : night === 6 ? sirens().tonight : TONIGHT[night - 1] ?? (tonight ? `${DANGERS[tonight.more].name} tonight. ${DANGERS[tonight.none].none}` : "Guide the boats in."));
   showTop();
   sea.focus({ preventScroll: true });
 }
@@ -407,7 +411,7 @@ function use(tool) {
 
 /** A narrow light is seen from half as far, so it leads one boat out of a few. */
 function setNarrow(on) {
-  if (game.mode !== "play" || game.dusk || game.night < 2 || game.narrow === on) return;
+  if (game.mode !== "play" || game.dusk || icy || game.night < 2 || game.narrow === on) return;
   game.narrow = on;
   sounds[on ? "narrow" : "wide"]();
   showTop();
@@ -565,7 +569,7 @@ function start(was) {
     showOffer();
   } else {
     const touch = matchMedia("(hover: none)").matches;
-    tellAshore("Tiny Lighthouse", [`Keep the light for ${LAST_NIGHT} nights, and a ship takes you home.`, "Walk to the lighthouse to start the night.", touch ? "Tap where you want to go." : "Click where you want to go, or use the arrow keys.", ...(game.homes ? [`You've sailed home ${game.homes > 1 ? `${game.homes} times` : "once"}.`] : game.best > 1 ? [`Your longest is night ${game.best}.`] : [])]);
+    tellAshore(icy ? ICE_TITLE : "Tiny Lighthouse", icy ? iceStart(touch) : [`Keep the light for ${LAST_NIGHT} nights, and a ship takes you home.`, "Walk to the lighthouse to start the night.", touch ? "Tap where you want to go." : "Click where you want to go, or use the arrow keys.", ...(game.homes ? [`You've sailed home ${game.homes > 1 ? `${game.homes} times` : "once"}.`] : game.best > 1 ? [`Your longest is night ${game.best}.`] : [])]);
     $("top").classList.add("title");
   }
   addEventListener("resize", () => {

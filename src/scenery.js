@@ -9,15 +9,16 @@ const TWILIGHT = { sky: ["#141742", "#262560", "#443579", "#6e4788", "#a35d8c", 
 const DAWN = { sky: ["#5a68ab", "#8678b4", "#bd84ab", "#ea9b90", "#ffbd83", "#ffdf9f"], sea: ["#5b84b4", "#46709f", "#355c8c"], waves: ["#ffd9a0", "#7fa3c9", "#f0b59a"], cloud: "#ffe3c0", moon: "#ffe9c4", spots: "#f6cfa6" };
 const LIT = { sea: ["#3f7da6", "#2f6d98", "#285f8a"], waves: ["#ffe9a6", "#7fb4c9", "#5a97b8"] };
 
-export function drawScenery(place) {
+/** `icy` is the frozen place, with snow on it and a blue tower. */
+export function drawScenery(place, icy = false) {
   const lit = paper(place.W, place.H);
   water(lit, place, LIT);
   const evening = [SUNSET, TWILIGHT, NIGHT].map((colors) => heavens(place, colors, false));
-  return { night: heavens(place, NIGHT), dawn: heavens(place, DAWN), evening, moons: [SUNSET, NIGHT].map(moonPicture), moonlight: moonlight(place, NIGHT), lit: lit.canvas, land: land(place) };
+  return { night: heavens(place, NIGHT), dawn: heavens(place, DAWN), evening, moons: [SUNSET, NIGHT].map(moonPicture), moonlight: moonlight(place, NIGHT), lit: lit.canvas, land: land(place, icy) };
 }
 
 /** The same numbers every time, so that the waves of the night, the dawn and the light are in the same places. */
-function same(seed) {
+export function same(seed) {
   return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 }
 
@@ -84,7 +85,8 @@ function heavens(place, colors, moon = true) {
   return p.canvas;
 }
 
-function land(place) {
+const GRASS = ["#6fae6a", "#3f7a55"], SNOW = ["#e6eefc", "#a9bce4"];
+function land(place, icy) {
   const { W, H, top, topX, baseX, dock } = place, p = paper(W, H), any = same(31);
   const fill = (color, x, y, w, h) => {
     p.fillStyle = color;
@@ -94,15 +96,18 @@ function land(place) {
     const x = shore(place, y) + Math.sin(y * 0.9) * 1.2;
     fill("#3b3960", x, y, W, 1);
     fill("#5c5a8a", x, y, 2, 1);
-    if (y % 4) fill("#6f8cc6", x - 2 - (y % 3), y, 2, 1);
+    if (y % 4 && !icy) fill("#6f8cc6", x - 2 - (y % 3), y, 2, 1);
+    // Snow lies along its edge.
+    if (icy && y % 5 < 3) fill(SNOW[y % 2], x, y, 2 + (y % 3), 1);
   }
   for (let i = 0; i < ((W - baseX) * (H - top)) / 60; i++) {
     const y = top + 8 + Math.floor(any() * (H - top - 9)), x = shore(place, y) + 5 + any() * (W - shore(place, y));
-    fill(["#4d4b78", "#2e2c50", "#5c5a8a"][Math.floor(any() * 3)], x, y, 3 + any() * 6, 1);
+    fill((icy ? ["#4d4b78", "#a9bce4", "#e6eefc"] : ["#4d4b78", "#2e2c50", "#5c5a8a"])[Math.floor(any() * 3)], x, y, 3 + any() * 6, 1);
   }
+  const [ground, under] = icy ? SNOW : GRASS;
   for (let x = Math.round(topX) - 1; x < W; x++) {
-    fill("#6fae6a", x, top - 2, 1, 3);
-    if (x % 3 === 0) fill("#3f7a55", x, top + 1, 1, 1 + any() * 4);
+    fill(ground, x, top - 2, 1, 3);
+    if (x % 3 === 0) fill(under, x, top + 1, 1, 1 + any() * 4);
   }
 
   // The dock, and the steps down to it.
@@ -120,6 +125,7 @@ function land(place) {
   for (let i = 0; i < 15; i++) {
     fill("#4c3350", left + 14 - i * 1.25, top - 36 + i, 2 + i * 2.5, 1);
     fill("#7b5676", left + 14 - i * 1.25, top - 36 + i, 1.5, 1);
+    if (icy && i < 10) fill(SNOW[i === 9 ? 1 : 0], left + 14 - i * 1.25, top - 36 + i, 2 + i * 2.5, 1);
   }
   fill("#5a4058", left + 22, top - 38, 4, 10);
   for (const x of [4, 20]) {
@@ -127,17 +133,18 @@ function land(place) {
     fill("#8b5b52", left + x + 3, top - 16, 1, 7);
   }
   fill("#3a2430", left + 12, top - 14, 6, 13);
-  lighthouse(place, fill);
+  lighthouse(place, fill, icy ? BLUE : RED);
   return p.canvas;
 }
 
-function lighthouse({ tower, lamp, top }, fill) {
+const RED = ["#e0604f", "#c2443f", "#8a2f3f"], BLUE = ["#4f9cc9", "#3579ad", "#28527f"];
+function lighthouse({ tower, lamp, top }, fill, paint) {
   const foot = lamp + 14;
   for (let y = foot; y < top; y++) {
     const half = 6 + ((y - foot) * 5) / 68, red = Math.floor((y - foot) / 14) % 2;
     for (let x = Math.round(tower - half); x <= Math.round(tower + half); x++) {
       const t = (x - tower) / half;
-      fill((red ? ["#e0604f", "#c2443f", "#8a2f3f"] : ["#f6efdc", "#ddd3bd", "#a99fae"])[t < -0.25 ? 0 : t < 0.45 ? 1 : 2], x, y, 1, 1);
+      fill((red ? paint : ["#f6efdc", "#ddd3bd", "#a99fae"])[t < -0.25 ? 0 : t < 0.45 ? 1 : 2], x, y, 1, 1);
     }
   }
   fill("#3a2c4e", tower - 10, lamp + 10, 21, 4);
@@ -146,8 +153,8 @@ function lighthouse({ tower, lamp, top }, fill) {
   fill("#5f4a5e", tower - 6, lamp - 5, 13, 11);
   for (const x of [-6, 6]) fill("#3a2c4e", tower + x, lamp - 5, 1, 11);
   for (let i = 0; i < 10; i++) {
-    fill("#c2443f", tower - i, lamp - 15 + i, i * 2 + 1, 1);
-    fill("#e0604f", tower - i, lamp - 15 + i, 1 + i / 3, 1);
+    fill(paint[1], tower - i, lamp - 15 + i, i * 2 + 1, 1);
+    fill(paint[0], tower - i, lamp - 15 + i, 1 + i / 3, 1);
   }
   fill("#3a2c4e", tower, lamp - 19, 1, 4);
   for (const y of [22, 48]) if (lamp + y < top - 12) fill("#ffd257", tower - 2, lamp + y + 10, 4, 6);

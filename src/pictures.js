@@ -356,21 +356,29 @@ export const keeperOf = (homes) => {
 const rocks = new WeakMap();
 
 /** Each rock gets a shape of its own, the first time it's drawn. */
-export function rockPicture(rock) {
-  if (!rocks.has(rock)) rocks.set(rock, newRock(rock.r));
+/** `icy` puts snow on it. An iceberg is a rock too, taller and all ice. */
+export function rockPicture(rock, icy = false) {
+  if (!rocks.has(rock)) rocks.set(rock, newRock(rock.r, rock.berg ? "berg" : icy ? "snow" : "bare"));
   return rocks.get(rock);
 }
-function newRock(r) {
-  const dark = paper(r * 2 + 3, r * 2), lit = paper(r * 2 + 3, r * 2);
+/** Its edge and what's inside it in the dark, and in the light its edge, its bright side, its other side and the lines in that. */
+const STONE = {
+  bare: { dark: ["#262a5c", "#1a1d49"], lit: ["#d9cdb0", "#a08d8a", "#6c6380", "#5b5474"], tall: 1.5 },
+  snow: { dark: ["#a9bce4", "#1a1d49"], lit: ["#ffffff", "#a08d8a", "#6c6380", "#5b5474"], tall: 1.5 },
+  berg: { dark: ["#dfeaff", "#8ba4d8"], lit: ["#ffffff", "#e3f6fb", "#a9d8e8", "#86c1d8"], tall: 2.3 },
+};
+function newRock(r, kind) {
+  const { dark: [darkEdge, inside], lit: [litEdge, bright, side, line], tall } = STONE[kind], high = Math.ceil(r * tall) + (kind === "bare" ? Math.floor(r / 2) : 3);
+  const dark = paper(r * 2 + 3, high), lit = paper(r * 2 + 3, high);
   const [left, right] = [-0.5 + Math.random() * 0.4, 0.2 + Math.random() * 0.4];
   for (let i = -r; i <= r; i++) {
     const t = i / r, peaks = Math.max(0, (1 - Math.abs(t - left) * 1.2) * 0.8, 1 - Math.abs(t - right) * 1.35);
-    const height = Math.round(r * 1.5 * peaks + 2 * (1 - t * t));
+    const height = Math.round(r * tall * peaks + 2 * (1 - t * t));
     for (let j = 0; j < height; j++) {
       const edge = j >= height - 2;
-      dark.fillStyle = edge ? "#262a5c" : "#1a1d49";
-      lit.fillStyle = edge ? "#d9cdb0" : t > right - 0.05 ? "#a08d8a" : j % 3 ? "#6c6380" : "#5b5474";
-      for (const p of [dark, lit]) p.fillRect(i + r + 1, r * 2 - 1 - j, 1, 1);
+      dark.fillStyle = edge ? darkEdge : inside;
+      lit.fillStyle = edge ? litEdge : t > right - 0.05 ? bright : j % 3 ? side : line;
+      for (const p of [dark, lit]) p.fillRect(i + r + 1, high - 1 - j, 1, 1);
     }
   }
   return { dark: dark.canvas, lit: lit.canvas };

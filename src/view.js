@@ -1,5 +1,6 @@
 // Draws the game, thirty to sixty times a second. It only looks at the game, and never changes it.
 import { LEAVING, shipIsIn } from "./home.js";
+import { drawComing, drawFrozen, drawNorthernLights, drawSnow, drawWalkers, drawWays, makeFrost } from "./frost.js";
 import { CLIMB, isAt, onPath } from "./island.js";
 import { blinded, boatPicture, catches, keeperOf, leaping, monster, notes, paper, rockPicture, siren } from "./pictures.js";
 import { shore } from "./place.js";
@@ -24,10 +25,11 @@ const SPLASHES = {
   splash: { count: 18, colors: ["#dff1ff", "#8fc4e8", "#ffffff"], wide: 10, x: 20, up: [10, 38], long: [0.5, 1] },
 };
 
-export function makeView(canvas) {
+/** `icy` is the frozen sea (ice.js), which frost.js draws. */
+export function makeView(canvas, icy = false) {
   const g = canvas.getContext("2d");
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  let scenery, lit, before, glints = [], stars = [], bits = [], glow = 0, wave = 0, size = null, falling = null, flash = null, drift = 0, nextFalling = between(8, 25);
+  let scenery, lit, frost = null, before, glints = [], stars = [], bits = [], glow = 0, wave = 0, size = null, falling = null, flash = null, drift = 0, nextFalling = between(8, 25);
 
   function fit(place) {
     const { W, H, size, horizon } = place;
@@ -35,7 +37,8 @@ export function makeView(canvas) {
     canvas.height = H;
     canvas.style.width = `${W * size}px`;
     canvas.style.height = `${H * size}px`;
-    scenery = drawScenery(place);
+    scenery = drawScenery(place, icy);
+    if (icy) frost = makeFrost(place);
     lit = paper(W, H);
     before = null;
     glints = Array.from({ length: Math.round((W * (H - horizon)) / 420) }, () => ({ x: between(0, W), y: horizon + 2 + Math.random() ** 1.3 * (H - horizon - 3), long: between(2, 7), at: between(0, 9), speed: between(0.5, 1.3) }));
@@ -102,12 +105,13 @@ export function makeView(canvas) {
   const sizeOf = (place, y) => (y < place.horizon + 12 ? "speck" : farOut(place, y) ? "far" : "near");
 
   // ===== What's on the water =====
-  function things(p, game, isLit, list = [...game.rocks, ...game.boats, ...game.specials, ...game.pirates, ...game.monsters, ...game.adrift, ...game.under, ...game.boarding]) {
+  function things(p, game, isLit, list = [...game.rocks, ...game.boats, ...game.specials, ...game.pirates, ...game.monsters, ...game.adrift, ...game.under, ...game.boarding, ...game.walking]) {
     const deep = (o) => (o.grabbed ? o.grabbed.y + 1 : o.boat ? o.boat.y + 0.5 : o.y);
     for (const thing of list.sort((a, b) => deep(a) - deep(b))) {
       if (thing.rise) drawMonster(p, game, thing, isLit);
       else if (thing.r) drawRock(p, game, thing, isLit);
       else if (thing.boat) drawBoarding(p, game, thing, isLit);
+      else if (thing.afoot) drawWalkers(p, game, thing, isLit);
       else if (thing.drowning) drawDrowning(p, game, thing, isLit);
       else if (thing.crews) drawSailors(p, game, thing, isLit);
       else if (thing.grabbed) drawGrabbed(p, game, thing, isLit);
@@ -120,7 +124,7 @@ export function makeView(canvas) {
     const order = rocks.map((rock, i) => ({ rock, up: ease(t, 0.42 + (0.32 * i) / rocks.length, 0.62 + (0.32 * i) / rocks.length) }));
     for (const { rock, up } of order.sort((a, b) => a.rock.y - b.rock.y)) {
       if (up <= 0) continue;
-      const picture = rockPicture(rock)[isLit ? "lit" : "dark"], { width: w, height: h } = picture, foot = Math.round(rock.y + rock.r * 0.5), x = Math.round(rock.x - w / 2);
+      const picture = rockPicture(rock, icy)[isLit ? "lit" : "dark"], { width: w, height: h } = picture, foot = Math.round(rock.y + rock.r * 0.5), x = Math.round(rock.x - w / 2);
       if (calm.matches) {
         g.globalAlpha = up;
         g.drawImage(picture, x, foot - h);
@@ -143,7 +147,7 @@ export function makeView(canvas) {
   }
 
   function drawRock(p, game, rock, isLit) {
-    const picture = rockPicture(rock)[isLit ? "lit" : "dark"], foot = Math.round(rock.y + rock.r * 0.5);
+    const picture = rockPicture(rock, icy)[isLit ? "lit" : "dark"], foot = Math.round(rock.y + rock.r * 0.5);
     p.drawImage(picture, Math.round(rock.x - picture.width / 2), Math.round(rock.y - picture.height + rock.r * 0.5));
     const foam = rock.r * 2 + 4 + Math.round(Math.sin(game.clock * 1.6 + rock.x) * 1.5), x = Math.round(rock.x - foam / 2);
     p.fillStyle = isLit ? "#eaf6ff" : "#3f5c9c";
@@ -494,6 +498,7 @@ export function makeView(canvas) {
     }
     lit.fillStyle = "#ffeeb0";
     for (const w of glints) if (Math.sin(clock * w.speed * 1.6 + w.at) > -0.2) lit.fillRect(Math.round(w.x), Math.round(w.y), w.long, 1);
+    frost?.draw(lit, true);
     things(lit, game, true);
     for (const [much, strong] of [[1.18, 0.45], [1, 1]]) {
       g.globalAlpha = glow * strong;
@@ -506,7 +511,7 @@ export function makeView(canvas) {
     }
     // What stands in the light is lit to its top, which sticks up past the edge of it.
     g.globalAlpha = glow;
-    things(g, game, true, [...game.rocks, ...game.boats, ...game.specials, ...game.pirates, ...game.monsters.filter(isUp), ...game.boarding].filter((o) => (!o.sunk || o.grabbed) && ((o.x - aim.x) / rx) ** 2 + ((o.y - aim.y) / ry) ** 2 < 1));
+    things(g, game, true, [...game.rocks, ...game.boats, ...game.specials, ...game.pirates, ...game.monsters.filter(isUp), ...game.boarding, ...game.walking].filter((o) => (!o.sunk || o.grabbed) && ((o.x - aim.x) / rx) ** 2 + ((o.y - aim.y) / ry) ** 2 < 1));
     g.globalAlpha = 1;
   }
 
@@ -660,7 +665,8 @@ export function makeView(canvas) {
     }
     for (const boat of [...boats, ...game.specials]) {
       const x = Math.round(boat.x), y = Math.round(boat.y - (farOut(place, boat.y) ? 17 : 23));
-      if (boat.warn && !boat.kind && areCalled(game)) drawHeart(x, y + 3, Math.sin(clock * 7 + boat.rocking) > 0);
+      if (boat.frozen > 0.2 && !boat.sunk && !boat.docked) drawFrozen(g, boat, x, y, clock);
+      else if (boat.warn && !boat.kind && areCalled(game)) drawHeart(x, y + 3, Math.sin(clock * 7 + boat.rocking) > 0);
       else if (boat.warn && Math.floor(clock * 6) % 3) {
         g.fillStyle = "#2b1c33";
         g.fillRect(x - 2, y - 1, 5, 9);
@@ -779,6 +785,7 @@ export function makeView(canvas) {
     }
     if (!evening) before = null;
     g.globalAlpha = 1;
+    if (frost) frost.move(game, evening ? passed : 1, dawn);
     if (evening) drawEvening(place, passed, clock);
     else {
       g.drawImage(scenery.night, 0, 0);
@@ -790,10 +797,17 @@ export function makeView(canvas) {
       g.drawImage(scenery.dawn, 0, 0);
       g.globalAlpha = 1;
     }
+    if (frost) {
+      const much = evening ? ease(passed, 0.94, 1) : 1 - dawn, moon = moonAt(place);
+      drawNorthernLights(g, place, calm.matches ? 0 : clock, much);
+      // The moon is in front of them.
+      if (much === 1) g.drawImage(scenery.moons[1], moon.x - MOON, moon.y - MOON);
+    }
     drawClouds(place, evening ? passed : 1, dawn);
     const leaving = game.boats.find((b) => b.leaving);
     g.fillStyle = dawn > 0.5 || (evening && passed < 0.4) ? "#ffe6bd" : "#3558a0";
     for (const w of glints) if (Math.sin(clock * w.speed + w.at) > 0.2) g.fillRect(Math.round(w.x + Math.sin(clock * 0.3 + w.at) * 3), Math.round(w.y), w.long, 1);
+    frost?.draw(g, false);
     if (evening) {
       drawRising(game, passed, clock);
       things(g, game, passed < 0.5, [...game.specials]);
@@ -820,8 +834,13 @@ export function makeView(canvas) {
     g.globalAlpha = 1;
     if (!evening && !dawn) drawDockLamp(game);
     if (!evening && !dawn) drawLightship(game);
+    if (frost && !evening && !dawn) {
+      drawComing(g, game);
+      drawWays(g, game);
+    }
     drawWayIn(game, clock);
     drawKeeper(game);
+    if (frost && !calm.matches) drawSnow(g, place, clock);
     if (game.mode === "play" && !evening) drawMarks(game);
     if (flash) {
       // A ball of fire that grows and thins out.

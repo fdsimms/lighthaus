@@ -5,7 +5,7 @@ build step: keep it that way unless the owner says otherwise.
 
 ## Rules
 
-- **What happens is decided in `src/sea.js` and `src/island.js`**, which never draw or touch the page, so the tests can play whole nights. `src/view.js` only looks at
+- **What happens is decided in `src/sea.js`, `src/ice.js` and `src/island.js`**, which never draw or touch the page, so the tests can play whole nights. `src/view.js` only looks at
   the game. `step` answers with what happened, and `src/main.js` says it, shows it and plays its sound.
 - **Anything random in the rules uses `game.random`**, never `Math.random`, so a test plays the same night every time.
 - **A change to how hard it is gets `npm run odds` before and after**, with both tables in what you tell the owner. The simulated player has perfect
@@ -42,6 +42,11 @@ build step: keep it that way unless the owner says otherwise.
   `test/player.js`. In the dark boats steer clear of each other, so a crash is always the player's doing.
 - **Oil hardly ever runs out** (1 or 2% of the time), so more of it isn't a reward.
 - **A danger gives a warning that can be seen in the dark**, for long enough to act on. The player loses a boat by choosing wrong, never by surprise.
+- **`ice.html` is a test on its own** (28 December 2026), to find out whether melting a way through ice is fun before a whole trip along the coast is
+  built. Nothing in it changes the first game, and `icy` is what turns it on. The keeper doesn't get sleepy there.
+- **On the ice, oil is what there's too little of** (`src/ice.js`). The owner's point was that decisions didn't matter much, and here leading every boat in
+  uses up the oil. Opening one way for several boats has to work better than that (`npm run odds -- ice`). When a dry lamp melted as much as a full
+  one, it didn't: running out cost nothing.
 - **Screens have no tests.** Check a change in a browser on a phone upright (390 and 320 wide), on one sideways, and on a computer, and say what only a
   real phone can show (touch, sound).
 - **A night starts at the lighthouse's door** (28 December 2026: it was the dock, and the owner asked who was working the lamp). Both

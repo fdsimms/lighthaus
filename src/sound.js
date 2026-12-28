@@ -58,6 +58,12 @@ export const sounds = {
     tone(pitch, 0.9, "sine", 0.05, 12);
     tone(pitch * 1.5, 0.9, "sine", 0.02, -8);
   },
+  /** Ice. */
+  crack() {
+    tone(1250, 0.06, "square", 0.04, -700);
+    setTimeout(() => tone(820, 0.09, "square", 0.04, -500), 70);
+    setTimeout(() => tone(240, 0.3, "triangle", 0.06, -120), 120);
+  },
   /** Down, and then the last few bubbles. */
   drown() {
     tone(300, 0.7, "triangle", 0.06, -210);
