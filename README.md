@@ -5,7 +5,7 @@ it. Lead them past the rocks to the dock before the oil runs out. Boats that fol
 other both sink, so make the light narrow to lead one at a time. Bubbles mean a sea monster is coming up. Pirates steer around the rocks, unless
 you shine the light on one. Boats only listen to sirens until the light chases those off. The fishing boat goes to the fish first. The keeper
 gets sleepy on later nights, and the light goes out until you wake him. A boat that picks up sailors in the water, and gets in, makes up for the boat
-they lost. Lose three boats and it's over.
+they lost. Sailors nobody picks up drown. Lose three boats and it's over.
 
 Between nights you walk around the island, and the next night starts at the lighthouse's door. Every morning you pick one of three upgrades,
 which lasts until the run is over. Some are boats of your own to send out and lead: one with dynamite, one that gets sailors out of the water, a decoy

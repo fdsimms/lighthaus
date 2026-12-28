@@ -210,6 +210,11 @@ const tell = {
     sounds.rope();
     say("The pirates took your decoy, and they're leaving with it.");
   },
+  drowned({ over }) {
+    sounds.drown();
+    // When the night is over, the morning says it.
+    if (!over) say("The sailors drowned. No boat got to them in time.");
+  },
   waiting: ({ unsent }) => say(`There are still sailors out there. ${unsent ? "Send out your rescue boat." : "Bring them in with your rescue boat."}`),
   specialLost({ kind, x, y, adrift }) {
     sounds.crash();
@@ -259,12 +264,14 @@ const tell = {
     showTop();
     say(by === "monster" ? "A sea monster sank the pirates." : `You wrecked the pirates.${loot ? ` Their treasure got you ${GIFTS[loot]}.` : has(game, "loot") && game.looted === 1 ? " One more, and you get their treasure." : ""}`);
   },
-  morning({ brought, of, waited, pirates, gifts }) {
+  morning({ brought, of, waited, pirates, drowned, gifts }) {
     const lines = [`You brought in ${brought} of ${many(of, "boat")}.`];
     if (waited) lines.push(`${waited === 1 ? "One" : "Two"} waited at your lightship.`);
-    if (pirates) lines.push(`${many(pirates, "pirate ship")} sank.`);
-    if (gifts.length) lines.push(has(game, "box") ? "Your tools are ready again." : `The sailors left you ${GIFTS[gifts[0]]}.`);
+    if (drowned) lines.push("Some sailors drowned.");
+    if (gifts.length) lines.push(has(game, "box") ? "Your tools are ready again." : `A boat left you ${GIFTS[gifts[0]]}.`);
     if (game.lost) lines.push(`Lose ${many(mostLost(game) - game.lost, "more boat")} and it's over.`);
+    // There is only room for five on a phone sideways, and wrecking pirates was said when it happened.
+    if (pirates && lines.length < 5) lines.splice(1, 0, `${many(pirates, "pirate ship")} sank.`);
     tellAshore(`Night ${game.night - 1} is over`, lines);
     showOffer();
   },
@@ -274,7 +281,6 @@ const tell = {
       `You got to night ${game.night}${longest ? ", your longest yet" : ""}.`,
       ...(longest ? [] : [`Your longest is night ${game.best}.`]),
       `You brought in ${many(game.saved, "boat")}.`,
-      "All the sailors swam ashore.",
     ]);
     showFound(found);
   },

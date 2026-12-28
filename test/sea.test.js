@@ -336,6 +336,24 @@ test("a boat that picks up the sailors and gets in takes their boat off the coun
   assert.equal(g.lost, 0);
 });
 
+test("sailors still in the water when the night is over drown before the morning", () => {
+  const g = wreck();
+  g.rocks = [];
+  // The last boat gets in without them.
+  Object.assign(g.boats[1], { x: g.place.dock.x, y: g.place.dock.y, seen: g.clock });
+  Object.assign(g, { due: [], duePirates: [] });
+  assert.equal(g.adrift.length, 1);
+  const all = run(g, 1);
+  assert.ok(all.some((e) => e.what === "drowned" && e.over));
+  assert.equal(g.adrift.length, 0);
+  assert.equal(g.under.length, 1);
+  assert.equal(g.mode, "play");
+  const [morning] = run(g, 3).filter((e) => e.what === "morning");
+  assert.equal(morning.drowned, 1);
+  assert.equal(g.under.length, 0);
+  assert.equal(g.lost, 1);
+});
+
 test("a boat that sinks with sailors on it leaves all of them in the water", () => {
   const g = wreck(), [, boat] = g.boats;
   Object.assign(boat, { aboard: 1, x: 90, y: 110 });
@@ -346,11 +364,12 @@ test("a boat that sinks with sailors on it leaves all of them in the water", () 
   assert.equal(g.adrift[0].crews, 2);
 });
 
-test("sailors don't wait forever, and there are none when no boat is left to pick them up", () => {
+test("sailors drown when nobody comes for too long, and there are none when no boat is left to pick them up", () => {
   const g = wreck();
   g.rocks = [];
-  run(g, ADRIFT + 1);
+  const all = run(g, ADRIFT + 1);
   assert.equal(g.adrift.length, 0);
+  assert.deepEqual(all.filter((e) => e.what === "drowned").map((e) => e.over), [false]);
   const alone = game(2);
   Object.assign(alone, { due: [0], nextMonster: Infinity, rocks: [{ x: 90, y: 110, r: 6 }] });
   run(alone, 0.05);

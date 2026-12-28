@@ -58,6 +58,11 @@ export const sounds = {
     tone(pitch, 0.9, "sine", 0.05, 12);
     tone(pitch * 1.5, 0.9, "sine", 0.02, -8);
   },
+  /** Down, and then the last few bubbles. */
+  drown() {
+    tone(300, 0.7, "triangle", 0.06, -210);
+    [500, 750, 1050, 1250].forEach((late, i) => setTimeout(() => tone(190 - i * 22, 0.1, "sine", 0.05, 130), late));
+  },
   splash: () => tone(420, 0.3, "triangle", 0.07, -300),
   roar: () => tone(95, 0.55, "sawtooth", 0.08, -45),
   bubble: () => tone(170 + Math.random() * 130, 0.09, "sine", 0.05, 160),

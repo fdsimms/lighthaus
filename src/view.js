@@ -3,7 +3,7 @@ import { CLIMB, isAt, onPath } from "./island.js";
 import { blinded, boatPicture, catches, keeper, leaping, monster, notes, paper, rockPicture, siren, sleepy, walking, waving } from "./pictures.js";
 import { shore } from "./place.js";
 import { CLOUD, cloudsAt, drawScenery, MOON, moonAt } from "./scenery.js";
-import { ADRIFT, areCalled, DOCK_LAMP, DUSK, hasRoom, isAsleep, isUp, LIGHTSHIP, NODDING, pool, REACH, seenFrom, singing, SINKING } from "./sea.js";
+import { ADRIFT, areCalled, DOCK_LAMP, DUSK, hasRoom, isAsleep, isUp, LIGHTSHIP, NODDING, pool, REACH, seenFrom, singing, SINKING, UNDER } from "./sea.js";
 import { has } from "./upgrades.js";
 
 const between = (a, b) => a + Math.random() * (b - a);
@@ -99,11 +99,12 @@ export function makeView(canvas) {
   const farOut = (place, y) => y < place.horizon + (place.H - place.horizon) * 0.3;
 
   // ===== What's on the water =====
-  function things(p, game, isLit, list = [...game.rocks, ...game.boats, ...game.specials, ...game.pirates, ...game.monsters, ...game.adrift]) {
+  function things(p, game, isLit, list = [...game.rocks, ...game.boats, ...game.specials, ...game.pirates, ...game.monsters, ...game.adrift, ...game.under]) {
     const deep = (o) => (o.grabbed ? o.grabbed.y + 1 : o.y);
     for (const thing of list.sort((a, b) => deep(a) - deep(b))) {
       if (thing.rise) drawMonster(p, game, thing, isLit);
       else if (thing.r) drawRock(p, game, thing, isLit);
+      else if (thing.drowning) drawDrowning(p, game, thing, isLit);
       else if (thing.crews) drawSailors(p, game, thing, isLit);
       else if (thing.grabbed) drawGrabbed(p, game, thing, isLit);
       else drawBoat(p, game, thing, isLit);
@@ -185,13 +186,38 @@ export function makeView(canvas) {
       p.fillStyle = isLit ? "#5a3a30" : "#3a2a3a";
       p.fillRect(hx, water - 5, 3, 1);
     }
-    // Every other part of the ring is white.
+    drawRing(p, at, water, many, isLit);
+  }
+
+  /** Every other part of it is white. */
+  function drawRing(p, at, water, many, isLit) {
     for (let i = 0; i < many * 3; i++) {
       p.fillStyle = i % 2 ? "#fff3e0" : "#ff7a4a";
       p.fillRect(at - 1 + i * 2, water - 1, 2, 2);
     }
     p.fillStyle = isLit ? "#dff1ff" : "#6f94d0";
     p.fillRect(at - 3, water + 2, many * 6 + 4, 1);
+  }
+
+  /** They let go and slip under one after the other, an arm last. The ring floats on without them, and drifts out of sight. */
+  function drawDrowning(p, { clock }, { x, y, crews, t }, isLit) {
+    const many = Math.min(3, crews + 1), at = Math.round(x - many * 3), water = Math.round(y) + Math.round(Math.sin(clock * 2 + x) * 0.8);
+    p.globalAlpha = 1 - (calm.matches ? ease(t, 0, UNDER) : ease(t, UNDER - 0.7, UNDER));
+    for (let i = 0; i < many; i++) {
+      const hx = at + i * 6 + 1, down = calm.matches ? 0 : Math.round(ease(t, 0.2 + i * 0.3, 1 + i * 0.3) * 5), arm = calm.matches ? 0 : Math.round(ease(t, 0.7 + i * 0.3, 1.5 + i * 0.3) * 6);
+      // Only what's still above the water.
+      p.fillStyle = isLit ? "#ffd9b8" : "#c9a79c";
+      if (down < 3) p.fillRect(hx, water - 4 + down, 3, 3 - down);
+      if (arm < 6) p.fillRect(hx + (i % 2 ? 4 : -2), water - 7 + arm, 1, 6 - arm);
+      p.fillStyle = isLit ? "#5a3a30" : "#3a2a3a";
+      if (down < 4) p.fillRect(hx, water - 5 + down, 3, 1);
+      const since = t - 1 - i * 0.3;
+      if (calm.matches || since < 0 || since > 1) continue;
+      p.fillStyle = isLit ? "#dff1ff" : "#a9c4ee";
+      for (let k = 0; k < 3; k++) if ((since * 3 + k / 3) % 1 < 0.6) p.fillRect(hx + ((k * 2 + Math.floor(since * 3)) % 4), water - 3 - k, 1, 1);
+    }
+    drawRing(p, at, water, many, isLit);
+    p.globalAlpha = 1;
   }
 
   /** Fish jump where the fishing boat wants to go, until its nets are full. */
