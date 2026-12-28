@@ -11,6 +11,9 @@ else {
     careful: percent(night, {}),
     "ignores bubbles": percent(night, { dodges: false }),
     "ignores pirates": percent(night, { fights: false }),
+    "ignores sirens": percent(night, { chases: false }),
+    "leaves sailors": percent(night, { rescues: false }),
+    "doesn't fish": percent(night, { fishes: false }),
   }]));
   console.log(`\nBoats lost, ${name}`);
   console.table(table);

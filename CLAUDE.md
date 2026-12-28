@@ -11,7 +11,7 @@ build step: keep it that way unless the owner says otherwise.
 - **A change to how hard it is gets `npm run odds` before and after**, with both tables in what you tell the owner. The simulated player has perfect
   aim, so it says whether a night can be won and whether a danger matters, not how hard it is for a person. A new danger gets a test like the one for
   bubbles: minding it has to work clearly better than ignoring it. Sea monsters didn't pass that at first, because boats had sailed past before
-  anything came up.
+  anything came up. Look at the time between a danger and the first boat it gets, too: sirens could start to sing with a boat right next to them.
 - **A danger gives a warning that can be seen in the dark**, for long enough to act on. The player loses a boat by choosing wrong, never by surprise.
 - **Screens have no tests.** Check a change in a browser on a phone upright (390 and 320 wide), on one sideways, and on a computer, and say what only a
   real phone can show (touch, sound).

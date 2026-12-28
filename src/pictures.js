@@ -87,9 +87,26 @@ const pirates = both([
   "...HHHHHHHHHHHHH...",
 ], { ...HULL, h: "#8a5a4a", H: "#553243", b: "#5a4a70", w: "#f6efdc", k: "#1d1428", l: "#ff5a48" }, 0.4);
 
+// Its pole and net are at the back, and the wheelhouse is at the front.
+const trawler = both([
+  ".m................",
+  ".mm...............",
+  ".m.m.......kk.....",
+  ".m..m......rr.....",
+  ".m...m...wwwwww...",
+  ".m....m..wyywyw...",
+  ".m....n..wyywyw.l.",
+  ".m....n..wwwwww.l.",
+  "gggggnnngggggggggg",
+  ".GGGGGGGGGGGGGGGG.",
+  "..GGGGGGGGGGGGGG..",
+  "...GGGGGGGGGGGG...",
+], { ...HULL, g: "#58b98f", G: "#2b6f5c", n: "#dfe8ff" }, 0.55);
+
 /** A sailboat far out is drawn smaller. */
 export function boatPicture(boat, farOut) {
   if (boat.pirates) return pirates;
+  if (boat.fishing) return trawler;
   if (boat.steam) return steamer;
   return sailboats[Math.floor(boat.color * sailboats.length)][farOut ? "far" : "near"];
 }
@@ -132,6 +149,49 @@ export const keeper = sprite([
   "...bb.bb..",
   "..kkk.kkk.",
 ], COAT);
+export const siren = both([
+  "...pppp.....",
+  "..pppppp....",
+  "..pffffp....",
+  "..pfkfkp....",
+  "..pfffff....",
+  ".pppfrrf....",
+  ".ppffffff...",
+  ".ppgggg.ff..",
+  "..pffff..f..",
+  "...tttt.....",
+  "..ttttt...T.",
+  "..tttttt.TT.",
+  "...TTttttT..",
+  ".....TTTT...",
+], { p: "#ff8fb0", f: "#ffd9b8", k: "#3a2430", r: "#d8405a", g: "#ffd257", t: "#4fd0b8", T: "#2b8f8a" }, 0.22);
+/** The same one with an arm over the eyes. */
+export const blinded = both([
+  "...pppp.....",
+  "..pppppp....",
+  "..pffffp....",
+  ".ffffffff...",
+  "ffffffffff..",
+  ".pppfkkf.f..",
+  ".ppffffff...",
+  ".ppgggg.....",
+  "..pffff.....",
+  "...tttt.....",
+  "..ttttt...T.",
+  "..tttttt.TT.",
+  "...TTttttT..",
+  ".....TTTT...",
+], { p: "#ff8fb0", f: "#ffd9b8", k: "#3a2430", g: "#ffd257", t: "#4fd0b8", T: "#2b8f8a" }, 0.22);
+/** A fish on its way up, to the right. */
+export const leaping = sprite([
+  "...ss..",
+  "..ssks.",
+  ".sssss.",
+  "Ssss...",
+  "SS.....",
+], { s: "#d5ecff", S: "#8fc4e8", k: "#1d1428" });
+export const notes = [sprite(["..nn.", "..n.n", "..n..", "nnn..", "nnn.."], { n: "#ffb3d0" }), sprite([".nnnn", ".n..n", ".n..n", "nn.nn", "nn.nn"], { n: "#ffd257" })];
+
 const LEGS = {
   apart: ["..bb..bb..", ".bb....bb.", ".kkk...kkk"],
   together: ["...bbbb...", "...bbbb...", "...kkkkk.."],

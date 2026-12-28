@@ -1,8 +1,8 @@
 // Draws the game, thirty to sixty times a second. It only looks at the game, and never changes it.
 import { onPath } from "./island.js";
-import { boatPicture, keeper, monster, paper, rockPicture, walking, waving } from "./pictures.js";
+import { blinded, boatPicture, keeper, leaping, monster, notes, paper, rockPicture, siren, walking, waving } from "./pictures.js";
 import { drawScenery, MOON, moonAt } from "./scenery.js";
-import { DUSK, isUp, pool, REACH, SINKING } from "./sea.js";
+import { ADRIFT, DUSK, isUp, pool, REACH, singing, SINKING } from "./sea.js";
 
 const between = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
@@ -57,11 +57,12 @@ export function makeView(canvas) {
   const farOut = (place, y) => y < place.horizon + (place.H - place.horizon) * 0.3;
 
   // ===== What's on the water =====
-  function things(p, game, isLit, list = [...game.rocks, ...game.boats, ...game.pirates, ...game.monsters]) {
+  function things(p, game, isLit, list = [...game.rocks, ...game.boats, ...game.pirates, ...game.monsters, ...game.adrift]) {
     const deep = (o) => (o.grabbed ? o.grabbed.y + 1 : o.y);
     for (const thing of list.sort((a, b) => deep(a) - deep(b))) {
       if (thing.rise) drawMonster(p, game, thing, isLit);
       else if (thing.r) drawRock(p, game, thing, isLit);
+      else if (thing.crews) drawSailors(p, game, thing, isLit);
       else if (thing.grabbed) drawGrabbed(p, game, thing, isLit);
       else drawBoat(p, game, thing, isLit);
     }
@@ -74,6 +75,82 @@ export function makeView(canvas) {
     p.fillStyle = isLit ? "#eaf6ff" : "#3f5c9c";
     p.fillRect(x, foot, foam, 1);
     if (isLit) p.fillRect(x + 3, foot + 2, foam - 7, 1);
+    if (game.sirens?.rock === rock) drawSirens(p, game, isLit);
+  }
+
+  /** Two of them, one on each side of the rock. They come up out of the water, and go back down into it. */
+  function drawSirens(p, { sirens: { rock, t, lit: blind, gone }, clock }, isLit) {
+    const picture = (blind > 0.15 || gone ? blinded : siren)[isLit ? "lit" : "dark"], { width: w, height: h } = picture;
+    const up = gone ? 1 - ease(gone, 0.15, 0.6) : ease(t, 0, 1.4), tall = Math.round(h * up), foot = Math.round(rock.y + rock.r * 0.5) + 1;
+    const hop = gone ? Math.round(Math.sin(Math.min(1, gone / 0.5) * Math.PI) * 6) : 0, shake = blind > 0.15 && !gone ? Math.round(Math.sin(clock * 30) * 0.7) : 0;
+    if (tall > 0) for (const side of [-1, 1]) {
+      p.save();
+      p.translate(Math.round(rock.x + side * (rock.r + 2 + hop)) + shake, foot - tall - hop);
+      if (side < 0) p.scale(-1, 1);
+      p.drawImage(picture, 0, 0, w, tall, -4, singing({ sirens: { t, gone } }) && !blind ? Math.round(Math.sin(clock * 3 + side) * 0.7) : 0, w, tall);
+      p.restore();
+    }
+  }
+
+  function drawNotes({ sirens, clock }) {
+    if (!singing({ sirens }) || sirens.lit > 0.15) return;
+    const { rock } = sirens;
+    for (let i = 0; i < 6; i++) {
+      const t = (clock * 0.32 + i / 6) % 1, side = i % 2 ? 1 : -1;
+      g.globalAlpha = Math.min(1, (1 - t) * 2.2);
+      g.drawImage(notes[i % 3 ? 0 : 1], Math.round(rock.x + side * (6 + t * 16) + Math.sin(t * 9 + i) * 3), Math.round(rock.y - 12 - t * 26));
+    }
+    g.globalAlpha = 1;
+  }
+
+  /** Sailors holding on to a ring, waving. They blink when there isn't much time left. */
+  function drawSailors(p, { clock }, { x, y, crews, t }, isLit) {
+    if (ADRIFT - t < 7 && Math.sin(clock * 9) > 0.35) return;
+    const many = Math.min(3, crews + 1), at = Math.round(x - many * 3), water = Math.round(y) + Math.round(Math.sin(clock * 2 + x) * 0.8);
+    for (let i = 0; i < many; i++) {
+      const hx = at + i * 6 + 1, waves = Math.sin(clock * 7 + i * 2.4) > 0;
+      p.fillStyle = isLit ? "#ffd9b8" : "#c9a79c";
+      p.fillRect(hx, water - 4, 3, 3);
+      p.fillRect(hx + (i % 2 ? 4 : -2), water - (waves ? 6 : 4), 1, 3);
+      p.fillStyle = isLit ? "#5a3a30" : "#3a2a3a";
+      p.fillRect(hx, water - 5, 3, 1);
+    }
+    // Every other part of the ring is white.
+    for (let i = 0; i < many * 3; i++) {
+      p.fillStyle = i % 2 ? "#fff3e0" : "#ff7a4a";
+      p.fillRect(at - 1 + i * 2, water - 1, 2, 2);
+    }
+    p.fillStyle = isLit ? "#dff1ff" : "#6f94d0";
+    p.fillRect(at - 3, water + 2, many * 6 + 4, 1);
+  }
+
+  /** Fish jump where the fishing boat wants to go, until its nets are full. */
+  function drawFish({ fish: spot, boats, clock }) {
+    if (!spot || !boats.some((b) => b.fishing && !b.sunk && !b.docked && b.net < 1)) return;
+    for (let i = 0; i < 3; i++) {
+      const at = clock * 0.55 + i / 3, t = (at % 1) * 2.2, turn = Math.floor(at), from = spot.x - 9 + ((turn * 5 + i * 7) % 11), y = Math.round(spot.y + ((turn * 3 + i * 4) % 7) - 3);
+      if (t < 1) {
+        const x = Math.round(from + t * 9), high = Math.round(Math.sin(t * Math.PI) * 9);
+        g.save();
+        g.translate(x, y - high);
+        if (t > 0.55) {
+          // On its way down.
+          g.translate(0, 0);
+          g.scale(1, -1);
+        }
+        g.drawImage(leaping, -3, -3);
+        g.restore();
+      } else if (t < 1.6) {
+        g.fillStyle = "#bfe4ff";
+        const wide = Math.round(3 + (t - 1) * 10);
+        g.fillRect(Math.round(from + 9 - wide / 2), y + 2, wide, 1);
+      }
+    }
+    g.fillStyle = "#7fb4e0";
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2 + clock * 0.4;
+      if (i % 2) g.fillRect(Math.round(spot.x + Math.cos(a) * 13), Math.round(spot.y + 2 + Math.sin(a) * 7), 2, 1);
+    }
   }
 
   function drawBoat(p, game, boat, isLit) {
@@ -92,6 +169,25 @@ export function makeView(canvas) {
     if (boat.sunk) return;
     p.fillStyle = isLit ? "#dff1ff" : "#4d6fb0";
     p.fillRect(x + 1, y + h, w - 2, 1);
+    const back = (n, long) => (boat.left ? x + w - n - long : x + n);
+    if (boat.net > 0.05) {
+      p.fillStyle = isLit ? "#e6f4ff" : "#9fc0e0";
+      for (let i = 0; i < Math.ceil(boat.net * 6); i++) p.fillRect(back(2 + (i % 4), 1), y + h - 5 - Math.floor(i / 4), 1, 1);
+    }
+    if (boat.aboard) {
+      p.fillStyle = "#ff7a4a";
+      p.fillRect(back(w - 6, 4), y + h - 3, 4, 2);
+      p.fillStyle = "#fff3e0";
+      p.fillRect(back(w - 5, 2), y + h - 3, 2, 2);
+    }
+    if (boat.down) {
+      // The floats that hold the net up, in a half circle behind it.
+      for (let i = 0; i < 7; i++) {
+        const a = Math.PI * (0.55 + i * 0.15), wide = 9;
+        p.fillStyle = i % 2 ? "#ff7a4a" : "#fff3e0";
+        p.fillRect(back(Math.round(2 + Math.cos(a) * wide), 1), y + h + 1 + Math.round(Math.sin(a) * 4 + 1), 1, 1);
+      }
+    }
   }
 
   /** A sea monster throws two tentacles over the boat next to it, tips it over, and pulls it under. */
@@ -311,6 +407,16 @@ export function makeView(canvas) {
         g.fillRect(x - 1, y, 3, 4);
         g.fillRect(x - 1, y + 5, 3, 2);
       }
+      if (boat.down) {
+        // How full the nets are.
+        const x = Math.round(boat.x) - 9, y = Math.round(boat.y) + 9;
+        g.fillStyle = "#f3e6b8";
+        g.fillRect(x, y, 18, 4);
+        g.fillStyle = "#161236";
+        g.fillRect(x + 1, y + 1, 16, 2);
+        g.fillStyle = "#8fe0ff";
+        g.fillRect(x + 1, y + 1, Math.round(boat.net * 16), 2);
+      }
       if (boat.towed) {
         g.strokeStyle = "#d2a56b";
         g.beginPath();
@@ -360,6 +466,10 @@ export function makeView(canvas) {
     if (game.fog && !dawn && !evening) drawFog(game);
     if (glow > 0.02) drawLight(game);
     for (const m of game.monsters) drawBubbles(m);
+    if (!evening && !dawn) {
+      drawFish(game);
+      drawNotes(game);
+    }
 
     g.drawImage(scenery.land, 0, 0);
     drawLamp(game);

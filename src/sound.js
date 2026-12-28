@@ -28,6 +28,9 @@ function tone(pitch, seconds, shape, loud, slide = 0) {
   wave.stop(now + seconds);
 }
 
+const SONG = [659, 784, 880, 784, 988, 880, 784, 659, 587, 659, 784, 587];
+let sung = 0;
+
 export const sounds = {
   ding: () => tone(660, 0.3, "triangle", 0.1),
   bell: () => [660, 880, 1320].forEach((pitch, i) => setTimeout(() => tone(pitch, 0.7, "triangle", 0.1), i * 110)),
@@ -36,6 +39,13 @@ export const sounds = {
     tone(140, 0.35, "sawtooth", 0.09, -90);
     tone(70, 0.5, "square", 0.06, -30);
   },
+  /** The next note of the sirens' song. */
+  note() {
+    const pitch = SONG[sung++ % SONG.length];
+    tone(pitch, 0.9, "sine", 0.05, 12);
+    tone(pitch * 1.5, 0.9, "sine", 0.02, -8);
+  },
+  splash: () => tone(420, 0.3, "triangle", 0.07, -300),
   roar: () => tone(95, 0.55, "sawtooth", 0.08, -45),
   bubble: () => tone(170 + Math.random() * 130, 0.09, "sine", 0.05, 160),
   oil: () => tone(300, 0.12, "square", 0.04, 200),

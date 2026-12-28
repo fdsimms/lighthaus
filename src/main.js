@@ -20,7 +20,9 @@ const TONIGHT = [
   "Hold on the water to shine the light. The boat sails toward it.",
   "Bubbles mean a sea monster is coming up. Steer the boats away from them.",
   "Pirates are out tonight. Shine the light on a rock, and they'll sail onto it.",
+  "A fishing boat is out tonight. Lead it to the jumping fish first, then to the dock.",
   "It's windy tonight, and the wind pushes the boats.",
+  "There are sirens tonight. Boats won't follow the light while they sing, so hold it on them.",
   "It's foggy tonight. The light goes through it.",
 ];
 const GIFTS = { oil: "a can of oil", rope: "a rope", key: "a key" };
@@ -86,17 +88,38 @@ const tell = {
     sounds.roar();
     view.burst("splash", x, y);
   },
-  docked() {
+  docked({ net, crews }) {
     view.cheer();
     sounds.bell();
     view.burst("cheer", game.place.dock.x, game.place.dock.y - 6);
-    say("A boat is in. The sailors brought you some oil.");
+    showTop();
+    if (crews) return say(`A boat is in, with the sailors it picked up. ${crews > 1 ? `${crews} lost boats don't count` : "Their boat doesn't count as lost"}.`);
+    say(net ? "The fishing boat is in. Its fish are worth extra oil." : "A boat is in. The sailors brought you some oil.");
   },
-  wrecked({ by, x, y }) {
+  netsDown() {
+    sounds.rope();
+    say("The nets are down. Shine the light on the boat again to bring it in early.");
+  },
+  netsUp({ full }) {
+    sounds.ding();
+    say(full ? "The nets are full. Lead the fishing boat in." : "The nets are up. Lead the fishing boat in.");
+  },
+  aboard() {
+    sounds.ding();
+    say("The sailors are on the boat. Lead it in, and the one they lost won't count.");
+  },
+  singing: () => say("Sirens are singing, and the boats only listen to them. Hold the light on them."),
+  note: () => sounds.note(),
+  sirensGone({ x, y }) {
+    sounds.splash();
+    view.burst("splash", x, y);
+    say("The sirens swam away. The boats follow the light again.");
+  },
+  wrecked({ by, x, y, adrift }) {
     sounds.crash();
     view.burst(by === "monster" ? "splash" : "wreck", x, y);
-    const how = { rocks: "A boat hit the rocks.", monster: "A sea monster sank a boat.", pirates: "Pirates sank a boat." }[by], left = MOST_LOST - game.lost;
-    say(left > 0 ? `${how} ${left} more and it's over.` : how);
+    const how = { rocks: "A boat hit the rocks.", monster: "A sea monster sank a boat.", pirates: "Pirates sank a boat.", sirens: "The sirens drew a boat onto the rocks." }[by], left = MOST_LOST - game.lost;
+    say(left > 0 ? `${how} ${left} more and it's over.${adrift ? " Lead another boat to the sailors." : ""}` : how);
   },
   piratesWrecked({ by, x, y }) {
     sounds.crash();

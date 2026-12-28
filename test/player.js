@@ -16,19 +16,26 @@ export function seeded(seed) {
 export const WINDOWS = { "phone upright": [390, 750, 3], "phone sideways": [780, 360, 3], computer: [1280, 720, 1] };
 
 /**
- * Leads the boat in most trouble, or the closest one, around the rocks. `dodges` says whether it minds the bubbles, and
- * `fights` whether it leads pirates onto the rocks once they're close to a boat.
+ * Leads the boat in most trouble, or the closest one, around the rocks. What it bothers with: `dodges` the bubbles, `fights` pirates
+ * once they're close to a boat, `chases` the sirens off, `rescues` the sailors in the water, and `fishes` before it leads the fishing boat in.
  */
-export function leads(game, { dodges = true, fights = true } = {}) {
+export function leads(game, { dodges = true, fights = true, chases = true, rescues = true, fishes = true } = {}) {
+  if (chases && game.sirens && !game.sirens.gone) {
+    Object.assign(game.aim, { x: game.sirens.rock.x, y: game.sirens.rock.y });
+    return void (game.shining = true);
+  }
   if (fights && wreckPirates(game)) return;
-  const { dock } = game.place, far = (b) => Math.hypot(b.x - dock.x, b.y - dock.y);
-  const [boat] = game.boats.filter(atSea).sort((a, b) => b.warn - a.warn || far(a) - far(b));
+  const { dock } = game.place, far = (b) => Math.hypot(b.x - dock.x, b.y - dock.y), sailing = game.boats.filter((b) => atSea(b) && !b.towed);
+  const [boat] = game.boats.filter((b) => atSea(b) && (!b.down || b.warn)).sort((a, b) => b.warn - a.warn || far(a) - far(b));
   game.shining = !!boat;
   if (!boat) return;
+  const away = (b, to) => Math.hypot(b.x - to.x, b.y - to.y);
+  const crew = rescues && game.adrift.find((c) => sailing.every((b) => away(boat, c) <= away(b, c)));
+  const to = crew || (fishes && boat.fishing && boat.net < 1 && !boat.warn && game.fish) || dock;
   let best = 0, least = Infinity;
   for (let k = 0; k < 32; k++) {
     const a = (k / 32) * Math.PI * 2;
-    let cost = Math.hypot(boat.x + Math.cos(a) * 18 - dock.x, (boat.y + Math.sin(a) * 14 - dock.y) * 1.2);
+    let cost = Math.hypot(boat.x + Math.cos(a) * 18 - to.x, (boat.y + Math.sin(a) * 14 - to.y) * 1.2);
     for (let d = 4; d < 24; d += 4) {
       const x = boat.x + Math.cos(a) * d, y = boat.y + Math.sin(a) * d * 0.78;
       for (const r of game.rocks) if (((x - r.x) / (r.r + 6)) ** 2 + ((y - r.y) / (r.r * 0.55 + 6)) ** 2 < 1) cost += 300;

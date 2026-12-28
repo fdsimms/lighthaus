@@ -2,7 +2,10 @@
 
 Tiny Lighthouse, a small pixel art game for a phone or a computer. You keep the light: hold on the water to shine it there, and boats sail toward
 it. Lead them past the rocks to the dock before the oil runs out. Bubbles mean a sea monster is coming up. Pirates steer around the rocks, unless
-you shine the light on one. Lose three boats and it's over. Between nights you walk around the island, and the next night starts at the dock.
+you shine the light on one. Boats only listen to sirens until the light chases those off. The fishing boat goes to the fish first. A boat that
+picks up sailors in the water, and gets in, makes up for the boat they lost. Lose three boats and it's over.
+
+Between nights you walk around the island, and the next night starts at the dock.
 
 It's plain HTML, CSS and JavaScript, with nothing to install and nothing to build.
 
@@ -27,14 +30,15 @@ npm run odds     # how many boats a simulated player loses, night by night
 
 | File | What's in it |
 |---|---|
-| `src/sea.js` | The rules: the light, the boats, the rocks, the sea monsters, the pirates, how each night gets harder |
+| `src/sea.js` | The rules: the light, the boats, the rocks, the sea monsters, the pirates, the sirens, the sailors in the water, how each night gets harder |
 | `src/island.js` | Where the keeper walks between nights, and what they're next to |
 | `src/place.js` | Where everything stands in a window of any size, the doors included |
 | `src/view.js` | Draws everything that moves |
 | `src/scenery.js` | Draws the sky, the water, the land and the lighthouse, once for each size of window |
-| `src/pictures.js` | The boats, the pirates, the monster, the keeper and the buttons, as rows of letters |
+| `src/pictures.js` | The boats, the pirates, the monster, the sirens, the keeper and the buttons, as rows of letters |
 | `src/main.js` | Touch, mouse and keys, what the game says, and the clock |
 | `src/sound.js` | Every sound |
 | `test/player.js` | The simulated player |
+| `test/nights.js` | Whole nights with it, in three sizes of window, each in a test file of its own so that they run side by side |
 
 The lettering is [Jersey 15](https://github.com/scfried/soft-type-jersey), under the license in `fonts/LICENSE`.
