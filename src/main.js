@@ -1,6 +1,6 @@
 // The page: what the player touches, what it says, and the clock that keeps it all going.
 import { ICONS } from "./pictures.js";
-import { atDock, isAt, walk, walkTo } from "./island.js";
+import { comeOut, isAt, walk, walkTo } from "./island.js";
 import { placeFor } from "./place.js";
 import { DUSK, MOST_LOST, moveTo, newGame, startNight, startOver, step, TOOLS, useTool } from "./sea.js";
 import { isQuiet, setQuiet, sounds, wakeSound } from "./sound.js";
@@ -58,15 +58,15 @@ function showTop() {
   for (const tool of TOOLS) $(`use-${tool}`).disabled = !game.tools[tool] || game.mode !== "play";
 }
 
-/** The button that starts the night, over the dock while the keeper is on it. */
+/** The button that starts the night, under the lighthouse's door while the keeper is at it. */
 function showStart() {
-  const there = isAshore() && isAt(game) === "dock", { dock, size } = game.place, button = $("start");
+  const there = isAshore() && isAt(game) === "lighthouse", { tower, top, size } = game.place, button = $("start");
   const words = game.mode === "over" ? "Play again" : `Start night ${game.night}`;
   if (button.hidden === !there && button.textContent === words) return;
   button.hidden = !there;
   button.textContent = words;
-  const half = button.offsetWidth / 2 + 12, x = Math.max(half, Math.min(innerWidth - half, ((dock.x + dock.to) / 2) * size));
-  Object.assign(button.style, { left: `${x}px`, top: `${(dock.y + 12) * size}px` });
+  const half = button.offsetWidth / 2 + 12, x = Math.max(half, Math.min(innerWidth - half, tower * size));
+  Object.assign(button.style, { left: `${x}px`, top: `${(top + 7) * size}px` });
 }
 
 let shown = -1;
@@ -151,7 +151,7 @@ const tell = {
 
 // ===== Starting and stopping =====
 function begin() {
-  if (!isAshore() || isAt(game) !== "dock") return;
+  if (!isAshore() || isAt(game) !== "lighthouse") return;
   wakeSound();
   letGo();
   if (game.mode === "over") startOver(game);
@@ -293,11 +293,11 @@ function start(was) {
   if (was?.night) {
     const { night, saved, lost, tools } = was;
     Object.assign(game, { night, saved, lost, tools });
-    game.keeper.far = game.keeper.to = atDock(game.place);
+    comeOut(game);
     tellAshore(`Night ${night}`, [`You've brought in ${many(saved, "boat")} so far.`]);
   } else {
     const touch = matchMedia("(hover: none)").matches;
-    tellAshore("Tiny Lighthouse", ["Walk down to the dock to start the night.", touch ? "Tap where you want to go." : "Click where you want to go, or use the arrow keys.", ...(best > 1 ? [`Your longest is night ${best}.`] : [])]);
+    tellAshore("Tiny Lighthouse", ["Walk to the lighthouse to start the night.", touch ? "Tap where you want to go." : "Click where you want to go, or use the arrow keys.", ...(best > 1 ? [`Your longest is night ${best}.`] : [])]);
     $("top").classList.add("title");
   }
   addEventListener("resize", () => {

@@ -1,4 +1,4 @@
-// The keeper, who walks about between nights. Like sea.js, it never draws or touches the page.
+// The keeper, who walks about between nights, and is up by the lamp during one. Like sea.js, it never draws or touches the page.
 //
 // There's one way through the island (`path`, place.js), so where the keeper is takes one number: how far along it, from the end
 // of the dock. That's why a tap anywhere means something: they go to the part of it closest to the tap.
@@ -35,13 +35,38 @@ export function closestOnPath({ path }, x, y) {
   return best;
 }
 
-/** Where the keeper stands at night: at the shore end of the dock. */
-export const atDock = ({ path }) => apart(path[0], path[1]);
+/** How far along the shore end of the dock is. */
+const atDock = ({ path }) => apart(path[0], path[1]);
 
 /** A keeper in front of the cottage, where a game starts. */
 export function newKeeper(place) {
   const far = closestOnPath(place, place.doors.cottage, place.top);
-  return { far, to: far, left: true, walked: 0 };
+  return { far, to: far, left: true, walked: 0, inside: 0 };
+}
+
+/** How many seconds it takes to climb up to the lamp. */
+export const CLIMB = 1.6;
+const atDoor = (place, door) => closestOnPath(place, place.doors[door], place.top);
+
+/** Into the lighthouse, and up to the lamp. `inside` is how long ago that was, and 0 outside. */
+export function goIn({ keeper, place }) {
+  keeper.far = keeper.to = atDoor(place, "lighthouse");
+  Object.assign(keeper, { inside: 0.01, walked: 0 });
+}
+
+/** Back out of the lighthouse door, looking at the sea. */
+export function comeOut({ keeper, place }) {
+  keeper.far = keeper.to = atDoor(place, "lighthouse");
+  Object.assign(keeper, { inside: 0, walked: 0 });
+}
+
+/** Keeps the keeper where they were on the island when the window changes size: on the dock, at the same door, or as far along. */
+export function moveKeeper({ keeper, place: was }, place) {
+  const at = isAt({ keeper, place: was }), grew = pathLength(place) / pathLength(was);
+  const same = (far) => (at === "dock" ? (far * atDock(place)) / atDock(was) : at ? atDoor(place, at) : far * grew);
+  const still = keeper.to === keeper.far;
+  keeper.far = same(keeper.far);
+  keeper.to = still ? keeper.far : keeper.to * grew;
 }
 
 export function walkTo(game, x, y) {
@@ -51,6 +76,7 @@ export function walkTo(game, x, y) {
 /** Walks on by `dt` seconds. `way` is from the keys: 1 is up and to the right, -1 is down and to the left, and 0 is where they were told to go. */
 export function walk(game, dt, way = 0) {
   const { keeper, place } = game, was = keeper.far;
+  if (keeper.inside) return void (keeper.inside += dt);
   if (way) keeper.to = Math.max(0, Math.min(pathLength(place), was + way * SPEED * dt));
   const by = keeper.to - was;
   keeper.far = was + Math.sign(by) * Math.min(Math.abs(by), SPEED * dt);

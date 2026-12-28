@@ -1,5 +1,5 @@
 // Draws the game, thirty to sixty times a second. It only looks at the game, and never changes it.
-import { isAt, onPath } from "./island.js";
+import { CLIMB, isAt, onPath } from "./island.js";
 import { blinded, boatPicture, keeper, leaping, monster, notes, paper, rockPicture, siren, walking, waving } from "./pictures.js";
 import { drawScenery, MOON, moonAt } from "./scenery.js";
 import { ADRIFT, DUSK, isUp, pool, REACH, singing, SINKING } from "./sea.js";
@@ -98,7 +98,7 @@ export function makeView(canvas) {
     for (let i = 0; i < 6; i++) {
       const t = (clock * 0.32 + i / 6) % 1, side = i % 2 ? 1 : -1;
       g.globalAlpha = Math.min(1, (1 - t) * 2.2);
-      g.drawImage(notes[i % 3 ? 0 : 1], Math.round(rock.x + side * (6 + t * 16) + Math.sin(t * 9 + i) * 3), Math.round(rock.y - 12 - t * 26));
+      g.drawImage(notes[i % 3 ? 0 : 1], Math.round(rock.x + side * (6 + t * 16) + Math.sin(t * 9 + i) * 3), Math.round(rock.y - 20 - t * 22));
     }
     g.globalAlpha = 1;
   }
@@ -374,7 +374,19 @@ export function makeView(canvas) {
     }
   }
 
-  function drawKeeper({ place, keeper: { far, to, left, walked } }) {
+  /** On the balcony by the lamp, behind its rail, once they've climbed up there. */
+  function drawUpThere({ tower, lamp }, inside) {
+    if (inside < CLIMB) return;
+    g.drawImage(wave > 0 && Math.floor(wave * 5) % 2 ? waving : keeper, tower - 14, lamp - 4);
+    g.fillStyle = "#3a2c4e";
+    g.fillRect(tower - 14, lamp + 10, 11, 1);
+    g.fillStyle = "#6b5a86";
+    g.fillRect(tower - 14, lamp + 6, 11, 1);
+    for (const x of [-14, -10, -6]) g.fillRect(tower + x, lamp + 6, 1, 4);
+  }
+
+  function drawKeeper({ place, keeper: { far, to, left, walked, inside } }) {
+    if (inside) return drawUpThere(place, inside);
     if (walked && Math.abs(to - far) > 6) {
       const end = onPath(place, to);
       g.fillStyle = "#ffd257";
@@ -392,7 +404,7 @@ export function makeView(canvas) {
   function drawMarks(game) {
     const { place, boats, clock, night } = game, { dock } = place;
     if (Math.floor(clock * 2) % 2 && night < 3 && !boats.some((b) => b.docked)) {
-      const x = dock.x - 1, y = dock.y - 21;
+      const x = dock.x - 4, y = dock.y - 17;
       g.fillStyle = "#ffd257";
       g.fillRect(x, y, 5, 2);
       g.fillRect(x + 1, y + 2, 3, 1);
@@ -427,24 +439,10 @@ export function makeView(canvas) {
     }
   }
 
-  /** The lantern at the end of the dock, and an arrow over it while the keeper is somewhere else and could start the night. */
-  function drawLantern(game, clock) {
-    const { place: { dock }, mode } = game, x = dock.x + 1, y = dock.y - 13, breath = Math.sin(clock * 2.3) * 0.04;
-    g.fillStyle = "#ffcf6a";
-    for (const [r, much] of [[10, 0.14], [6, 0.24]]) {
-      g.globalAlpha = much + breath;
-      for (let j = -r; j <= r; j++) {
-        const half = Math.floor(Math.sqrt(r * r - j * j));
-        g.fillRect(x - half, y + 2 + j, half * 2 + 1, 1);
-      }
-    }
-    g.globalAlpha = 1;
-    for (const [color, dx, dy, w, h] of [["#24152e", -1, 5, 3, 7], ["#a8734a", 0, 5, 1, 7], ["#24152e", -3, -2, 7, 8], ["#ffe27a", -2, 0, 5, 5], ["#fffbe0", -1, 1, 3, 3]]) {
-      g.fillStyle = color;
-      g.fillRect(x + dx, y + dy, w, h);
-    }
-    if ((mode !== "ashore" && mode !== "over") || isAt(game) === "dock") return;
-    const ax = Math.round((dock.x + dock.to) / 2) - 3, ay = y - 5 + Math.round(Math.sin(clock * 4) * 1.5);
+  /** An arrow over the lighthouse's door, while the keeper is somewhere else and could start the night there. */
+  function drawWayIn(game, clock) {
+    if ((game.mode !== "ashore" && game.mode !== "over") || isAt(game) === "lighthouse") return;
+    const ax = game.place.tower - 3, ay = game.place.top - 20 + Math.round(Math.sin(clock * 4) * 1.5);
     g.fillStyle = "#24152e";
     for (const [dy, inset] of [[-1, -1], [0, -1], [1, -1], [2, -1], [3, 0], [4, 1], [5, 2]]) g.fillRect(ax + inset, ay + dy, 7 - inset * 2, 1);
     g.fillStyle = "#ffd257";
@@ -504,7 +502,7 @@ export function makeView(canvas) {
       g.fillRect(Math.round(place.cottage + 23 + (game.wind * 4 + 3) * t), Math.round(place.top - 40 - t * 18), 2 + Math.round(t * 3), 2 + Math.round(t * 2));
     }
     g.globalAlpha = 1;
-    drawLantern(game, clock);
+    drawWayIn(game, clock);
     drawKeeper(game);
     if (game.mode === "play" && !evening) drawMarks(game);
     for (const bit of bits) {

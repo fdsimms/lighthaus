@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { atDock, isAt, onPath, pathLength, walk, walkTo } from "../src/island.js";
+import { isAt, onPath, pathLength, walk, walkTo } from "../src/island.js";
 import { placeFor } from "../src/place.js";
 import { moveTo, newGame } from "../src/sea.js";
-import { WINDOWS } from "./player.js";
+import { playNight, WINDOWS } from "./player.js";
 
 const walkFor = (g, seconds, way) => {
   for (let i = 0; i < seconds * 30; i++) walk(g, 1 / 30, way);
@@ -12,12 +12,19 @@ const walkFor = (g, seconds, way) => {
 for (const [name, size] of Object.entries({ ...WINDOWS, "small phone": [320, 568] })) {
   const game = () => newGame(placeFor(...size));
 
-  test(`${name}: a tap on the dock walks the keeper there from the cottage, in a few seconds`, () => {
+  test(`${name}: a game starts at the cottage, a few seconds' walk from the lighthouse`, () => {
     const g = game();
     assert.equal(isAt(g), "cottage");
-    walkTo(g, g.place.dock.x + 8, g.place.dock.y);
+    walkTo(g, g.place.tower, g.place.top - 30);
     let took = 0;
-    while (isAt(g) !== "dock") walk(g, 0.1), (took += 0.1), assert.ok(took < 9, "it takes too long");
+    while (isAt(g) !== "lighthouse") walk(g, 0.1), (took += 0.1), assert.ok(took < 4, "it takes too long");
+  });
+
+  test(`${name}: a tap on the dock walks there`, () => {
+    const g = game();
+    walkTo(g, g.place.dock.x + 8, g.place.dock.y);
+    walkFor(g, 9);
+    assert.equal(isAt(g), "dock");
   });
 
   test(`${name}: a tap on either building walks to its door`, () => {
@@ -44,10 +51,23 @@ for (const [name, size] of Object.entries({ ...WINDOWS, "small phone": [320, 568
   });
 }
 
-test("turning the phone keeps a keeper on the dock there", () => {
-  const g = newGame(placeFor(390, 750));
-  g.keeper.far = g.keeper.to = atDock(g.place);
-  moveTo(g, placeFor(750, 390));
-  assert.equal(isAt(g), "dock");
-  assert.ok(Math.abs(g.keeper.far - atDock(g.place)) < 0.01);
+test("the keeper is up by the lamp all night, and comes out of the door in the morning", () => {
+  const { game } = playNight({ night: 1, size: WINDOWS.computer, seed: 1, play: (g) => {
+    assert.ok(g.keeper.inside > 0);
+    walk(g, 1 / 30, -1);
+    assert.equal(isAt(g), "lighthouse");
+  } });
+  assert.equal(game.keeper.inside, 0);
+  assert.equal(isAt(game), "lighthouse");
+});
+
+test("turning the phone keeps the keeper on the dock or at the same door", () => {
+  for (const at of ["dock", "lighthouse", "cottage"]) {
+    const g = newGame(placeFor(390, 750)), { dock, doors, top } = g.place;
+    walkTo(g, at === "dock" ? dock.x + 12 : doors[at], at === "dock" ? dock.y : top);
+    walkFor(g, 12);
+    assert.equal(isAt(g), at);
+    moveTo(g, placeFor(750, 390));
+    assert.equal(isAt(g), at);
+  }
 });

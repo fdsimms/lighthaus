@@ -15,8 +15,8 @@ build step: keep it that way unless the owner says otherwise.
 - **A danger gives a warning that can be seen in the dark**, for long enough to act on. The player loses a boat by choosing wrong, never by surprise.
 - **Screens have no tests.** Check a change in a browser on a phone upright (390 and 320 wide), on one sideways, and on a computer, and say what only a
   real phone can show (touch, sound).
-- **The two doors are for rooms later** (`doors`, `src/place.js`; `isAt`, `src/island.js`). Nothing on the screen says they open until something is
-  behind them.
+- **A night starts at the lighthouse's door** (28 December 2026: it was the dock, and the owner asked who was working the lamp). Both
+  doors can have rooms behind them later (`doors`, `src/place.js`; `isAt`, `src/island.js`). Nothing on the screen says the cottage opens until it does.
 - **This repo is public.** No real person's name, email or story in it.
 
 ## Words

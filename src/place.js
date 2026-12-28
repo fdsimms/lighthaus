@@ -22,7 +22,7 @@ export function placeFor(width, height, dpr = 1) {
   const y = Math.round(Math.min(place.low - 14, place.top + (H - place.top) * 0.52)), at = Math.round(shore(place, y));
   place.dock = { x: at - 24, y, to: at + 3 };
   place.path = pathOn(place);
-  // Nothing is behind the doors yet. `isAt` (island.js) says when the keeper is in front of one.
+  // A night starts at the lighthouse's door. Nothing is behind the cottage's yet. `isAt` (island.js) says when the keeper is in front of one.
   place.doors = { lighthouse: place.tower, cottage: Math.min(W - 6, place.cottage + 15) };
   return place;
 }

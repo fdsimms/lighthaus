@@ -1,6 +1,6 @@
 // The rules: what the light, the boats, the rocks, the sea monsters, the pirates and the sirens do.
 // Nothing here draws or touches the page, so the tests can play whole nights of it.
-import { atDock, newKeeper, pathLength } from "./island.js";
+import { comeOut, goIn, moveKeeper, newKeeper } from "./island.js";
 import { shore } from "./place.js";
 
 export const MOST_LOST = 3;
@@ -21,10 +21,7 @@ export function moveTo(game, place) {
     thing.x *= place.W / was.W;
     thing.y *= place.H / was.H;
   }
-  const { keeper } = game, grew = pathLength(place) / pathLength(was);
-  // At the dock stays at the dock, whatever the rest of the path does.
-  const same = (far) => (far <= atDock(was) ? (far * atDock(place)) / atDock(was) : far * grew);
-  Object.assign(keeper, { far: same(keeper.far), to: same(keeper.to) });
+  moveKeeper(game, place);
   game.place = place;
 }
 
@@ -61,7 +58,7 @@ export const DUSK = 5;
 export function startNight(game, dusk = 0) {
   const { night, place } = game;
   Object.assign(game, { mode: "play", dusk, boats: [], monsters: [], pirates: [], adrift: [], sirens: null, nextMonster: night === 3 ? 14 : 5, oil: 100, wound: 0, brought: 0, clock: 0, ending: 0, dawn: 0 });
-  game.keeper.to = atDock(place);
+  goIn(game);
   placeRocks(game, Math.min(place.wide ? 9 : 8, 2 + Math.floor(night * 0.8)));
   game.due = Array.from({ length: BOATS[Math.min(night, BOATS.length) - 1] }, (_, i) => 0.6 + i * Math.max(5, 9 - night * 0.4));
   game.duePirates = Array.from({ length: night < 3 ? 0 : night < 7 ? 1 : 2 }, (_, i) => 5 + i * 9 + between(game, 0, 3));
@@ -139,6 +136,7 @@ function endNight(game, dt, happened) {
   if (!lost) game.dawn = clamp((game.ending - 0.8) / 1.6, 0, 1);
   // Long enough for a sea monster to go under with the last one.
   if (game.ending <= (lost ? 2.2 : 2.8)) return;
+  comeOut(game);
   if (lost) {
     game.mode = "over";
     happened.push({ what: "over" });

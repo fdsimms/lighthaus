@@ -101,26 +101,13 @@ function land(place) {
   }
 
   // The dock, and the steps down to it.
-  // It has to stand out from the water at sunset, at night and in the morning, because that's where a night starts: pale boards
-  // with a dark edge, and a shadow under them that covers the glints on the water. Its lantern is drawn with what moves.
-  const long = dock.to - dock.x + 4, edge = "#24152e";
-  p.globalAlpha = 0.5;
-  for (let i = 0; i < 5; i++) fill("#120b26", dock.x - 3 + i, dock.y + 4 + i * 2, long + 4 - i * 2, 2);
-  p.globalAlpha = 1;
-  for (let x = dock.x + 2; x < dock.to; x += 9) {
-    fill(edge, x - 1, dock.y + 3, 4, 8);
-    fill("#a8734a", x, dock.y + 3, 2, 7);
-  }
-  fill(edge, dock.x - 1, dock.y - 2, long + 2, 6);
-  fill("#ffe3ae", dock.x, dock.y - 1, long, 1);
-  fill("#e2b277", dock.x, dock.y, long, 1);
-  fill("#b57f4f", dock.x, dock.y + 1, long, 2);
-  for (let x = dock.x + 4; x < dock.x + long; x += 5) fill("#8a5a3c", x, dock.y, 1, 3);
-  for (let y = dock.y - 5, i = 0; y > top + 3; y -= 5, i++) {
-    const x = shore(place, y) + 5 + (i % 2);
-    fill(edge, x, y + 1, 6, 1);
-    fill("#e2b277", x, y, 6, 1);
-  }
+  const long = dock.to - dock.x + 4;
+  for (let x = dock.x + 2; x < dock.to; x += 9) fill("#5f3b2a", x, dock.y + 2, 2, 7);
+  fill("#a86f48", dock.x, dock.y - 1, long, 1);
+  fill("#8a5a3c", dock.x, dock.y, long, 2);
+  fill("#ffd257", dock.x, dock.y - 5, 2, 2);
+  fill("#5f3b2a", dock.x, dock.y - 3, 1, 3);
+  for (let y = dock.y - 5, i = 0; y > top + 3; y -= 5, i++) fill("#b98a5e", shore(place, y) + 5 + (i % 2), y, 6, 1);
 
   // The cottage.
   const left = place.cottage;

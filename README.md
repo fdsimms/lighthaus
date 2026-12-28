@@ -5,7 +5,7 @@ it. Lead them past the rocks to the dock before the oil runs out. Bubbles mean a
 you shine the light on one. Boats only listen to sirens until the light chases those off. The fishing boat goes to the fish first. A boat that
 picks up sailors in the water, and gets in, makes up for the boat they lost. Lose three boats and it's over.
 
-Between nights you walk around the island, and the next night starts at the dock.
+Between nights you walk around the island, and the next night starts at the lighthouse's door.
 
 It's plain HTML, CSS and JavaScript, with nothing to install and nothing to build.
 
@@ -19,7 +19,7 @@ Then open http://localhost:5173. (It uses the Python that comes with Xcode's com
 opening `index.html` by itself doesn't: browsers don't load a page's modules from a file.)
 
 Hold the mouse or a finger on the water to shine the light. The arrow keys and Space do the same. 1, 2 and 3 use the oil, the rope and the key, and P
-or Esc pauses. Between nights, click or tap where the keeper should go, or use the arrow keys. Space starts the night from the dock.
+or Esc pauses. Between nights, click or tap where the keeper should go, or use the arrow keys. Space starts the night at the lighthouse.
 
 ## Change it
 
