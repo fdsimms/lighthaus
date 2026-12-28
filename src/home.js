@@ -1,11 +1,14 @@
-// The way home. From night 10 on, the last boat is a ship that has come for the keeper. Once it's at the dock in the morning, he can sail home on
+// The way home. From night 8 on, the last boat is a ship that has come for the keeper. Once it's at the dock in the morning, he can sail home on
 // it, which ends the run well, or stay another night, and then another ship comes. Like sea.js, this never draws or touches the page.
 import { offerForecasts } from "./forecasts.js";
 import { comeOut } from "./island.js";
 import { findNew, offerThree } from "./upgrades.js";
 
-/** The first night a ship comes for the keeper. */
-export const LAST_NIGHT = 10;
+/**
+ * The first night a ship comes for the keeper: the one after the last new danger, fog. The owner's choice, 28 December 2026, over night 10, which
+ * hardly any run on a phone got to.
+ */
+export const LAST_NIGHT = 8;
 /** How many seconds it takes to sail out of sight. */
 export const LEAVING = 9;
 

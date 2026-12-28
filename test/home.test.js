@@ -19,7 +19,7 @@ function morning(size = WINDOWS.computer, night = LAST_NIGHT) {
 }
 const until = (g, mode) => { const all = []; for (let i = 0; i < (LEAVING + 1) * 30 && g.mode !== mode; i++) all.push(...step(g, 1 / 30)); return all; };
 
-test("the last boat of night 10 is the ship home, and there's none before that", () => {
+test("the last boat of the last night is the ship home, and there's none before that", () => {
   for (const night of [1, 5, LAST_NIGHT - 1, LAST_NIGHT, LAST_NIGHT + 3]) for (const size of Object.values(WINDOWS)) {
     const told = [], { game } = playNight({ night, size, seed: 4, play: (g) => leads(g), watch: (g, all) => told.push(...all.filter((e) => e.what === "ship")) });
     const ships = game.boats.filter((b) => b.ferry);

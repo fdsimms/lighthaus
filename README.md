@@ -11,7 +11,7 @@ Between nights you walk around the island, and the next night starts at the ligh
 which lasts until the run is over. Some are boats of your own to send out and lead: one with dynamite, one that gets sailors out of the water, a decoy
 for pirates, and a lightship that two boats a night can wait at until morning. Every run starts without any, but each one adds new upgrades to the ones you might be offered later.
 
-From night 10, the last boat is a ship that has come for you. Lead it in, and in the morning you can walk to the dock and sail home, or stay another
+From night 8, the last boat is a ship that has come for you. Lead it in, and in the morning you can walk to the dock and sail home, or stay another
 night. Another keeper takes over after you.
 
 Once you've met a few dangers, you also pick one of two forecasts before each night, such as pirates or fog. The one you pick is worse than usual, and there's none of the other, or less of it.
