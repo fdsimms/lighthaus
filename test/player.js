@@ -1,6 +1,6 @@
 // A simulated player, for testing how hard a night is. Its aim is perfect, so a person loses more boats than it does.
 import { placeFor } from "../src/place.js";
-import { atSea, DOCK_LAMP, newGame, onRocks, startNight, step, useTool } from "../src/sea.js";
+import { atSea, DOCK_LAMP, newGame, onRocks, seenFrom, startNight, step, useTool, wake } from "../src/sea.js";
 import { choose, has } from "../src/upgrades.js";
 
 /** The same numbers every time for the same seed. */
@@ -19,9 +19,11 @@ export const WINDOWS = { "phone upright": [390, 750, 3], "phone sideways": [780,
 /**
  * Leads the boat in most trouble, or the closest one, around the rocks. What it bothers with: `dodges` the bubbles, `fights` pirates
  * once they're close to a boat, `chases` the sirens off, `rescues` the sailors in the water, and `fishes` before it leads the fishing boat in.
- * `tools` is whether it uses what's on the buttons.
+ * It `spreads` boats out, with a narrow light when others could see a wide one, or it `gathers` them into a bunch and leads that like one boat. It `wakes` the keeper. `tools` is whether it uses what's on the buttons.
  */
-export function leads(game, { dodges = true, fights = true, chases = true, rescues = true, fishes = true, tools = false } = {}) {
+export function leads(game, { dodges = true, fights = true, chases = true, rescues = true, fishes = true, gathers = false, spreads = !gathers, wakes = true, tools = false } = {}) {
+  if (wakes) wake(game);
+  game.narrow = false;
   if (tools) useTools(game);
   if (chases && game.sirens && !game.sirens.gone && !has(game, "wax")) {
     Object.assign(game.aim, { x: game.sirens.rock.x, y: game.sirens.rock.y });
@@ -30,14 +32,20 @@ export function leads(game, { dodges = true, fights = true, chases = true, rescu
   if (fights && wreckPirates(game)) return;
   if (dodges && has(game, "red") && scare(game)) return;
   const { dock } = game.place, far = (b) => Math.hypot(b.x - dock.x, b.y - dock.y), sailing = game.boats.filter((b) => atSea(b) && !b.towed);
+  if (leadDynamite(game, sailing)) return;
   // With a lamp on the dock, a boat that can see it needs no help.
   const alone = (b) => has(game, "dock") && !b.warn && (!b.fishing || b.net) && Math.hypot(b.x - dock.x, (b.y - dock.y) * 1.3) < DOCK_LAMP - 4;
-  const [boat] = game.boats.filter((b) => atSea(b) && (!b.down || b.warn) && !alone(b)).sort((a, b) => b.warn - a.warn || far(a) - far(b));
+  let [boat] = game.boats.filter((b) => atSea(b) && (!b.down || b.warn) && !alone(b)).sort((a, b) => b.warn - a.warn || far(a) - far(b));
   game.shining = !!boat;
   if (!boat) return;
   const away = (b, to) => Math.hypot(b.x - to.x, b.y - to.y);
   const crew = rescues && game.adrift.find((c) => sailing.every((b) => away(boat, c) <= away(b, c)));
   const to = crew || (fishes && boat.fishing && boat.net < 1 && !boat.warn && game.fish) || dock;
+  if (gathers) {
+    const bunch = sailing.filter((b) => away(b, boat) < 62), mean = (of) => bunch.reduce((sum, b) => sum + b[of], 0) / bunch.length, middle = { x: mean("x"), y: mean("y") };
+    if (bunch.length > 1 && !boat.warn && bunch.some((b) => away(b, middle) > 13)) return void Object.assign(game.aim, middle);
+    if (bunch.length > 1) boat = middle;
+  }
   let best = 0, least = Infinity;
   for (let k = 0; k < 32; k++) {
     const a = (k / 32) * Math.PI * 2;
@@ -45,12 +53,15 @@ export function leads(game, { dodges = true, fights = true, chases = true, rescu
     for (let d = 4; d < 24; d += 4) {
       const x = boat.x + Math.cos(a) * d, y = boat.y + Math.sin(a) * d * 0.78;
       for (const r of game.rocks) if (((x - r.x) / (r.r + 6)) ** 2 + ((y - r.y) / (r.r * 0.55 + 6)) ** 2 < 1) cost += 300;
+      if (spreads) for (const b of sailing) if (b !== boat && (d + 4 < 20 || !b.down) && ((x - b.x) / 15) ** 2 + ((y - b.y) / 9) ** 2 < 1) cost += 160;
       if (dodges) for (const m of game.monsters) if (m.t < m.rise + m.stay && ((x - m.x) / 20) ** 2 + ((y - m.y) / 13) ** 2 < 1) cost += 60 + d * 4;
     }
     if (cost < least) [least, best] = [cost, a];
   }
   game.aim.x = boat.x + Math.cos(best) * 16;
   game.aim.y = boat.y + Math.sin(best) * 12;
+  const seen = seenFrom(game);
+  game.narrow = spreads && sailing.some((b) => b !== boat && ((b.x - game.aim.x) / seen.x) ** 2 + ((b.y - game.aim.y) / seen.y) ** 2 < 1.2);
 }
 
 /** More like a person: it only looks up once a second, and doesn't hold the light quite where it meant to. */
@@ -61,7 +72,9 @@ export function person(how = {}) {
     last = game.clock;
     if (game.clock < next) return;
     next = game.clock + 0.7 + game.random() * 0.6;
-    leads(game, { tools: true, ...how });
+    // It has to let go of the water to do that.
+    if (game.doze > 0.6 && how.wakes !== false) return wake(game), void (game.shining = false);
+    leads(game, { tools: true, ...how, wakes: false });
     game.aim.x += (game.random() - 0.5) * 14;
     game.aim.y += (game.random() - 0.5) * 9;
   };
@@ -74,7 +87,20 @@ function useTools(game) {
   if (inTrouble.length > 1 && !game.stopped) useTool(game, "bell");
   else if (inTrouble.includes(closest) && !game.stopped) useTool(game, "rope");
   if (game.oil < 45) useTool(game, "oil");
+  if (!inTrouble.length && game.clock > 1) useTool(game, "boat");
   if (sailing.length > 2) useTool(game, "key");
+}
+
+/** With the dynamite boat out: into the closest rock with no boat near it, unless a boat is in trouble. */
+function leadDynamite(game, sailing) {
+  const [special] = game.specials, away = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  if (!special || sailing.some((b) => b.warn)) return false;
+  const [rock] = game.rocks.filter((r) => !sailing.some((b) => away(b, r) < 34)).sort((a, b) => away(a, special) - away(b, special));
+  if (!rock) return false;
+  const part = Math.min(1, 20 / away(rock, special)), seen = seenFrom(game);
+  Object.assign(game.aim, { x: special.x + (rock.x - special.x) * part, y: special.y + (rock.y - special.y) * part });
+  game.narrow = sailing.some((b) => ((b.x - game.aim.x) / seen.x) ** 2 + ((b.y - game.aim.y) / seen.y) ** 2 < 1.2);
+  return (game.shining = true);
 }
 
 /** With the red lens: scares off a monster that's about to come up next to a boat. */

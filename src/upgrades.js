@@ -5,20 +5,20 @@
 // What each one does is in sea.js, where `has` asks how many of it the player holds.
 
 /**
- * `most` is how many of it one run can have, and `again` is what the second one does. `from` is the first night it's any use on.
+ * `from` is the first night it's any use on.
  * `hidden` ones have to be found.
  */
 export const UPGRADES = {
-  beam: { name: "Wider beam", does: "The light is wider.", again: "The light gets wider again.", most: 2 },
+  rudder: { name: "New rudders", does: "Boats turn to the light faster." },
   rope: { name: "Longer rope", does: "One throw pulls in two boats." },
   bell: { name: "Bell", does: "Ring it once a night, and every ship stops for 5 seconds." },
   dock: { name: "Dock lamp", does: "Boats near the dock come in by themselves." },
   watch: { name: "Lookouts", does: "Boats slow down when there's a rock ahead." },
-  rocks: { name: "Dynamite", does: "There are 2 fewer rocks every night.", again: "Another 2 fewer rocks every night.", from: 3, most: 2 },
+  dynamite: { name: "Dynamite boat", does: "Once a night, send it out and lead it into a rock to blow it up.", from: 3 },
   box: { name: "Toolbox", does: "The oil, rope and key are back every morning." },
   rings: { name: "Life rings", does: "Sailors wait all night, and boats reach them from farther away.", from: 2 },
   red: { name: "Red lens", does: "Light on bubbles scares the monster away.", from: 2, hidden: true },
-  loot: { name: "Treasure", does: "Wreck a pirate ship on a rock, and get back a tool you used.", from: 3, hidden: true },
+  loot: { name: "Treasure", does: "Every second pirate ship you wreck gets you back a used tool.", from: 3, hidden: true },
   horn: { name: "Foghorn", does: "In the dark, boats sail straight on instead of toward a rock.", hidden: true },
   nets: { name: "Bigger nets", does: "A fishing boat comes every night. A full catch gets your tools back.", from: 5, hidden: true },
   wax: { name: "Beeswax", does: "Your sailors plug their ears. Only pirates hear the sirens.", from: 6, hidden: true },
@@ -26,16 +26,13 @@ export const UPGRADES = {
 };
 const IDS = Object.keys(UPGRADES);
 
-/** How many of this one the player holds. */
+/** 1 if the player has it in this run, and 0 if not. */
 export const has = (game, id) => game.has[id] ?? 0;
-
-/** What this one would do for the player now. */
-export const doesNow = (game, id) => (has(game, id) && UPGRADES[id].again) || UPGRADES[id].does;
 
 /** Only the ones there are, for a list that was kept by another version of the game. */
 export const known = (ids) => [...new Set(Array.isArray(ids) ? ids : [])].filter((id) => IDS.includes(id));
 
-const canHave = (game, id) => has(game, id) < (UPGRADES[id].most ?? 1);
+const canHave = (game, id) => !has(game, id);
 
 /** Up to `count` different ones out of a list, in any order. */
 function some(game, ids, count) {

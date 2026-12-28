@@ -1,9 +1,9 @@
 // Draws the game, thirty to sixty times a second. It only looks at the game, and never changes it.
 import { CLIMB, isAt, onPath } from "./island.js";
-import { blinded, boatPicture, keeper, leaping, monster, notes, paper, rockPicture, siren, walking, waving } from "./pictures.js";
+import { blinded, boatPicture, catches, keeper, leaping, monster, notes, paper, rockPicture, siren, sleepy, walking, waving } from "./pictures.js";
 import { shore } from "./place.js";
 import { drawScenery, MOON, moonAt } from "./scenery.js";
-import { DOCK_LAMP, DUSK, isUp, patienceOf, pool, REACH, singing, SINKING } from "./sea.js";
+import { areCalled, DOCK_LAMP, DUSK, isAsleep, isUp, NODDING, patienceOf, pool, REACH, seenFrom, singing, SINKING } from "./sea.js";
 import { has } from "./upgrades.js";
 
 const between = (a, b) => a + Math.random() * (b - a);
@@ -18,12 +18,14 @@ const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const SPLASHES = {
   wreck: { count: 14, colors: ["#7a4630", "#c98a55", "#dfe8ff"], wide: 0, x: 16, up: [4, 24], long: [0.6, 1.3] },
   cheer: { count: 12, colors: ["#ffd257", "#fff7d0", "#ff8a3d"], wide: 0, x: 14, up: [8, 30], long: [0.6, 1.2] },
+  blast: { count: 60, colors: ["#fff7d0", "#ffd257", "#ff8a3d", "#e0604f", "#8d86a8"], wide: 8, x: 42, up: [12, 62], long: [0.5, 1.3] },
   splash: { count: 18, colors: ["#dff1ff", "#8fc4e8", "#ffffff"], wide: 10, x: 20, up: [10, 38], long: [0.5, 1] },
 };
 
 export function makeView(canvas) {
   const g = canvas.getContext("2d");
-  let scenery, lit, before, glints = [], stars = [], bits = [], glow = 0, wave = 0;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  let scenery, lit, before, glints = [], stars = [], bits = [], glow = 0, wave = 0, size = null, falling = null, flash = null, nextFalling = between(8, 25);
 
   function fit(place) {
     const { W, H, size, horizon } = place;
@@ -40,13 +42,22 @@ export function makeView(canvas) {
 
   function burst(kind, x, y) {
     const { count, colors, wide, x: side, up, long } = SPLASHES[kind];
+    if (kind === "blast" && !calm.matches) flash = { x, y, t: 0 };
     for (let i = 0; i < count; i++) bits.push({ x: x + between(-wide, wide), y, vx: between(-side, side), vy: -between(...up), color: pick(colors), left: between(...long) });
   }
 
   /** What moves without being part of the rules: the light coming on, what flies about, the keeper's arms. */
   function move(game, dt) {
-    glow += ((game.lit ? 1 : 0) - glow) * Math.min(1, dt * 14);
+    // It flickers while the keeper nods, faster and faster. With reduced motion it just gets dimmer.
+    const nods = isAsleep(game) ? 1 : game.doze / NODDING, dips = calm.matches ? nods * 0.5 : Math.sin(game.doze * (5 + nods * 9)) > 0.75 - nods * 0.5 ? 0.35 + nods * 0.35 : 0;
+    glow += ((game.lit ? 1 - (game.doze ? dips : 0) : 0) - glow) * Math.min(1, dt * 14);
     wave = Math.max(0, wave - dt);
+    // The light gets narrower and wider instead of jumping.
+    const now = { pool: pool(game), seen: seenFrom(game) }, part = Math.min(1, dt * 12);
+    size ??= now;
+    for (const which of ["pool", "seen"]) for (const of of ["x", "y"]) size[which][of] += (now[which][of] - size[which][of]) * part;
+    moveFalling(game, dt);
+    if (flash && (flash.t += dt) > 0.4) flash = null;
     for (const bit of bits) {
       bit.left -= dt;
       bit.x += bit.vx * dt;
@@ -56,10 +67,35 @@ export function makeView(canvas) {
     bits = bits.filter((bit) => bit.left > 0);
   }
 
+  /** A shooting star, two or three times a night. */
+  function moveFalling({ place, dusk, dawn, mode }, dt) {
+    const dark = !dusk && !dawn && mode !== "ashore";
+    if (falling && (falling.t += dt) > falling.long) falling = null;
+    if (!dark || calm.matches || falling || (nextFalling -= dt) > 0) return;
+    nextFalling = between(18, 40);
+    const side = Math.random() < 0.5 ? 1 : -1, W = place.edge;
+    falling = { t: 0, long: between(0.7, 1), side, x: side > 0 ? between(0.05, 0.45) * W : between(0.55, 0.95) * W, y: between(0.06, 0.4) * place.horizon, speed: between(75, 105), steep: between(0.3, 0.5) };
+  }
+
+  function drawFalling(place) {
+    if (!falling) return;
+    const { t, long, side, x, y, speed, steep } = falling, moon = moonAt(place);
+    for (let i = 0; i < 16; i++) {
+      const far = t * speed - i;
+      if (far < 0) break;
+      const px = Math.round(x + side * far), py = Math.round(y + far * steep);
+      if (Math.hypot(px - moon.x, py - moon.y) < MOON + 1 || py > place.horizon - 8) continue;
+      g.globalAlpha = (1 - i / 16) * Math.min(1, (long - t) * 4);
+      g.fillStyle = i < 2 ? "#ffffff" : i < 7 ? "#dfe8ff" : "#8f9cd6";
+      g.fillRect(px, py, i < 2 ? 2 : 1, 1);
+    }
+    g.globalAlpha = 1;
+  }
+
   const farOut = (place, y) => y < place.horizon + (place.H - place.horizon) * 0.3;
 
   // ===== What's on the water =====
-  function things(p, game, isLit, list = [...game.rocks, ...game.boats, ...game.pirates, ...game.monsters, ...game.adrift]) {
+  function things(p, game, isLit, list = [...game.rocks, ...game.boats, ...game.specials, ...game.pirates, ...game.monsters, ...game.adrift]) {
     const deep = (o) => (o.grabbed ? o.grabbed.y + 1 : o.y);
     for (const thing of list.sort((a, b) => deep(a) - deep(b))) {
       if (thing.rise) drawMonster(p, game, thing, isLit);
@@ -167,15 +203,31 @@ export function makeView(canvas) {
         p.scale(-1, 1);
       } else p.translate(x, 0);
       p.drawImage(picture, 0, 0, w, h - under, 0, y, w, h - under);
+      const pile = !under && boat.net > 0.08 && catches[Math.min(catches.length, Math.ceil(boat.net * catches.length)) - 1][isLit ? "lit" : "dark"];
+      if (pile) p.drawImage(pile, 0, y + 8 - pile.height);
       p.restore();
     }
     if (boat.sunk) return;
     p.fillStyle = isLit ? "#dff1ff" : "#4d6fb0";
     p.fillRect(x + 1, y + h, w - 2, 1);
+    if (boat.kind === "dynamite") {
+      // The spark on its fuse, which shows in the dark.
+      const sx = boat.left ? x + w - 13 : x + 12, on = Math.sin(game.clock * 17) > 0;
+      p.fillStyle = on ? "#fff7d0" : "#ffb03d";
+      p.fillRect(sx - 1, y, 3, 1);
+      p.fillRect(sx, y - 1, 1, 3);
+      if (on) for (const [dx, dy] of [[-2, -2], [2, -2], [2, 2]]) p.fillRect(sx + dx, y + dy, 1, 1);
+    }
     const back = (n, long) => (boat.left ? x + w - n - long : x + n);
-    if (boat.net > 0.05) {
-      p.fillStyle = isLit ? "#e6f4ff" : "#9fc0e0";
-      for (let i = 0; i < Math.ceil(boat.net * 6); i++) p.fillRect(back(2 + (i % 4), 1), y + h - 5 - Math.floor(i / 4), 1, 1);
+    if (boat.net >= 1) {
+      // Gulls, after the fish.
+      p.fillStyle = isLit ? "#ffffff" : "#a9b8e6";
+      for (const [i, of] of [0, 2.4].entries()) {
+        const a = game.clock * (1.3 + i * 0.3) + of, gx = back(4, 1) + Math.round(Math.cos(a) * 8), gy = y - 3 - i * 3 + Math.round(Math.sin(a) * 2), up = Math.sin(game.clock * 9 + i) > 0 ? 1 : 0;
+        p.fillRect(gx, gy, 1, 1);
+        p.fillRect(gx - 2, gy - up, 2, 1);
+        p.fillRect(gx + 1, gy - up, 2, 1);
+      }
     }
     if (boat.aboard) {
       p.fillStyle = "#ff7a4a";
@@ -279,7 +331,7 @@ export function makeView(canvas) {
 
   // ===== The light =====
   function drawLight(game) {
-    const { aim, clock, place } = game, { tower, lamp, W, horizon } = place, { x: rx, y: ry } = pool(game);
+    const { aim, clock, place } = game, { tower, lamp, W, horizon } = place, { pool: { x: rx, y: ry }, seen } = size;
     const far = Math.hypot(aim.x - tower, aim.y - lamp) || 1, px = -(aim.y - lamp) / far, py = (aim.x - tower) / far;
     g.fillStyle = "#ffe896";
     for (const wide of [1, 0.55]) {
@@ -291,6 +343,14 @@ export function makeView(canvas) {
       g.lineTo(aim.x - px * r, aim.y - py * r);
       g.lineTo(tower - px * 3, lamp - py * 3);
       g.fill();
+    }
+    // How far away boats see it.
+    g.fillStyle = "#ffe896";
+    g.globalAlpha = glow * 0.35;
+    const dots = Math.round((seen.x + seen.y) / 1.7);
+    for (let i = 0; i < dots; i++) {
+      const a = (i / dots) * Math.PI * 2 + clock * 0.06, x = Math.round(aim.x + Math.cos(a) * seen.x), y = Math.round(aim.y + Math.sin(a) * seen.y);
+      if (y > horizon + 1) g.fillRect(x, y, 1, 1);
     }
     // The whole sea as it is in the light, of which only what's in the pool is shown.
     lit.drawImage(scenery.lit, 0, 0);
@@ -314,7 +374,7 @@ export function makeView(canvas) {
     }
     // What stands in the light is lit to its top, which sticks up past the edge of it.
     g.globalAlpha = glow;
-    things(g, game, true, [...game.rocks, ...game.boats, ...game.pirates, ...game.monsters.filter(isUp)].filter((o) => (!o.sunk || o.grabbed) && ((o.x - aim.x) / rx) ** 2 + ((o.y - aim.y) / ry) ** 2 < 1));
+    things(g, game, true, [...game.rocks, ...game.boats, ...game.specials, ...game.pirates, ...game.monsters.filter(isUp)].filter((o) => (!o.sunk || o.grabbed) && ((o.x - aim.x) / rx) ** 2 + ((o.y - aim.y) / ry) ** 2 < 1));
     g.globalAlpha = 1;
   }
 
@@ -384,18 +444,42 @@ export function makeView(canvas) {
   }
 
   /** On the balcony by the lamp, behind its rail, once they've climbed up there. */
-  function drawUpThere({ tower, lamp }, inside) {
-    if (inside < CLIMB) return;
-    g.drawImage(wave > 0 && Math.floor(wave * 5) % 2 ? waving : keeper, tower - 14, lamp - 4);
+  /** The bubble says where to tap, and it's wide enough to find on a phone. */
+  function drawAsleep(tower, lamp, clock) {
+    const nod = Math.sin(clock * 3) > 0 ? 1 : 0;
+    g.drawImage(sleepy, tower - 14, lamp - 4 + nod);
+    railing(tower, lamp);
+    const x = tower - 31, y = lamp - 20 - (calm.matches ? 0 : nod);
+    g.fillStyle = "#1d1428";
+    g.fillRect(x, y + 1, 19, 12);
+    g.fillRect(x + 1, y, 17, 14);
+    g.fillStyle = "#fff4d6";
+    g.fillRect(x + 1, y + 1, 17, 12);
+    g.fillRect(x + 14, y + 13, 3, 2);
+    g.fillRect(x + 15, y + 15, 2, 1);
+    g.fillStyle = "#34507e";
+    for (const [zx, zy, size] of [[3, 6, 4], [8, 4, 3], [12, 3, 3]]) {
+      g.fillRect(x + zx, y + zy, size, 1);
+      g.fillRect(x + zx, y + zy + size, size, 1);
+      for (let i = 1; i < size; i++) g.fillRect(x + zx + size - 1 - i, y + zy + i, 1, 1);
+    }
+  }
+  function railing(tower, lamp) {
     g.fillStyle = "#3a2c4e";
     g.fillRect(tower - 14, lamp + 10, 11, 1);
     g.fillStyle = "#6b5a86";
     g.fillRect(tower - 14, lamp + 6, 11, 1);
     for (const x of [-14, -10, -6]) g.fillRect(tower + x, lamp + 6, 1, 4);
   }
+  function drawUpThere({ tower, lamp }, { inside, doze, clock }) {
+    if (inside < CLIMB) return;
+    if (doze) return drawAsleep(tower, lamp, clock);
+    g.drawImage(wave > 0 && Math.floor(wave * 5) % 2 ? waving : keeper, tower - 14, lamp - 4);
+    railing(tower, lamp);
+  }
 
-  function drawKeeper({ place, keeper: { far, to, left, walked, inside } }) {
-    if (inside) return drawUpThere(place, inside);
+  function drawKeeper({ place, keeper: { far, to, left, walked, inside }, doze, clock }) {
+    if (inside) return drawUpThere(place, { inside, doze, clock });
     if (walked && Math.abs(to - far) > 6) {
       const end = onPath(place, to);
       g.fillStyle = "#ffd257";
@@ -427,8 +511,9 @@ export function makeView(canvas) {
       for (const [dx, dy, w, h] of [[-1, 0, 3, 1], [0, 0, 1, 7], [-3, 4, 1, 2], [3, 4, 1, 2], [-2, 6, 5, 1]]) g.fillRect(x + dx, y + dy, w, h);
     }
     for (const boat of boats) {
-      if (boat.warn && Math.floor(clock * 6) % 3) {
-        const x = Math.round(boat.x), y = Math.round(boat.y - (farOut(place, boat.y) ? 17 : 23));
+      const x = Math.round(boat.x), y = Math.round(boat.y - (farOut(place, boat.y) ? 17 : 23));
+      if (boat.warn && areCalled(game)) drawHeart(x, y + 3, Math.sin(clock * 7 + boat.rocking) > 0);
+      else if (boat.warn && Math.floor(clock * 6) % 3) {
         g.fillStyle = "#2b1c33";
         g.fillRect(x - 2, y - 1, 5, 9);
         g.fillStyle = "#ff6b5b";
@@ -453,6 +538,18 @@ export function makeView(canvas) {
         g.stroke();
       }
     }
+  }
+
+  /** Over a boat that sirens have. It beats. */
+  function drawHeart(x, y, big) {
+    const rows = big ? [[-3, 2], [1, 2], [-4, 9], [-4, 9], [-3, 7], [-2, 5], [-1, 3], [0, 1]] : [[-2, 2], [1, 2], [-3, 7], [-3, 7], [-2, 5], [-1, 3], [0, 1]];
+    const top = y - (big ? 5 : 4), at = (i) => top + Math.max(0, i - 1);
+    for (const [color, room] of [["#2b1c33", 1], ["#ff7fae", 0]]) {
+      g.fillStyle = color;
+      rows.forEach(([from, long], i) => g.fillRect(x + from - room, at(i) - room, long + room * 2, 1 + room * 2));
+    }
+    g.fillStyle = "#ffd3e2";
+    g.fillRect(x - 2, top + 1, 1, 1);
   }
 
   /** The lamp on the dock, and how far away a boat can see it. */
@@ -512,6 +609,7 @@ export function makeView(canvas) {
     else {
       g.drawImage(scenery.night, 0, 0);
       drawStars(clock);
+      drawFalling(place);
     }
     if (dawn) {
       g.globalAlpha = dawn;
@@ -542,6 +640,19 @@ export function makeView(canvas) {
     drawWayIn(game, clock);
     drawKeeper(game);
     if (game.mode === "play" && !evening) drawMarks(game);
+    if (flash) {
+      // A ball of fire that grows and thins out.
+      const r = 6 + flash.t * 48;
+      for (const [part, color] of [[1, "#ff8a3d"], [0.7, "#ffd257"], [0.4, "#fff7d0"]]) {
+        g.globalAlpha = (1 - flash.t / 0.4) * 0.8;
+        g.fillStyle = color;
+        for (let j = -Math.floor(r * part); j <= r * part; j++) {
+          const half = Math.round(Math.sqrt(Math.max(0, (r * part) ** 2 - j * j)));
+          g.fillRect(Math.round(flash.x) - half, Math.round(flash.y - 3 + j * 0.8), half * 2, 1);
+        }
+      }
+      g.globalAlpha = 1;
+    }
     for (const bit of bits) {
       g.fillStyle = bit.color;
       g.fillRect(Math.round(bit.x), Math.round(bit.y), 2, 2);

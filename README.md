@@ -1,9 +1,11 @@
 # lighthaus
 
 Tiny Lighthouse, a small pixel art game for a phone or a computer. You keep the light: hold on the water to shine it there, and boats sail toward
-it. Lead them past the rocks to the dock before the oil runs out. Bubbles mean a sea monster is coming up. Pirates steer around the rocks, unless
-you shine the light on one. Boats only listen to sirens until the light chases those off. The fishing boat goes to the fish first. A boat that
-picks up sailors in the water, and gets in, makes up for the boat they lost. Lose three boats and it's over.
+it. Lead them past the rocks to the dock before the oil runs out. Boats that follow the light don't look out for each other, and two that hit each
+other both sink, so make the light narrow to lead one at a time. Bubbles mean a sea monster is coming up. Pirates steer around the rocks, unless
+you shine the light on one. Boats only listen to sirens until the light chases those off. The fishing boat goes to the fish first. The keeper
+gets sleepy on later nights, and the light goes out until you wake him. A boat that picks up sailors in the water, and gets in, makes up for the boat
+they lost. Lose three boats and it's over.
 
 Between nights you walk around the island, and the next night starts at the lighthouse's door. Every morning you pick one of three upgrades,
 which lasts until the run is over. Every run starts without any, but each one you lose adds new upgrades to the ones you might be offered later.
@@ -20,9 +22,11 @@ npm start
 Then open http://localhost:5173. (It uses the Python that comes with Xcode's command line tools. Any other way of serving the folder works too, but
 opening `index.html` by itself doesn't: browsers don't load a page's modules from a file.)
 
-Hold the mouse or a finger on the water to shine the light. The arrow keys and Space do the same. 1, 2 and 3 use the oil, the rope and the key, 4 rings
-the bell if you have it, and P or Esc pauses. Between nights, 1, 2 and 3 pick an upgrade. Click or tap where the keeper should go, or use the arrow
-keys. Space starts the night at the lighthouse.
+Hold the mouse or a finger on the water to shine the light. The arrow keys and Space do the same. N or the mouse wheel makes the light narrow or
+wide. 1, 2 and 3 use the oil, the rope and the key, 4 rings the bell and 5 sends out your own boat, if you have them. Click the keeper or press
+Enter to wake him up. P or Esc pauses.
+
+Between nights, 1, 2 and 3 pick an upgrade. Click or tap where the keeper should go, or use the arrow keys. Space starts the night at the lighthouse.
 
 ## Change it
 

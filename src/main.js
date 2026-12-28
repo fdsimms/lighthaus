@@ -2,9 +2,9 @@
 import { ICONS, UPGRADE_ICONS } from "./pictures.js";
 import { comeOut, isAt, walk, walkTo } from "./island.js";
 import { placeFor } from "./place.js";
-import { DUSK, mostLost, moveTo, newGame, startNight, startOver, step, TOOLS, useTool } from "./sea.js";
+import { DUSK, hasSpecial, mostLost, moveTo, newGame, startNight, startOver, step, TOOLS, useTool, wake } from "./sea.js";
 import { isQuiet, setQuiet, sounds, wakeSound } from "./sound.js";
-import { choose, doesNow, has, known, UPGRADES } from "./upgrades.js";
+import { choose, has, known, UPGRADES } from "./upgrades.js";
 import { makeView } from "./view.js";
 
 const $ = (id) => document.getElementById(id);
@@ -44,12 +44,14 @@ const TOOL_WORDS = {
   rope: { name: "Rope", does: "Throw a rope to the closest boat, and pull it in", did: "You're pulling the closest boat in.", couldnt: "There's no boat to throw the rope to." },
   key: { name: "Key", does: "Wind the lamp, for a wider light for 10 seconds", did: "You wound the lamp. The light is wider for 10 seconds." },
   bell: { name: "Bell", does: "Ring the bell, and every ship stops for 5 seconds", did: "Every ship stops for 5 seconds. Boats still turn to the light.", couldnt: "There's no boat to hear the bell." },
+  boat: { name: "Boat", does: "Send out your dynamite boat", did: "Your dynamite boat is out. Lead it into a rock, a sea monster or pirates." },
 };
 /** What it says about sirens, to boats that hear them and to ones that don't. */
 const SIRENS = {
   true: { tonight: TONIGHT[5], singing: "Sirens are singing, and the boats only listen to them. Hold the light on them.", gone: "The sirens swam away. The boats follow the light again." },
   false: { tonight: "There are sirens tonight, but only pirates hear them.", singing: "Sirens are singing, but only pirates hear them.", gone: "The sirens swam away." },
 };
+const howToWake = (him) => (matchMedia("(pointer: coarse)").matches ? `Tap ${him} to wake him up.` : `Click ${him} or press Enter to wake him up.`);
 const sirens = () => SIRENS[!has(game, "wax")];
 
 let said = "";
@@ -76,6 +78,11 @@ function showTop() {
   $("top").classList.toggle("light", ashore || game.dusk > 0);
   if (!ashore) $("night").textContent = `Night ${game.night}`;
   $("use-bell").hidden = !has(game, "bell");
+  $("use-boat").hidden = !hasSpecial(game);
+  // There's only one boat on night 1.
+  $("narrow").hidden = game.night < 2;
+  $("narrow").disabled = game.mode !== "play";
+  $("narrow").setAttribute("aria-pressed", !!game.narrow);
   for (const tool of TOOLS) $(`use-${tool}`).disabled = !game.tools[tool] || game.mode !== "play";
 }
 
@@ -98,7 +105,7 @@ function showOffer() {
   $("offer").hidden = !game.offer.length;
   $("offer").classList.remove("found");
   $("offerword").textContent = "Pick one for this run";
-  $("cards").innerHTML = game.offer.map((id) => card("button", id, doesNow(game, id))).join("");
+  $("cards").innerHTML = game.offer.map((id) => card("button", id, UPGRADES[id].does)).join("");
   showHeld();
 }
 
@@ -112,7 +119,7 @@ function showFound(found) {
 }
 
 function showHeld() {
-  const list = Object.keys(game.has), name = (id) => `${UPGRADES[id].name}${game.has[id] > 1 ? ` (${game.has[id]})` : ""}`;
+  const list = Object.keys(game.has), name = (id) => UPGRADES[id].name;
   $("held").hidden = !list.length || game.mode !== "ashore" || game.offer.length > 0;
   $("held").innerHTML = list.map((id) => `<i role="img" aria-label="${name(id)}">${UPGRADE_ICONS[id]}</i>`).join("");
   $("heldnames").hidden = !list.length;
@@ -184,15 +191,33 @@ const tell = {
   wrecked({ by, x, y, adrift }) {
     sounds.crash();
     view.burst(by === "monster" ? "splash" : "wreck", x, y);
-    const how = { rocks: "A boat hit the rocks.", monster: "A sea monster sank a boat.", pirates: "Pirates sank a boat.", sirens: "The sirens drew a boat onto the rocks." }[by], left = mostLost(game) - game.lost;
+    const how = { rocks: "A boat hit the rocks.", monster: "A sea monster sank a boat.", pirates: "Pirates sank a boat.", sirens: "The sirens drew a boat onto the rocks.", dynamite: "The dynamite sank a boat." }[by], left = mostLost(game) - game.lost;
     say(left > 0 ? `${how} ${left} more and it's over.${adrift ? " Lead another boat to the sailors." : ""}` : how);
   },
+  blast({ x, y, rock, sirens, monsters, pirates }) {
+    sounds.blast();
+    view.burst("blast", x, y);
+    say(sirens ? "You blew up the sirens' rock." : rock ? "You blew up a rock." : monsters ? "You blew up a sea monster." : pirates ? "You blew up the pirates." : "The dynamite went off.");
+  },
+  nodding() {
+    sounds.yawn();
+    say(`The keeper is falling asleep. ${howToWake("him")}`);
+  },
+  asleep: () => say(`The light is out. ${howToWake("the keeper")}`),
+  collided({ x, y, adrift }) {
+    sounds.crash();
+    view.burst("wreck", x - 4, y);
+    view.burst("wreck", x + 4, y);
+    const left = mostLost(game) - game.lost;
+    say(`Two boats hit each other, and both sank.${left > 0 ? ` ${left} more and it's over.${adrift ? " Lead another boat to the sailors." : ""}` : ""}`);
+  },
+  second: () => game.night === 2 && say("If two boats hit each other, both sink.\nA narrow light leads one at a time."),
   piratesWrecked({ by, x, y, loot }) {
     sounds.crash();
     sounds.cheer();
     view.burst(by === "monster" ? "splash" : "wreck", x, y);
     showTop();
-    say(by === "monster" ? "A sea monster sank the pirates." : `You wrecked the pirates.${loot ? ` Their treasure got you ${GIFTS[loot]}.` : ""}`);
+    say(by === "monster" ? "A sea monster sank the pirates." : `You wrecked the pirates.${loot ? ` Their treasure got you ${GIFTS[loot]}.` : has(game, "loot") && game.looted === 1 ? " One more, and you get their treasure." : ""}`);
   },
   morning({ brought, of, pirates, gifts }) {
     const lines = [`You brought in ${brought} of ${many(of, "boat")}.`];
@@ -251,13 +276,41 @@ function use(tool) {
   if (game.mode !== "play" || game.dusk || !game.tools[tool]) return;
   const words = TOOL_WORDS[tool];
   if (!useTool(game, tool)) return say(words.couldnt);
-  sounds[tool === "bell" ? "toll" : tool]();
+  sounds[{ bell: "toll", boat: "rope" }[tool] ?? tool]();
   say(words.did);
   showTop();
 }
 
+/** A narrow light is seen from half as far, so it leads one boat out of a few. */
+function setNarrow(on) {
+  if (game.mode !== "play" || game.dusk || game.night < 2 || game.narrow === on) return;
+  game.narrow = on;
+  sounds[on ? "narrow" : "wide"]();
+  showTop();
+}
+
 // ===== Hands =====
-let held = false;
+/** At night a button works as soon as it's touched. While one finger holds the light, a phone doesn't always count another one's tap as a click. */
+function press(button, act) {
+  button.addEventListener("pointerdown", (e) => {
+    if (e.button) return;
+    e.preventDefault();
+    act();
+  });
+  // From the keyboard.
+  button.addEventListener("click", (e) => e.detail || act());
+}
+function wakeUp() {
+  if (!wake(game)) return;
+  sounds.awake();
+  say("The keeper is awake again.");
+}
+/** Whether that's the keeper up at the lamp. A finger isn't as exact as the drawing is small, so it's a wide spot around the lamp. */
+const isKeeper = (e) => {
+  const { tower, lamp, size } = game.place;
+  return Math.abs(e.clientX - (tower - 12) * size) < Math.max(26 * size, 44) && Math.abs(e.clientY - (lamp - 4) * size) < Math.max(22 * size, 44);
+};
+let held = false, holder = null; // the finger that holds the light
 const keys = new Set();
 function letGo() {
   held = false;
@@ -273,18 +326,25 @@ sea.addEventListener("pointerdown", (e) => {
   if (game.mode === "pause") return;
   e.preventDefault();
   wakeSound();
+  // Another finger can be holding the light, and that one goes on.
+  if (game.doze && game.mode === "play" && isKeeper(e)) return wakeUp();
   held = true;
+  holder = e.pointerId;
   if (isAshore()) walkTo(game, e.clientX / game.place.size, e.clientY / game.place.size);
   else aimAt(e);
   sea.focus({ preventScroll: true });
   try { sea.setPointerCapture(e.pointerId); } catch {}
 });
 sea.addEventListener("pointermove", (e) => {
-  if (game.mode === "play" && (held || e.pointerType === "mouse")) aimAt(e);
+  if (game.mode === "play" && (held ? e.pointerId === holder : e.pointerType === "mouse")) aimAt(e);
   if (isAshore() && held) walkTo(game, e.clientX / game.place.size, e.clientY / game.place.size);
 });
-for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) sea.addEventListener(end, () => (held = false));
+for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) sea.addEventListener(end, (e) => e.pointerId === holder && (held = false));
 sea.addEventListener("contextmenu", (e) => e.preventDefault());
+sea.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  if (Math.abs(e.deltaY) > 3) setNarrow(e.deltaY > 0);
+}, { passive: false });
 
 const MOVES = { ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1], ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0], " ": [0, 0] };
 const named = (e) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
@@ -298,8 +358,13 @@ addEventListener("keydown", (e) => {
     if (!e.repeat) begin();
     return;
   }
+  if (key === "Enter" && game.doze) {
+    e.preventDefault();
+    return wakeUp();
+  }
   if (game.offer[key - 1]) return take(game.offer[key - 1]);
   if (TOOLS[key - 1]) return use(TOOLS[key - 1]);
+  if (key === "n" && !e.repeat) return setNarrow(!game.narrow);
   if (MOVES[key] && !(key === " " && e.target.tagName === "BUTTON")) {
     e.preventDefault();
     keys.add(key);
@@ -317,8 +382,13 @@ $("start").addEventListener("click", begin);
 $("pause").innerHTML = ICONS.pause;
 $("pause").addEventListener("click", () => (game.mode === "pause" ? goOn() : pause()));
 $("kit").innerHTML = TOOLS.map((tool) => `<button id="use-${tool}" aria-label="${TOOL_WORDS[tool].name}: ${TOOL_WORDS[tool].does}" title="${TOOL_WORDS[tool].does}"><span class="sq">${ICONS[tool]}</span>${TOOL_WORDS[tool].name}</button>`).join("");
-for (const tool of TOOLS) $(`use-${tool}`).addEventListener("click", () => {
+for (const tool of TOOLS) press($(`use-${tool}`), () => {
   use(tool);
+  sea.focus({ preventScroll: true });
+});
+$("narrow").innerHTML = `<span class="sq">${ICONS.narrow}</span>Narrow`;
+press($("narrow"), () => {
+  setNarrow(!game.narrow);
   sea.focus({ preventScroll: true });
 });
 function showSound() {
@@ -361,8 +431,8 @@ function start(was) {
   view.fit(game.place);
   showSound();
   if (was?.night) {
-    const { night, saved, lost, tools, has = {}, offer = [] } = was;
-    Object.assign(game, { night, saved, lost, tools, has: Object.fromEntries(known(Object.keys(has)).map((id) => [id, has[id]])), offer: known(offer) });
+    const { night, saved, lost, tools, looted = 0, has = {}, offer = [] } = was;
+    Object.assign(game, { night, saved, lost, tools, looted, has: Object.fromEntries(known(Object.keys(has)).map((id) => [id, 1])), offer: known(offer) });
     comeOut(game);
     tellAshore(`Night ${night}`, [`You've brought in ${many(saved, "boat")} so far.`]);
     showOffer();
@@ -381,6 +451,6 @@ function start(was) {
 
 // Only on claude.ai, where the page reloads when a new version of it is put there: that keeps the night you're on.
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => (game.mode === "over" || (game.mode === "ashore" && !game.dawn && game.night === 1) ? {} : { night: game.night, saved: game.saved, lost: game.lost, tools: game.tools, has: game.has, offer: game.offer }));
+hot?.snapshot?.(() => (game.mode === "over" || (game.mode === "ashore" && !game.dawn && game.night === 1) ? {} : { night: game.night, saved: game.saved, lost: game.lost, tools: game.tools, looted: game.looted, has: game.has, offer: game.offer }));
 if (hot?.ready) hot.ready(start);
 else start(hot?.data);

@@ -103,9 +103,33 @@ const trawler = both([
   "...GGGGGGGGGGGG...",
 ], { ...HULL, g: "#58b98f", G: "#2b6f5c", n: "#dfe8ff" }, 0.55);
 
+/** The fish on the fishing boat, behind its cabin: a bigger pile the fuller its net got, from nothing to all of it. */
+const FISH = { s: "#9fd0ee", c: "#eef8ff", w: "#5d7fb8", o: "#ff9a5c", k: "#2b1c33" };
+const PILE = ["...s.s..", "..scsw..", ".wcsoos.", ".sscwsc.", "socsswcs", "wsswocsw"];
+export const catches = PILE.map((_, i) => both(PILE.slice(PILE.length - 1 - i), FISH, 0.15));
+
+/** The player's own boats (`SPECIALS`, sea.js). */
+const specials = {
+  // A raft with a bundle of dynamite on it. The spark on its fuse is drawn by view.js.
+  dynamite: both([
+    "..........kk...",
+    ".........k.....",
+    "....r.rr.r.....",
+    "...rrrrrrrrr...",
+    "...rrrrrrrrr...",
+    "...cccccccccc..",
+    "...rrrrrrrrr...",
+    "...rrrrrrrrr...",
+    "tttttttttttttt.",
+    ".bbbbbbbbbbbb..",
+    "..b..b..b..b...",
+  ], { k: "#c9b48a", r: "#e0604f", c: "#f3e6b8", t: "#d2a56b", b: "#8a5a3c" }, 0.3),
+};
+
 /** A sailboat far out is drawn smaller. */
 export function boatPicture(boat, farOut) {
   if (boat.pirates) return pirates;
+  if (boat.kind) return specials[boat.kind];
   if (boat.fishing) return trawler;
   if (boat.steam) return steamer;
   return sailboats[Math.floor(boat.color * sailboats.length)][farOut ? "far" : "near"];
@@ -149,6 +173,23 @@ export const keeper = sprite([
   "...bb.bb..",
   "..kkk.kkk.",
 ], COAT);
+/** Nodding off: the head hangs, and the eyes are shut. */
+export const sleepy = sprite([
+  "..........",
+  "..yyyy....",
+  ".yyyyyy...",
+  "yyyyyyyy..",
+  ".fefeff...",
+  ".ffffyyy..",
+  ".yyyyyyyo.",
+  ".ffyyyyoo.",
+  "...yyyyo..",
+  "...yyyyo..",
+  "...yyyyo..",
+  "...bb.bb..",
+  "...bb.bb..",
+  "..kkk.kkk.",
+], { ...COAT, e: "#b9795c" });
 export const siren = both([
   "...pppp.....",
   "..pppppp....",
@@ -258,23 +299,27 @@ const icon = (rows) => {
   const dots = rows.flatMap((row, y) => [...row].map((k, x) => (INK[k] ? `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${INK[k]}"/>` : "")));
   return `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" aria-hidden="true">${dots.join("")}</svg>`;
 };
+const DYNAMITE = icon([".......gg...", "......c..g..", ".....c......", "..rrrrrrrr..", "..rrrrrrrr..", "..cccccccc..", "..rrrrrrrr..", "tttttttttttt", ".bbbbbbbbbb.", "ss..ss..ss.."]);
+
 export const ICONS = {
   oil: icon(["...dddd.....", "...d..d....r", ".rrrrrrr..rr", ".rrrrrrr.rr.", ".rrrrrrrrr..", ".rcrrrrrr...", ".rcrrrrr....", ".rcrrrrd....", ".rrrrrdd....", ".ddddddd...."]),
   rope: icon(["...tttttt...", "..tbbbbbbt..", ".tb......bt.", ".tb.tttt.bt.", ".tb.t..t.bt.", ".tb.tttt.bt.", ".tb......bt.", "..tbbbbbbt..", "...ttttttt..", ".........tt."]),
   key: icon(["..gggg......", ".gg..gg.....", ".g....g.....", ".gg..ggggggg", "..gggg..o.oo", "........o..o", "............"]),
   bell: icon(["....gg....", "...gggg...", "..gcgggg..", "..gcgggg..", "..gcgggg..", "..gcgggo..", ".gcggggoo.", "gggggggggg", "oooooooooo", "....oo...."]),
+  boat: DYNAMITE,
+  narrow: icon(["............", "..........gg", "rr....gggggg", "rrgggggggccg", "rrgggggccccc", "rrgggggggccg", "rr....gggggg", "..........gg", "............"]),
   sound: icon(["...c...c...", "..cc....c..", "cccc..c..c.", "cccc...c.c.", "cccc...c.c.", "cccc..c..c.", "..cc....c..", "...c...c..."]),
   quiet: icon(["...c.......", "..cc.r...r.", "cccc..r.r..", "cccc...r...", "cccc..r.r..", "cccc.r...r.", "..cc.......", "...c......."]),
   pause: icon(["ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc"]),
 };
 /** One for each upgrade (upgrades.js). */
 export const UPGRADE_ICONS = {
-  beam: icon(["..........gg", ".......ggggg", "rr..gggggggg", "rrggggcccggg", "rrggcccccccc", "rrggggcccggg", "rr..gggggggg", ".......ggggg", "..........gg"]),
+  rudder: icon([".....tt.....", ".t..tttt..t.", "..tt.tt.tt..", "..t..tt..t..", ".tt..tt..tt.", "tttttccttttt", "tttttccttttt", ".tt..tt..tt.", "..t..tt..t..", "..tt.tt.tt..", ".t..tttt..t.", ".....tt....."]),
   rope: ICONS.rope,
   bell: ICONS.bell,
   dock: icon(["...gggg.....", "..gccccg....", "..gccccg....", "...gggg.....", "....b.......", "....b.......", "tttttttttttt", "bbbbbbbbbbbb", "..b...b...b.", "..b...b...b."]),
   watch: icon(["..........gg", "........ttgg", "......tttbg.", "....gtttbb..", "..ttgtbb....", ".ctttgb.....", "scttbb......", "sscbb.......", ".ss........."]),
-  rocks: icon([".......gg...", "......c..g..", ".....c......", "..rrcrrrrr..", ".drrrrrrrrd.", ".drccrccrrd.", ".drrrrrrrrd.", "..rrrrrrrr..", "..dddddddd.."]),
+  dynamite: DYNAMITE,
   box: icon(["....cccc....", "....c..c....", "rrrrrrrrrrrr", "rrrrrrrrrrrr", "dddddggddddd", "rrrrrggrrrrr", "rrrrrrrrrrrr", "rrrrrrrrrrrr", "dddddddddddd"]),
   rings: icon(["...rrcc...", "..rrrccc..", ".rr....cc.", "rr......cc", "rr......cc", "cc......rr", "cc......rr", ".cc....rr.", "..cccrrr..", "...ccrr..."]),
   red: icon(["..cccccc..", ".crrrrrrc.", "crccrrrrrc", "crcrrrrrrc", "crrrrrrrrc", "crrrrrrrdc", "crrrrrrddc", ".crrrrddc.", "..cccccc.."]),

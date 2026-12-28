@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { placeFor, shore } from "../src/place.js";
-import { ADRIFT, atSea, BLINDED, DUSK, FISHING, isUp, mostLost, newGame, onRocks, pool, startNight, step, useTool } from "../src/sea.js";
+import { ADRIFT, atSea, BLINDED, DUSK, farOut, FISHING, isAsleep, isUp, mostLost, newGame, NODDING, onRocks, pool, seenFrom, startNight, step, useTool, wake } from "../src/sea.js";
 import { leads, playNight, seeded, WINDOWS } from "./player.js";
 
 const game = (night = 1, seed = 1) => {
@@ -158,6 +158,107 @@ test("docked boats lie next to each other, in the water and off the rocks", () =
   }
 });
 
+// ===== Boats and each other =====
+
+/** Two boats sailing straight at each other, `apart` from each other, far from everything else. */
+function meeting({ apart = 60, at, light = true, ...more } = {}) {
+  const g = newGame(placeFor(...WINDOWS.computer), seeded(3));
+  startNight(g);
+  Object.assign(g, { due: [0, 0], nextMonster: Infinity, rocks: [], lost: 0 });
+  run(g, 0.05);
+  const { x, y } = at ?? { x: 80, y: 115 };
+  g.boats.forEach((b, i) => Object.assign(b, { x: x + (i ? apart : -apart) / 2, y, a: i ? Math.PI : 0, age: 9, speed: 9 }));
+  return Object.assign(g, { due: [99], shining: light, aim: { x, y }, ...more });
+}
+const hits = (g, seconds) => run(g, seconds).filter((e) => e.what === "collided");
+
+test("two boats led into each other both sink, after a warning, and one boat can save both crews", () => {
+  const g = meeting();
+  let warned = 0;
+  while (!g.lost && g.clock < 9) step(g, 1 / 30), (warned += g.boats[0].warn && g.boats[1].warn ? 1 / 30 : 0);
+  assert.ok(warned > 1.5, `${warned} seconds`);
+  assert.equal(g.lost, 2);
+  assert.ok(g.boats.every((b) => b.sunk));
+  assert.deepEqual(g.adrift.map((c) => c.crews), [2]);
+  g.due = [0];
+  run(g, 0.05);
+  Object.assign(g.boats[2], g.adrift[0]);
+  run(g, 0.05);
+  assert.equal(g.boats[2].aboard, 2);
+  Object.assign(g.boats[2], { x: g.place.dock.x, y: g.place.dock.y, seen: 1 });
+  run(g, 0.05);
+  assert.equal(g.lost, 0);
+});
+
+test("boats that nobody leads watch out for each other", () => {
+  for (const apart of [40, 60, 80]) assert.equal(hits(meeting({ apart, light: false }), 9).length, 0);
+});
+
+test("boats don't hit each other by the dock, on the rope, or when sirens have them", () => {
+  const { dock } = newGame(placeFor(...WINDOWS.computer)).place;
+  assert.equal(hits(meeting({ at: { x: dock.x - 16, y: dock.y }, apart: 16 }), 3).length, 0);
+  const roped = meeting({ apart: 40 });
+  roped.boats[0].towed = true;
+  assert.equal(hits(roped, 2).length, 0);
+  const rock = { x: 40, y: 150, r: 6 };
+  assert.equal(hits(meeting({ apart: 24, rocks: [rock], sirens: { rock, t: 5, lit: 0, gone: 0, nextNote: 0 }, light: false }), 2).length, 0);
+});
+
+test("a narrow light leads one boat and leaves the other alone", () => {
+  const [wide, narrow] = [false, true].map((narrow) => {
+    const g = meeting({ narrow });
+    // Right in front of the first one. The second is 40 away from there.
+    Object.assign(g.aim, { x: 70, y: 115 });
+    run(g, 0.1);
+    return g;
+  });
+  assert.equal(seenFrom(narrow).x, seenFrom(wide).x / 2);
+  assert.ok(pool(narrow).x < pool(wide).x);
+  assert.deepEqual(wide.boats.map((b) => b.seen > 0), [true, true]);
+  assert.deepEqual(narrow.boats.map((b) => b.seen > 0), [true, false]);
+  startNight(narrow);
+  assert.equal(narrow.narrow, false);
+});
+
+test("a boat that sails off the side comes back", () => {
+  for (const wind of [-3.4, 0, 3.4]) {
+    const g = meeting({ light: false, wind });
+    Object.assign(g.boats[0], { x: 3, a: Math.PI });
+    let out = 0;
+    for (let i = 0; i < 300; i++) step(g, 1 / 30), (out += g.boats[0].x < -4 ? 1 / 30 : 0);
+    assert.ok(g.boats[0].x > 6 && out < 3, `${out} seconds out of sight`);
+  }
+});
+
+// ===== Staying awake =====
+
+test("the keeper nods, falls asleep with the light on, and has to be woken", () => {
+  const g = newGame(placeFor(...WINDOWS.computer), seeded(5));
+  g.night = 4;
+  startNight(g);
+  Object.assign(g, { nextDoze: 1, nextMonster: Infinity, duePirates: [], rocks: [], shining: true, due: [0] });
+  assert.ok(run(g, 1.2).some((e) => e.what === "nodding"));
+  run(g, NODDING - 1);
+  assert.ok(g.lit && !isAsleep(g), "there's time to stop it");
+  assert.ok(run(g, 1.2).some((e) => e.what === "asleep"));
+  assert.equal(g.lit, false);
+  const oil = g.oil;
+  run(g, 2);
+  assert.deepEqual([g.lit, g.oil], [false, oil]);
+  assert.equal(wake(g), true);
+  assert.equal(wake(g), false);
+  run(g, 0.1);
+  assert.equal(g.lit, true);
+  assert.equal(g.nextDoze, Infinity, "once a night at first");
+});
+
+test("nobody gets sleepy before night 4, or while sirens are out", () => {
+  for (const night of [1, 2, 3]) for (let seed = 1; seed <= 10; seed++) playNight({ night, size: WINDOWS.computer, seed, watch: (g, all) => assert.ok(!all.some((e) => e.what === "nodding")) });
+  for (let seed = 1; seed <= 25; seed++) playNight({ night: 7, size: WINDOWS.computer, seed, play: (g) => leads(g, { chases: false, wakes: false }), watch: (g, all) => {
+    assert.ok(!(g.sirens && g.doze && all.some((e) => e.what === "nodding" || e.what === "singing")));
+  } });
+});
+
 // ===== The fishing boat =====
 
 /** Night 4 with nothing else in it: just the fishing boat, right where the fish are, with the light on it. */
@@ -269,6 +370,14 @@ function sirens() {
   return g;
 }
 
+test("sirens only ever sing far from the dock, so that listening to them isn't a way in", () => {
+  for (const size of Object.values(WINDOWS)) for (const night of [6, 8, 10]) for (let seed = 1; seed <= 15; seed++) playNight({ night, size, seed, play: (g) => leads(g, { chases: false }), watch: (g, all) => {
+    if (!all.some((e) => e.what === "singing")) return;
+    const { dock } = g.place, { rock } = g.sirens;
+    assert.ok(Math.hypot(rock.x - dock.x, (rock.y - dock.y) * 1.3) >= farOut(g.place));
+  } });
+});
+
 test("boats don't follow the light while sirens sing", () => {
   const g = sirens(), [boat] = g.boats;
   Object.assign(g.aim, { x: 20, y: 80 });
@@ -280,7 +389,8 @@ test("boats don't follow the light while sirens sing", () => {
 
 test("the light chases sirens off, and a boat close to them turns around", () => {
   const g = sirens(), [boat] = g.boats;
-  boat.x = 62;
+  // A fast one this close would hit the rock before it had turned.
+  Object.assign(boat, { x: 62, speed: 8 });
   Object.assign(g.aim, { x: 90, y: 110 });
   g.shining = true;
   const happened = run(g, BLINDED + 2.5);

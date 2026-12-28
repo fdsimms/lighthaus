@@ -28,6 +28,8 @@ else if (what === "upgrades") {
     "ignores sirens": percent(night, { chases: false }),
     "leaves sailors": percent(night, { rescues: false }),
     "doesn't fish": percent(night, { fishes: false }),
+    "bunches boats": percent(night, { gathers: true }),
+    "lets them sleep": percent(night, { wakes: false }),
   }]));
   console.log(`\nBoats lost, ${name}`);
   console.table(table);

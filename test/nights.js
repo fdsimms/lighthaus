@@ -48,8 +48,8 @@ export function testNights(name) {
   });
 
   test(`${name}: pirates are worth wrecking`, () => {
-    // One night has too few boats to tell on a small screen.
-    const over = (how) => [3, 4, 5].reduce((sum, night) => sum + shareLost({ night, size, play: (g) => leads(g, how) }), 0) / 3;
+    // Fewer nights than this have too few boats to tell on a small screen.
+    const over = (how) => [3, 4, 5].reduce((sum, night) => sum + shareLost({ night, size, play: (g) => leads(g, how) }, 80), 0) / 3;
     const fighting = over({}), ignoring = over({ fights: false });
     assert.ok(fighting < 0.3, `lost ${fighting} fighting them`);
     assert.ok(ignoring > fighting + 0.08, `lost ${ignoring} ignoring them, and ${fighting} fighting them`);
@@ -67,8 +67,18 @@ export function testNights(name) {
     assert.ok(sang > 25, `they only sang ${sang} times`);
   });
 
+  test(`${name}: leading everyone in a bunch loses more boats than leading them one at a time`, () => {
+    const over = (how) => [4, 5, 6, 7, 8].reduce((sum, night) => sum + shareLost({ night, size, play: (g) => leads(g, how) }, 30), 0) / 5, careful = over({}), bunched = over({ gathers: true });
+    assert.ok(bunched > careful + 0.04, `lost ${bunched} in a bunch, and ${careful} one at a time`);
+  });
+
+  test(`${name}: the keeper is worth waking`, () => {
+    const over = (how) => [4, 6].reduce((sum, night) => sum + shareLost({ night, size, play: (g) => leads(g, how) }, 30), 0) / 2;
+    assert.ok(over({ wakes: false }) > over({}) + 0.2);
+  });
+
   test(`${name}: sirens are worth chasing off, and sailors worth picking up`, () => {
-    const over = (how) => [6, 7, 8].reduce((sum, night) => sum + shareLost({ night, size, play: (g) => leads(g, how) }, 30), 0) / 3, careful = over({});
+    const over = (how) => [6, 7, 8].reduce((sum, night) => sum + shareLost({ night, size, play: (g) => leads(g, how) }, 60), 0) / 3, careful = over({});
     assert.ok(careful < 0.3, `lost ${careful} doing both`);
     assert.ok(over({ chases: false }) > careful + 0.25);
     assert.ok(over({ rescues: false }) > careful + 0.02);

@@ -16,6 +16,13 @@ build step: keep it that way unless the owner says otherwise.
   boosts). A new upgrade goes in `UPGRADES` (`src/upgrades.js`) with an icon and a test that it does what it says, and `npm run odds -- upgrades`
   has to show that it helps. That one uses a player more like a person, because one with perfect aim hardly needs any. Several ideas that sounded
   good lost boats: a wider light that could be seen from farther away drew in boats that nobody was leading.
+- **Special boats are upgrades the player sends out and leads with the light** (the owner's idea, 28 December 2026, over dynamite that only took rocks
+  away, which left hardly any danger). A new kind goes in `SPECIALS` (`src/sea.js`) and `specials` (`src/pictures.js`). One button sends out all of them.
+- **Sirens only sing on a rock far from the dock** (`farOut`; the owner's point, 28 December 2026), or their song brings the boats in for you.
+- **The keeper never falls asleep while sirens are out**, because only the light stops them.
+- **Leading boats one at a time has to work better than leading them in a bunch** (the owner's point, 28 December 2026). That's why both boats sink when
+  two hit each other: when only one did, the other came back for its sailors, and bunching was as good as before. A player who bunches is `gathers` in
+  `test/player.js`. In the dark boats steer clear of each other, so a crash is always the player's doing.
 - **Oil hardly ever runs out** (1 or 2% of the time), so more of it isn't a reward.
 - **A danger gives a warning that can be seen in the dark**, for long enough to act on. The player loses a boat by choosing wrong, never by surprise.
 - **Screens have no tests.** Check a change in a browser on a phone upright (390 and 320 wide), on one sideways, and on a computer, and say what only a

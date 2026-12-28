@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { placeFor } from "../src/place.js";
 import { ADRIFT, areCalled, BELL, DOCK_LAMP, mostLost, newGame, pool, startNight, startOver, step, useTool } from "../src/sea.js";
-import { choose, doesNow, findNew, has, known, offerThree, UPGRADES } from "../src/upgrades.js";
+import { choose, findNew, has, known, offerThree, UPGRADES } from "../src/upgrades.js";
 import { person, playRun, seeded, WINDOWS } from "./player.js";
 
 const ids = Object.keys(UPGRADES), hidden = ids.filter((id) => UPGRADES[id].hidden);
@@ -49,15 +49,14 @@ test("a run starts with nothing, and three different ones are on offer every mor
   assert.deepEqual([game.has, game.offer], [{}, []]);
 });
 
-test("only one that's on offer can be taken, and no more of it than there is", () => {
+test("only one that's on offer can be taken, and only once", () => {
   const g = newGame(placeFor(...WINDOWS.computer), seeded(1));
-  g.offer = ["beam", "bell", "box"];
+  g.offer = ["rudder", "bell", "box"];
   assert.equal(choose(g, "rope"), false);
-  assert.equal(choose(g, "beam"), true);
-  assert.deepEqual([g.has, g.offer], [{ beam: 1 }, []]);
-  assert.equal(doesNow(g, "beam"), UPGRADES.beam.again);
+  assert.equal(choose(g, "rudder"), true);
+  assert.deepEqual([g.has, g.offer], [{ rudder: 1 }, []]);
   g.night = 20;
-  for (const id of ids) g.has[id] = UPGRADES[id].most ?? 1;
+  for (const id of ids) g.has[id] = 1;
   g.has.watch = 0;
   assert.deepEqual(offerThree(g), ["watch"]);
 });
@@ -97,9 +96,13 @@ test("every upgrade has a picture, and says what it does in a line", () => {
 
 // ===== What each one does =====
 
-test("a wider beam makes the light wider, twice", () => {
-  const wide = [0, 1, 2].map((beam) => pool(quiet({ beam })).x);
-  assert.ok(wide[0] < wide[1] && wide[1] < wide[2]);
+test("new rudders turn a boat to the light faster", () => {
+  const [old, better] = [0, 1].map((rudder) => {
+    const g = Object.assign(quiet({ rudder }), { rocks: [], shining: true, aim: { x: 80, y: 85 } }), boat = boatAt(g, 80, 115, { a: Math.PI / 2 });
+    run(g, 1);
+    return boat.y;
+  });
+  assert.ok(better < old - 2, `${better}, ${old}`);
 });
 
 test("a longer rope pulls in two boats", () => {
@@ -152,11 +155,59 @@ test("lookouts slow a boat down before a rock", () => {
   assert.ok(until(1) > until(0) + 0.2);
 });
 
-test("dynamite takes away rocks, but never all of them", () => {
-  const count = (rocks, night) => quiet({ rocks }, night).rocks.length;
-  assert.equal(count(1, 8), count(0, 8) - 2);
-  assert.equal(count(2, 8), count(0, 8) - 4);
-  assert.equal(count(2, 1), 1);
+/** A night with the dynamite boat out at x, y, and the light on `aim`. */
+const withDynamite = (x, y, aim, more = {}) => {
+  const g = quiet({ dynamite: 1 });
+  assert.ok(useTool(g, "boat"));
+  Object.assign(g.specials[0], { x, y, a: 0 });
+  return Object.assign(g, { rocks: [], shining: true, aim }, more);
+};
+
+test("the dynamite boat goes out once a night, waits in the dark, and doesn't keep the night going", () => {
+  assert.equal(useTool(quiet(), "boat"), false);
+  const g = quiet({ dynamite: 1 }), { dock } = g.place;
+  g.rocks = [];
+  assert.ok(useTool(g, "boat"));
+  assert.equal(useTool(g, "boat"), false);
+  const [boat] = g.specials, { x, y } = boat;
+  assert.ok(Math.abs(x - dock.x) < 20);
+  run(g, 5);
+  assert.deepEqual([boat.x, boat.y], [x, y]);
+  Object.assign(g, { shining: true, aim: { x: x - 25, y } });
+  run(g, 1);
+  assert.ok(boat.x < x - 10);
+  Object.assign(g, { due: [], boats: [], shining: false });
+  assert.equal(run(g, 4).at(-1).what, "morning");
+  assert.deepEqual([g.specials, g.lost], [[], 0]);
+  startNight(g);
+  assert.equal(g.tools.boat, 1);
+});
+
+test("the dynamite boat blows up a rock, the sirens' own too", () => {
+  const rock = { x: 90, y: 110, r: 6 }, other = { x: 140, y: 80, r: 6 };
+  const g = withDynamite(60, 110, { x: 90, y: 110 }, { rocks: [rock, other] });
+  const blast = run(g, 4).find((e) => e.what === "blast");
+  assert.ok(blast.rock && !blast.sirens);
+  assert.deepEqual([g.rocks, g.specials, g.lost], [[other], [], 0]);
+  // They're blinded by the light sooner than that from far away, so it starts close.
+  const sung = withDynamite(76, 110, { x: 82, y: 110 }, { rocks: [rock], sirens: { rock, t: 5, lit: 0, gone: 0, nextNote: 0 } });
+  const all = run(sung, 1.2);
+  assert.ok(all.find((e) => e.what === "blast").sirens && all.some((e) => e.what === "sirensGone"));
+});
+
+test("the dynamite boat blows up sea monsters and pirates, and boats that are too close, after a warning", () => {
+  const eaten = withDynamite(60, 110, { x: 90, y: 110 }, { monsters: [{ x: 90, y: 110, t: 4, rise: 4, stay: 30, nextBubble: 99 }] });
+  assert.equal(run(eaten, 4).find((e) => e.what === "blast").monsters, 1);
+  assert.equal(eaten.monsters.length, 0);
+  const robbed = withDynamite(60, 110, { x: 75, y: 110 });
+  const ship = piratesAt(robbed, 90, 110);
+  assert.equal(run(robbed, 4).find((e) => e.what === "blast").pirates, 1);
+  assert.ok(ship.sunk);
+  const g = withDynamite(50, 110, { x: 75, y: 110 }), boat = boatAt(g, 100, 110, { a: Math.PI, age: 9 });
+  let warned = 0;
+  while (!boat.sunk && g.clock < 9) step(g, 1 / 30), (warned += boat.warn ? 1 / 30 : 0);
+  assert.ok(boat.sunk && warned > 1.3, `${warned} seconds`);
+  assert.equal(g.lost, 1);
 });
 
 test("a toolbox brings every tool back in the morning", () => {
@@ -164,7 +215,7 @@ test("a toolbox brings every tool back in the morning", () => {
   Object.assign(g, { due: [], boats: [] });
   Object.assign(g.tools, { oil: 0, rope: 0, key: 0 });
   assert.deepEqual(run(g, 4).at(-1).gifts, ["oil", "rope", "key"]);
-  assert.deepEqual(g.tools, { oil: 1, rope: 1, key: 1, bell: 0 });
+  assert.deepEqual(g.tools, { oil: 1, rope: 1, key: 1, bell: 0, boat: 0 });
 });
 
 test("with life rings sailors wait all night, and a boat reaches them from farther away", () => {
@@ -187,15 +238,16 @@ test("a red lens scares a monster away while there are only bubbles", () => {
   }
 });
 
-test("treasure gets back a used tool from pirates wrecked on a rock", () => {
-  for (const loot of [0, 1]) {
-    const g = quiet({ loot });
+test("treasure gets back a used tool from every second pirate ship wrecked on a rock", () => {
+  for (const [loot, looted, gets] of [[0, 0, 0], [1, 0, 0], [1, 1, 1]]) {
+    const g = Object.assign(quiet({ loot }), { looted });
     Object.assign(g, { rocks: [{ x: 90, y: 110, r: 6 }], shining: true });
     g.tools.key = 0;
     piratesAt(g, 60, 112);
     Object.assign(g.aim, { x: 90, y: 110 });
-    assert.equal(run(g, 5).find((e) => e.what === "piratesWrecked").loot, loot ? "key" : null);
-    assert.equal(g.tools.key, loot);
+    assert.equal(run(g, 5).find((e) => e.what === "piratesWrecked").loot, gets ? "key" : null);
+    assert.equal(g.tools.key, gets);
+    assert.equal(g.looted, loot && !gets ? 1 : 0);
   }
 });
 

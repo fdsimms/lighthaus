@@ -17,7 +17,7 @@ export function placeFor(width, height, dpr = 1) {
   place.lamp = Math.max(24, place.top - 78);
   place.cottage = W - (wide ? 38 : 27);
   // The buttons are at the bottom, and nothing sails under them. Nothing sails behind the tower either.
-  place.low = H - (wide ? 78 : 100) / size;
+  place.low = H - (wide ? 78 : 112) / size;
   place.edge = place.tower - 20;
   const y = Math.round(Math.min(place.low - 14, place.top + (H - place.top) * 0.52)), at = Math.round(shore(place, y));
   place.dock = { x: at - 24, y, to: at + 3 };

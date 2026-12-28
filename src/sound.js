@@ -39,6 +39,19 @@ export const sounds = {
     tone(140, 0.35, "sawtooth", 0.09, -90);
     tone(70, 0.5, "square", 0.06, -30);
   },
+  /** A slow yawn. */
+  yawn() {
+    tone(330, 0.9, "sine", 0.07, -150);
+    tone(495, 0.7, "sine", 0.03, -220);
+  },
+  awake() {
+    [440, 660].forEach((pitch, i) => setTimeout(() => tone(pitch, 0.14, "square", 0.04), i * 80));
+  },
+  blast() {
+    tone(90, 0.8, "sawtooth", 0.13, -60);
+    tone(55, 1.1, "square", 0.09, -25);
+    tone(260, 0.25, "square", 0.05, -200);
+  },
   /** The next note of the sirens' song. */
   note() {
     const pitch = SONG[sung++ % SONG.length];
@@ -50,6 +63,8 @@ export const sounds = {
   bubble: () => tone(170 + Math.random() * 130, 0.09, "sine", 0.05, 160),
   /** The big one, that everyone at sea hears. bell() is the small one on the dock. */
   toll: () => [0, 700].forEach((late) => setTimeout(() => [330, 495, 830].forEach((pitch) => tone(pitch, 1.6, "triangle", 0.07)), late)),
+  narrow: () => tone(520, 0.07, "square", 0.03, 160),
+  wide: () => tone(520, 0.07, "square", 0.03, -160),
   oil: () => tone(300, 0.12, "square", 0.04, 200),
   rope: () => tone(220, 0.25, "triangle", 0.08, 180),
   key() {
