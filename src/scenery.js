@@ -60,6 +60,13 @@ function moonlight(place, colors) {
   return p.canvas;
 }
 
+/**
+ * Thin clouds that drift over the moon and all the way around: how far from the moon each one starts, how long it is, and how fast it goes.
+ * They aren't in the pictures of the sky, because they're in front of a moon that's still coming up, too.
+ */
+export const cloudsAt = ({ W }) => [[-22, 5, 34, 0.8], [-10, 8, 44, 1.1], [-18, 11, 30, 0.9], [W * 0.3, -10, 40, 1.2], [W * 0.27, -7, 26, 1], [-W * 0.33, 16, 38, 0.7]];
+export const CLOUD = { sunset: SUNSET.cloud, twilight: TWILIGHT.cloud, night: NIGHT.cloud, dawn: DAWN.cloud };
+
 /** `moon` is off for the evening, where it comes up by itself. */
 function heavens(place, colors, moon = true) {
   const { W, H, horizon } = place, p = paper(W, H), bands = colors.sky.length;
@@ -72,8 +79,6 @@ function heavens(place, colors, moon = true) {
   }
   const { x: mx, y: my } = moonAt(place);
   if (moon) p.drawImage(moonPicture(colors), mx - MOON, my - MOON);
-  p.fillStyle = colors.cloud;
-  for (const [x, y, long] of [[-22, 5, 34], [-10, 8, 44], [-18, 11, 30], [W * 0.3, -10, 40], [W * 0.27, -7, 26], [-W * 0.33, 16, 38]]) p.fillRect(Math.round(mx + x), Math.round(my + y), long, 1);
   water(p, place, colors);
   if (moon) p.drawImage(moonlight(place, colors), 0, 0);
   return p.canvas;

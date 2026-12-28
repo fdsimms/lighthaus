@@ -2,7 +2,7 @@
 import { CLIMB, isAt, onPath } from "./island.js";
 import { blinded, boatPicture, catches, keeper, leaping, monster, notes, paper, rockPicture, siren, sleepy, walking, waving } from "./pictures.js";
 import { shore } from "./place.js";
-import { drawScenery, MOON, moonAt } from "./scenery.js";
+import { CLOUD, cloudsAt, drawScenery, MOON, moonAt } from "./scenery.js";
 import { areCalled, DOCK_LAMP, DUSK, isAsleep, isUp, NODDING, patienceOf, pool, REACH, seenFrom, singing, SINKING } from "./sea.js";
 import { has } from "./upgrades.js";
 
@@ -25,7 +25,7 @@ const SPLASHES = {
 export function makeView(canvas) {
   const g = canvas.getContext("2d");
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  let scenery, lit, before, glints = [], stars = [], bits = [], glow = 0, wave = 0, size = null, falling = null, flash = null, nextFalling = between(8, 25);
+  let scenery, lit, before, glints = [], stars = [], bits = [], glow = 0, wave = 0, size = null, falling = null, flash = null, drift = 0, nextFalling = between(8, 25);
 
   function fit(place) {
     const { W, H, size, horizon } = place;
@@ -38,6 +38,8 @@ export function makeView(canvas) {
     before = null;
     glints = Array.from({ length: Math.round((W * (H - horizon)) / 420) }, () => ({ x: between(0, W), y: horizon + 2 + Math.random() ** 1.3 * (H - horizon - 3), long: between(2, 7), at: between(0, 9), speed: between(0.5, 1.3) }));
     stars = Array.from({ length: Math.round((W * horizon) / 260) }, () => ({ x: Math.floor(between(0, W)), y: Math.floor(between(0, horizon * 0.8)), at: between(0, 9), big: Math.random() < 0.08 }));
+    const moon = moonAt(place);
+    stars = stars.filter((s) => Math.hypot(s.x - moon.x, s.y - moon.y) > MOON + 2);
   }
 
   function burst(kind, x, y) {
@@ -56,6 +58,8 @@ export function makeView(canvas) {
     const now = { pool: pool(game), seen: seenFrom(game) }, part = Math.min(1, dt * 12);
     size ??= now;
     for (const which of ["pool", "seen"]) for (const of of ["x", "y"]) size[which][of] += (now[which][of] - size[which][of]) * part;
+    // The clouds go where the wind blows.
+    if (!calm.matches) drift += dt * (game.wind ? game.wind * 0.7 : 0.8);
     moveFalling(game, dt);
     if (flash && (flash.t += dt) > 0.4) flash = null;
     for (const bit of bits) {
@@ -378,6 +382,21 @@ export function makeView(canvas) {
     g.globalAlpha = 1;
   }
 
+  /** `t` is how far along the evening is, from 0 to 1, and 1 all night. They change color along with the sky. */
+  function drawClouds(place, t, dawn) {
+    const { W, horizon } = place, moon = moonAt(place), around = W + 100;
+    for (const [color, much] of [[CLOUD.sunset, t < 1 ? 1 : 0], [CLOUD.twilight, t < 1 ? ease(t, 0.18, 0.55) : 0], [CLOUD.night, ease(t, 0.5, 0.92)], [CLOUD.dawn, dawn]]) {
+      if (much <= 0) continue;
+      g.globalAlpha = much;
+      g.fillStyle = color;
+      for (const [x, y, long, speed] of cloudsAt(place)) {
+        const at = (((moon.x + x + drift * speed + 50) % around) + around) % around - 50;
+        if (moon.y + y < horizon) g.fillRect(Math.round(at), Math.round(moon.y + y), long, 1);
+      }
+    }
+    g.globalAlpha = 1;
+  }
+
   // ===== The evening =====
   /** The sun goes down, the sky goes from orange to dark blue, and the moon comes up. `t` goes from 0 to 1. */
   function drawEvening(place, t, clock) {
@@ -616,6 +635,7 @@ export function makeView(canvas) {
       g.drawImage(scenery.dawn, 0, 0);
       g.globalAlpha = 1;
     }
+    drawClouds(place, evening ? passed : 1, dawn);
     g.fillStyle = dawn > 0.5 || (evening && passed < 0.4) ? "#ffe6bd" : "#3558a0";
     for (const w of glints) if (Math.sin(clock * w.speed + w.at) > 0.2) g.fillRect(Math.round(w.x + Math.sin(clock * 0.3 + w.at) * 3), Math.round(w.y), w.long, 1);
     if (!evening) things(g, game, dawn > 0.5);
