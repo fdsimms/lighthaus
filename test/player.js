@@ -29,13 +29,14 @@ export function leads(game, { dodges = true, fights = true, chases = true, rescu
     Object.assign(game.aim, { x: game.sirens.rock.x, y: game.sirens.rock.y });
     return void (game.shining = true);
   }
+  // They can be left to a decoy.
   if (fights && wreckPirates(game)) return;
   if (dodges && has(game, "red") && scare(game)) return;
-  const { dock } = game.place, far = (b) => Math.hypot(b.x - dock.x, b.y - dock.y), sailing = game.boats.filter((b) => atSea(b) && !b.towed);
-  if (leadDynamite(game, sailing)) return;
+  const { dock } = game.place, far = (b) => Math.hypot(b.x - dock.x, b.y - dock.y), sailing = game.boats.filter((b) => atSea(b) && !b.towed && !b.tied);
+  if (leadSpecials(game, sailing)) return;
   // With a lamp on the dock, a boat that can see it needs no help.
   const alone = (b) => has(game, "dock") && !b.warn && (!b.fishing || b.net) && Math.hypot(b.x - dock.x, (b.y - dock.y) * 1.3) < DOCK_LAMP - 4;
-  let [boat] = game.boats.filter((b) => atSea(b) && (!b.down || b.warn) && !alone(b)).sort((a, b) => b.warn - a.warn || far(a) - far(b));
+  let [boat] = game.boats.filter((b) => atSea(b) && !b.tied && (!b.down || b.warn) && !alone(b)).sort((a, b) => b.warn - a.warn || far(a) - far(b));
   game.shining = !!boat;
   if (!boat) return;
   const away = (b, to) => Math.hypot(b.x - to.x, b.y - to.y);
@@ -46,6 +47,12 @@ export function leads(game, { dodges = true, fights = true, chases = true, rescu
     if (bunch.length > 1 && !boat.warn && bunch.some((b) => away(b, middle) > 13)) return void Object.assign(game.aim, middle);
     if (bunch.length > 1) boat = middle;
   }
+  steerTo(game, boat, to, { dodges, spreads });
+}
+
+/** Holds the light a little ahead of a boat, on the best way around the rocks. A decoy or a lightship needs it closer. */
+function steerTo(game, boat, to, { dodges = true, spreads = true } = {}) {
+  const sailing = game.boats.filter((b) => atSea(b) && !b.towed);
   let best = 0, least = Infinity;
   for (let k = 0; k < 32; k++) {
     const a = (k / 32) * Math.PI * 2;
@@ -58,8 +65,9 @@ export function leads(game, { dodges = true, fights = true, chases = true, rescu
     }
     if (cost < least) [least, best] = [cost, a];
   }
-  game.aim.x = boat.x + Math.cos(best) * 16;
-  game.aim.y = boat.y + Math.sin(best) * 12;
+  const ahead = ["decoy", "lightship"].includes(boat.kind) ? 0.8 : 1;
+  game.aim.x = boat.x + Math.cos(best) * 16 * ahead;
+  game.aim.y = boat.y + Math.sin(best) * 12 * ahead;
   const seen = seenFrom(game);
   game.narrow = spreads && sailing.some((b) => b !== boat && ((b.x - game.aim.x) / seen.x) ** 2 + ((b.y - game.aim.y) / seen.y) ** 2 < 1.2);
 }
@@ -91,9 +99,42 @@ function useTools(game) {
   if (sailing.length > 2) useTool(game, "key");
 }
 
+/** The player's own boats, one after the other, while no other boat is in trouble. Answers whether the light is on one. */
+function leadSpecials(game, sailing) {
+  const own = (kind) => game.specials.find((s) => s.kind === kind && !s.sunk), { dock } = game.place, away = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.3);
+  const lead = (boat, to, near) => {
+    if (away(boat, to) < near) return false;
+    steerTo(game, boat, to);
+    return (game.shining = true);
+  };
+  const rescue = own("rescue"), [crew] = [...game.adrift].sort((a, b) => a.t - b.t);
+  if (sailing.some((b) => b.warn)) return false;
+  // Not with a boat right there that could pick them up on its way.
+  if (rescue && (rescue.aboard ? lead(rescue, { x: dock.x - 4, y: dock.y + 2 }, 0) : crew && !sailing.some((b) => away(b, crew) < 40) && lead(rescue, crew, 0))) return true;
+  if (leadDynamite(game, sailing)) return true;
+  // Behind a rock, as pirates see it. They come from the left. One that's out there already is left where it is.
+  const decoy = own("decoy"), wanted = game.duePirates.length || game.pirates.some((ship) => !ship.sunk && !ship.loaded);
+  if (decoy && wanted && away(decoy, dock) < 60) {
+    const [rock] = game.rocks.filter((r) => away(r, dock) > 62).sort((a, b) => away(a, dock) - away(b, dock));
+    if (rock && lead(decoy, { x: rock.x + rock.r + 12, y: rock.y }, 7)) return true;
+  }
+  const ship = own("lightship");
+  // Only with nobody else to lead, which is mostly before the first boat.
+  if (!ship || sailing.length) return false;
+  ship.spot ??= lightshipAt(game);
+  return lead(ship, ship.spot, 8);
+}
+
+/** Where it takes the lightship: as far out as there is a place with nothing around it that a boat could hit. */
+function lightshipAt({ rocks, place: { dock, horizon, low } }) {
+  const room = (at) => Math.min(...rocks.map((r) => Math.hypot(r.x - at.x, (r.y - at.y) * 1.3)), 30);
+  const spots = [115, 95, 70].flatMap((far) => [1, 1.1, 1.2, 1.3, 1.4].map((a) => ({ x: dock.x + Math.cos(a * Math.PI) * far, y: dock.y + (Math.sin(a * Math.PI) * far) / 1.3 })));
+  return spots.filter((at) => at.x > 14 && at.y > horizon + 14 && at.y < low - 6).sort((a, b) => room(b) - room(a))[0];
+}
+
 /** With the dynamite boat out: into the closest rock with no boat near it, unless a boat is in trouble. */
 function leadDynamite(game, sailing) {
-  const [special] = game.specials, away = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const special = game.specials.find((s) => s.kind === "dynamite"), away = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   if (!special || sailing.some((b) => b.warn)) return false;
   const [rock] = game.rocks.filter((r) => !sailing.some((b) => away(b, r) < 34)).sort((a, b) => away(a, special) - away(b, special));
   if (!rock) return false;
@@ -113,7 +154,7 @@ function scare(game) {
 
 function wreckPirates(game) {
   const sailing = game.boats.filter((b) => atSea(b) && !b.towed && b.x > 0), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-  const close = game.pirates.find((ship) => !ship.sunk && ship.x > 4 && sailing.some((b) => far(b, ship) < 70));
+  const close = game.pirates.find((ship) => !ship.sunk && !ship.loaded && ship.x > 4 && sailing.some((b) => far(b, ship) < 70));
   // A boat about to hit a rock comes first.
   const soon = (b) => [1, 2, 3].some((t) => onRocks(game, b.x + (Math.cos(b.a) * b.speed + game.wind) * t, b.y + Math.sin(b.a) * b.speed * 0.78 * t, 4));
   if (!close || sailing.some(soon)) return false;
@@ -130,6 +171,8 @@ export function playNight({ night, size, seed, has: held = {}, play = () => {}, 
   const game = newGame(placeFor(...size), seeded(seed));
   // Far from the three that end a game, so that every night is played to its end.
   Object.assign(game, { night, lost: -100, has: { ...held } });
+  // These have been out since an earlier night, like they are in most of a run.
+  for (const kind of ["decoy", "lightship"]) if (held[kind]) game.specials.push({ ...lightshipAt(game), kind, a: Math.PI, left: true, speed: 12, age: 0, sunk: 0, rocking: 0 });
   startNight(game);
   while (game.mode === "play" && game.clock < 300) {
     play(game);

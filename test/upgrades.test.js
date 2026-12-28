@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { placeFor } from "../src/place.js";
-import { ADRIFT, areCalled, BELL, DOCK_LAMP, mostLost, newGame, pool, startNight, startOver, step, useTool } from "../src/sea.js";
+import { ADRIFT, areCalled, BELL, DOCK_LAMP, hasRoom, mostLost, newGame, nextSpecial, pool, startNight, startOver, step, useTool } from "../src/sea.js";
 import { choose, findNew, has, known, offerThree, UPGRADES } from "../src/upgrades.js";
 import { person, playRun, seeded, WINDOWS } from "./player.js";
 
@@ -143,6 +143,31 @@ test("a boat near the dock lamp comes in without the light, around a rock", () =
   }
 });
 
+test("near the dock lamp a boat can still be led away from bubbles, and the lamp doesn't pull it into them", () => {
+  const around = (more) => {
+    const g = quiet({ dock: 1 }), { dock: at } = g.place, m = { x: at.x - 34, y: at.y, rise: 4, stay: 3, t: 0, nextBubble: 99 };
+    Object.assign(g, { rocks: [], monsters: [m] });
+    const boat = boatAt(g, at.x - 34 + more.right, at.y, { age: 9, a: 0 });
+    return { g, boat, at };
+  };
+  // Right over them, with the light held ahead of it like for any other boat.
+  const { g, boat, at } = around({ right: -6 });
+  for (let i = 0; i < 30 * 8; i++) {
+    Object.assign(g, { shining: g.clock < 6, aim: { x: boat.x - 30, y: boat.y } });
+    step(g, 1 / 30);
+  }
+  assert.equal(boat.sunk, 0);
+  // Without any light, one that's farther out waits for it to leave.
+  const other = around({ right: -26 });
+  const all = run(other.g, 30);
+  assert.ok(all.some((e) => e.what === "surfaced") && all.some((e) => e.what === "docked"));
+  assert.equal(other.g.lost, 0);
+  // A light for somebody else, with nothing near, still doesn't call it away.
+  const calm = around({ right: -10 });
+  Object.assign(calm.g, { monsters: [], shining: true, aim: { x: at.x - 90, y: at.y } });
+  assert.ok(run(calm.g, 12).some((e) => e.what === "docked"));
+});
+
 test("lookouts slow a boat down before a rock", () => {
   const until = (watch) => {
     const g = quiet({ watch });
@@ -155,12 +180,22 @@ test("lookouts slow a boat down before a rock", () => {
   assert.ok(until(1) > until(0) + 0.2);
 });
 
-/** A night with the dynamite boat out at x, y, and the light on `aim`. */
-const withDynamite = (x, y, aim, more = {}) => {
+/** Leads the first of the player's own boats toward `to`, with the light just ahead of it. */
+const lead = (g, seconds, to) => {
+  const all = [];
+  for (let i = 0; i < seconds * 30 && g.specials.length && !g.specials[0].sunk; i++) {
+    const [boat] = g.specials, far = Math.hypot(to.x - boat.x, to.y - boat.y) || 1, part = Math.min(1, 12 / far);
+    Object.assign(g, { shining: true, aim: { x: boat.x + (to.x - boat.x) * part, y: boat.y + (to.y - boat.y) * part } });
+    all.push(...step(g, 1 / 30));
+  }
+  return all;
+};
+/** A night with the dynamite boat out at x, y. */
+const withDynamite = (x, y, more = {}) => {
   const g = quiet({ dynamite: 1 });
   assert.ok(useTool(g, "boat"));
   Object.assign(g.specials[0], { x, y, a: 0 });
-  return Object.assign(g, { rocks: [], shining: true, aim }, more);
+  return Object.assign(g, { rocks: [] }, more);
 };
 
 test("the dynamite boat goes out once a night, waits in the dark, and doesn't keep the night going", () => {
@@ -173,41 +208,217 @@ test("the dynamite boat goes out once a night, waits in the dark, and doesn't ke
   assert.ok(Math.abs(x - dock.x) < 20);
   run(g, 5);
   assert.deepEqual([boat.x, boat.y], [x, y]);
-  Object.assign(g, { shining: true, aim: { x: x - 25, y } });
+  Object.assign(g, { shining: true, aim: { x: x - 18, y } });
   run(g, 1);
   assert.ok(boat.x < x - 10);
   Object.assign(g, { due: [], boats: [], shining: false });
   assert.equal(run(g, 4).at(-1).what, "morning");
-  assert.deepEqual([g.specials, g.lost], [[], 0]);
+  assert.equal(g.lost, 0);
   startNight(g);
-  assert.equal(g.tools.boat, 1);
+  assert.deepEqual([g.specials, g.tools.boat], [[], 1]);
 });
 
 test("the dynamite boat blows up a rock, the sirens' own too", () => {
   const rock = { x: 90, y: 110, r: 6 }, other = { x: 140, y: 80, r: 6 };
-  const g = withDynamite(60, 110, { x: 90, y: 110 }, { rocks: [rock, other] });
-  const blast = run(g, 4).find((e) => e.what === "blast");
+  const g = withDynamite(60, 110, { rocks: [rock, other] });
+  const blast = lead(g, 4, rock).find((e) => e.what === "blast");
   assert.ok(blast.rock && !blast.sirens);
   assert.deepEqual([g.rocks, g.specials, g.lost], [[other], [], 0]);
   // They're blinded by the light sooner than that from far away, so it starts close.
-  const sung = withDynamite(76, 110, { x: 82, y: 110 }, { rocks: [rock], sirens: { rock, t: 5, lit: 0, gone: 0, nextNote: 0 } });
+  const sung = withDynamite(76, 110, { shining: true, aim: { x: 88, y: 110 }, rocks: [rock], sirens: { rock, t: 5, lit: 0, gone: 0, nextNote: 0 } });
   const all = run(sung, 1.2);
   assert.ok(all.find((e) => e.what === "blast").sirens && all.some((e) => e.what === "sirensGone"));
 });
 
 test("the dynamite boat blows up sea monsters and pirates, and boats that are too close, after a warning", () => {
-  const eaten = withDynamite(60, 110, { x: 90, y: 110 }, { monsters: [{ x: 90, y: 110, t: 4, rise: 4, stay: 30, nextBubble: 99 }] });
-  assert.equal(run(eaten, 4).find((e) => e.what === "blast").monsters, 1);
+  const eaten = withDynamite(60, 110, { monsters: [{ x: 90, y: 110, t: 4, rise: 4, stay: 30, nextBubble: 99 }] });
+  assert.equal(lead(eaten, 4, { x: 90, y: 110 }).find((e) => e.what === "blast").monsters, 1);
   assert.equal(eaten.monsters.length, 0);
-  const robbed = withDynamite(60, 110, { x: 75, y: 110 });
+  const robbed = withDynamite(60, 110);
   const ship = piratesAt(robbed, 90, 110);
-  assert.equal(run(robbed, 4).find((e) => e.what === "blast").pirates, 1);
+  assert.equal(lead(robbed, 4, { x: 75, y: 110 }).find((e) => e.what === "blast").pirates, 1);
   assert.ok(ship.sunk);
-  const g = withDynamite(50, 110, { x: 75, y: 110 }), boat = boatAt(g, 100, 110, { a: Math.PI, age: 9 });
+  const g = withDynamite(40, 110), boat = boatAt(g, 110, 110, { a: Math.PI, age: 9 });
   let warned = 0;
-  while (!boat.sunk && g.clock < 9) step(g, 1 / 30), (warned += boat.warn ? 1 / 30 : 0);
+  while (!boat.sunk && g.clock < 9) lead(g, 1 / 30, { x: 100, y: 110 }), (warned += boat.warn ? 1 / 30 : 0);
   assert.ok(boat.sunk && warned > 1.3, `${warned} seconds`);
   assert.equal(g.lost, 1);
+});
+
+/** A night with one of the player's own boats out at x, y. */
+const withOwn = (kind, x, y, more = {}) => {
+  const g = quiet({ [kind]: 1 });
+  assert.ok(useTool(g, "boat"));
+  Object.assign(g.specials[0], { x, y, a: 0 });
+  return Object.assign(g, { rocks: [], ...more });
+};
+const whats = (all) => all.map((e) => e.what);
+
+test("each press sends out the next of the player's own boats, side by side at the dock", () => {
+  const g = quiet({ lightship: 1, dynamite: 1, rescue: 1 });
+  g.rocks = [];
+  for (const kind of ["lightship", "dynamite", "rescue"]) {
+    assert.equal(nextSpecial(g), kind);
+    assert.ok(useTool(g, "boat"));
+    assert.equal(g.specials.at(-1).kind, kind);
+  }
+  assert.equal(nextSpecial(g), undefined);
+  assert.equal(useTool(g, "boat"), false);
+  for (const a of g.specials) for (const b of g.specials) assert.ok(a === b || Math.hypot(a.x - b.x, a.y - b.y) > 9);
+  startNight(g);
+  assert.equal(g.tools.boat, 2, "the lightship is still out");
+});
+
+test("the decoy and the lightship stay out on the nights after, with no rock too close, and a lost one can be sent again", () => {
+  const g = quiet({ rescue: 1, decoy: 1, lightship: 1 }, 9);
+  for (const at of [{ x: 40, y: 110 }, { x: 80, y: 110 }, { x: 120, y: 100 }]) useTool(g, "boat"), Object.assign(g.specials.at(-1), at);
+  for (let night = 0; night < 20; night++) {
+    startNight(g);
+    assert.deepEqual(g.specials.map(({ kind, x, y }) => [kind, x, y]), [["decoy", 80, 110], ["lightship", 120, 100]]);
+    assert.deepEqual([g.unsent, g.tools.boat], [["rescue"], 1]);
+    for (const rock of g.rocks) for (const boat of g.specials) assert.ok(Math.hypot(rock.x - boat.x, rock.y - boat.y) >= 20);
+  }
+  g.specials[0].sunk = 0.5;
+  startNight(g);
+  assert.deepEqual([g.unsent, g.tools.boat], [["rescue", "decoy"], 2]);
+  startOver(g);
+  assert.deepEqual(g.specials, []);
+});
+
+test("the lightship only goes while the light is right on it, and a rescue boat when it sees it", () => {
+  const g = withOwn("lightship", 80, 110, { shining: true, aim: { x: 110, y: 110 } }), [ship] = g.specials;
+  run(g, 2);
+  assert.equal(ship.x, 80);
+  g.aim = { x: 90, y: 110 };
+  run(g, 1);
+  assert.ok(ship.x > 85);
+  const other = withOwn("rescue", 80, 110, { shining: true, aim: { x: 110, y: 110 } });
+  run(other, 1);
+  assert.ok(other.specials[0].x > 88);
+});
+
+test("losing one to a rock doesn't count, and sea monsters and boats leave them alone", () => {
+  const rock = withOwn("rescue", 60, 110, { rocks: [{ x: 85, y: 110, r: 6 }] });
+  let warned = 0;
+  for (let i = 0; i < 90 && !rock.specials[0].sunk; i++) lead(rock, 1 / 30, { x: 85, y: 110 }), (warned += rock.specials[0].warn ? 1 / 30 : 0);
+  assert.ok(rock.specials[0].sunk && warned > 0.5, `${warned} seconds`);
+  assert.equal(rock.lost, 0);
+  run(rock, 3);
+  assert.deepEqual(rock.specials, []);
+  const beside = withOwn("decoy", 90, 110, { monsters: [{ x: 90, y: 100, t: 4, rise: 4, stay: 30, nextBubble: 99 }] });
+  boatAt(beside, 90, 111, { age: 9 });
+  assert.deepEqual(whats(run(beside, 1)), []);
+});
+
+test("the rescue boat brings sailors in, and can go out again", () => {
+  const g = withOwn("rescue", 60, 110, { adrift: [{ x: 66, y: 110, crews: 2, t: 0 }], lost: 2 }), { dock } = g.place, [boat] = g.specials;
+  assert.equal(run(g, 0.1).find((e) => e.what === "aboard").kind, "rescue");
+  assert.deepEqual([boat.aboard, g.lost], [2, 2]);
+  Object.assign(boat, { x: dock.x - 8, y: dock.y });
+  assert.equal(run(g, 0.1).find((e) => e.what === "rescued").crews, 2);
+  assert.deepEqual([boat.aboard, g.lost, g.specials.length], [0, 0, 1]);
+  g.adrift = [{ x: boat.x - 5, y: boat.y, crews: 1, t: 0 }];
+  assert.ok(whats(run(g, 0.1)).includes("aboard"));
+});
+
+test("the sailors on a rescue boat that sinks are back in the water", () => {
+  const g = withOwn("rescue", 80, 110, { rocks: [{ x: 84, y: 110, r: 6 }] });
+  g.specials[0].aboard = 2;
+  assert.ok(run(g, 0.1).find((e) => e.what === "specialLost").adrift);
+  assert.equal(g.adrift[0].crews, 2);
+});
+
+test("the night waits for sailors that only the rescue boat can bring in, and no longer than they do", () => {
+  for (const rescue of [0, 1]) for (const rings of [0, 1]) {
+    const g = quiet({ rescue, rings });
+    Object.assign(g, { due: [], rocks: [{ x: 90, y: 110, r: 6 }] });
+    g.due = [99];
+    boatAt(g, 86, 110, { age: 9 });
+    g.due = [];
+    const all = run(g, 60);
+    assert.equal(all.find((e) => e.what === "wrecked").adrift, !!rescue);
+    assert.equal(whats(all).includes("waiting"), !!rescue);
+    assert.equal(all.at(-1).what, "morning");
+    assert.ok(rescue ? g.clock > ADRIFT : g.clock < 8, `${g.clock} seconds`);
+  }
+  // With them on board, it waits for as long as it takes.
+  const g = withOwn("rescue", 60, 110, { due: [] });
+  g.specials[0].aboard = 1;
+  run(g, 60);
+  assert.equal(g.mode, "play");
+  Object.assign(g.specials[0], { x: g.place.dock.x - 8, y: g.place.dock.y });
+  assert.equal(run(g, 4).at(-1).what, "morning");
+});
+
+test("pirates go for a decoy instead of a boat, and hit a rock that's in the way", () => {
+  for (const decoy of [0, 1]) {
+    const rock = { x: 100, y: 110, r: 7 }, g = decoy ? withOwn("decoy", 125, 110, { rocks: [rock] }) : Object.assign(quiet(), { rocks: [rock] });
+    const ship = piratesAt(g, 60, 110);
+    ship.age = 9;
+    const boat = boatAt(g, 60, 150, { age: 9, a: Math.PI / 2, speed: 0 });
+    const all = run(g, 8);
+    assert.equal(whats(all).includes("piratesWrecked"), !!decoy);
+    assert.equal(!!boat.sunk, !decoy);
+  }
+});
+
+test("pirates that reach a decoy leave with it, and leave one at the dock alone", () => {
+  const g = withOwn("decoy", 110, 110), ship = piratesAt(g, 80, 110), boat = boatAt(g, 40, 114, { age: 9, a: 0, speed: 0 });
+  ship.age = 9;
+  assert.ok(whats(run(g, 6)).includes("decoyTaken"));
+  // Right past a boat, with the light on them.
+  Object.assign(g, { shining: true, aim: { x: 80, y: 80 } });
+  run(g, 25);
+  assert.deepEqual([g.specials, g.pirates, g.lost, boat.sunk], [[], [], 0, 0]);
+  startNight(g);
+  assert.deepEqual(g.unsent, ["decoy"]);
+  const home = quiet({ decoy: 1 });
+  home.rocks = [];
+  useTool(home, "boat");
+  piratesAt(home, 60, 110);
+  assert.ok(!whats(run(home, 25)).includes("decoyTaken"));
+});
+
+test("two boats tie up at the lightship by themselves, wait there until morning, and then come in", () => {
+  const g = withOwn("lightship", 110, 110, { rocks: [{ x: 150, y: 110, r: 7 }] });
+  for (const y of [100, 112]) boatAt(g, 80, y, { age: 9 });
+  assert.equal(run(g, 12).filter((e) => e.what === "tied").length, 2);
+  // Nothing calls them away, and a third has no room.
+  const third = boatAt(g, 84, 116, { age: 9 }), [a, b] = g.boats;
+  Object.assign(g, { shining: true, aim: { x: 80, y: 130 } });
+  run(g, 3);
+  assert.deepEqual([a, b, third].map((boat) => !!boat.tied), [true, true, false]);
+  assert.ok(Math.abs(a.x - b.x) > 25, `${a.x}, ${b.x}`);
+  Object.assign(g, { due: [], boats: [a, b], shining: false });
+  const morning = run(g, 9).at(-1);
+  assert.deepEqual([morning.what, morning.brought, morning.waited, g.lost], ["morning", 2, 2, 0]);
+  for (let i = 0; i < 30 * 25; i++) step(g, 1 / 30);
+  assert.ok(a.docked && b.docked);
+  assert.equal(g.brought, 2);
+});
+
+test("boats at the lightship go where it goes, up to the dock", () => {
+  const g = withOwn("lightship", 110, 110), boat = boatAt(g, 100, 110, { age: 9 }), { dock } = g.place;
+  run(g, 1);
+  assert.ok(boat.tied);
+  assert.ok(whats(lead(g, 40, dock)).includes("docked"));
+  assert.ok(boat.docked && !hasRoom(g), "it doesn't take any at the dock");
+  Object.assign(g.specials[0], { x: 110, y: 110 });
+  assert.ok(hasRoom(g));
+});
+
+test("sirens call boats away from the lightship, and without it they're on their own", () => {
+  const rock = { x: 160, y: 110, r: 6 }, g = withOwn("lightship", 110, 110, { rocks: [rock] }), boat = boatAt(g, 100, 110, { age: 9 });
+  run(g, 1);
+  g.sirens = { rock, t: 5, lit: 0, gone: 0, nextNote: 0 };
+  run(g, 1);
+  assert.ok(!boat.tied);
+  g.sirens = null;
+  run(g, 3);
+  assert.ok(boat.tied);
+  g.specials = [];
+  step(g, 1 / 30);
+  assert.ok(!boat.tied);
 });
 
 test("a toolbox brings every tool back in the morning", () => {

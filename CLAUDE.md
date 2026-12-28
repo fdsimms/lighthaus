@@ -17,7 +17,14 @@ build step: keep it that way unless the owner says otherwise.
   has to show that it helps. That one uses a player more like a person, because one with perfect aim hardly needs any. Several ideas that sounded
   good lost boats: a wider light that could be seen from farther away drew in boats that nobody was leading.
 - **Special boats are upgrades the player sends out and leads with the light** (the owner's idea, 28 December 2026, over dynamite that only took rocks
-  away, which left hardly any danger). A new kind goes in `SPECIALS` (`src/sea.js`) and `specials` (`src/pictures.js`). One button sends out all of them.
+  away, which left hardly any danger). A new kind goes in `SPECIALS` (`src/sea.js`) and `specials` (`src/pictures.js`). One button sends them
+  out, one at each press, and shows which is next. Those in `STAYS` are still there on later nights, so they only go with the light right on them.
+- **The lightship is a harbor, not a place to wait.** Boats that only waited at it still had to be led in, several at once, and more were lost than
+  without it. It doesn't work close to the dock, where it brought in one boat after the other.
+- **An upgrade that takes leading is measured over whole runs too** (`npm run odds -- runs`). `-- upgrades` starts with a decoy and a lightship already
+  in place, so it leaves out what it costs to take them there.
+- **Whatever moves a boat by itself lets go when there's a monster or pirates near it** (`isHunted`; the owner's point, 28 December 2026). The dock lamp
+  used to pull boats back into the bubbles they were being led away from.
 - **Sirens only sing on a rock far from the dock** (`farOut`; the owner's point, 28 December 2026), or their song brings the boats in for you.
 - **The keeper never falls asleep while sirens are out**, because only the light stops them.
 - **Leading boats one at a time has to work better than leading them in a bunch** (the owner's point, 28 December 2026). That's why both boats sink when

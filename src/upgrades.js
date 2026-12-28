@@ -22,7 +22,10 @@ export const UPGRADES = {
   horn: { name: "Foghorn", does: "In the dark, boats sail straight on instead of toward a rock.", hidden: true },
   nets: { name: "Bigger nets", does: "A fishing boat comes every night. A full catch gets your tools back.", from: 5, hidden: true },
   wax: { name: "Beeswax", does: "Your sailors plug their ears. Only pirates hear the sirens.", from: 6, hidden: true },
-  spare: { name: "Lifeboat", does: "You can lose one more boat.", hidden: true },
+  spare: { name: "Spare boat", does: "You can lose one more boat.", hidden: true },
+  rescue: { name: "Rescue boat", does: "Once a night, lead it to sailors in the water and back.", from: 2, hidden: true },
+  decoy: { name: "Decoy boat", does: "Pirates chase it into rocks, or take it and leave. It stays out.", from: 3, hidden: true },
+  lightship: { name: "Lightship", does: "Send it out, and it stays. Two boats a night can wait at it.", from: 2, hidden: true },
 };
 const IDS = Object.keys(UPGRADES);
 

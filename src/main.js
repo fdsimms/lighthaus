@@ -2,7 +2,7 @@
 import { ICONS, UPGRADE_ICONS } from "./pictures.js";
 import { comeOut, isAt, walk, walkTo } from "./island.js";
 import { placeFor } from "./place.js";
-import { DUSK, hasSpecial, mostLost, moveTo, newGame, startNight, startOver, step, TOOLS, useTool, wake } from "./sea.js";
+import { DUSK, mostLost, moveTo, newGame, nextSpecial, startNight, startOver, step, TOOLS, useTool, wake } from "./sea.js";
 import { isQuiet, setQuiet, sounds, wakeSound } from "./sound.js";
 import { choose, has, known, UPGRADES } from "./upgrades.js";
 import { makeView } from "./view.js";
@@ -44,7 +44,14 @@ const TOOL_WORDS = {
   rope: { name: "Rope", does: "Throw a rope to the closest boat, and pull it in", did: "You're pulling the closest boat in.", couldnt: "There's no boat to throw the rope to." },
   key: { name: "Key", does: "Wind the lamp, for a wider light for 10 seconds", did: "You wound the lamp. The light is wider for 10 seconds." },
   bell: { name: "Bell", does: "Ring the bell, and every ship stops for 5 seconds", did: "Every ship stops for 5 seconds. Boats still turn to the light.", couldnt: "There's no boat to hear the bell." },
-  boat: { name: "Boat", does: "Send out your dynamite boat", did: "Your dynamite boat is out. Lead it into a rock, a sea monster or pirates." },
+  boat: { name: "Boat", does: "Sends out your next boat." }, // which one that is, OWN_BOATS says
+};
+/** The player's own boats. The button is for the one that goes out next. */
+const OWN_BOATS = {
+  dynamite: "Your dynamite boat is out. Lead it into a rock, a sea monster or pirates.",
+  rescue: "Your rescue boat is out. Lead it to sailors in the water, then to the dock.",
+  decoy: "Your decoy is out. Hold the light on it and lead it away from the dock. Pirates will chase it.",
+  lightship: "Your lightship is out. Hold the light on it and lead it to where two boats can wait until morning.",
 };
 /** What it says about sirens, to boats that hear them and to ones that don't. */
 const SIRENS = {
@@ -78,12 +85,24 @@ function showTop() {
   $("top").classList.toggle("light", ashore || game.dusk > 0);
   if (!ashore) $("night").textContent = `Night ${game.night}`;
   $("use-bell").hidden = !has(game, "bell");
-  $("use-boat").hidden = !hasSpecial(game);
+  showBoat();
   // There's only one boat on night 1.
   $("narrow").hidden = game.night < 2;
   $("narrow").disabled = game.mode !== "play";
   $("narrow").setAttribute("aria-pressed", !!game.narrow);
   for (const tool of TOOLS) $(`use-${tool}`).disabled = !game.tools[tool] || game.mode !== "play";
+}
+
+let boatShown;
+/** Which of the player's own boats goes out next. The last one stays on the button after it has left. */
+function showBoat() {
+  const own = Object.keys(game.has).filter((id) => id in OWN_BOATS), next = nextSpecial(game) ?? own.at(-1);
+  $("use-boat").hidden = !next;
+  if (!next || next === boatShown) return;
+  boatShown = next;
+  $("use-boat").title = `Send out your ${UPGRADES[next].name.toLowerCase()}`;
+  $("use-boat").setAttribute("aria-label", $("use-boat").title);
+  $("use-boat").firstChild.innerHTML = UPGRADE_ICONS[next];
 }
 
 /** The button that starts the night, under the lighthouse's door while the keeper is at it. */
@@ -172,9 +191,30 @@ const tell = {
     sounds.ding();
     say(full ? "The nets are full. Lead the fishing boat in." : "The nets are up. Lead the fishing boat in.");
   },
-  aboard() {
+  aboard({ kind }) {
     sounds.ding();
-    say("The sailors are on the boat. Lead it in, and the one they lost won't count.");
+    say(`The sailors are on ${kind ? "your rescue boat" : "the boat"}. Lead it in, and the one they lost won't count.`);
+  },
+  rescued({ crews }) {
+    view.cheer();
+    sounds.bell();
+    view.burst("cheer", game.place.dock.x, game.place.dock.y - 6);
+    showTop();
+    say(`Your rescue boat brought the sailors in. ${crews > 1 ? `${crews} lost boats don't count` : "Their boat doesn't count as lost"}.`);
+  },
+  tied({ room }) {
+    sounds.rope();
+    say(room ? "A boat tied up at your lightship. It will come in when it's light." : "Two boats are at your lightship. There's no room for more.");
+  },
+  decoyTaken() {
+    sounds.rope();
+    say("The pirates took your decoy, and they're leaving with it.");
+  },
+  waiting: ({ unsent }) => say(`There are still sailors out there. ${unsent ? "Send out your rescue boat." : "Bring them in with your rescue boat."}`),
+  specialLost({ kind, x, y, adrift }) {
+    sounds.crash();
+    view.burst("wreck", x, y);
+    say(`Your ${kind === "decoy" ? "decoy" : UPGRADES[kind].name.toLowerCase()} hit the rocks. It doesn't count as a lost boat.${adrift ? " Lead another boat to the sailors." : ""}`);
   },
   scared({ x, y }) {
     sounds.splash();
@@ -219,8 +259,9 @@ const tell = {
     showTop();
     say(by === "monster" ? "A sea monster sank the pirates." : `You wrecked the pirates.${loot ? ` Their treasure got you ${GIFTS[loot]}.` : has(game, "loot") && game.looted === 1 ? " One more, and you get their treasure." : ""}`);
   },
-  morning({ brought, of, pirates, gifts }) {
+  morning({ brought, of, waited, pirates, gifts }) {
     const lines = [`You brought in ${brought} of ${many(of, "boat")}.`];
+    if (waited) lines.push(`${waited === 1 ? "One" : "Two"} waited at your lightship.`);
     if (pirates) lines.push(`${many(pirates, "pirate ship")} sank.`);
     if (gifts.length) lines.push(has(game, "box") ? "Your tools are ready again." : `The sailors left you ${GIFTS[gifts[0]]}.`);
     if (game.lost) lines.push(`Lose ${many(mostLost(game) - game.lost, "more boat")} and it's over.`);
@@ -274,10 +315,10 @@ function goOn() {
 
 function use(tool) {
   if (game.mode !== "play" || game.dusk || !game.tools[tool]) return;
-  const words = TOOL_WORDS[tool];
+  const words = TOOL_WORDS[tool], own = tool === "boat" && nextSpecial(game);
   if (!useTool(game, tool)) return say(words.couldnt);
   sounds[{ bell: "toll", boat: "rope" }[tool] ?? tool]();
-  say(words.did);
+  say(own ? OWN_BOATS[own] : words.did);
   showTop();
 }
 
@@ -381,7 +422,7 @@ $("go").addEventListener("click", goOn);
 $("start").addEventListener("click", begin);
 $("pause").innerHTML = ICONS.pause;
 $("pause").addEventListener("click", () => (game.mode === "pause" ? goOn() : pause()));
-$("kit").innerHTML = TOOLS.map((tool) => `<button id="use-${tool}" aria-label="${TOOL_WORDS[tool].name}: ${TOOL_WORDS[tool].does}" title="${TOOL_WORDS[tool].does}"><span class="sq">${ICONS[tool]}</span>${TOOL_WORDS[tool].name}</button>`).join("");
+$("kit").innerHTML = TOOLS.map((tool) => `<button id="use-${tool}" aria-label="${TOOL_WORDS[tool].name}: ${TOOL_WORDS[tool].does}" title="${TOOL_WORDS[tool].does}"><span class="sq">${ICONS[tool] ?? ""}</span>${TOOL_WORDS[tool].name}</button>`).join("");
 for (const tool of TOOLS) press($(`use-${tool}`), () => {
   use(tool);
   sea.focus({ preventScroll: true });

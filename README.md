@@ -8,7 +8,8 @@ gets sleepy on later nights, and the light goes out until you wake him. A boat t
 they lost. Lose three boats and it's over.
 
 Between nights you walk around the island, and the next night starts at the lighthouse's door. Every morning you pick one of three upgrades,
-which lasts until the run is over. Every run starts without any, but each one you lose adds new upgrades to the ones you might be offered later.
+which lasts until the run is over. Some are boats of your own to send out and lead: one with dynamite, one that gets sailors out of the water, a decoy
+for pirates, and a lightship that two boats a night can wait at until morning. Every run starts without any, but each one you lose adds new upgrades to the ones you might be offered later.
 Those are kept in the browser, along with your longest night.
 
 It's plain HTML, CSS and JavaScript, with nothing to install and nothing to build.
@@ -23,7 +24,7 @@ Then open http://localhost:5173. (It uses the Python that comes with Xcode's com
 opening `index.html` by itself doesn't: browsers don't load a page's modules from a file.)
 
 Hold the mouse or a finger on the water to shine the light. The arrow keys and Space do the same. N or the mouse wheel makes the light narrow or
-wide. 1, 2 and 3 use the oil, the rope and the key, 4 rings the bell and 5 sends out your own boat, if you have them. Click the keeper or press
+wide. 1, 2 and 3 use the oil, the rope and the key, 4 rings the bell and 5 sends out your next boat, if you have them. Click the keeper or press
 Enter to wake him up. P or Esc pauses.
 
 Between nights, 1, 2 and 3 pick an upgrade. Click or tap where the keeper should go, or use the arrow keys. Space starts the night at the lighthouse.

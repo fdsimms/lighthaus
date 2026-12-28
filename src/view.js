@@ -3,7 +3,7 @@ import { CLIMB, isAt, onPath } from "./island.js";
 import { blinded, boatPicture, catches, keeper, leaping, monster, notes, paper, rockPicture, siren, sleepy, walking, waving } from "./pictures.js";
 import { shore } from "./place.js";
 import { CLOUD, cloudsAt, drawScenery, MOON, moonAt } from "./scenery.js";
-import { areCalled, DOCK_LAMP, DUSK, isAsleep, isUp, NODDING, patienceOf, pool, REACH, seenFrom, singing, SINKING } from "./sea.js";
+import { ADRIFT, areCalled, DOCK_LAMP, DUSK, hasRoom, isAsleep, isUp, LIGHTSHIP, NODDING, pool, REACH, seenFrom, singing, SINKING } from "./sea.js";
 import { has } from "./upgrades.js";
 
 const between = (a, b) => a + Math.random() * (b - a);
@@ -110,6 +110,33 @@ export function makeView(canvas) {
     }
   }
 
+  /** They come up one after the other while it gets dark, and push the water aside. `t` is how far along the evening is, from 0 to 1. */
+  function drawRising({ rocks }, t, clock) {
+    const order = rocks.map((rock, i) => ({ rock, up: ease(t, 0.42 + (0.32 * i) / rocks.length, 0.62 + (0.32 * i) / rocks.length) }));
+    for (const { rock, up } of order.sort((a, b) => a.rock.y - b.rock.y)) {
+      if (up <= 0) continue;
+      const picture = rockPicture(rock).dark, { width: w, height: h } = picture, foot = Math.round(rock.y + rock.r * 0.5), x = Math.round(rock.x - w / 2);
+      if (calm.matches) {
+        g.globalAlpha = up;
+        g.drawImage(picture, x, foot - h);
+        g.globalAlpha = 1;
+        continue;
+      }
+      const tall = Math.round(h * up), busy = Math.sin(up * Math.PI), foam = Math.round((rock.r * 2 + 4) * (0.5 + up * 0.5) + busy * 5), shake = busy > 0.3 ? Math.round(Math.sin(clock * 34 + rock.x) * 0.6) : 0;
+      if (tall) g.drawImage(picture, 0, 0, w, tall, x + shake, foot - tall, w, tall);
+      g.fillStyle = busy > 0.25 ? "#a9c4ee" : "#3f5c9c";
+      g.fillRect(Math.round(rock.x - foam / 2), foot, foam, 1);
+      g.fillStyle = "#6f8cc6";
+      if (busy > 0.2) g.fillRect(Math.round(rock.x - foam / 2) - 2, foot + 2, foam + 4, 1);
+      // Drops, on both sides.
+      g.fillStyle = "#dff1ff";
+      for (let i = 0; i < 6 && busy > 0.2; i++) {
+        const at = (up * 2.2 + i / 6) % 1, side = i % 2 ? 1 : -1;
+        g.fillRect(Math.round(rock.x + side * (rock.r * 0.7 + at * 7 + (i % 3))), Math.round(foot - Math.sin(at * Math.PI) * (5 + (i % 3) * 2)), 1, 1);
+      }
+    }
+  }
+
   function drawRock(p, game, rock, isLit) {
     const picture = rockPicture(rock)[isLit ? "lit" : "dark"], foot = Math.round(rock.y + rock.r * 0.5);
     p.drawImage(picture, Math.round(rock.x - picture.width / 2), Math.round(rock.y - picture.height + rock.r * 0.5));
@@ -148,7 +175,7 @@ export function makeView(canvas) {
   /** Sailors holding on to a ring, waving. They blink when there isn't much time left. */
   function drawSailors(p, game, { x, y, crews, t }, isLit) {
     const { clock } = game;
-    if (patienceOf(game) - t < 7 && Math.sin(clock * 9) > 0.35) return;
+    if (ADRIFT - t < 7 && Math.sin(clock * 9) > 0.35) return;
     const many = Math.min(3, crews + 1), at = Math.round(x - many * 3), water = Math.round(y) + Math.round(Math.sin(clock * 2 + x) * 0.8);
     for (let i = 0; i < many; i++) {
       const hx = at + i * 6 + 1, waves = Math.sin(clock * 7 + i * 2.4) > 0;
@@ -529,9 +556,9 @@ export function makeView(canvas) {
       const x = Math.round(ship.x), y = Math.round(ship.y) + 6;
       for (const [dx, dy, w, h] of [[-1, 0, 3, 1], [0, 0, 1, 7], [-3, 4, 1, 2], [3, 4, 1, 2], [-2, 6, 5, 1]]) g.fillRect(x + dx, y + dy, w, h);
     }
-    for (const boat of boats) {
+    for (const boat of [...boats, ...game.specials]) {
       const x = Math.round(boat.x), y = Math.round(boat.y - (farOut(place, boat.y) ? 17 : 23));
-      if (boat.warn && areCalled(game)) drawHeart(x, y + 3, Math.sin(clock * 7 + boat.rocking) > 0);
+      if (boat.warn && !boat.kind && areCalled(game)) drawHeart(x, y + 3, Math.sin(clock * 7 + boat.rocking) > 0);
       else if (boat.warn && Math.floor(clock * 6) % 3) {
         g.fillStyle = "#2b1c33";
         g.fillRect(x - 2, y - 1, 5, 9);
@@ -583,12 +610,37 @@ export function makeView(canvas) {
         g.fillRect(dock.x + 1 - half, dock.y - 4 + j, half * 2 + 1, 1);
       }
     }
+    drawReach(game.place, dock, DOCK_LAMP);
+  }
+  /** A ring of dots as far as a lamp shines. */
+  function drawReach(place, at, far) {
     g.globalAlpha = 0.5;
     for (let i = 0; i < 40; i++) {
-      const a = (i / 40) * Math.PI * 2, x = Math.round(dock.x + Math.cos(a) * DOCK_LAMP), y = Math.round(dock.y + (Math.sin(a) * DOCK_LAMP) / 1.3);
-      if (y > game.place.horizon + 2 && x < shore(game.place, Math.max(game.place.top, y)) - 4) g.fillRect(x, y, 2, 1);
+      const a = (i / 40) * Math.PI * 2, x = Math.round(at.x + Math.cos(a) * far), y = Math.round(at.y + (Math.sin(a) * far) / 1.3);
+      if (y > place.horizon + 2 && x < shore(place, Math.max(place.top, y)) - 4) g.fillRect(x, y, 2, 1);
     }
     g.globalAlpha = 1;
+  }
+  /** Its lamp, how far that shines while there's room at it, and the ropes of the boats that are there. */
+  function drawLightship(game) {
+    const { place, specials, clock } = game;
+    const ship = specials.find((s) => s.kind === "lightship" && !s.sunk);
+    if (!ship) return;
+    g.fillStyle = "#ffe27a";
+    const x = Math.round(ship.x), y = Math.round(ship.y) - 9;
+    for (const [r, much] of [[8, 0.14], [5, 0.25]]) {
+      g.globalAlpha = much + Math.sin(clock * 2.3) * 0.03;
+      for (let j = -r; j <= r; j++) {
+        const half = Math.floor(Math.sqrt(r * r - j * j));
+        g.fillRect(x - half, y + j, half * 2 + 1, 1);
+      }
+    }
+    if (hasRoom(game)) drawReach(place, ship, LIGHTSHIP);
+    g.fillStyle = "#d2a56b";
+    for (const boat of game.boats) if (boat.tied && !boat.sunk) {
+      const side = Math.sign(boat.tied), from = Math.round(ship.x + side * 6), to = Math.round(boat.x - side * 5);
+      if ((to - from) * side > 0) g.fillRect(Math.min(from, to), Math.round(ship.y) - 1, Math.abs(to - from), 1);
+    }
   }
 
   /** An arrow over the lighthouse's door, while the keeper is somewhere else and could start the night there. */
@@ -638,7 +690,10 @@ export function makeView(canvas) {
     drawClouds(place, evening ? passed : 1, dawn);
     g.fillStyle = dawn > 0.5 || (evening && passed < 0.4) ? "#ffe6bd" : "#3558a0";
     for (const w of glints) if (Math.sin(clock * w.speed + w.at) > 0.2) g.fillRect(Math.round(w.x + Math.sin(clock * 0.3 + w.at) * 3), Math.round(w.y), w.long, 1);
-    if (!evening) things(g, game, dawn > 0.5);
+    if (evening) {
+      drawRising(game, passed, clock);
+      things(g, game, passed < 0.5, [...game.specials]);
+    } else things(g, game, dawn > 0.5);
     if (game.fog && !dawn && !evening) drawFog(game);
     if (glow > 0.02) drawLight(game);
     for (const m of game.monsters) drawBubbles(m);
@@ -657,6 +712,7 @@ export function makeView(canvas) {
     }
     g.globalAlpha = 1;
     if (!evening && !dawn) drawDockLamp(game);
+    if (!evening && !dawn) drawLightship(game);
     drawWayIn(game, clock);
     drawKeeper(game);
     if (game.mode === "play" && !evening) drawMarks(game);
