@@ -2,6 +2,7 @@
 // Nothing here draws or touches the page, so the tests can play whole nights of it.
 import { comeOut, goIn, moveKeeper, newKeeper } from "./island.js";
 import { shore } from "./place.js";
+import { much, offerForecasts } from "./forecasts.js";
 import { findNew, has, offerThree } from "./upgrades.js";
 
 const MOST_LOST = 3;
@@ -44,6 +45,7 @@ export function newGame(place, random = Math.random, { best = 0, found = [] } = 
     dusk: 0, // seconds until it's dark
     night: 1, saved: 0, lost: 0, brought: 0,
     has: {}, offer: [], // the upgrades of this run, and the ones to pick from
+    forecasts: [], tonight: null, // the two to pick from, and which danger there is more of and which there is none of
     looted: 0, // pirate ships wrecked since their treasure was last enough for a tool
     oil: 100, tools: { oil: 1, rope: 1, key: 1 }, wound: 0,
     stopped: 0, // how long the boats still stand still after the bell
@@ -66,7 +68,7 @@ export function newGame(place, random = Math.random, { best = 0, found = [] } = 
 }
 
 export function startOver(game) {
-  Object.assign(game, { night: 1, saved: 0, lost: 0, looted: 0, has: {}, offer: [], specials: [], tools: { oil: 1, rope: 1, key: 1 } });
+  Object.assign(game, { night: 1, saved: 0, lost: 0, looted: 0, has: {}, offer: [], forecasts: [], tonight: null, specials: [], tools: { oil: 1, rope: 1, key: 1 } });
 }
 
 /** How long it takes to get dark, in seconds. */
@@ -75,31 +77,35 @@ export const DUSK = 5;
 /** `dusk` is how long until it's dark, and nothing comes before that. */
 export function startNight(game, dusk = 0) {
   const { night, place } = game;
-  Object.assign(game, { mode: "play", dusk, boats: [], monsters: [], pirates: [], adrift: [], under: [], boarding: [], drowned: 0, sirens: null, nextMonster: night === 3 ? 14 : 5, oil: 100, narrow: false, wound: 0, stopped: 0, offer: [], brought: 0, clock: 0, ending: 0, waiting: 0, dawn: 0 });
+  Object.assign(game, { mode: "play", dusk, boats: [], monsters: [], pirates: [], adrift: [], under: [], boarding: [], drowned: 0, sirens: null, nextMonster: night === 3 ? 14 : 5, oil: 100, narrow: false, wound: 0, stopped: 0, offer: [], forecasts: [], brought: 0, clock: 0, ending: 0, waiting: 0, dawn: 0 });
   game.tools.bell = has(game, "bell");
   readySpecials(game);
   goIn(game);
   placeRocks(game, Math.min(place.wide ? 9 : 8, 2 + Math.floor(night * 0.8)));
   game.due = Array.from({ length: BOATS[Math.min(night, BOATS.length) - 1] }, (_, i) => 0.6 + i * Math.max(5, 9 - night * 0.4));
-  game.duePirates = Array.from({ length: night < 3 ? 0 : night < 7 ? 1 : 2 }, (_, i) => 5 + i * 9 + between(game, 0, 3));
+  game.duePirates = Array.from({ length: !much(game, "pirates") || night < 3 ? 0 : (night < 7 ? 1 : 2) + (much(game, "pirates") > 1) }, (_, i) => 5 + i * 9 + between(game, 0, 3));
   game.fish = night === 4 || has(game, "nets") || (night > 4 && game.random() < 0.6) ? fishingSpot(game) : null;
-  game.nextSirens = night > 5 ? between(game, 9, 14) : Infinity;
-  Object.assign(game, { doze: 0, nextDoze: night > 3 ? between(game, 12, 26) : Infinity });
-  game.wind = night > 4 ? pick(game, [-1, 1]) * Math.min(3.4, 1.2 + night * 0.2) : 0;
-  game.fog = night > 6 ? Math.min(0.62, 0.3 + night * 0.04) : 0;
+  // Twice as much of something comes twice as soon, and none of it never does.
+  game.nextSirens = night > 5 ? between(game, 9, 14) / much(game, "sirens") : Infinity;
+  Object.assign(game, { doze: 0, nextDoze: night > 3 ? between(game, 12, 26) / much(game, "doze") : Infinity });
+  game.wind = night > 4 ? pick(game, [-1, 1]) * Math.min(3.4, 1.2 + night * 0.2) * Math.min(1, much(game, "wind")) : 0;
+  // Away from the dock it only gave more time to steer.
+  if (much(game, "wind") > 1) game.wind = 2.2 * Math.abs(game.wind);
+  game.fog = night > 6 ? Math.min(0.62, 0.3 + night * 0.04) * [0, 1, 1.3][much(game, "fog")] : 0;
 }
 
 /** How big the pool of light on the water is. */
 export function pool(game) {
-  const much = lightSize(game);
-  return { x: 21 * much, y: 12.5 * much };
+  const size = lightSize(game);
+  return { x: 21 * size, y: 12.5 * size };
 }
 /** A narrow light is seen from half as far, which leads one boat out of a few. */
 const lightSize = (game) => (game.oil > 0 ? 1 : 0.55) * (game.wound > 0 ? 1.65 : 1) * (game.narrow ? 0.5 : 1);
 /** How far away boats see the light. */
 export function seenFrom(game) {
-  const much = lightSize(game);
-  return { x: 52 * much, y: 34 * much };
+  // Thick fog is the only one that hides the light itself.
+  const size = lightSize(game) * (much(game, "fog") > 1 ? 0.55 : 1);
+  return { x: 52 * size, y: 34 * size };
 }
 
 /** Whether the light is on this. */
@@ -223,6 +229,7 @@ function endNight(game, dt, happened) {
   happened.push({ what: "morning", brought: game.brought, waited: waited.length, of: game.boats.length, pirates: game.pirates.filter((ship) => ship.sunk).length, drowned: game.drowned, gifts });
   game.night++;
   game.offer = offerThree(game);
+  Object.assign(game, { forecasts: offerForecasts(game), tonight: null });
 }
 
 // ===== Rocks =====
@@ -432,7 +439,7 @@ function fallAsleep(game, dt, happened) {
 /** Wakes the keeper. Answers whether there was anybody to wake. */
 export function wake(game) {
   if (game.mode !== "play" || !game.doze) return false;
-  Object.assign(game, { doze: 0, nextDoze: game.night > 6 ? game.clock + between(game, 16, 28) : Infinity });
+  Object.assign(game, { doze: 0, nextDoze: game.night > 6 || much(game, "doze") > 1 ? game.clock + between(game, 16, 28) / much(game, "doze") : Infinity });
   return true;
 }
 
@@ -884,7 +891,7 @@ function moveSirens(game, dt, happened) {
   if (!had && sailing.some((b) => Math.hypot(b.x - rock.x, b.y - rock.y) < SIRENS_ROOM)) sirens.t = Math.min(sirens.t, CLIMBING);
   if (sirens.gone) {
     sirens.gone += dt;
-    if (sirens.gone > 1.4) Object.assign(game, { sirens: null, nextSirens: night > 9 ? clock + between(game, 12, 18) : Infinity });
+    if (sirens.gone > 1.4) Object.assign(game, { sirens: null, nextSirens: night > 9 || much(game, "sirens") > 1 ? clock + between(game, 12, 18) / much(game, "sirens") : Infinity });
     return;
   }
   if (singing(game) && !had) happened.push({ what: "singing" });
@@ -947,8 +954,8 @@ function sendMonster(game) {
 
 function moveMonsters(game, dt, happened) {
   const { night, clock } = game;
-  if (night > 1 && !game.sirens && clock > game.nextMonster && game.monsters.length < (night < 6 ? 1 : 2))
-    game.nextMonster = clock + (sendMonster(game) ? Math.max(5, 8 - night * 0.3) + between(game, 0, 3) : 0.5);
+  if (night > 1 && !game.sirens && clock > game.nextMonster && game.monsters.length < (night < 6 || !much(game, "monsters") ? 1 : 2))
+    game.nextMonster = clock + (sendMonster(game) ? (Math.max(5, 8 - night * 0.3) + between(game, 0, 3)) * [1.8, 1, 0.75][much(game, "monsters")] : 0.5);
   for (const m of game.monsters) {
     const was = isUp(m);
     m.t += dt;

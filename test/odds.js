@@ -1,7 +1,9 @@
 // `npm run odds`: how many boats the simulated player loses, night by night. Look at it before and after changing how hard the game is.
-// `npm run odds -- upgrades` says what each upgrade is worth, and `npm run odds -- runs` how far whole runs get with them.
+// `npm run odds -- upgrades` says what each upgrade is worth, `npm run odds -- runs` how far whole runs get with them,
+// and `npm run odds -- forecasts` what more or none of each danger does to a night.
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { DANGERS } from "../src/forecasts.js";
 import { UPGRADES } from "../src/upgrades.js";
 import { leads, person, playRun, shareLost, WINDOWS } from "./player.js";
 
@@ -11,6 +13,12 @@ else if (what === "upgrades") {
   const ids = Object.keys(UPGRADES);
   const worth = (has) => `${Math.round((100 * [6, 8].reduce((sum, night) => sum + shareLost({ night, size: WINDOWS[name], has, play: person() }, 70), 0)) / 2)}%`;
   console.log(`\nBoats lost on nights 6 and 8 with one upgrade, by a player more like a person, ${name}\nNone ${worth({})}, ${ids.map((id) => `${UPGRADES[id].name} ${worth({ [id]: 1 })}`).join(", ")}`);
+} else if (what === "forecasts") {
+  const share = (night, tonight) => `${Math.round(100 * shareLost({ night, size: WINDOWS[name], tonight, play: person() }, 90))}%`;
+  const table = Object.fromEntries([["usual", {}], ...Object.keys(DANGERS).map((id) => [DANGERS[id].name, { id }])].map(([label, { id }]) => [label, Object.fromEntries([5, 6, 8].filter((night) => !id || DANGERS[id].from < night).flatMap((night) =>
+    id ? [[`${night}, more`, share(night, { more: id })], [`${night}, none`, share(night, { none: id })]] : [[`${night}, more`, share(night, null)]]))]));
+  console.log(`\nBoats lost with more or none of a danger, on nights 5, 6 and 8, by a player more like a person, ${name}`);
+  console.table(table);
 } else if (what === "runs") {
   const middle = (options) => {
     const list = Array.from({ length: 50 }, (_, i) => playRun({ size: WINDOWS[name], seed: i + 1, ...options }).night).sort((a, b) => a - b);

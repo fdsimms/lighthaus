@@ -336,7 +336,7 @@ function newRock(r) {
 }
 
 // ===== What's on the buttons =====
-const INK = { r: "#e0604f", d: "#8a2f3f", t: "#d2a56b", b: "#a87a45", g: "#ffd257", o: "#bd8a2c", c: "#f3e6b8", s: "#8fc4e8", w: "#5d7fb8", m: "#6c6380" };
+const INK = { r: "#e0604f", d: "#8a2f3f", t: "#d2a56b", b: "#a87a45", g: "#ffd257", o: "#bd8a2c", c: "#f3e6b8", s: "#8fc4e8", w: "#5d7fb8", m: "#6c6380", n: "#5fc0b0" };
 const icon = (rows) => {
   const dots = rows.flatMap((row, y) => [...row].map((k, x) => (INK[k] ? `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${INK[k]}"/>` : "")));
   return `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" aria-hidden="true">${dots.join("")}</svg>`;
@@ -352,6 +352,15 @@ export const ICONS = {
   sound: icon(["...c...c...", "..cc....c..", "cccc..c..c.", "cccc...c.c.", "cccc...c.c.", "cccc..c..c.", "..cc....c..", "...c...c..."]),
   quiet: icon(["...c.......", "..cc.r...r.", "cccc..r.r..", "cccc...r...", "cccc..r.r..", "cccc.r...r.", "..cc.......", "...c......."]),
   pause: icon(["ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc"]),
+};
+/** One for each danger in a forecast (forecasts.js). */
+export const DANGER_ICONS = {
+  monsters: icon(["...nnn......", "..nn.nn.....", "..n...n..nn.", ".....nn.nn.n", "....nn..n...", "...nn..nn...", "...nn..nn...", "...nnn.nnn..", "ss.nnn.nnn.s", "..ss..ss..ss"]),
+  pirates: icon(["..cccccc..", ".cccccccc.", ".c..cc..c.", ".c..cc..c.", ".ccc..ccc.", "..cccccc..", "..c.cc.c..", "tt......tt", "..tt..tt..", "....tt....", "..tt..tt..", "tt......tt"]),
+  doze: icon(["......ccccc", ".........c.", "........c..", ".......c...", "......ccccc", ".cccc......", "...c.......", "..c........", ".cccc......"]),
+  wind: icon(["......sss...", ".....s...s..", ".........s..", "sssssssss...", "............", "ssssssssssss", "...........s", "..ssssss...s", "........s.s.", "......ss...."]),
+  sirens: icon(["......gggg", "...ggggggg", "...ggg...g", "...g.....g", "...g.....g", "...g...ggg", ".ggg..gggg", "gggg..ggg.", "ggg......."]),
+  fog: icon(["...cccccc...", ".cccccccccc.", "............", "ssssssssss..", "..ssssssssss", "............", "cccccccc....", "...ccccccccc", "............", ".ssssssss..."]),
 };
 /** One for each upgrade (upgrades.js). */
 export const UPGRADE_ICONS = {

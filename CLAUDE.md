@@ -21,6 +21,9 @@ build step: keep it that way unless the owner says otherwise.
   out, one at each press, and shows which is next. Those in `STAYS` are still there on later nights, so they only go with the light right on them.
 - **The lightship is a harbor, not a place to wait.** Boats that only waited at it still had to be led in, several at once, and more were lost than
   without it. It doesn't work close to the dock, where it brought in one boat after the other.
+- **A new danger gets a forecast** (the owner's pick, 28 December 2026): an entry in `DANGERS` (`src/forecasts.js`) with an icon, and what more and none of it
+  means wherever `much` is asked in `sea.js`. Neither of two forecasts may always be the better pick, so compare more and none of it with the others'
+  (`npm run odds -- forecasts`). The simulated player sees through fog, so for a person that one is harder than its numbers say.
 - **An upgrade that takes leading is measured over whole runs too** (`npm run odds -- runs`). `-- upgrades` starts with a decoy and a lightship already
   in place, so it leaves out what it costs to take them there.
 - **Whatever moves a boat by itself lets go when there's a monster or pirates near it** (`isHunted`; the owner's point, 28 December 2026). The dock lamp

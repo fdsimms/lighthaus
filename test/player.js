@@ -1,6 +1,7 @@
 // A simulated player, for testing how hard a night is. Its aim is perfect, so a person loses more boats than it does.
 import { placeFor } from "../src/place.js";
 import { atSea, DOCK_LAMP, newGame, onRocks, seenFrom, startNight, step, useTool, wake } from "../src/sea.js";
+import { pickForecast } from "../src/forecasts.js";
 import { choose, has } from "../src/upgrades.js";
 
 /** The same numbers every time for the same seed. */
@@ -167,10 +168,10 @@ function wreckPirates(game) {
 }
 
 /** Plays one night to its end. `play` is called before every step, and `watch` with what happened in it. */
-export function playNight({ night, size, seed, has: held = {}, play = () => {}, watch = () => {} }) {
+export function playNight({ night, size, seed, has: held = {}, tonight = null, play = () => {}, watch = () => {} }) {
   const game = newGame(placeFor(...size), seeded(seed));
   // Far from the three that end a game, so that every night is played to its end.
-  Object.assign(game, { night, lost: -100, has: { ...held } });
+  Object.assign(game, { night, lost: -100, has: { ...held }, tonight });
   // These have been out since an earlier night, like they are in most of a run.
   for (const kind of ["decoy", "lightship"]) if (held[kind]) game.specials.push({ ...lightshipAt(game), kind, a: Math.PI, left: true, speed: 12, age: 0, sunk: 0, rocking: 0 });
   startNight(game);
@@ -193,10 +194,11 @@ export function shareLost(options, nights = 40) {
 }
 
 /** Plays a whole run, picking upgrades with `pick`, and answers which night it ended on. `found` are the ones earlier runs added. */
-export function playRun({ size, seed, found = [], pick = (game) => game.offer[0], play = person(), longest = 30 }) {
+export function playRun({ size, seed, found = [], pick = (game) => game.offer[0], forecast = (game) => game.forecasts[0], play = person(), longest = 30 }) {
   const game = newGame(placeFor(...size), seeded(seed), { found });
   while (game.mode !== "over" && game.night < longest) {
     if (game.offer.length) choose(game, pick(game));
+    if (game.forecasts.length) pickForecast(game, forecast(game));
     startNight(game);
     while (game.mode === "play" && game.clock < 300) {
       play(game);

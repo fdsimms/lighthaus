@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tiny Lighthouse</title>
-<meta name="claude:search" content="A small pixel art game set at a lighthouse at night. Hold on the water to shine the light there, and lead sailboats past hidden rocks to the dock before the oil runs out. Bubbles warn of sea monsters about to come up, pirates have to be led onto the rocks, and sirens lure the boats until the light chases them off. A fishing boat wants to catch something first, and sailors in the water can be picked up. Each morning you pick one of three upgrades, and losing a run finds new ones. An arcade roguelite in dark blues with a red and white tower.">
+<meta name="claude:search" content="A small pixel art game set at a lighthouse at night. Hold on the water to shine the light there, and lead sailboats past hidden rocks to the dock before the oil runs out. Bubbles warn of sea monsters about to come up, pirates have to be led onto the rocks, and sirens lure the boats until the light chases them off. A fishing boat wants to catch something first, and sailors in the water can be picked up. Each morning you pick one of three upgrades, each evening one of two forecasts, and losing a run finds new upgrades. An arcade roguelite in dark blues with a red and white tower.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -15,7 +15,7 @@
   <div><button class="sq" id="sound" aria-label="Turn the sound off"></button><button class="sq" id="pause" aria-label="Pause" hidden></button></div>
 </div>
 <button class="big" id="start" hidden></button>
-<section id="offer" hidden><h2 id="offerword"></h2><div id="cards"></div></section>
+<section id="offer" hidden><div class="offertop"><h2 id="offerword"></h2><div id="offerheld"></div></div><div id="cards"></div></section>
 <div id="held" hidden></div>
 <div class="low" id="low" hidden>
   <div class="kit"><button id="narrow" aria-label="Narrow light" title="Make the light narrow, to lead one boat (N)" hidden></button></div>

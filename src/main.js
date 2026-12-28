@@ -1,5 +1,6 @@
 // The page: what the player touches, what it says, and the clock that keeps it all going.
-import { ICONS, UPGRADE_ICONS } from "./pictures.js";
+import { DANGERS, knownForecasts, pickForecast } from "./forecasts.js";
+import { DANGER_ICONS, ICONS, UPGRADE_ICONS } from "./pictures.js";
 import { comeOut, isAt, walk, walkTo } from "./island.js";
 import { placeFor } from "./place.js";
 import { DUSK, mostLost, moveTo, newGame, nextSpecial, startNight, startOver, step, TOOLS, useTool, wake } from "./sea.js";
@@ -105,9 +106,11 @@ function showBoat() {
   $("use-boat").firstChild.innerHTML = UPGRADE_ICONS[next];
 }
 
-/** The button that starts the night, under the lighthouse's door while the keeper is at it. */
+/** What starts the night while the keeper is at the lighthouse's door: a button under it, or two forecasts to pick from. */
 function showStart() {
-  const there = isAshore() && !game.offer.length && isAt(game) === "lighthouse", { tower, top, size } = game.place, button = $("start");
+  const atDoor = isAshore() && !game.offer.length && isAt(game) === "lighthouse", { tower, top, size } = game.place, button = $("start");
+  if (atDoor && game.forecasts.length ? !forecastSince : forecastSince) showForecasts(atDoor && game.forecasts.length > 0);
+  const there = atDoor && !game.forecasts.length;
   const words = game.mode === "over" ? "Play again" : `Start night ${game.night}`;
   if (button.hidden === !there && button.textContent === words) return;
   button.hidden = !there;
@@ -117,12 +120,13 @@ function showStart() {
 }
 
 // ===== Upgrades =====
-const card = (tag, id, does) => `<${tag} class="card" data-id="${id}">${UPGRADE_ICONS[id]}<span><b>${UPGRADES[id].name}</b> ${does}</span></${tag}>`;
+const card = (tag, id, does, { name } = UPGRADES[id], icon = UPGRADE_ICONS[id]) => `<${tag} class="card" data-id="${id}">${icon}<span><b>${name}</b> ${does}</span></${tag}>`;
 
 /** The three to pick from, over the rock under the island. Afterward, a picture of each one that's held. */
 function showOffer() {
   $("offer").hidden = !game.offer.length;
-  $("offer").classList.remove("found");
+  $("offer").classList.remove("found", "forecast");
+  $("offerheld").innerHTML = "";
   $("offerword").textContent = "Pick one for this run";
   $("cards").innerHTML = game.offer.map((id) => card("button", id, UPGRADES[id].does)).join("");
   showHeld();
@@ -131,10 +135,34 @@ function showOffer() {
 /** The ones a run found, for the runs after it. */
 function showFound(found) {
   $("offer").hidden = !found.length;
+  $("offer").classList.remove("forecast");
   $("offer").classList.add("found");
+  $("offerheld").innerHTML = "";
   $("offerword").textContent = "New for later runs";
   $("cards").innerHTML = found.map((id) => card("div", id, UPGRADES[id].does)).join("");
   showHeld();
+}
+
+let forecastSince = 0; // when the two forecasts came up, and 0 while they're not there
+/** The two forecasts, or what's there without them. */
+function showForecasts(on) {
+  forecastSince = on ? performance.now() : 0;
+  showOffer();
+  if (!on) return;
+  const [a, b] = game.forecasts;
+  $("offer").hidden = false;
+  $("offer").classList.add("forecast");
+  $("offerword").textContent = "Pick tonight's forecast";
+  $("offerheld").innerHTML = $("held").innerHTML;
+  $("held").hidden = true;
+  $("cards").innerHTML = [[a, b], [b, a]].map(([id, other]) => card("button", id, `${DANGERS[id].does}<br>${DANGERS[other].none}`, DANGERS[id], DANGER_ICONS[id])).join("");
+}
+
+/** The one that's picked starts the night. A second tap on an upgrade can't, because the forecasts come up right where that was. */
+function takeForecast(id) {
+  if (!forecastSince || performance.now() - forecastSince < 350 || !pickForecast(game, id)) return;
+  forecastSince = 0;
+  begin();
 }
 
 function showHeld() {
@@ -153,7 +181,11 @@ function take(id) {
   tellAshore($("night").textContent, [`You picked the ${UPGRADES[id].name.toLowerCase()}.`, ...(game.lost ? [`Lose ${many(mostLost(game) - game.lost, "more boat")} and it's over.`] : [])]);
   sea.focus({ preventScroll: true });
 }
-$("cards").addEventListener("click", (e) => take(e.target.closest("button")?.dataset.id));
+$("cards").addEventListener("click", (e) => {
+  const id = e.target.closest("button")?.dataset.id;
+  if (forecastSince) takeForecast(id);
+  else take(id);
+});
 
 let shown = -1;
 function showOil() {
@@ -293,7 +325,7 @@ const tell = {
 // ===== Starting and stopping =====
 function begin() {
   if (!isAshore()) return;
-  if (game.offer.length) return void $("cards").querySelector("button")?.focus();
+  if (game.offer.length || forecastSince) return void $("cards").querySelector("button")?.focus();
   if (isAt(game) !== "lighthouse") return;
   wakeSound();
   letGo();
@@ -302,7 +334,8 @@ function begin() {
   startNight(game, calm.matches ? 0 : DUSK);
   $("offer").hidden = true;
   showHeld();
-  say(game.night === 6 ? sirens().tonight : TONIGHT[game.night - 1] ?? "Guide the boats in.");
+  const { night, tonight } = game;
+  say(night === 6 ? sirens().tonight : TONIGHT[night - 1] ?? (tonight ? `${DANGERS[tonight.more].name} tonight. ${DANGERS[tonight.none].none}` : "Guide the boats in."));
   showTop();
   sea.focus({ preventScroll: true });
 }
@@ -414,6 +447,7 @@ addEventListener("keydown", (e) => {
     return wakeUp();
   }
   if (game.offer[key - 1]) return take(game.offer[key - 1]);
+  if (forecastSince && game.forecasts[key - 1]) return takeForecast(game.forecasts[key - 1]);
   if (TOOLS[key - 1]) return use(TOOLS[key - 1]);
   if (key === "n" && !e.repeat) return setNarrow(!game.narrow);
   if (MOVES[key] && !(key === " " && e.target.tagName === "BUTTON")) {
@@ -482,8 +516,8 @@ function start(was) {
   view.fit(game.place);
   showSound();
   if (was?.night) {
-    const { night, saved, lost, tools, looted = 0, has = {}, offer = [] } = was;
-    Object.assign(game, { night, saved, lost, tools, looted, has: Object.fromEntries(known(Object.keys(has)).map((id) => [id, 1])), offer: known(offer) });
+    const { night, saved, lost, tools, looted = 0, has = {}, offer = [], forecasts } = was;
+    Object.assign(game, { night, saved, lost, tools, looted, has: Object.fromEntries(known(Object.keys(has)).map((id) => [id, 1])), offer: known(offer), forecasts: knownForecasts(forecasts) });
     comeOut(game);
     tellAshore(`Night ${night}`, [`You've brought in ${many(saved, "boat")} so far.`]);
     showOffer();
@@ -502,6 +536,6 @@ function start(was) {
 
 // Only on claude.ai, where the page reloads when a new version of it is put there: that keeps the night you're on.
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => (game.mode === "over" || (game.mode === "ashore" && !game.dawn && game.night === 1) ? {} : { night: game.night, saved: game.saved, lost: game.lost, tools: game.tools, looted: game.looted, has: game.has, offer: game.offer }));
+hot?.snapshot?.(() => (game.mode === "over" || (game.mode === "ashore" && !game.dawn && game.night === 1) ? {} : { night: game.night, saved: game.saved, lost: game.lost, tools: game.tools, looted: game.looted, has: game.has, offer: game.offer, forecasts: game.tonight ? [game.tonight.more, game.tonight.none] : game.forecasts }));
 if (hot?.ready) hot.ready(start);
 else start(hot?.data);
