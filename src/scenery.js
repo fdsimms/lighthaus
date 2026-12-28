@@ -14,7 +14,7 @@ export function drawScenery(place, icy = false) {
   const lit = paper(place.W, place.H);
   water(lit, place, LIT);
   const evening = [SUNSET, TWILIGHT, NIGHT].map((colors) => heavens(place, colors, false));
-  return { night: heavens(place, NIGHT), dawn: heavens(place, DAWN), evening, moons: [SUNSET, NIGHT].map(moonPicture), moonlight: moonlight(place, NIGHT), lit: lit.canvas, land: land(place, icy) };
+  return { night: heavens(place, NIGHT), dawn: heavens(place, DAWN, place.wide), evening, moons: [SUNSET, NIGHT].map(moonPicture), moonlight: moonlight(place, NIGHT), lit: lit.canvas, land: land(place, icy) };
 }
 
 /** The same numbers every time, so that the waves of the night, the dawn and the light are in the same places. */
@@ -37,7 +37,9 @@ function water(p, { W, H, horizon }, colors) {
 
 /** Where the moon is, once it's up. */
 export const MOON = 12;
-export const moonAt = ({ W, horizon, wide }) => ({ x: Math.round(W * (wide ? 0.43 : 0.3)), y: Math.round(horizon * (wide ? 0.42 : 0.8)) });
+export const moonAt = ({ W, horizon, wide, words, tower }) => (wide ? { x: Math.min(tower - 26, Math.max(Math.round(W * 0.43), words + 40)), y: Math.round(horizon * 0.42) } : { x: Math.round(W * 0.3), y: horizon - MOON - 2 });
+/** Where the sun is when the evening starts, which is where the day leaves it. It's 13 pixels to its edge. */
+export const sunsetAt = ({ W, horizon, wide, words }) => ({ x: Math.max(Math.round(W * 0.17), wide ? words + 16 : 0), y: horizon - 12 });
 
 function moonPicture(colors) {
   const p = paper(MOON * 2 + 1, MOON * 2 + 1);
@@ -68,7 +70,7 @@ function moonlight(place, colors) {
 export const cloudsAt = ({ W }) => [[-22, 5, 34, 0.8], [-10, 8, 44, 1.1], [-18, 11, 30, 0.9], [W * 0.3, -10, 40, 1.2], [W * 0.27, -7, 26, 1], [-W * 0.33, 16, 38, 0.7]];
 export const CLOUD = { sunset: SUNSET.cloud, twilight: TWILIGHT.cloud, night: NIGHT.cloud, dawn: DAWN.cloud };
 
-/** `moon` is off for the evening, where it comes up by itself. */
+/** `moon` is off for the evening, where it comes up by itself, and in the morning on a tall window, where the words would be in front of it. */
 function heavens(place, colors, moon = true) {
   const { W, H, horizon } = place, p = paper(W, H), bands = colors.sky.length;
   for (let y = 0; y < horizon; y++) for (let x = 0; x < W; x++) {

@@ -1,26 +1,33 @@
 // The page by day: what's tapped, what it says, and what the keeper is doing right now. The rules of a day are in day.js, and what's drawn in dayview.js.
 // main.js opens it in the morning and gets the page back when he goes up to the lamp.
-import { canDo, canMake, CARRY, comb, doJob, isOver, isThere, JOBS, make, mustPick, parts } from "./day.js";
-import { icons } from "./dayart.js";
+import { askFor, canDo, canHelp, canMake, CARRY, comb, doJob, isOver, isThere, JOBS, make, mustPick, parts } from "./day.js";
+import { faces, icons } from "./dayart.js";
 import { spotOf } from "./dayplace.js";
 import { BITES, makeDayView } from "./dayview.js";
 import { boardOf, cameOf, DO, DOING, FOUND_LETTERS, SHORT, talkOn, THINGS } from "./daywords.js";
+import { FOLK, lineUp, nameOf, offerOf } from "./peoplewords.js";
 import { closestOnPath, onPath, pathLength } from "./island.js";
 import { DANGER_ICONS, UPGRADE_ICONS } from "./pictures.js";
 import { UPGRADES } from "./upgrades.js";
 
 /** Faster than on the way to the lighthouse, because it's farther. */
-const SPEED = 66;
+const SPEED = 76;
 const between = (a, b) => a + Math.random() * (b - a), clamp = (v, low, high) => Math.max(low, Math.min(high, v));
 
 /**
- * `say` writes at the top, `changed` shows the supplies and keeps what there is to keep, `askForecast` puts up the two forecasts and `night` starts it.
+ * `say` puts words on the page, `changed` shows the supplies and keeps what there is to keep, `askForecast` puts up the two forecasts and `night` starts it.
  */
 export function makeDay({ game, sea, sounds, calm, say, changed, askForecast, night }) {
   const view = makeDayView(sea, calm), $ = (id) => document.getElementById(id);
   const bar = Object.assign(document.createElement("div"), { id: "bar", hidden: true });
   sea.parentElement.append(bar);
   let place, s = null, board = [], byKey = false;
+  /** Up on the island the words are right over the buttons, because the lighthouse goes by at the top. By the water they're up there, where there's only sky. */
+  function wordsGo() {
+    $("top").classList.toggle("day", !!s);
+    $("top").classList.toggle("over", !!s && !s.leaving && view.feet(s).y < place.top + 3);
+    $("top").style.setProperty("--bar", `${bar.offsetHeight}px`);
+  }
 
   // ===== Beginning and ending =====
   function open() {
@@ -42,11 +49,29 @@ export function makeDay({ game, sea, sounds, calm, say, changed, askForecast, ni
   }
   /** Once tonight's forecast is picked, or when there is none. */
   function ready() {
-    say(mustPick(game) ? PICK_FIRST : game.night === 2 ? `You have time for ${game.day.left} things before sunset.\nEach one changes the night.` : game.day.guest ? "A sailor you pulled out of the water is up already.\nThere's breakfast." : `You have time for ${game.day.left} things before sunset.`);
+    say(mustPick(game) ? PICK_FIRST : isOver(game) ? "The sun is going down." : game.night === 2 ? `You have time for ${game.day.left} things before sunset.\nEach one changes the night.` : game.day.guest && !game.day.done.camp ? "A rescued sailor is at the camp.\nAsk him for help." : `You have time for ${game.day.left} things before sunset.`);
     look();
+    if (game.newcomers.length) welcome();
   }
+  /** On the first morning of somebody who moved in: who they are, and what they do. */
+  function welcome() {
+    const [who] = game.newcomers, first = game.people.length === game.newcomers.length;
+    sounds.ding();
+    say("");
+    showCard(card(faces[who], `${nameOf(who)} lives here now`, `${FOLK[who].first}${first ? "<br>Each day, somebody at the camp can help you." : ""}`, `<button class="big" data-do="next">Say hello</button>`), {
+      next() {
+        if (game.newcomers[0] === who) game.newcomers.shift();
+        greet(who);
+        changed();
+        if (game.newcomers.length) return welcome();
+        ready();
+      },
+    });
+  }
+  const greet = (who) => { for (let i = 0; i < 3; i++) view.heart((view.folkAt(who) ?? place.camp) - 4 + i * 4, place.top - 17, i * 0.25); };
   function close() {
     s = null;
+    wordsGo();
     bar.hidden = true;
     $("tonight").hidden = true;
     show("");
@@ -66,20 +91,28 @@ export function makeDay({ game, sea, sounds, calm, say, changed, askForecast, ni
     changed();
     const now = boardOf(game), was = Object.fromEntries(board.map(({ id, sorted }) => [id, sorted]));
     $("tonight").hidden = !now.length;
-    $("dangers").innerHTML = now.map(({ id, sorted, words }) => `<li class="${sorted ? `sorted${was[id] === false ? " new" : ""}` : ""}">${DANGER_ICONS[id]}<span>${words}</span></li>`).join("");
+    $("dangers").innerHTML = now.map(({ id, sorted, words }) => `<li class="${sorted ? `sorted${was[id] === false ? " new" : ""}` : ""}">${DANGER_ICONS[id] ?? icons[id]}<span>${words}</span></li>`).join("");
     board = now;
+    boardGoes();
     choices();
+  }
+  /** On a tall window the board goes across, and the sun stays under it. On a wide one it's on the right, and the lighthouse stays next to it. */
+  function boardGoes() {
+    const { width, bottom, left } = $("tonight").getBoundingClientRect();
+    view.boardAt(!width ? {} : width > innerWidth * 0.6 ? { under: bottom } : { left });
   }
   function show(html, taps = {}) {
     bar.innerHTML = html;
     for (const button of bar.querySelectorAll("[data-do]")) button.onclick = () => taps[button.dataset.do]?.(button.dataset.what);
+    wordsGo();
     if (byKey) bar.querySelector(".big, .make:not(:disabled)")?.focus({ preventScroll: true });
   }
   const square = (tap, what, icon, word, state = "", off = false) => `<button data-do="${tap}" data-what="${what}" class="${state}" ${off ? "disabled" : ""}><span class="sq">${icon}</span>${word}</button>`;
 
   /** A button for each thing there is today, or the one that starts the night. */
   function choices() {
-    if (isOver(game)) return show(`<button class="big" data-do="night">Start night ${game.night}</button>`, { night: goToLamp });
+    // Asking at the camp takes no time, so it can still be done when the day is over.
+    if (isOver(game)) return show(`<div class="last">${canDo(game, "camp") ? `<button class="big plain" data-do="go">${icons.camp}Camp</button>` : ""}<button class="big" data-do="night">Start night ${game.night}</button></div>`, { night: goToLamp, go: () => walkTo(spotOf(place, "camp"), "camp") });
     const there = JOBS.filter((id) => isThere(game, id));
     show(`<div class="kit" style="--many:${there.length}">${there.map((id) => {
       const did = game.day.done[id], shed = id === "shed" && canDo(game, id) && game.offer.some((one) => canMake(game, one));
@@ -97,15 +130,21 @@ export function makeDay({ game, sea, sounds, calm, say, changed, askForecast, ni
     show(html, taps);
     // He can be on his way back up from the sand.
     const y = Math.min(view.feet(s).y, onPath(place, s.to).y), one = bar.firstElementChild;
-    if (one.getBoundingClientRect().top < (y + 2) * place.size) lift(one, y - 26);
+    if (one.getBoundingClientRect().top >= (y + 2) * place.size) return;
+    if (!place.wide) return lift(one, y - 26);
+    // There's no room over his head on a window that isn't high, so it goes next to him.
+    one.classList.add("beside");
+    one.style.width = `${(Math.min(view.across(s), view.across({ ...s, far: s.to, dip: 0 })) - 9) * place.size - one.parentElement.getBoundingClientRect().left}px`;
   }
   const NOT_NOW = `<button class="quiet" data-do="not">Not now</button>`;
 
   /** He's there: what can he do? */
   function arrive(id) {
     if (id === "night") return leave();
+    if (id.startsWith("chat")) return chat(id.slice(5));
     if (s.scene || game.forecasts.length) return;
     if (id === "shed" && canDo(game, id)) return openShed();
+    if (id === "camp" && !game.day.done.camp) return openCamp();
     // At the lighthouse the night can always be started, with time left or without.
     const early = id === "lighthouse" && !isOver(game) && !mustPick(game) ? `<button class="quiet" data-do="night">Start night ${game.night}</button>` : "";
     if (!canDo(game, id)) return early && (say(""), showCard(card(icons.sun, `Start night ${game.night} now?`, `There's still time for ${game.day.left} more.`, `<button class="big" data-do="night">Start it</button>${NOT_NOW}`), { night: leave, not: choices }));
@@ -115,15 +154,39 @@ export function makeDay({ game, sea, sounds, calm, say, changed, askForecast, ni
     showCard(card(icons[id], name, does(game), `<button class="big" data-do="start">${go}</button>${early || NOT_NOW}`), { start: () => begin(id), not: choices, night: leave });
   }
 
+  /** Everybody at the camp, and what each of them would do today. Only one of them can be asked. */
+  function openCamp() {
+    sounds.key();
+    say("");
+    const any = canDo(game, "camp");
+    show(`<div class="makes few"><div class="head"><h2>${any ? "Who helps you today?" : "Nobody can help today"}</h2>${NOT_NOW}</div>${lineUp(game).map((who) => `<button class="make" data-do="ask" data-what="${who}" ${canHelp(game, who) ? "" : "disabled"}>${faces[who]}<span><b>${nameOf(who)}</b>${offerOf(game, who)}</span></button>`).join("")}</div>`, {
+      not: choices,
+      ask(who) {
+        if (who === "sailor") return begin("camp");
+        if (!canHelp(game, who)) return;
+        greet(who);
+        finish(() => askFor(game, who));
+      },
+    });
+  }
+  /** What one of them says when he walks up to them. */
+  function chat(who) {
+    const { chat: lines } = FOLK[who];
+    sounds.ding();
+    s.chats = (s.chats ?? game.night) + 1;
+    s.left = (view.folkAt(who) ?? 0) < s.far;
+    say(lines[s.chats % lines.length]);
+  }
+
   const needs = (id, bag) => {
-    const got = parts({ bag }, id);
+    const got = parts({ bag, day: game.day }, id);
     return `<span class="needs">${UPGRADES[id].needs.map((what, i) => icons[what].replace("<svg", `<svg class="${got[i] ? "" : "no"}" role="img" aria-label="${SHORT[what]}${got[i] ? "" : ", missing"}"`)).join("")}</span>`;
   };
   function openShed() {
     sounds.key();
     const none = !game.offer.some((id) => canMake(game, id));
-    show(`<div class="makes"><div class="head"><h2>${none ? "There isn't enough for any of these" : "Make one for this run"}</h2>${NOT_NOW}</div>${game.offer.map((id) => `<button class="make" data-do="make" data-what="${id}" ${canMake(game, id) ? "" : "disabled"}>${UPGRADE_ICONS[id]}<span><b>${UPGRADES[id].name}</b>${UPGRADES[id].does}</span>${needs(id, game.bag)}</button>`).join("")}</div>`, { not: choices, make: (id) => { s.making = id; begin("shed"); } });
-    say(none && canDo(game, "beach") ? "What's missing washes up on the beach." : "");
+    show(`<div class="makes"><div class="head"><h2>${none ? "There isn't enough for these" : "Make one for this run"}</h2>${NOT_NOW}${none && canDo(game, "beach") ? "<p>What's missing washes up on the beach.</p>" : ""}</div>${game.offer.map((id) => `<button class="make" data-do="make" data-what="${id}" ${canMake(game, id) ? "" : "disabled"}>${UPGRADE_ICONS[id]}<span><b>${UPGRADES[id].name}</b>${UPGRADES[id].does}</span>${needs(id, game.bag)}</button>`).join("")}</div>`, { not: choices, make: (id) => { s.making = id; begin("shed"); } });
+    say("");
   }
 
   // ===== Doing something =====
@@ -147,10 +210,10 @@ export function makeDay({ game, sea, sounds, calm, say, changed, askForecast, ni
   }
   function talk(i) {
     const lines = talkOn(game.night);
-    if (i === lines.length) return finish(() => doJob(game, "camp"));
+    if (i === lines.length) return finish(() => askFor(game, "sailor"));
     say("");
     sounds.ding();
-    showCard(`<div class="job">${icons.camp}<div>${lines[i]}</div><div class="two"><button class="big" data-do="on">Go on</button></div></div>`, { on: () => talk(i + 1) });
+    showCard(`<div class="job">${faces.sailor}<div>${lines[i]}</div><div class="two"><button class="big" data-do="on">Go on</button></div></div>`, { on: () => talk(i + 1) });
   }
 
   /** What he'd have with what he has picked up so far, over the three things that can be made. */
@@ -194,15 +257,17 @@ export function makeDay({ game, sea, sounds, calm, say, changed, askForecast, ni
 
   /** It's done, and the day moves on. */
   function finish(act) {
-    const did = act();
+    const was = isOver(game), did = act();
     s.scene = null;
     if (!did) return choices();
     sounds.cheer();
-    say(`${cameOf(game, did)}${isOver(game) ? "\nThe sun is going down." : mustPick(game) && game.day.left === 1 ? `\n${PICK_FIRST}` : ""}`);
+    const words = `${cameOf(game, did)}${isOver(game) ? (was ? "" : "\nThe sun is going down.") : mustPick(game) && game.day.left === 1 ? `\n${PICK_FIRST}` : ""}`;
+    say(words);
     look();
     if (did.letter == null) return;
     sounds.ding();
-    showCard(card(icons.bottle, "A letter from the keeper before you", `"${FOUND_LETTERS[did.letter]}"`, `<button class="big" data-do="not">Keep it</button>`), { not: choices });
+    say(""); // The letter comes first.
+    showCard(card(icons.bottle, "A letter from the keeper before you", `"${FOUND_LETTERS[did.letter]}"`, `<button class="big" data-do="not">Keep it</button>`), { not: () => (say(words), choices()) });
   }
 
   /** Goes on with whatever he's doing. */
@@ -292,9 +357,11 @@ export function makeDay({ game, sea, sounds, calm, say, changed, askForecast, ni
     move(dt, way) {
       walk(dt, way);
       if (s.scene) during(dt);
-      const to = s.leaving ? 3 : hourNow();
+      if (!s.stopped) wordsGo();
+      // The sun never goes back, not even when there's time for one more thing.
+      const to = s.leaving ? 3 : Math.max(s.hour, hourNow());
       s.hour = calm.matches ? to : Math.min(to, s.hour + dt * (s.leaving ? 1.6 : 0.55));
-      view.move(dt, s);
+      view.move(dt, s, game);
       view.draw(game, s);
       if (s.leaving && s.hour >= 3 && view.isLeft()) close(), night();
     },
@@ -309,6 +376,8 @@ export function makeDay({ game, sea, sounds, calm, say, changed, askForecast, ni
       if (!canWalk()) return;
       const { tree, top } = place;
       if (Math.abs(x - tree + 14) < 9 && Math.abs(y - top + 5) < 9) return sounds.bubble(), say("The cat purrs."), view.heart(tree - 14, top - 10);
+      const who = !canDo(game, "camp") && view.whoIsAt(game, x, y);
+      if (who) return walkTo(closestOnPath(place, view.folkAt(who) + (view.folkAt(who) < s.far ? 11 : -11), top), `chat ${who}`);
       // Close to something, he goes right up to it.
       const far = closestOnPath(place, x, y), id = JOBS.find((one) => (isThere(game, one) || one === "lighthouse") && Math.abs(spotOf(place, one) - far) < 16);
       walkTo(id ? spotOf(place, id) : far, id === "lighthouse" && isOver(game) ? "night" : id);
@@ -327,6 +396,8 @@ export function makeDay({ game, sea, sounds, calm, say, changed, askForecast, ni
       Object.assign(s, { far: (s.far * pathLength(place)) / pathLength(was), dip: 0, dipTo: 0, fetching: null, stopped: true });
       if (s.scene && s.scene.id !== "garden") s.far = spotOf(place, s.scene.id);
       s.to = s.far;
+      boardGoes();
+      wordsGo();
       if (bar.querySelector(".job, .makes") && !s.scene) choices();
     },
   };

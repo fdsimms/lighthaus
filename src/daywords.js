@@ -1,6 +1,9 @@
 // What a day on the island says: each thing there is to do, what came of it, what's coming tonight, and the letters from the keeper before.
 import { canDo, canMake, grown, TAMED } from "./day.js";
 import { DANGERS, isOn, much } from "./forecasts.js";
+import { FOLK } from "./peoplewords.js";
+import { LANTERNS } from "./sea.js";
+import { isShort } from "./supplies.js";
 import { UPGRADES } from "./upgrades.js";
 
 /** For each thing: the word under its button, and what the card says when the keeper gets there. `does` is one or two short lines. */
@@ -11,8 +14,8 @@ export const DO = {
   },
   lighthouse: { short: "Lens", name: "Clean the lens", go: "Clean it", does: (game) => (much(game, "fog") > 1 ? "Boats will see more of your light in tonight's thick fog." : "Tonight your light gets through the fog.") },
   cottage: { short: "Nap", name: "Take a nap", go: "Lie down", does: (game) => (much(game, "doze") > 1 ? "The keeper is very tired today. He'll nod off less tonight." : "The keeper won't nod off tonight.") },
-  camp: { short: "Sailor", name: "Have breakfast with the sailor", go: "Sit down", does: () => "It takes no time, and then he helps you. You can do one more thing today." },
-  garden: { short: "Garden", name: "Pick the sunflowers", go: "Pick them", does: (game) => `The seeds are worth ${grown(game)} supplies today.${game.ripe < 3 ? " If you wait a day, there are 2 more." : ""}` },
+  camp: { short: "Camp" },
+  garden: { short: "Garden", name: "Pick the sunflowers", go: "Pick them", does: (game) => `The seeds are worth ${grown(game)} supplies today.${game.ripe < 3 && !isShort(game) ? " If you wait a day, there are 2 more." : ""}` },
   shed: { short: "Shed" },
   beach: { short: "Beach", name: "Comb the beach", go: "Look around", does: (game) => `${game.wrecks ? "More than usual washed up after last night." : "Some things washed up last night."} You can carry 3 of them to the shed.` },
 };
@@ -47,7 +50,7 @@ export function cameOf(game, did) {
   if (did.what === "dock") return did.tamed ? "It's on your side now. It leaves your boats alone and goes after pirates." : `It ate all three. ${much(game, "monsters") ? "There are others out there tonight." : "It won't touch a boat tonight."}\nFed ${did.fed} of ${TAMED} days.`;
   if (did.what === "lighthouse") return `You can see your face in it. ${much(game, "fog") ? "More of the light gets through the thick fog." : "Tonight it shines through the fog."}`;
   if (did.what === "cottage") return much(game, "doze") ? "That helped. He'll nod off less tonight." : "He slept like a stone. He won't nod off tonight.";
-  if (did.what === "camp") return "He's helping you today. You have time for one more thing.";
+  if (did.what === "camp") return did.who === "sailor" ? "He's helping you today. You have time for one more thing." : FOLK[did.who].did;
   if (did.what === "garden") return `You picked ${did.supplies} sunflowers. That's ${did.supplies} supplies.`;
   if (did.what === "shed") return `${UPGRADES[did.made].name} finished. ${UPGRADES[did.made].does}`;
   return `You brought back ${found(did.things)}.${game.offer.some((id) => canMake(game, id)) && canDo(game, "shed") ? "\nYou can make something in the shed now." : ""}`;
@@ -55,15 +58,16 @@ export function cameOf(game, did) {
 
 /** What each danger is called on the board: as on any night, when there's more of it, and once he has done something about the one or the other. */
 const TONIGHT = {
-  monsters: ["Sea monster", "More monsters", "It's been fed", "One is fed"], pirates: ["Pirates", "More pirates"], doze: ["Tired keeper", "Very tired", "Rested", "Less tired"],
-  wind: ["Wind", "Strong wind"], sirens: ["Sirens", "More sirens"], fog: ["Fog", "Thick fog", "Clean lens", "Clean lens"],
+  monsters: ["Sea monster", "More monsters", "It's been fed", "One is fed"], pirates: ["Pirates", "More pirates", "No pirates"], doze: ["Tired keeper", "Very tired", "Rested", "Less tired"],
+  wind: ["Wind", "Strong wind"], sirens: ["Sirens", "More sirens", "No sirens"], fog: ["Fog", "Thick fog", "Clean lens", "Clean lens"],
 };
 /** What's coming tonight, one line for each danger. */
 export function boardOf(game) {
+  const rocks = game.eased.rocks ? [{ id: "rocks", sorted: true, words: `${LANTERNS} rocks lit` }] : [];
   return Object.keys(DANGERS).filter((id) => isOn(game, id)).flatMap((id) => {
     const left = much(game, id), [some, more, none, less] = TONIGHT[id];
     if (id === "monsters" && game.tamed) return [{ id, sorted: true, words: "On your side" }];
     if (game.eased[id]) return [{ id, sorted: true, words: left ? less : none }];
     return left ? [{ id, sorted: false, words: left > 1 ? more : some }] : [];
-  });
+  }).concat(rocks);
 }

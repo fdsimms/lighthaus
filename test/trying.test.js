@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { doJob, isThere, JOBS } from "../src/day.js";
+import { askFor, doJob, isThere, JOBS } from "../src/day.js";
 import { DANGERS } from "../src/forecasts.js";
+import { PEOPLE } from "../src/people.js";
 import { placeFor } from "../src/place.js";
 import { newGame, startNight, step } from "../src/sea.js";
 import { START } from "../src/supplies.js";
@@ -10,6 +11,7 @@ import { UPGRADES } from "../src/upgrades.js";
 import { person, seeded, WINDOWS } from "./player.js";
 
 const none = Object.fromEntries(Object.keys(usual(1)).map((id) => [id, 0]));
+const nobody = Object.fromEntries(Object.keys(PEOPLE).map((id) => [id, "away"]));
 /** What came in one of these nights, over a few of them. */
 function met(choice, nights = 6) {
   const all = new Set();
@@ -58,7 +60,7 @@ test("it only ends when supplies run out if that's picked", () => {
 });
 
 test("a choice from another version of the game is made into one that works", () => {
-  assert.deepEqual(cleaned({ night: 99, dangers: { fog: 7 }, has: ["gone", "bell"] }), { night: TRY_NIGHTS, dangers: usual(TRY_NIGHTS), has: ["bell"], ends: "never", from: "night" });
+  assert.deepEqual(cleaned({ night: 99, dangers: { fog: 7 }, has: ["gone", "bell"] }), { night: TRY_NIGHTS, dangers: usual(TRY_NIGHTS), has: ["bell"], people: nobody, ends: "never", from: "night" });
   assert.deepEqual([true, false, "supplies"].map((ends) => cleaned({ ends }).ends), ["never", "never", "supplies"]);
   assert.deepEqual(cleaned(undefined).night, 1);
   const g = newGame(placeFor(...WINDOWS.computer), seeded(1));
@@ -74,7 +76,7 @@ test("the day before any night can be tried, with everything a day can have", ()
     const g = newGame(placeFor(...WINDOWS.computer), seeded(night));
     setUp(g, { night, ends, from: "day", dangers: { ...none, monsters: 1, doze: 2, fog: 1 } });
     assert.deepEqual(JOBS.filter((id) => isThere(g, id)), JOBS.filter((id) => id !== "garden" || ends === "supplies"));
-    assert.ok(doJob(g, "camp") && doJob(g, "cottage"));
+    assert.ok(askFor(g, "sailor") && doJob(g, "cottage"));
     assert.equal(doJob(g, "dock").tamed, true);
     startNight(g);
     assert.equal(g.mode, "play");

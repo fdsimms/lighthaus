@@ -1,11 +1,11 @@
 // A simulated player, for testing how hard a night is. Its aim is perfect, so a person loses more boats than it does.
 import { placeFor } from "../src/place.js";
 import { atSea, DOCK_LAMP, newGame, onRocks, seenFrom, startNight, STAYS, step, useTool, wake } from "../src/sea.js";
-import { much, pickForecast } from "../src/forecasts.js";
 import { goHome, shipIsIn, stay } from "../src/home.js";
 import { iceAt, THIN } from "../src/ice.js";
-import { canDo, canMake, comb, doJob, make } from "../src/day.js";
 import { uses } from "../src/supplies.js";
+import { askFor, canDo, canHelp, canMake, comb, doJob, make, parts } from "../src/day.js";
+import { much, pickForecast } from "../src/forecasts.js";
 import { has, UPGRADES } from "../src/upgrades.js";
 
 /** The same numbers every time for the same seed. */
@@ -24,6 +24,7 @@ export const WINDOWS = { "phone upright": [390, 750, 3], "phone sideways": [780,
 /**
  * Leads the boat in most trouble, or the closest one, around the rocks. What it bothers with: `dodges` the bubbles, `fights` pirates
  * once they're close to a boat, `chases` the sirens off, `rescues` the sailors in the water, and `fishes` before it leads the fishing boat in.
+ * It `meets` whoever could move in: it leads their boats in, and takes one to them when they're in the water.
  * On the icy sea it `feeds` whales once they're close to a boat, and `looks` where the icebergs and the ice are.
  * It `spreads` boats out, with a narrow light when others could see a wide one, or it `gathers` them into a bunch and leads that like one boat. It `wakes` the keeper. `tools` is whether it uses what's on the buttons.
  */
@@ -33,7 +34,7 @@ export function leads(game, how) {
   // It lets go of the light before it does anything else, or its own boat would come along.
   if (own && !(game.aim.x === own.to?.x && game.aim.y === own.to?.y)) game.shining = false;
 }
-function decide(game, { dodges = true, fights = true, chases = true, rescues = true, fishes = true, gathers = false, spreads = !gathers, wakes = true, tools = false, feeds = true, looks = true } = {}) {
+function decide(game, { dodges = true, fights = true, chases = true, rescues = true, fishes = true, meets = true, gathers = false, spreads = !gathers, wakes = true, tools = false, feeds = true, looks = true } = {}) {
   if (wakes) wake(game);
   game.narrow = false;
   if (tools) useTools(game);
@@ -46,15 +47,16 @@ function decide(game, { dodges = true, fights = true, chases = true, rescues = t
   if (feeds && feedWhales(game)) return;
   if (dodges && has(game, "red") && scare(game)) return;
   const { dock } = game.place, far = (b) => Math.hypot(b.x - dock.x, b.y - dock.y), sailing = game.boats.filter((b) => atSea(b) && !b.towed && !b.tied);
-  if (leadSpecials(game, sailing)) return;
+  if (leadSpecials(game, sailing, meets)) return;
   // With a lamp on the dock, a boat that can see it needs no help.
   const alone = (b) => has(game, "dock") && !b.warn && (!b.fishing || b.net) && Math.hypot(b.x - dock.x, (b.y - dock.y) * 1.3) < DOCK_LAMP - 4;
-  let [boat] = game.boats.filter((b) => atSea(b) && !b.tied && !b.down && !alone(b)).sort((a, b) => b.warn - a.warn || far(a) - far(b));
+  let [boat] = game.boats.filter((b) => atSea(b) && !b.tied && !b.down && !alone(b) && (meets || !b.who)).sort((a, b) => b.warn - a.warn || far(a) - far(b));
   game.shining = !!boat;
   if (!boat) return;
   const away = (b, to) => Math.hypot(b.x - to.x, b.y - to.y);
   const crew = rescues && game.adrift.find((c) => sailing.every((b) => away(boat, c) <= away(b, c)));
-  const to = crew || (fishes && boat.fishing && boat.net < 1 && !boat.warn && game.fish) || dock;
+  const guest = meets && !boat.warn && game.drift.find((one) => one.x > 6 && sailing.every((b) => b.who || away(boat, one) <= away(b, one) + 1));
+  const to = crew || guest || (fishes && boat.fishing && boat.net < 1 && !boat.warn && game.fish) || dock;
   if (gathers) {
     const bunch = sailing.filter((b) => away(b, boat) < 62), mean = (of) => bunch.reduce((sum, b) => sum + b[of], 0) / bunch.length, middle = { x: mean("x"), y: mean("y") };
     if (bunch.length > 1 && !boat.warn && bunch.some((b) => away(b, middle) > 13)) return void Object.assign(game.aim, middle);
@@ -117,7 +119,7 @@ function useTools(game) {
 }
 
 /** The player's own boats, one after the other, while no other boat is in trouble. Answers whether the light is on one. */
-function leadSpecials(game, sailing) {
+function leadSpecials(game, sailing, meets) {
   const own = (kind) => game.specials.find((s) => s.kind === kind && !s.sunk), { dock } = game.place, away = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.3);
   const lead = (boat, to, near) => {
     if (away(boat, to) < near) return false;
@@ -131,10 +133,10 @@ function leadSpecials(game, sailing) {
     steerTo(game, boat, to);
     return (game.shining = true);
   };
-  const rescue = own("rescue"), [crew] = [...game.adrift].sort((a, b) => a.t - b.t);
+  const rescue = own("rescue"), [crew] = [...game.adrift, ...(meets ? game.drift : [])].sort((a, b) => a.t - b.t);
   if (sailing.some((b) => b.warn)) return false;
   // Not with a boat right there that could pick them up on its way.
-  if (rescue && (rescue.aboard ? lead(rescue, { x: dock.x - 4, y: dock.y + 2 }, 0) : crew && !sailing.some((b) => away(b, crew) < 40) && lead(rescue, crew, 0))) return true;
+  if (rescue && (rescue.aboard || rescue.guests?.length ? lead(rescue, { x: dock.x - 4, y: dock.y + 2 }, 0) : crew && !sailing.some((b) => away(b, crew) < 40) && lead(rescue, crew, 0))) return true;
   if (leadDynamite(game, sailing)) return true;
   // Behind a rock, as pirates see it. They come from the left. One that's out there already is left where it is.
   const decoy = own("decoy"), wanted = game.duePirates.length || game.pirates.some((ship) => !ship.sunk && !ship.loaded);
@@ -233,6 +235,13 @@ export function shareLost(options, nights = 40) {
   return lost / all;
 }
 
+/** Who it asks at the camp: the one who does the most for what's coming. */
+function asks(game) {
+  const missing = (id) => parts(game, id).filter((there) => !there).length, low = game.supplies < uses(game.night) + 2;
+  const best = [low && "cook", game.offer.length && !game.offer.some((id) => !missing(id)) && game.offer.some((id) => missing(id) === 1) && "carpenter", "sailor", "singer", "pirate", "balloonist", "cook", "carpenter"];
+  return askFor(game, best.find((who) => who && canHelp(game, who) && (who === "sailor" ? game.day.guest : game.people.includes(who))));
+}
+
 /**
  * Spends a day. It does the first thing in `first` that it can, again and again until there's no time left: any of the places on the island (day.js),
  * "make" for the shed or else the beach for what's missing, "need" for the garden when there's too little for tonight without two boats,
@@ -240,6 +249,7 @@ export function shareLost(options, nights = 40) {
  */
 export function spendDay(game, first = ["camp", "make", "need", "dock", "cottage", "lighthouse", "garden"]) {
   const things = {
+    camp: () => asks(game),
     make: () => {
       const id = game.offer.find((one) => canMake(game, one));
       if (id) return make(game, id);

@@ -13,7 +13,7 @@ decides what the night is like.
 |---|---|
 | Beach | 4 to 6 things wash up, and more after a night when something sank. He can carry 3. There's always enough for one of the three things the shed can make. |
 | Shed | Makes one of three upgrades, for 2 or 3 parts. This took the place of three free cards every morning. |
-| Garden | 2 supplies a day after it was picked, 4 after two days, 6 after three. |
+| Garden | 2 supplies a day after it was picked, 4 after two days, 6 after three. If tonight takes more than that, it has as much as is missing. |
 | Dock | Feeds the sea monster, and takes one off tonight's sea monsters. After 3 days in a row it's on the keeper's side for the run, and only goes after pirates. |
 | Cottage | A nap takes one off how tired he is. |
 | Lighthouse | A clean lens takes one off the fog. |
@@ -47,7 +47,7 @@ does, so each lost boat makes the days after it harder. Sailors who are picked u
 
 - A run starts with 10.
 - A boat that gets in brings 4. A crew that's picked up brings 2.
-- Night 1 uses 8, and each night after it uses 2 more: 8, 10, 12, 14, 16, 18, 20, 22. Before the day it was 2 less.
+- Night 1 uses 8, and each night after it uses 2 more, and 3 more from night 6: 8, 10, 12, 14, 16, 19, 22, 25. Before people moved in it was 2 more on those too.
 - The spare boat, which used to be one more boat to lose, is one more boat that brings supplies every night.
 
 Before the day, how many runs sailed home (upright phone, sideways phone, computer). It's 60 runs each, and 40 for the last column. The spare boat couldn't be picked in the
@@ -67,19 +67,31 @@ Still open:
 
 ## People who move in (the owner's idea, 28 December 2026)
 
-Sometimes you meet somebody who then lives on the island with you, and does something for you.
+In the game since 28 December 2026 (`src/people.js`). It isn't every sailor (the owner's choice): there are five people, each with their own way of getting here. A
+sailor still only stays for breakfast.
 
-- They can be sailors you rescued at night, so a rescue matters for longer than one night. For now one only stays for breakfast.
-- Each has a job of their own, such as fixing boats or cooking.
-- To decide: whether they stay from one run to the next. Right now a run starts with nothing, and an earlier one only adds upgrades that can be found
-  (the owner's choice over permanent boosts). Somebody who stays changes that.
-- To decide: whether what they do is a permanent boost, or one more thing there is to choose in a day.
+| Who | How they get here | From night | What they do for a day |
+|---|---|---|---|
+| Cook | On a houseboat | 2 | 2 more supplies |
+| Carpenter | Holding on to what's left of her boat | 2 | One part less for what's made in the shed |
+| Pirate | On a barrel, after a pirate ship was wrecked | 3 | No pirates that night |
+| Balloonist | In the basket of his balloon | 4 | Lanterns on the 2 rocks farthest out, so boats steer around those |
+| Singer | On a boat of her own | 5 | No sirens that night |
 
-## Shipwrecked people on driftwood (the owner's idea, 28 December 2026)
+- Somebody comes on about 4 nights out of 10, and always after two nights with nobody.
+- Three of the five can't steer, so another boat has to be led to them, or the rescue boat (the owner's idea of shipwrecked people on driftwood, the same day).
+- Their boats bring no supplies, and getting them takes the light away from the boats that do. That's the choice at night.
+- They never drown. Whoever isn't picked up drifts away, and can come by again on another night.
+- One of them helps each day. It takes no time, and nobody helps two days in a row. That's the choice by day.
+- They stay until the run is over. To decide: whether they stay from one run to the next. A run starts with nothing (the owner's choice over permanent boosts), and
+  somebody who stays changes that.
 
-They come floating in on driftwood and can't steer, so a boat has to be led to them.
+How whole runs go, for a player more like a person (upright phone, sideways phone, computer). It's 100 runs each, and 40 with perfect aim:
 
-- Until now the only people in the water were from boats you had lost yourself. These come by themselves, so there's a choice: send a boat out of its
-  way for them, or bring it straight in.
-- They'd be a way to meet the people who move in.
-- To decide: what happens to them when no boat comes.
+| Sails home | Before them | With them | With them, and leaving them out there |
+|---|---|---|---|
+| More like a person | 14%, 28%, 53% | 29%, 31%, 53% | 21%, 27%, 43% |
+| Perfect aim | 93%, 80%, 98% | 93%, 88%, 88% | 73%, 93%, 93% |
+
+Nights from 6 on use a bit more, because of them. Starting a run with 8 supplies instead got as many runs home, but 28%, 29% and 18% of them were over by night 4, and
+now it's 14%, 16% and 9% (200 runs each).

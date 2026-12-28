@@ -6,6 +6,7 @@ import { DANGER_ICONS, ICONS, UPGRADE_ICONS } from "./pictures.js";
 import { ICE_TITLE, ICE_TONIGHT, iceStart, iceTell } from "./icewords.js";
 import { goHome, LAST_NIGHT, LEAVING, moor, shipIsIn, stay } from "./home.js";
 import { comeOut, isAt, walk, walkTo } from "./island.js";
+import { FOLK, isAboard, isAfloat, isGone, isIn, nameOf } from "./peoplewords.js";
 import { placeFor } from "./place.js";
 import { DUSK, moveTo, newGame, nextSpecial, startNight, startOver, step, TOOLS, useTool, wake } from "./sea.js";
 import { isQuiet, setQuiet, sounds, wakeSound } from "./sound.js";
@@ -238,6 +239,8 @@ function andThen(adrift) {
   if (mostYet(game) < need) return ` There can't be enough supplies to stay.${game.boats.some((b) => b.ferry && b.docked) ? "" : " Lead your ship home in."}`;
   return `${game.supplies < need ? ` You still need ${many(Math.ceil((need - game.supplies) / BOAT), "boat")} tonight.` : ""}${sailors}`;
 }
+/** The same when somebody who could move in was on what sank. That comes first, unless the run is over. */
+const andAfloat = (guests, adrift) => (guests.length && !isLost(game) ? isAfloat(guests) : andThen(adrift));
 const bringing = (boats, crews) => `${boats * BOAT + crews * CREW} supplies`;
 const tell = {
   dark: showTop,
@@ -251,12 +254,19 @@ const tell = {
     sounds.horn();
     say("Your ship home is out there. Lead it to the dock.");
   },
-  docked({ net, crews, ferry }) {
+  guest({ who }) {
+    sounds.ding();
+    // The pirate was on a ship that was just wrecked, if there was one.
+    say(game.pirates.some((ship) => ship.sunk) && FOLK[who].again ? FOLK[who].again : FOLK[who].seen);
+  },
+  driftedOff: ({ who }) => say(isGone(who)),
+  docked({ net, crews, ferry, who, guests }) {
     view.cheer();
     sounds.bell();
     view.burst("cheer", game.place.dock.x, game.place.dock.y - 6);
     showTop();
     if (ferry) return say("Your ship home is in. You can sail in the morning.");
+    if (guests.length) return say(isIn(guests, counted(game) && bringing(who ? 0 : 1, crews + guests.length)));
     if (counted(game)) return say(`${net ? "The fishing boat" : "A boat"} is in, with ${bringing(1, crews)}.${net >= 1 && has(game, "nets") ? "\nIts catch got your tools back." : net && !crews ? "\nIts fish are worth extra oil." : crews ? "\nThe sailors it picked up saved some of them." : ""}`);
     if (crews) return say(`A boat is in, with the sailors it picked up. ${crews > 1 ? `${crews} lost boats don't count` : "Their boat doesn't count as lost"}.`);
     if (net >= 1 && has(game, "nets")) return say("The fishing boat is in. Its catch got your tools back.");
@@ -274,15 +284,17 @@ const tell = {
     sounds.ding();
     view.burst("boarded", x, y - 6);
   },
-  aboard({ kind }) {
+  aboard({ kind, who }) {
     sounds.rope();
+    if (who) return say(isAboard(who));
     say(`The sailors are on ${kind ? "your rescue boat" : "the boat"}. Lead it in${counted(game) ? " with the supplies they saved" : ", and the one they lost won't count"}.`);
   },
-  rescued({ crews }) {
+  rescued({ crews, guests }) {
     view.cheer();
     sounds.bell();
     view.burst("cheer", game.place.dock.x, game.place.dock.y - 6);
     showTop();
+    if (guests.length) return say(isIn(guests, counted(game) && bringing(0, crews + guests.length)));
     if (counted(game)) return say(`Your rescue boat brought the sailors in, with ${bringing(0, crews)}.`);
     say(`Your rescue boat brought the sailors in. ${crews > 1 ? `${crews} lost boats don't count` : "Their boat doesn't count as lost"}.`);
   },
@@ -299,11 +311,11 @@ const tell = {
     // When the night is over, the morning says it.
     if (!over) say("The sailors drowned. No boat got to them in time.");
   },
-  waiting: ({ unsent }) => say(`There are still sailors out there. ${unsent ? "Send out your rescue boat." : "Bring them in with your rescue boat."}`),
-  specialLost({ kind, x, y, adrift }) {
+  waiting: ({ unsent, sailors }) => say(`${sailors ? "There are still sailors" : "Somebody is still"} out there. ${unsent ? "Send out your rescue boat." : "Bring them in with your rescue boat."}`),
+  specialLost({ kind, x, y, adrift, guests }) {
     sounds.crash();
     view.burst("wreck", x, y);
-    say(`Your ${kind === "decoy" ? "decoy" : UPGRADES[kind].name.toLowerCase()} hit the rocks. There were no supplies on it.${adrift ? " Lead another boat to the sailors." : ""}`);
+    say(`Your ${kind === "decoy" ? "decoy" : UPGRADES[kind].name.toLowerCase()} hit the rocks. There were no supplies on it.${guests.length ? isAfloat(guests) : adrift ? " Lead another boat to the sailors." : ""}`);
   },
   scared({ x, y }) {
     sounds.splash();
@@ -317,13 +329,13 @@ const tell = {
     view.burst("splash", x, y);
     say(sirens().gone);
   },
-  wrecked({ by, ferry, x, y, adrift }) {
+  wrecked({ by, ferry, who, x, y, adrift, guests }) {
     sounds.crash();
     if (by === "ice") sounds.crack();
     view.burst(by === "monster" ? "splash" : "wreck", x, y);
-    const boat = ferry ? "your ship home" : "a boat";
-    const how = { rocks: ferry ? "Your ship home hit the rocks." : "A boat hit the rocks.", monster: `A sea monster sank ${boat}.`, pirates: `Pirates sank ${boat}.`, sirens: `The sirens drew ${boat} onto the rocks.`, dynamite: `The dynamite sank ${boat}.`, ice: "A boat hit the ice.", berg: "A boat hit an iceberg.", whale: "A killer whale sank a boat." }[by];
-    say(how + andThen(adrift));
+    const boat = ferry ? "your ship home" : who ? `${nameOf(who).replace("The", "the")}'s boat` : "a boat", hit = ferry ? "Your ship home" : who ? `${nameOf(who)}'s boat` : "A boat";
+    const how = { rocks: `${hit} hit the rocks.`, monster: `A sea monster sank ${boat}.`, pirates: `Pirates sank ${boat}.`, sirens: `The sirens drew ${boat} onto the rocks.`, dynamite: `The dynamite sank ${boat}.`, ice: "A boat hit the ice.", berg: "A boat hit an iceberg.", whale: "A killer whale sank a boat." }[by];
+    say(how + andAfloat(guests, adrift));
   },
   blast({ x, y, rock, sirens, monsters, pirates }) {
     sounds.blast();
@@ -335,11 +347,11 @@ const tell = {
     say(`The keeper is falling asleep. ${howToWake("him")}`);
   },
   asleep: () => say(`The light is out. ${howToWake("the keeper")}`),
-  collided({ ferry, x, y, adrift }) {
+  collided({ ferry, x, y, adrift, guests }) {
     sounds.crash();
     view.burst("wreck", x - 4, y);
     view.burst("wreck", x + 4, y);
-    say(`${ferry ? "Your ship home hit another boat" : "Two boats hit each other"}, and both sank.${andThen(adrift)}`);
+    say(`${ferry ? "Your ship home hit another boat, and both sank." : "Two boats hit each other and sank."}${andAfloat(guests, adrift)}`);
   },
   second: () => game.night === 2 && say("If two boats hit each other, both sink.\nA narrow light leads one at a time."),
   piratesWrecked({ by, x, y, loot }) {
@@ -349,15 +361,16 @@ const tell = {
     showTop();
     say(by === "monster" ? "A sea monster sank the pirates." : `You wrecked the pirates.${loot ? ` Their treasure got you ${GIFTS[loot]}.` : has(game, "loot") && game.looted === 1 ? " One more, and you get their treasure." : ""}`);
   },
-  morning({ brought, of, waited, pirates, drowned, gifts, used, ship }) {
+  morning({ brought, of, waited, pirates, drowned, gifts, used, ship, adrift }) {
     const lines = [`You brought in ${brought} of ${many(of, "boat")}.`];
     if (waited) lines.push(`${waited === 1 ? "One" : "Two"} waited at your lightship.`);
     if (drowned) lines.push("Some sailors drowned.");
+    if (adrift.length) lines.push(isGone(adrift[0]).split(". ")[0] + ".");
     if (gifts.length) lines.push(has(game, "box") ? "Your tools are ready again." : `A boat left you ${GIFTS[gifts[0]]}.`);
     const mustGo = !canStay(game);
     if (counted(game)) lines.push(mustGo ? "There aren't enough supplies left to stay." : `The night used ${used} supplies.`, ...(game.night === 2 ? ["When you run out, it's over."] : []));
     else if (game.lost && !game.endless) lines.push(`Lose ${many(MOST_LOST - game.lost, "more boat")} and it's over.`);
-    if (ship) lines.push(ship === "in" ? "Your ship is in. Walk to the dock to sail home." : `Your ship home sank.${oneNight() ? "" : " Another one comes tonight."}`);
+    if (ship) lines.push(ship === "in" ? "Your ship is in. Sail home from the dock." : `Your ship home sank.${oneNight() ? "" : " Another one comes tonight."}`);
     // There is only room for five on a phone sideways, and wrecking pirates was said when it happened.
     const room = counted(game) ? 4 : 5; // The supplies are a line of their own.
     if (lines.length > room) lines.splice(1, lines.length - room);
@@ -687,12 +700,12 @@ function start(was) {
     told = before;
     comeOut(game);
     if (ship) moor(game);
-    tellAshore(ship ? `Night ${night - 1} is over` : `Night ${night}`, [`You've brought in ${many(saved, "boat")} so far.`, ...(ship ? ["Your ship is in. Walk to the dock to sail home."] : [])]);
+    tellAshore(ship ? `Night ${night - 1} is over` : `Night ${night}`, [`You've brought in ${many(saved, "boat")} so far.`, ...(ship ? ["Your ship is in. Sail home from the dock."] : [])]);
     showHeld();
     if (game.day && !ship) openDay();
   } else {
     const touch = matchMedia("(hover: none)").matches;
-    tellAshore(icy ? ICE_TITLE : "Tiny Lighthouse", icy ? iceStart(touch) : [`Keep the light for ${LAST_NIGHT} nights, and a ship takes you home.`, "Walk to the lighthouse to start the night.", touch ? "Tap where you want to go." : "Click where you want to go, or use the arrow keys.", ...(game.homes ? [`You've sailed home ${game.homes > 1 ? `${game.homes} times` : "once"}.`] : game.best > 1 ? [`Your longest is night ${game.best}.`] : [])]);
+    tellAshore(icy ? ICE_TITLE : "Tiny Lighthouse", icy ? iceStart(touch) : [`Keep the light for ${LAST_NIGHT} nights to sail home.`, "Walk to the lighthouse to start the night.", touch ? "Tap where you want to go." : "Click where you want to go, or use the arrow keys.", ...(game.homes ? [`You've sailed home ${game.homes > 1 ? `${game.homes} times` : "once"}.`] : game.best > 1 ? [`Your longest is night ${game.best}.`] : [])]);
     $("top").classList.add("title");
   }
   addEventListener("resize", () => {

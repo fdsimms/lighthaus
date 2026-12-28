@@ -199,12 +199,142 @@ const specials = {
   ], { m: "#4a3a52", l: "#ffe9a0", w: "#f3e6d8", k: "#34507e", r: "#d8505a" }, 0.35),
 };
 
+// ===== Whoever could move in (people.js) =====
+const FOLK = { f: "#f0b48a", k: "#2b1c33", h: "#7a4a30", r: "#e0604f", d: "#8a2f3f", W: "#f6efdc", c: "#f3e6b8", w: "#5d7fb8", o: "#bd8a2c", b: "#8a5a3c", t: "#d2a56b", n: "#5fc0b0", N: "#2f8086", p: "#8f5fb0", P: "#5e3a86", l: "#ffd257", m: "#4a3a52", g: "#ffd257" };
+/** The boats of the ones who have their own: a houseboat with a cook in it, and one with a singer under strings of lanterns. */
+const guests = {
+  cook: { near: both([
+    "....mm...........",
+    "....mm...........",
+    "..rrrrrrrrrrr....",
+    ".rrrrrrrrrrrrr...",
+    "..WWWWWWWWWWW.WW.",
+    "..WllWllWbbWW.WWW",
+    "..WllWllWbbWW.ff.",
+    "..WWWWWWWbbWWWWWl",
+    "ttttttttttttttttt",
+    ".bbbbbbbbbbbbbbb.",
+    "..bbbbbbbbbbbbb..",
+    "...bbbbbbbbbbb...",
+  ], FOLK, 0.4), far: both([
+    "..m........",
+    ".rrrrrrr...",
+    "rrrrrrrrr..",
+    ".WlWlWbW.W.",
+    ".WWWWWbW.fl",
+    "ttttttttttt",
+    ".bbbbbbbbb.",
+    "..bbbbbbb..",
+  ], FOLK, 0.4) },
+  singer: { near: both([
+    "........m........",
+    ".......mmm.......",
+    "......l.m.l......",
+    "....l...m...l....",
+    "...l....m....l...",
+    "..l.....m.kkk.l..",
+    ".l......m.kfk..l.",
+    "l.......m..nn...l",
+    "p.......m.nnnn..p",
+    "pp......m.nnnn.pp",
+    "ppppppppppppppppp",
+    ".PgPgPgPgPgPgPgP.",
+    "..PPPPPPPPPPPPP..",
+    "...PPPPPPPPPPP...",
+  ], FOLK, 0.4), far: both([
+    ".....m.....",
+    "...l.m.l...",
+    ".l...m...l.",
+    "l....m.k..l",
+    "p....m.n..p",
+    "ppppppppppp",
+    ".PgPgPgPgP.",
+    "..PPPPPPP..",
+  ], FOLK, 0.4) },
+};
+/** Everybody, and what they're holding on to in the water, with something on it that glows. `body` is where in the picture they are, and `arm` what they wave with. */
+const DRIFTING = {
+  carpenter: { body: [3, 0, 6, 7], arm: [2, 4], rows: [
+    "....rrr.........",
+    "...rrrrr........",
+    "...hfkfk........",
+    "...hffff....ll..",
+    ".....ff.....ll..",
+    "...wcwwcf...m...",
+    "...wwwww.f..m...",
+    "tttttttttttttttt",
+    ".bbtbbbbbbtbbbb.",
+    "...tttttttttt...",
+  ] },
+  pirate: { body: [2, 0, 7, 7], arm: [2, 4], rows: [
+    "....ddd........",
+    "...ddddd.......",
+    "..d.fkkk.......",
+    "....fffk....ll.",
+    ".....ff.....ll.",
+    "...rWrWrf...m..",
+    "...WrWrW.f..m..",
+    "..ttttttttttt..",
+    ".tbmbbbbbbbmbt.",
+    ".tbmbbbbbbbmbt.",
+    "..ttttttttttt..",
+  ] },
+  balloonist: { body: [2, 3, 5, 7], arm: [1, 6], rows: [
+    "..........rrrr.....",
+    "........crrrrrcc...",
+    ".......ccrrrrrccrr.",
+    "...hh..ccrrrrrccrrr",
+    "..hhhh.ccrrrrrccrrr",
+    "..hkfk.ccrrrrrccrrr",
+    "..hfff.ccrrrrrccrrr",
+    "....ff.ccrrrrrccrrr",
+    "..orrrof..m...m....",
+    "..ooooo.f.m..m..ll.",
+    ".tttttttttttt...ll.",
+    ".btbtbtbtbtbb.mm...",
+    ".ttttttttttttt.....",
+  ] },
+  // These two only end up here when their own boat has sunk: one in his biggest pot, and one on a piece of her deck.
+  cook: { body: [1, 0, 6, 7], arm: [0, 3], rows: [
+    "..WWWW.........",
+    ".WWWWWW........",
+    ".WWWWWW........",
+    "..fkfk......ll.",
+    "..hhhh......ll.",
+    ".rWWWWr.....m..",
+    ".fWWWWf.....m..",
+    "mmmmmmmmmmmmmmm",
+    ".wwwwwwwwwwwww.",
+    ".wWwwwwwwwwwww.",
+    "..wwwwwwwwwww..",
+    "...wwwwwwwww...",
+  ] },
+  singer: { body: [1, 0, 6, 7], arm: [0, 4], rows: [
+    "..kkkkp.........",
+    ".kkkkkpp........",
+    ".kkfkfk.....l...",
+    ".kkffff....l.l..",
+    ".kk.nn....l...l.",
+    "..nnnnf..l..m..l",
+    "..nnnn.f....m...",
+    "pppppppppppppppp",
+    ".PgPgPgPgPgPgPg.",
+    "...PPPPPPPPPP...",
+  ] },
+};
+/** `raft` is what's left once they've been picked up, and `person` who sits on the boat then. */
+export const adriftOn = Object.fromEntries(Object.entries(DRIFTING).map(([who, { body: [x, y, w, h], arm, rows }]) => {
+  const inside = (i, j) => i >= x && i < x + w && j >= y && j < y + h, some = (keep) => rows.map((row, j) => [...row].map((k, i) => (keep(i, j, k) ? k : ".")).join(""));
+  return [who, { body: [x, y], arm, lamp: Math.max(...rows.map((row) => row.lastIndexOf("ll"))) + 1 || 12, ...both(rows, FOLK, 0.35), raft: both(some((i, j, k) => !inside(i, j) && k !== "f"), FOLK, 0.35), person: both(some(inside).slice(y, y + h).map((row) => row.slice(x, x + w)), FOLK, 0.35) }];
+}));
+
 /** A sailboat far out is drawn smaller. */
 /** `size` is how far away it is: near, far, or a speck on the horizon, which only the big ship is ever seen as. */
 export function boatPicture(boat, size) {
   if (boat.ferry) return ship[size];
   if (boat.pirates) return pirates;
   if (boat.kind) return specials[boat.kind];
+  if (boat.who) return guests[boat.who][size === "near" ? "near" : "far"];
   if (boat.fishing) return trawler;
   if (boat.steam) return steamer;
   return sailboats[Math.floor(boat.color * sailboats.length)][size === "near" ? "near" : "far"];

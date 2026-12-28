@@ -82,6 +82,10 @@ button:focus-visible {
   white-space: pre-line;
   text-shadow: 0 2px 0 var(--night);
 }
+/* With nothing between them and the title, the words would be next to the buttons. */
+#stock[hidden] ~ #say {
+  margin-top: 15px;
+}
 /* The sky is light until it's dark, so the words get an edge all the way around. */
 .top.light :is(h1, p) {
   text-shadow: 0 2px 0 var(--night), 0 -2px 0 var(--night), 2px 0 0 var(--night), -2px 0 0 var(--night), 2px 2px 0 var(--night), -2px 2px 0 var(--night), 2px -2px 0 var(--night), -2px -2px 0 var(--night);
@@ -91,6 +95,7 @@ button:focus-visible {
   align-items: center;
   gap: 7px;
   margin-top: 6px;
+  max-width: 19em;
 }
 #stock[hidden] {
   display: none;
@@ -103,6 +108,7 @@ button:focus-visible {
   box-shadow: 0 0 0 2px var(--night);
 }
 #stock b {
+  flex: none;
   font-weight: 400;
   text-shadow: 0 2px 0 var(--night), 0 -2px 0 var(--night), 2px 0 0 var(--night), -2px 0 0 var(--night);
 }
@@ -142,7 +148,7 @@ button:focus-visible {
   font-size: clamp(28px,8.7vw,34px);
 }
 .top.title h1 {
-  font-size: clamp(34px,11.5vw,64px);
+  font-size: clamp(34px,11.2vw,64px);
 }
 .top > div:last-child {
   display: flex;
@@ -440,6 +446,13 @@ button.card:active {
   display: none!important;
 }
 @media (orientation:portrait) {
+  /* The words are as wide as the window, under the buttons: two of them at night, and one by day. */
+  #say {
+    margin-right: -116px;
+  }
+  .top.ashore #say {
+    margin-right: -60px;
+  }
   /* The oil gets a thin line of its own over the buttons. */
   .low {
     flex-wrap: wrap;
@@ -507,6 +520,35 @@ button.card:active {
   /* There's only room for the names of these under the button. */
   .found .card span {
     font-size: 0;
+  }
+}
+@media (max-width:340px) {
+  .top {
+    top: max(9px,env(safe-area-inset-top,0px));
+  }
+  .top h1, .top.ashore:not(.title) h1 {
+    font-size: 28px;
+  }
+  .top.title h1 {
+    font-size: 34px;
+  }
+  #stock[hidden] ~ #say {
+    margin-top: 14px;
+  }
+  .top p {
+    margin-top: 3px;
+    font-size: 19px;
+  }
+  #stock s {
+    height: 8px;
+  }
+  #start {
+    min-height: 44px;
+    padding-block: 5px;
+    font-size: 24px;
+  }
+  .forecast #offerheld {
+    display: none;
   }
 }
 @media (max-height:430px) {

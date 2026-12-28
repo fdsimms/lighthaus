@@ -254,7 +254,7 @@ test("the keeper nods, falls asleep with the light on, and has to be woken", () 
   const g = newGame(placeFor(...WINDOWS.computer), seeded(5));
   g.night = 4;
   startNight(g);
-  Object.assign(g, { nextDoze: 1, nextMonster: Infinity, duePirates: [], rocks: [], shining: true, due: [0] });
+  Object.assign(g, { nextDoze: 1, nextMonster: Infinity, duePirates: [], rocks: [], shining: true, due: [0], supplies: 30 });
   assert.ok(run(g, 1.2).some((e) => e.what === "nodding"));
   run(g, NODDING - 1);
   assert.ok(g.lit && !isAsleep(g), "there's time to stop it");
@@ -466,10 +466,10 @@ test("the light chases sirens off, and a boat close to them turns around", () =>
 
 test("the light goes out when the run is lost", () => {
   const g = game(4);
-  Object.assign(g, { shining: true, due: [900], endless: false });
+  Object.assign(g, { shining: true, due: [900], endless: false, supplies: 30 });
   run(g, 0.2);
   assert.ok(g.lit);
-  g.supplies = 0;
+  Object.assign(g, { supplies: 0, due: [] });
   run(g, 0.2);
   assert.ok(!g.lit && g.mode === "play", "there's time to see it before the run is over");
 });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { canDo, canMake, CARRY, comb, doJob, GROWN, isOver, isThere, JOBS, knownDay, LETTERS, make, mustPick, NOTHING_YET, parts, STUFF, TAMED, TIME } from "../src/day.js";
+import { askFor, canDo, canMake, CARRY, comb, doJob, GROWN, isOver, isThere, JOBS, knownDay, LETTERS, make, mustPick, NOTHING_YET, parts, STUFF, TAMED, TIME } from "../src/day.js";
 import { boardOf, cameOf, DO, FOUND_LETTERS, THINGS } from "../src/daywords.js";
 import { DANGERS, much, pickForecast } from "../src/forecasts.js";
 import { getReady } from "../src/home.js";
@@ -164,9 +164,10 @@ test("a sailor who was picked up is there the next day, and gives the keeper tim
   const { game } = playNight({ night: 3, size: WINDOWS.computer, seed: 2, play: (g) => leads(g) });
   assert.equal(game.rescued, 0);
   const g = dayBefore(3, { rescued: 1, bag: { ...plenty } });
-  assert.ok(doJob(g, "camp"));
-  assert.deepEqual([g.day.left, g.day.time], [TIME + 1, TIME + 1]);
   assert.equal(doJob(g, "camp"), null);
+  assert.ok(askFor(g, "sailor"));
+  assert.deepEqual([g.day.left, g.day.time], [TIME + 1, TIME + 1]);
+  assert.equal(askFor(g, "sailor"), null);
   startNight(g);
   assert.equal(g.rescued, 0);
 });
@@ -181,8 +182,12 @@ test("when tonight couldn't be got through, the garden comes first", () => {
   assert.ok(!mustPick(g));
   startNight(g);
   assert.ok(!isLost(g));
-  // Up to night 10, the least it can have grown is enough, even with nothing left.
-  for (let night = 2; night <= 10; night++) assert.ok(GROWN[0] + boatsOn({ night, has: {} }) * BOAT >= uses(night), `night ${night}`);
+  // It's always enough, even with nothing left and picked the day before.
+  for (let night = 2; night <= 14; night++) {
+    const late = dayBefore(night, { supplies: 0, ripe: 1 });
+    assert.ok(doJob(late, "garden").supplies >= GROWN[0]);
+    assert.ok(!isShort(late), `night ${night}`);
+  }
 });
 
 test("spending a day gets further than letting it pass, and so does weighing it instead of always doing the same", () => {
@@ -221,7 +226,8 @@ test("there are words for each thing to do, for what comes of it, and for each l
   assert.deepEqual(Object.keys(THINGS), [...STUFF, "bottle"]);
   const g = dayBefore(9, { rescued: 1, bag: { plank: 3, rope: 3, iron: 3, glass: 3 } });
   g.day.left = 9;
-  for (const id of ["camp", "dock", "lighthouse", "cottage", "garden"]) {
+  assert.ok(!cameOf(g, askFor(g, "sailor")).includes("undefined"));
+  for (const id of ["dock", "lighthouse", "cottage", "garden"]) {
     assert.ok(DO[id].does(g).length > 10 && !DO[id].does(g).includes("undefined"), id);
     assert.ok(!cameOf(g, doJob(g, id)).includes("undefined"), id);
   }

@@ -3,8 +3,9 @@
 //
 // The first night of a run has no day before it, and neither does any night on the icy sea.
 import { isOn, much } from "./forecasts.js";
-import { counted, isShort } from "./supplies.js";
-import { choose, UPGRADES } from "./upgrades.js";
+import { knownPeople, whoComes } from "./people.js";
+import { counted, isShort, missing } from "./supplies.js";
+import { choose, has, UPGRADES } from "./upgrades.js";
 
 /** How many things there's time for, and how many can be carried up from the beach. */
 export const TIME = 3, CARRY = 3;
@@ -17,46 +18,70 @@ export const TAMED = 3;
 /** How many letters from the keeper before there are to find, one at a time. What they say is in daywords.js. */
 export const LETTERS = 6;
 
-/** What there is less of tonight once these have been done. */
+/** How many supplies the cook makes last longer. */
+export const COOKED = 2;
+
+/** What there is less of tonight once these have been done, and once one of these has helped. The balloonist's rocks aren't in a forecast. */
 const EASES = { dock: "monsters", cottage: "doze", lighthouse: "fog" };
+export const HELPS = { pirate: "pirates", singer: "sirens", balloonist: "rocks" };
 /** From left to right on the island. */
 export const JOBS = ["dock", "lighthouse", "cottage", "camp", "garden", "shed", "beach"];
 
-export const grown = (game) => GROWN[Math.min(GROWN.length, Math.max(1, game.ripe)) - 1];
+export const grown = (game) => Math.max(GROWN[Math.min(GROWN.length, Math.max(1, game.ripe)) - 1], missing(game));
 
 /** Whether it's there at all today, done or not. Only what's any use is, so there's more to do as there are more dangers. */
 export function isThere(game, id) {
   if (!game.day) return false;
   if (id === "dock") return isOn(game, "monsters") && (!game.tamed || !!game.day.done.dock);
   if (id === "cottage" || id === "lighthouse") return isOn(game, EASES[id]) && (much(game, EASES[id]) > 0 || !!game.day.done[id]);
-  if (id === "camp") return game.day.guest;
+  if (id === "camp") return atCamp(game).length > 0;
   if (id === "garden") return counted(game);
   if (id === "shed") return game.offer.length > 0 || !!game.day.done.shed;
   return true;
 }
 
-/** Whether there's time for it, and it hasn't been done. Tonight's forecast comes first, because that's what a day gets ready for. */
-export const canDo = (game, id) => isThere(game, id) && !game.forecasts.length && game.day.left > 0 && !game.day.done[id] && !(id !== "garden" && id !== "camp" && game.day.left === 1 && isShort(game));
+/** Whether there's time for it, and it hasn't been done. Tonight's forecast comes first, because that's what a day gets ready for. The camp takes no time. */
+export function canDo(game, id) {
+  if (!isThere(game, id) || game.forecasts.length || game.day.done[id]) return false;
+  if (id === "camp") return atCamp(game).some((who) => canHelp(game, who));
+  return game.day.left > 0 && !(id !== "garden" && game.day.left === 1 && isShort(game));
+}
+
+/** Who's at the camp: a sailor who was picked up last night, and everybody who lives here (people.js). One of them can help each day. */
+export const atCamp = (game) => [...(game.day?.guest ? ["sailor"] : []), ...game.people];
+
+/** Whether that one is any help today. Nobody helps two days in a row, so each one who moves in is worth something. */
+export function canHelp(game, who) {
+  if (game.day.resting === who) return false;
+  if (who === "cook") return counted(game);
+  if (who === "carpenter") return game.day.left > 0 && isThere(game, "shed") && !game.day.done.shed;
+  if (who === "pirate" || who === "singer") return isOn(game, HELPS[who]) && much(game, HELPS[who]) > 0 && !(who === "singer" && has(game, "wax"));
+  return true;
+}
 
 /** Whether the garden has to be picked before tonight. Without that, a night could start that was lost already. */
 export const mustPick = (game) => !!game.day && !game.day.done.garden && isShort(game);
 
-/** What this one needs and there is: true for each of its parts that's in the shed. */
-export function parts(game, id) {
-  const left = { ...game.bag };
-  return UPGRADES[id].needs.map((what) => left[what]-- > 0);
+/** What this one needs and there is: true for each of its parts that's in the shed. The carpenter has one that's missing. */
+export function parts({ bag, day }, id) {
+  const left = { ...bag }, there = UPGRADES[id].needs.map((what) => left[what]-- > 0), missing = there.indexOf(false);
+  if (day?.spare && missing >= 0) there[missing] = true;
+  return there;
 }
 export const canMake = (game, id) => game.offer.includes(id) && parts(game, id).every(Boolean);
 
-/** Whether there's nothing left to do before the night: no time, or nothing there's any use for. */
-export const isOver = (game) => !!game.day && !game.forecasts.length && !JOBS.some((id) => canDo(game, id) && (id !== "shed" || game.offer.some((one) => canMake(game, one))));
+/** Whether there's nothing left to do before the night: no time, or nothing there's any use for. Somebody at the camp can still help then. */
+export const isOver = (game) => !!game.day && !game.forecasts.length && !JOBS.some((id) => id !== "camp" && canDo(game, id) && (id !== "shed" || game.offer.some((one) => canMake(game, one))));
 
 /** The day after a night. `getReady` (home.js) has drawn what can be made and tonight's forecasts. */
 export function newDay(game) {
   game.ripe++;
   if (!game.wasFed) game.fed = 0;
   game.wasFed = false;
-  game.day = { time: TIME, left: TIME, done: {}, guest: game.rescued > 0, beach: washUp(game) };
+  game.day = { time: TIME, left: TIME, done: {}, guest: game.rescued > 0, spare: false, resting: game.helped, beach: washUp(game) };
+  game.helped = null;
+  game.visitor = whoComes(game);
+  game.quiet = game.visitor ? 0 : game.quiet + 1;
 }
 
 const shuffled = (game, list) => list.map((one) => [game.random(), one]).sort((a, b) => a[0] - b[0]).map(([, one]) => one);
@@ -76,9 +101,9 @@ function spend(game, id) {
   game.day.left--;
 }
 
-/** At the dock, the lighthouse, the cottage, the camp or the garden. Answers with what came of it, or null if it can't be done. */
+/** At the dock, the lighthouse, the cottage or the garden. Answers with what came of it, or null if it can't be done. */
 export function doJob(game, id) {
-  if (id === "shed" || id === "beach" || !canDo(game, id)) return null;
+  if (id === "shed" || id === "beach" || id === "camp" || !canDo(game, id)) return null;
   const did = { what: id };
   if (EASES[id]) game.eased[EASES[id]] = 1;
   if (id === "dock") {
@@ -91,13 +116,24 @@ export function doJob(game, id) {
     game.supplies += did.supplies;
     game.ripe = 0;
   }
-  // A sailor who was picked up last night helps out today. When breakfast took time and supplies, and he stayed for days, it was never worth it: a
-  // rescue comes after a bad night, with nothing to spare.
-  if (id === "camp") {
-    game.day.left += 2;
-    game.day.time++;
-  }
   spend(game, id);
+  return did;
+}
+
+/**
+ * Asks one of them at the camp to help. It takes no time, but only one of them can each day, so having more of them there is more to choose from. When
+ * breakfast with the sailor took time and supplies, and he stayed for days, it was never worth it: a rescue comes after a bad night, with nothing to spare.
+ */
+export function askFor(game, who) {
+  if (!canDo(game, "camp") || !atCamp(game).includes(who) || !canHelp(game, who)) return null;
+  const did = { what: "camp", who };
+  if (who === "sailor") game.day.left++, game.day.time++;
+  if (who === "cook") game.supplies += did.supplies = COOKED;
+  if (who === "carpenter") game.day.spare = true;
+  // None at all, whatever the forecast said. Only a little less of them was hardly worth asking for.
+  if (HELPS[who]) game.eased[HELPS[who]] = 2;
+  game.day.done.camp = who;
+  if (who !== "sailor") game.helped = who;
   return did;
 }
 
@@ -115,7 +151,7 @@ export function comb(game, picks) {
 /** Makes one of the three in the shed, out of what's there. It lasts for the whole run. */
 export function make(game, id) {
   if (!canDo(game, "shed") || !canMake(game, id)) return null;
-  for (const thing of UPGRADES[id].needs) game.bag[thing]--;
+  for (const thing of UPGRADES[id].needs) game.bag[thing] = Math.max(0, game.bag[thing] - 1);
   choose(game, id);
   spend(game, "shed");
   return { what: "shed", made: id };
@@ -126,8 +162,11 @@ export function knownDay(kept) {
   const all = NOTHING_YET();
   for (const what of Object.keys(all)) if (kept && what in kept && what !== "day") all[what] = structuredClone(kept[what]);
   if (kept?.day?.done && Array.isArray(kept.day.beach)) all.day = structuredClone(kept.day);
-  return { ...all, letters: kept?.letters ?? 0 };
+  return { ...all, people: knownPeople(all.people), newcomers: knownPeople(all.newcomers), visitor: knownPeople([all.visitor])[0] ?? null, letters: kept?.letters ?? 0 };
 }
 
-/** What a run starts with. */
-export const NOTHING_YET = () => ({ day: null, bag: { plank: 0, rope: 0, iron: 0, glass: 0 }, ripe: 0, fed: 0, wasFed: false, tamed: false, rescued: 0, wrecks: 0, eased: {} });
+/**
+ * What a run starts with. `people` live on the island, `newcomers` moved in last night, `visitor` could tonight, `helped` was asked today, and `quiet` is how many nights in a row
+ * nobody has come (people.js).
+ */
+export const NOTHING_YET = () => ({ day: null, bag: { plank: 0, rope: 0, iron: 0, glass: 0 }, ripe: 0, fed: 0, wasFed: false, tamed: false, rescued: 0, wrecks: 0, eased: {}, people: [], newcomers: [], helped: null, visitor: null, quiet: 0 });

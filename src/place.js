@@ -15,6 +15,8 @@ export function placeFor(width, height, dpr = 1) {
   place.baseX = Math.round(W * (wide ? 0.56 : 0.5));
   place.tower = Math.round(place.topX + (wide ? W * 0.1 : 17));
   place.lamp = Math.max(24, place.top - 78);
+  // How far the words at the top reach across a wide window (19em, style.css). The sun and the moon keep clear of them.
+  place.words = wide ? Math.ceil(434 / size) : 0;
   place.cottage = W - (wide ? 38 : 27);
   // The buttons are at the bottom, and nothing sails under them. Nothing sails behind the tower either.
   place.low = H - (wide ? 78 : 112) / size;

@@ -62,6 +62,24 @@
   from { background: #2f7f74; box-shadow: 0 0 0 4px #2f7f74; }
 }
 
+/* On the island the words are in a box over the buttons, so that nothing on it is behind them. */
+.top.over #say:not(:empty) {
+  position: fixed;
+  left: var(--l);
+  right: var(--r);
+  bottom: calc(var(--b) + var(--bar,0px) + 10px);
+  width: fit-content;
+  max-width: min(30em,100vw - var(--l) - var(--r));
+  margin: 0 auto;
+  padding: 8px 13px 9px;
+  border: 3px solid var(--cream);
+  background: var(--panel);
+  font-size: 20px;
+  line-height: 1.05;
+  text-align: center;
+  text-shadow: none;
+}
+
 /* What there is to do, at the bottom. */
 #bar {
   position: absolute;
@@ -169,14 +187,48 @@
   gap: 8px;
   width: min(1040px,100%);
 }
-.makes .head {
+/* At the camp there can be up to six of them. */
+.makes.few {
+  gap: 6px;
+}
+.makes.few .make {
+  grid-template-columns: 40px minmax(0,1fr);
+  padding: 6px 12px;
+}
+.last {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  justify-content: center;
   gap: 12px;
 }
-.makes .head > * {
-  text-shadow: 0 2px 0 var(--night), 0 -2px 0 var(--night), 2px 0 0 var(--night), -2px 0 0 var(--night);
+.last .big {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.last .plain {
+  background: var(--cream);
+  box-shadow: 0 4px 0 #a99c78;
+}
+.last svg {
+  width: 30px;
+  height: 30px;
+  shape-rendering: crispEdges;
+}
+.makes .head {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 0 12px;
+  padding: 0 12px;
+  border: 3px solid var(--cream);
+  background: var(--panel);
+}
+.makes .head p {
+  grid-column: 1/-1;
+  margin: -4px 0 9px;
+  font-size: 19px;
+  line-height: 1;
 }
 .makes h2 {
   margin: 0;
@@ -267,7 +319,37 @@
     grid-column: 1/-1;
   }
 }
+@media (orientation:landscape) {
+  /* The lighthouse goes by behind these, so they're in a box. */
+  .top.day > div:first-child {
+    align-self: flex-start;
+    padding: 8px 12px 10px;
+    border: 3px solid var(--cream);
+    background: var(--panel);
+  }
+  .top.day :is(h1, p) {
+    text-shadow: none;
+  }
+  .job.beside {
+    grid-template-columns: auto minmax(0,1fr);
+    max-width: 440px;
+    margin-right: auto;
+  }
+  .job.beside .two {
+    grid-column: 1/-1;
+    flex-direction: row-reverse;
+    justify-content: space-between;
+  }
+  /* So that nothing on the sand is behind them. */
+  #bar .row .kit {
+    --size: 44px;
+  }
+}
 @media (orientation:portrait) and (max-width:799px) {
+  /* By the water, next to the lighthouse and the sun. */
+  .top.day:not(.over) #say {
+    max-width: calc(60vw - 8px);
+  }
   /* The board goes across, between the day and the words. */
   #tonight {
     position: relative;
@@ -299,8 +381,67 @@
   }
 }
 @media (max-width:340px) {
+  #tonight {
+    margin-top: 14px;
+    padding: 9px 9px 5px;
+  }
+  /* As many next to each other as fit, so that the lighthouse isn't behind it. */
+  #tonight ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 9px;
+  }
   #tonight li {
-    font-size: 18px;
+    gap: 5px;
+    font-size: 17px;
+  }
+  #tonight svg {
+    width: 16px;
+    height: 16px;
+  }
+  .make {
+    grid-template-columns: 34px minmax(0,1fr) auto;
+    padding: 5px 9px;
+    font-size: 17px;
+  }
+  .makes {
+    gap: 6px;
+  }
+  .makes h2 {
+    font-size: 22px;
+  }
+  .makes .head p {
+    margin: 0 0 6px;
+    font-size: 17px;
+  }
+  .last .big {
+    padding-inline: 14px;
+    font-size: 24px;
+  }
+  .last svg {
+    flex: none;
+    width: 26px;
+    height: 26px;
+  }
+  .makes.few {
+    gap: 5px;
+  }
+  .makes.few .make {
+    grid-template-columns: 32px minmax(0,1fr);
+    padding: 3px 9px;
+    font-size: 17px;
+  }
+  .makes.few .make > svg {
+    width: 32px;
+    height: 32px;
+  }
+  .makes.few .make b {
+    margin-bottom: 1px;
+    font-size: 21px;
+  }
+  #tonight li {
+    gap: 5px;
+    font-size: 17px;
   }
   .wants > span {
     padding: 3px;
@@ -317,6 +458,16 @@
 }
 /* A phone on its side has hardly any height. */
 @media (orientation:landscape) and (max-height:430px) {
+  /* Two rows of squares, so that the lighthouse is next to the box when the day starts. */
+  .top.day #stock {
+    max-width: 178px;
+  }
+  .top.day #suns {
+    margin-left: 8px;
+  }
+  #bar .row .kit {
+    --size: 38px;
+  }
   #tonight {
     top: 0;
     right: 58px;
@@ -357,6 +508,16 @@
   .make b {
     margin-bottom: 1px;
     font-size: 21px;
+  }
+  .makes.few .make {
+    grid-template-columns: 30px minmax(0,1fr);
+    gap: 0 9px;
+    align-items: center;
+  }
+  .makes.few .make > svg {
+    display: block;
+    width: 30px;
+    height: 30px;
   }
   .makes .needs {
     gap: 2px;

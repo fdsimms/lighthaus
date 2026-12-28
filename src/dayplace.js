@@ -1,5 +1,6 @@
 // Where everything stands on the island by day, when there's more of it than fits in the window: the same as at night on the left (place.js), and to
-// the right of the cottage a camp, a garden, a shed, a tree, and a way down to the beach. Like place.js, it never draws anything.
+// the right of the cottage a camp, a garden, a shed, a tree, and a way down to the beach. There's room for the people who move in between them (`homeOf`).
+// Like place.js, it never draws anything.
 import { footAt } from "./coast.js";
 import { closestOnPath } from "./island.js";
 
@@ -7,8 +8,8 @@ import { closestOnPath } from "./island.js";
 const STRAND = 92;
 
 export function islandFor(place) {
-  const { cottage, top, low, H, W } = place, right = cottage + 236;
-  const isle = { ...place, camp: cottage + 48, garden: cottage + 88, shed: cottage + 150, tree: cottage + 212, slope: right };
+  const { cottage, top, low, H, W } = place, right = cottage + 368;
+  const isle = { ...place, camp: cottage + 72, garden: cottage + 142, shed: cottage + 222, tree: cottage + 296, balloon: cottage + 338, slope: right };
   // The slope is as long as the wall is high, so it can be walked down.
   const drop = footAt(isle, W) - top;
   isle.sand = right + Math.max(34, Math.round(drop * 1.1));
@@ -19,7 +20,7 @@ export function islandFor(place) {
   for (let x = right; x <= isle.sand; x += 6) isle.path.push({ x, y: ground(isle, x) });
   isle.path.push({ x: isle.sand + 4, y: isle.beach }, { x: isle.sandEnd - 14, y: isle.beach + 2 });
   // Room for six things on the sand, each of them easy to tap.
-  const deep = Math.max(10, Math.min(low - 5, H - 14) - isle.beach - 6);
+  const deep = Math.max(6, Math.min(low - 5, H - 14) - isle.beach - 6);
   isle.finds = [[0.02, 0.75], [0.24, 0.1], [0.42, 1], [0.6, 0.3], [0.8, 0.9], [0.96, 0.2]].map(([x, y]) => ({ x: Math.round(isle.sand + x * (STRAND - 14)), y: Math.round(isle.beach + 6 + y * Math.min(deep, 40)) }));
   return isle;
 }
@@ -41,6 +42,14 @@ const SPOTS = {
   beach: (p) => [p.sand + 8, p.beach],
 };
 export const spotOf = (isle, id) => closestOnPath(isle, ...SPOTS[id](isle));
+/** Where each of them is by day, once somebody has been asked to help. Until then they're all around the fire, the first of them right next to it. */
+const HOMES = { cook: (p) => p.camp + 11, carpenter: (p) => p.shed - 41, singer: (p) => p.tree + 11, balloonist: (p) => p.balloon - 17, pirate: (p) => p.slope - 5 };
+/** Next to each other, with nobody in front of anybody else or of where the keeper sits. */
+const AT_THE_FIRE = [11, 22, -19, 33, -30, -41];
+export function homeOf(isle, who, there, gathered) {
+  if (gathered || who === "sailor") return isle.camp + AT_THE_FIRE[there.indexOf(who)];
+  return HOMES[who](isle) + (who === "cook" && there.includes("sailor") ? 11 : 0);
+}
 /** Where the arrow over each of them points: the middle of it, and how high it is there. */
 export const signOf = ({ dock, tower, top, cottage, camp, garden, shed, sand, beach }, id) => ({
   dock: [dock.x + 6, dock.y - 20], lighthouse: [tower, top - 21], cottage: [cottage + 15, top - 46], camp: [camp + 1, top - 26], garden: [garden, top - 31], shed: [shed, top - 42], beach: [sand + 40, beach - 21],

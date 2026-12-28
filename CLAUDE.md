@@ -5,7 +5,7 @@ build step: keep it that way unless the owner says otherwise.
 
 ## Rules
 
-- **What happens is decided in `src/sea.js`, `src/day.js`, `src/ice.js` and `src/island.js`**, which never draw or touch the page, so the tests can play whole nights and days. `src/view.js` only looks at
+- **What happens is decided in `src/sea.js`, `src/day.js`, `src/people.js`, `src/ice.js` and `src/island.js`**, which never draw or touch the page, so the tests can play whole nights and days. `src/view.js` only looks at
   the game. `step` answers with what happened, and `src/main.js` says it, shows it and plays its sound.
 - **Anything random in the rules uses `game.random`**, never `Math.random`, so a test plays the same night every time.
 - **A change to how hard it is gets `npm run odds` before and after**, with both tables in what you tell the owner. The simulated player has perfect
@@ -58,6 +58,12 @@ build step: keep it that way unless the owner says otherwise.
   counting `lost`, and it is as soon as the boats that are left can't bring enough for the night, so nobody plays on in a lost run. With the ship home in, too little left
   still gets him home. After a change to what boats bring or nights use, look at `npm run odds -- runs`: 1 less a night was enough to make it much easier. On the icy sea it's
   still three lost boats.
+- **Only a few particular people move in, never every sailor** (`src/people.js`; the owner's choice, 28 December 2026). Each gets here in their own way, helps with one thing, and
+  stays until the run is over. Getting them costs light at night, and one helps a day and nobody two days in a row, so both are choices. A new one goes in `PEOPLE`, `FOLK`
+  (`src/peoplewords.js`), `src/pictures.js` and `src/dayart.js`, and leaving them out there has to work worse over whole runs (`npm run odds -- runs`).
+- **Nothing covers what it shouldn't** (the owner's point, 28 December 2026: a lit window was drawn over the keeper's head). People are drawn after everything on the island, lights
+  included. Words, boards and buttons stay off the keeper, the lighthouse, the sun and the moon, on a phone 320 wide too: words over the island are in a box, and `place.words`,
+  `boardAt` and `moonAt` keep the sky clear. A list that needs the room is the exception, while it's open.
 - **`ice.html` is a test on its own** (28 December 2026), to find out whether a second lighthouse can be as much fun as the first, before a trip along the coast is
   built. Nothing in it changes the first game, and `icy` is what turns it on. The keeper doesn't get sleepy there.
 - **Things have to move on the ice.** In the first version the light melted a way and the boats waited for it. The owner wasn't sold: it was "way less kinetic", and they

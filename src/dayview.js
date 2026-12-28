@@ -1,24 +1,26 @@
 // Draws a day on the island: the sun, the sea, and everything on land that moves or changes. What stands still is in dayland.js. It only looks at the
 // game and at `s`, where the keeper is and what he's doing (daypage.js).
-import { canDo, grown, isOver, JOBS } from "./day.js";
-import { cat, crab, finds as FINDS, fish, flower, gull, heart, sailor } from "./dayart.js";
+import { atCamp, canDo, grown, isOver, JOBS } from "./day.js";
+import { balloon, cat, crab, finds as FINDS, fish, flower, folk, gull, heart, sailor } from "./dayart.js";
 import { drawDay, TINTS } from "./dayland.js";
-import { islandFor, signOf, spotOf } from "./dayplace.js";
+import { homeOf, islandFor, signOf, spotOf } from "./dayplace.js";
 import { onPath } from "./island.js";
 import { boatPicture, keeperOf, monster, paper } from "./pictures.js";
+import { sunsetAt } from "./scenery.js";
 import { has } from "./upgrades.js";
 
 const clamp = (v, low, high) => Math.max(low, Math.min(high, v)), mixed = (a, b, t) => a + (b - a) * t;
 const between = (a, b) => a + Math.random() * (b - a);
-/** Where the sun is at each hour, as a part of the window's width and of the sky's height. */
-const SUN = [[0.6, 0.72], [0.52, 0.24], [0.4, 0.5], [0.27, 1]];
+/** Where the sun is at each hour, as a part of the window's width and of the open sky's height. After that it's where the evening starts. On a tall
+ *  window it's on the right, because the words are on the left when he's by the water. */
+const SUN = { wide: [[0.6, 0.72], [0.54, 0.24], [0.45, 0.5]], tall: [[0.88, 0.5], [0.88, 0], [0.86, 0.4]] };
 const CLOUDS = [[0.12, 0.3, 26, 1.5], [0.5, 0.13, 38, 2.1], [0.86, 0.42, 22, 1.2], [1.15, 0.22, 32, 1.7]], GULLS = [[0.2, 0.32, 9], [0.42, 0.22, 7], [0.75, 0.5, 11]];
 /** How long it takes to fade in over the morning. */
 const FADE = 0.7;
 
 export function makeDayView(canvas, calm) {
   const g = canvas.getContext("2d");
-  let place, art, stage, cam = 0, clock = 0, hearts = [], sparks = [], before = null;
+  let place, art, stage, board = {}, cam = 0, clock = 0, hearts = [], sparks = [], before = null, there = {};
 
   function fit(night) {
     place = islandFor(night);
@@ -29,6 +31,7 @@ export function makeDayView(canvas, calm) {
       glints: Array.from({ length: Math.round((world * (H - horizon)) / 380) }, () => ({ x: between(0, world), y: horizon + 2 + Math.random() ** 1.3 * (H - horizon - 3), long: Math.round(between(2, 6)), at: between(0, 9), speed: between(0.5, 1.3) })),
     };
     before = null;
+    there = {};
     return place;
   }
   /** From the left, where the night's window is, fading over what was there until now. */
@@ -36,19 +39,31 @@ export function makeDayView(canvas, calm) {
     before = { picture: paper(place.W, place.H), t: 0 };
     before.picture.drawImage(canvas, 0, 0);
     cam = 0;
+    there = {};
     hearts = [];
     sparks = [];
   }
 
-  /** Where the window looks: at the keeper, at all of the sand while he's on the beach, and back to the left for the night. */
+  /** Where the window looks, never with the lighthouse behind the board: at the keeper, at all of the sand while he's on the beach, and back to the left for the night. */
   function goal(s) {
     if (s.leaving) return 0;
-    return clamp((s.scene?.id === "beach" ? place.sand + 40 : feet(s).x) - place.W * 0.5, 0, place.world - place.W);
+    return clamp((s.scene?.id === "beach" ? place.sand + 40 : feet(s).x) - place.W * 0.5, Math.max(0, place.tower + 14 - (board.left ?? Infinity)), place.world - place.W);
+  }
+  /** The people who live here (people.js) are around the fire until one of them has been asked to help, and then each goes to what they like to do. */
+  function moveFolk(game, dt) {
+    const camp = atCamp(game), gathered = canDo(game, "camp");
+    for (const [i, who] of game.people.entries()) {
+      const to = homeOf(place, who, camp, gathered), one = (there[who] ??= { x: to, walked: 0, left: false, wait: 0.4 + i * 0.35 }), by = to - one.x;
+      if (Math.abs(by) < 0.5) Object.assign(one, { walked: 0, wait: 0.2 + i * 0.35, left: gathered ? to > place.camp + 1 : who === "balloonist" ? false : one.left });
+      else if (calm.matches) one.x = to;
+      else if ((one.wait -= dt) < 0) Object.assign(one, { x: one.x + Math.sign(by) * Math.min(Math.abs(by), 34 * dt), walked: one.walked + 34 * dt, left: by < 0 });
+    }
   }
   const feet = (s) => { const { x, y } = onPath(place, s.far); return { x, y: y + 1 + s.dip }; };
 
-  function move(dt, s) {
+  function move(dt, s, game) {
     clock += dt;
+    moveFolk(game, dt);
     if (before && (before.t += dt) > FADE) before = null;
     const to = goal(s);
     cam = calm.matches ? to : cam + (to - cam) * Math.min(1, dt * 3.4);
@@ -112,8 +127,9 @@ export function makeDayView(canvas, calm) {
   }
   /** The sun is the clock: how high it stands says how much of the day is left, and nothing moves it but what he does. */
   function drawSun(hour) {
-    const { W, horizon } = place, i = Math.min(SUN.length - 2, Math.floor(hour)), t = hour - i;
-    const x = Math.round(mixed(SUN[i][0], SUN[i + 1][0], t) * W), y = Math.round(mixed(SUN[i][1], SUN[i + 1][1], t) * horizon), color = hour > 2.4 ? ["#ffb35e", "#ffd98a"] : ["#ffe07a", "#fff6cf"];
+    const { W, horizon, wide, words } = place, last = sunsetAt(place), high = Math.min((board.under ?? 0) + 12, horizon - 3), i = Math.min(2, Math.floor(hour)), t = hour - i;
+    const at = [...SUN[wide ? "wide" : "tall"].map(([x, y]) => [Math.max(x * W, wide ? words + 16 : 0), mixed(high, Math.max(high, last.y), y)]), [last.x, Math.max(last.y, wide ? 0 : high)]];
+    const x = Math.round(mixed(at[i][0], at[i + 1][0], t)), y = Math.round(mixed(at[i][1], at[i + 1][1], t)), color = hour > 2.4 ? ["#ffb35e", "#ffd98a"] : ["#ffe07a", "#fff6cf"];
     for (const [r, alpha] of [[19, 0.16], [14, 0.24]]) disc(color[0], x, y, r, alpha);
     disc(color[0], x, y, 10);
     disc(color[1], x - 1, y - 1, 8);
@@ -158,7 +174,6 @@ export function makeDayView(canvas, calm) {
     });
     if (has(game, "horn")) box(p, "#8a78a8", shed - 27, top - 9, 2, 8), box(p, "#d64f48", shed - 31, top - 13, 8, 5), box(p, "#f0705a", shed - 34, top - 15, 3, 9);
     if (has(game, "red")) box(p, "#e0604f", tower - 5, lamp - 5, 11, 11), box(p, "#ff9d8a", tower - 5, lamp - 5, 3, 11);
-    put(p, cat[Math.sin(t * 0.4) > -0.2 ? 1 : 0], tree - 14, top - 1);
     // The fire, and smoke from the chimney.
     for (let i = 0; i < 3; i++) box(p, ["#ffd257", "#ff8a3d", "#e0604f"][i], camp + i, top - 4 - ((t * 7 + i * 2) % 3), 1, 2);
     for (let i = 0; i < 4; i++) {
@@ -167,7 +182,6 @@ export function makeDayView(canvas, calm) {
       box(p, "#ffffff", cottage + 23 + Math.sin(up * 5 + i) * 2 + up * 5, top - 41 - up * 20, 2 + Math.round(up * 2), 2);
     }
     p.globalAlpha = 1;
-    if (day?.guest) put(p, sailor.sitting, camp + 11, top - 3);
     // What washed up.
     if (day && !day.done.beach) day.beach.forEach((what, i) => {
       if (s.taken.includes(i)) return;
@@ -175,8 +189,49 @@ export function makeDayView(canvas, calm) {
       put(p, FINDS[what], finds[i].x, finds[i].y);
     });
     put(p, crab, sandEnd - 22 + Math.sin(t * 0.7) * 9, Math.min(low - 4, beach + 30));
+  }
+  /** Everybody on it, in front of all that. The keeper is in front of the others. */
+  function drawPeople(p, game, s) {
+    const { top, camp, tree } = place, t = calm.matches ? 0 : clock;
+    put(p, cat[Math.sin(t * 0.4) > -0.2 ? 1 : 0], tree - 14, top - 1);
+    if (game.day?.guest) put(p, sailor.sitting, camp + 11, top - 3);
+    drawFolk(p, game, t);
     drawKeeper(p, game, s);
   }
+
+  function drawFolk(p, game, t) {
+    const { top } = place;
+    if (game.people.includes("balloonist")) {
+      // It's only half full, and it leans whichever way the wind goes.
+      const x = place.balloon + (calm.matches ? 0 : Math.sin(t * 0.8) * 1.2);
+      line(p, "#8a5a3c", place.balloon - 11, top - 1, x - 5, top - 6);
+      line(p, "#8a5a3c", place.balloon + 11, top - 1, x + 5, top - 6);
+      put(p, balloon, x, top - 2 + (calm.matches ? 0 : Math.round(Math.sin(t * 1.1) * 0.7)));
+    }
+    for (const who of game.people) {
+      const one = there[who];
+      if (!one) continue;
+      // They breathe, each in their own time.
+      const steps = one.walked ? Math.floor(one.walked / 6) % 2 : 0;
+      put(p, folk[who][steps], one.x, top + 1, one.left);
+      if (one.walked || !game.day?.done.camp) continue;
+      if (who === "carpenter" && !one.left) {
+        const down = (Math.floor(t * 4) % 2) * 3;
+        box(p, "#d2a56b", one.x + 5, top - 8 + down, 4, 1);
+        box(p, "#9fb0c8", one.x + 8, top - 10 + down, 2, 3);
+      }
+      if (who === "cook") box(p, "#d2a56b", one.x - 7, top - 12 + Math.round(Math.sin(t * 3)), 1, 6);
+      if (who === "singer") for (let i = 0; i < 2; i++) {
+        const up = (t * 0.3 + i / 2) % 1;
+        p.globalAlpha = Math.min(1, (1 - up) * 2);
+        box(p, "#8a3f7a", one.x + 5 + Math.sin(up * 7 + i) * 2 + up * 4, top - 13 - up * 13, 2, 2);
+        box(p, "#8a3f7a", one.x + 6 + Math.sin(up * 7 + i) * 2 + up * 4, top - 17 - up * 13, 1, 5);
+        p.globalAlpha = 1;
+      }
+    }
+  }
+  /** Who is at that place on the island, or null. */
+  const whoIsAt = (game, x, y) => game.people.find((who) => there[who] && Math.abs(there[who].x - x) < 7 && y > place.top - 20 && y < place.top + 5) ?? null;
 
   /** Six sunflowers. Each open one is worth one of the supplies, and there are more of them every day that nobody picks any. */
   function drawGarden(p, game, { scene, picked }, t) {
@@ -256,22 +311,25 @@ export function makeDayView(canvas, calm) {
     else box(p, "#e0604f", float.x - 1, float.y - 3, 3, 2), box(p, "#ffffff", float.x - 1, float.y - 1, 3, 1);
   }
 
+  /** The windows and lamps light up as the sun goes down. They keep their own color, and whoever stands in front of one is drawn after it. */
+  function drawLights(hour) {
+    if (hour <= 2.4) return;
+    const { cottage, top, tower, lamp, dock, shed } = place;
+    g.globalAlpha = clamp((hour - 2.4) * 1.7, 0, 1);
+    for (const x of [4, 20]) box(g, "#ffd257", cottage + x, top - 16, 7, 7), box(g, "#8b5b52", cottage + x + 3, top - 16, 1, 7);
+    for (const y of [22, 48]) if (lamp + y < top - 12) box(g, "#ffd257", tower - 2, lamp + y + 10, 4, 6);
+    box(g, "#ffd257", dock.x, dock.y - 5, 2, 2);
+    box(g, "#ffd257", shed + 7, top - 19, 3, 3);
+    g.globalAlpha = 1;
+  }
+
   // ===== Over everything, in its own colors =====
   function drawOver(game, s) {
-    const { cottage, top, tower, lamp, dock, shed, finds } = place, { scene, hour } = s, still = calm.matches;
-    if (hour > 2.4) {
-      // The windows light up as the sun goes down.
-      g.globalAlpha = clamp((hour - 2.4) * 1.7, 0, 1);
-      for (const x of [4, 20]) box(g, "#ffd257", cottage + x, top - 16, 7, 7), box(g, "#8b5b52", cottage + x + 3, top - 16, 1, 7);
-      for (const y of [22, 48]) if (lamp + y < top - 12) box(g, "#ffd257", tower - 2, lamp + y + 10, 4, 6);
-      box(g, "#ffd257", dock.x, dock.y - 5, 2, 2);
-      box(g, "#ffd257", shed + 7, top - 19, 3, 3);
-      g.globalAlpha = 1;
-    }
+    const { cottage, top, dock, finds } = place, { scene } = s, still = calm.matches;
     if (!scene && !s.leaving && !game.forecasts.length) {
       // An arrow over everything there's still time for, and then over the way in.
       const bob = still ? 0 : Math.round(Math.sin(clock * 3.2)), over = isOver(game);
-      for (const id of JOBS) if (over ? id === "lighthouse" : canDo(game, id) && !(s.stopped && Math.abs(spotOf(place, id) - s.far) < 9)) {
+      for (const id of JOBS) if (over ? id === "lighthouse" || (id === "camp" && canDo(game, id)) : canDo(game, id) && !(s.stopped && Math.abs(spotOf(place, id) - s.far) < 9)) {
         const [x, y] = signOf(place, id);
         arrow(x, y + bob);
       }
@@ -309,26 +367,39 @@ export function makeDayView(canvas, calm) {
 
   const tintAt = (hour) => { const i = Math.min(TINTS.length - 2, Math.floor(hour)); return `rgb(${TINTS[i].map((c, k) => Math.round(mixed(c, TINTS[i + 1][k], hour - i))).join()})`; };
 
-  function draw(game, s) {
-    const { W, H } = place, x = -Math.round(cam), { layer: p, shape } = stage;
-    drawSky(s.hour);
-    drawSea(s.hour);
+  /** What `paint` draws on the island, in the color of the hour. */
+  function tinted(hour, paint) {
+    const { W, H } = place, { layer: p, shape } = stage;
     p.globalCompositeOperation = "source-over";
     p.clearRect(0, 0, W, H);
     p.save();
-    p.translate(x, 0);
-    p.drawImage(art.land, 0, 0);
-    drawLand(p, game, s);
+    p.translate(-Math.round(cam), 0);
+    paint(p);
     p.restore();
-    // The color of the hour, only where there's land.
+    // Only where something was drawn.
     shape.clearRect(0, 0, W, H);
     shape.drawImage(p.canvas, 0, 0);
     p.globalCompositeOperation = "multiply";
-    p.fillStyle = tintAt(s.hour);
+    p.fillStyle = tintAt(hour);
     p.fillRect(0, 0, W, H);
     p.globalCompositeOperation = "destination-in";
     p.drawImage(shape.canvas, 0, 0);
     g.drawImage(p.canvas, 0, 0);
+  }
+
+  function draw(game, s) {
+    const x = -Math.round(cam);
+    drawSky(s.hour);
+    drawSea(s.hour);
+    tinted(s.hour, (p) => {
+      p.drawImage(art.land, 0, 0);
+      drawLand(p, game, s);
+    });
+    g.save();
+    g.translate(x, 0);
+    drawLights(s.hour);
+    g.restore();
+    tinted(s.hour, (p) => drawPeople(p, game, s));
     g.save();
     g.translate(x, 0);
     drawOver(game, s);
@@ -341,10 +412,15 @@ export function makeDayView(canvas, calm) {
   }
 
   return {
-    fit, open, move, draw, feet,
+    fit, open, move, draw, feet, whoIsAt,
+    /** How far from the left of the window he is, once it has stopped moving. */
+    across: (s) => feet(s).x - goal(s),
+    folkAt: (who) => there[who]?.x,
     /** Where a tap on the window is on the island. */
     at: (x, y) => ({ x: x / place.size + Math.round(cam), y: y / place.size }),
     isLeft: () => cam === 0,
+    /** Where the board is on the page: how far down it reaches when it goes all the way across, or else where it starts on the right. */
+    boardAt: ({ under = 0, left = Infinity }) => (board = { under: under / place.size, left: left / place.size }),
     heart: (x, y, late = 0) => hearts.push({ x, y, t: -late }),
     spark: (x, y) => sparks.push({ x: x + between(-6, 6), y: y + between(-4, 4), t: 0 }),
   };
