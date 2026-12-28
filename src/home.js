@@ -1,5 +1,6 @@
 // The way home. From night 8 on, the last boat is a ship that has come for the keeper. Once it's at the dock in the morning, he can sail home on
 // it, which ends the run well, or stay another night, and then another ship comes. Like sea.js, this never draws or touches the page.
+import { newDay } from "./day.js";
 import { offerForecasts } from "./forecasts.js";
 import { comeOut } from "./island.js";
 import { canStay } from "./supplies.js";
@@ -19,10 +20,12 @@ export const shipBerth = ({ dock }) => ({ x: dock.x - 18, y: dock.y + 3 });
 /** The ship, in the morning, for as long as the keeper can still go either way. */
 export const shipIsIn = (game) => game.mode === "ashore" && game.boats.some((b) => b.ferry && b.docked && !b.leaving);
 
-/** What there is to pick before the next night. With a ship in, that waits until the keeper has said they're staying. */
+/** The day before the next night. With a ship in, that waits until the keeper has said they're staying. */
 export function getReady(game) {
-  Object.assign(game, { offer: [], forecasts: [], tonight: null });
-  if (!shipIsIn(game)) Object.assign(game, { offer: offerThree(game), forecasts: offerForecasts(game) });
+  Object.assign(game, { offer: [], forecasts: [], tonight: null, eased: {}, day: null });
+  if (shipIsIn(game)) return;
+  Object.assign(game, { offer: offerThree(game), forecasts: offerForecasts(game) });
+  newDay(game);
 }
 
 /** Puts the ship back at the dock, for a morning that was kept by the page. */

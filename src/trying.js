@@ -1,13 +1,16 @@
 // The test page (test.html), where any night can be set up: which night, how much of each danger, and what the player has. This is what that does to
 // the game. It never touches the page, and trypage.js is what's on it. Nothing in a normal run comes here.
+import { newDay, NOTHING_YET, STUFF, TAMED } from "./day.js";
 import { DANGERS } from "./forecasts.js";
 import { LAST_NIGHT } from "./home.js";
-import { BOAT, START } from "./supplies.js";
-import { known, UPGRADES } from "./upgrades.js";
+import { START, uses } from "./supplies.js";
+import { known, offerThree, UPGRADES } from "./upgrades.js";
 
 export const TRY_NIGHTS = 15;
 /** What can end it: nothing, and then it's only that one night, or running out of supplies, and then the nights after it follow as in a run. */
 export const ENDS = ["never", "supplies"];
+/** Where it starts: with the night, or with the day before it. */
+export const FROM = ["night", "day"];
 
 /** What there is on a night like that in a run: 0 is none of it, 1 is some and 2 is more. */
 export const usual = (night) => ({
@@ -17,17 +20,27 @@ export const usual = (night) => ({
 });
 
 /** Only what there is to choose, for a choice that was kept by another version of the game. */
-export function cleaned({ night, dangers, has, ends } = {}) {
+export function cleaned({ night, dangers, has, ends, from } = {}) {
   const n = Math.max(1, Math.min(TRY_NIGHTS, Math.round(night) || 1)), all = usual(n);
   const much = Object.keys(all).map((id) => [id, [0, 1, 2].includes(dangers?.[id]) ? dangers[id] : all[id]]);
-  return { night: n, dangers: Object.fromEntries(much), has: known(has).filter((id) => id !== "spare" || ends === "supplies"), ends: ENDS.includes(ends) ? ends : "never" };
+  return { night: n, dangers: Object.fromEntries(much), has: known(has), ends: ENDS.includes(ends) ? ends : "never", from: FROM.includes(from) ? from : "night" };
 }
 
-/** Gets the game ready for that night, which `startNight` then starts. In a run with supplies, every upgrade can be offered. */
+/** What there is on a night like that: enough to get through it with three boats. */
+export const startsWith = (night) => Math.max(START, uses(night) - 12);
+
+/**
+ * Gets the game ready for that night, which `startNight` then starts, or for the day before it. That one has everything a day can have: a sailor, some
+ * of each thing in the shed, and a sea monster that has been fed twice. Every upgrade can be made.
+ */
 export function setUp(game, choice) {
-  const { night, dangers, has, ends } = cleaned(choice);
+  const { night, dangers, has, ends, from } = cleaned(choice);
   Object.assign(game, {
-    mode: "ashore", night, saved: 0, lost: 0, looted: 0, dawn: 0, has: Object.fromEntries(has.map((id) => [id, 1])), offer: [], forecasts: [],
-    tonight: { set: dangers }, endless: ends === "never", supplies: ends === "supplies" ? START + (has.includes("spare") ? BOAT : 0) : null, found: ends === "supplies" ? Object.keys(UPGRADES) : [], specials: [], tools: { oil: 1, rope: 1, key: 1 },
+    ...NOTHING_YET(), mode: "ashore", night, saved: 0, lost: 0, looted: 0, dawn: 0, has: Object.fromEntries(has.map((id) => [id, 1])), offer: [], forecasts: [],
+    tonight: { set: dangers }, endless: ends === "never", supplies: ends === "supplies" ? startsWith(night) : null, found: Object.keys(UPGRADES), specials: [], tools: { oil: 1, rope: 1, key: 1 },
   });
+  if (from === "night") return;
+  Object.assign(game, { bag: Object.fromEntries(STUFF.map((what) => [what, 1])), ripe: 1, fed: TAMED - 1, wasFed: true, rescued: 1 });
+  game.offer = offerThree(game);
+  newDay(game);
 }

@@ -1,0 +1,373 @@
+/* The island by day (src/daypage.js). */
+#suns {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 12px;
+  vertical-align: 1px;
+}
+#suns svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+  shape-rendering: crispEdges;
+  filter: drop-shadow(2px 0 0 var(--night)) drop-shadow(-2px 0 0 var(--night)) drop-shadow(0 2px 0 var(--night)) drop-shadow(0 -2px 0 var(--night));
+}
+#suns .gone {
+  opacity: .38;
+  filter: grayscale(1);
+}
+/* What's coming tonight, under the buttons at the top right. */
+#tonight {
+  position: absolute;
+  right: 0;
+  top: 58px;
+  padding: 8px 11px 9px 9px;
+  background: var(--panel);
+  border: 3px solid var(--cream);
+}
+#tonight h2 {
+  margin: 0 0 5px;
+  font-size: 20px;
+  line-height: 1;
+  font-weight: 400;
+  color: var(--gold);
+}
+#tonight ul {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#tonight li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 19px;
+  line-height: 1;
+}
+#tonight svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  shape-rendering: crispEdges;
+}
+#tonight .sorted {
+  color: #7fe0c8;
+}
+#tonight .new {
+  animation: sorted 1.6s ease-out;
+}
+@keyframes sorted {
+  from { background: #2f7f74; box-shadow: 0 0 0 4px #2f7f74; }
+}
+
+/* What there is to do, at the bottom. */
+#bar {
+  position: absolute;
+  left: var(--l);
+  right: var(--r);
+  bottom: var(--b);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+#bar > * {
+  pointer-events: auto;
+}
+#bar .kit {
+  --gap: clamp(4px,1.6vw,16px);
+  --size: min(56px,(100vw - var(--l) - var(--r) - (var(--many) - 1)*var(--gap))/var(--many));
+  gap: var(--gap);
+  margin-inline: auto;
+}
+#bar .kit button {
+  width: var(--size);
+  font-size: min(21px,var(--size)*.4);
+  white-space: nowrap;
+  text-shadow: 0 2px 0 var(--night), 0 -2px 0 var(--night), 2px 0 0 var(--night), -2px 0 0 var(--night);
+}
+#bar .kit .sq {
+  width: var(--size);
+  height: var(--size);
+  margin-bottom: 4px;
+}
+#bar .kit .sq svg {
+  width: 68%;
+  height: 68%;
+}
+#bar .kit button:not(:disabled):is(:hover, :focus-visible) .sq {
+  background: #4a3a72;
+}
+#bar .kit .ready {
+  color: var(--gold);
+}
+#bar .kit .ready .sq {
+  border-color: var(--gold);
+}
+#bar .kit .did:disabled {
+  color: #7fe0c8;
+}
+#bar .kit .did:disabled .sq {
+  background: #234b52;
+  border-color: #7fe0c8;
+}
+#bar .kit .did:disabled svg {
+  opacity: 1;
+}
+/* One thing to do, where the keeper is standing. */
+.job {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  gap: 6px 14px;
+  width: min(660px,100%);
+  padding: 11px 14px;
+  border: 3px solid var(--cream);
+  background: var(--panel);
+  font-size: 20px;
+  line-height: 1.02;
+}
+.job > svg {
+  width: 44px;
+  height: 44px;
+  shape-rendering: crispEdges;
+}
+.job b, .make b {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 25px;
+  line-height: 1;
+  font-weight: 400;
+  color: var(--gold);
+}
+.job .two {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.job .big {
+  min-height: 46px;
+  padding: 6px 18px;
+  font-size: 25px;
+  white-space: nowrap;
+}
+#bar .quiet {
+  flex: none;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font-size: 21px;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+/* What the shed can make. */
+.makes {
+  display: grid;
+  gap: 8px;
+  width: min(1040px,100%);
+}
+.makes .head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.makes .head > * {
+  text-shadow: 0 2px 0 var(--night), 0 -2px 0 var(--night), 2px 0 0 var(--night), -2px 0 0 var(--night);
+}
+.makes h2 {
+  margin: 0;
+  font-size: 25px;
+  line-height: 1;
+  font-weight: 400;
+  color: var(--gold);
+}
+.make {
+  display: grid;
+  grid-template-columns: 40px minmax(0,1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 9px 12px;
+  border: 3px solid var(--cream);
+  background: var(--panel);
+  text-align: left;
+  font-size: 19px;
+  line-height: 1;
+}
+.make > svg {
+  width: 40px;
+  height: 40px;
+  shape-rendering: crispEdges;
+}
+.make:disabled {
+  cursor: default;
+  border-color: #5d5a80;
+}
+.make:not(:disabled):is(:hover, :focus-visible) {
+  background: #2a2358;
+  border-color: var(--gold);
+}
+.needs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.needs svg {
+  width: 22px;
+  height: 22px;
+  padding: 2px;
+  background: #2f6f67;
+  shape-rendering: crispEdges;
+}
+.needs .no {
+  background: #57283f;
+  opacity: .7;
+}
+/* On the beach: what's still missing for each of them, over what there is to pick up. */
+.row {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  width: 100%;
+}
+.wants {
+  display: flex;
+  gap: 7px;
+}
+.wants > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 5px;
+  border: 2px solid var(--cream);
+  background: var(--panel);
+}
+.wants > span > svg {
+  width: 24px;
+  height: 24px;
+  shape-rendering: crispEdges;
+}
+.wants .needs {
+  gap: 2px;
+}
+.wants .needs svg {
+  width: 19px;
+  height: 19px;
+}
+
+@media (min-width:800px) {
+  .makes {
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 10px;
+  }
+  .makes .head {
+    grid-column: 1/-1;
+  }
+}
+@media (orientation:portrait) and (max-width:799px) {
+  /* The board goes across, between the day and the words. */
+  #tonight {
+    position: relative;
+    right: auto;
+    top: auto;
+    width: calc(100vw - var(--l) - var(--r));
+    margin-top: 20px;
+    padding: 13px 10px 9px;
+  }
+  #tonight h2 {
+    position: absolute;
+    left: 8px;
+    top: -12px;
+    margin: 0;
+    padding: 0 6px;
+    background: var(--panel);
+  }
+  #tonight ul {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 6px 10px;
+  }
+  .job {
+    grid-template-columns: auto minmax(0,1fr);
+  }
+  .job .two {
+    grid-column: 1/-1;
+    flex-direction: row-reverse;
+    justify-content: space-between;
+  }
+}
+@media (max-width:340px) {
+  #tonight li {
+    font-size: 18px;
+  }
+  .wants > span {
+    padding: 3px;
+    gap: 3px;
+  }
+  .wants > span > svg {
+    width: 20px;
+    height: 20px;
+  }
+  .wants .needs svg {
+    width: 17px;
+    height: 17px;
+  }
+}
+/* A phone on its side has hardly any height. */
+@media (orientation:landscape) and (max-height:430px) {
+  #tonight {
+    top: 0;
+    right: 58px;
+    padding: 6px 9px;
+  }
+  #tonight ul {
+    gap: 3px;
+  }
+  #tonight li {
+    font-size: 18px;
+  }
+  #bar .kit {
+    --size: 44px;
+  }
+  .job {
+    padding: 7px 12px;
+  }
+  .job > svg {
+    width: 36px;
+    height: 36px;
+  }
+  .makes {
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 8px;
+  }
+  .makes .head {
+    grid-column: 1/-1;
+  }
+  .make {
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: start;
+    padding: 5px 9px;
+    font-size: 17px;
+  }
+  .make > svg {
+    display: none;
+  }
+  .make b {
+    margin-bottom: 1px;
+    font-size: 21px;
+  }
+  .makes .needs {
+    gap: 2px;
+  }
+  .makes .needs svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  #tonight .new {
+    animation: none;
+  }
+}

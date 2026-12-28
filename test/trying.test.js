@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { doJob, isThere, JOBS } from "../src/day.js";
 import { DANGERS } from "../src/forecasts.js";
 import { placeFor } from "../src/place.js";
 import { newGame, startNight, step } from "../src/sea.js";
-import { BOAT, START } from "../src/supplies.js";
+import { START } from "../src/supplies.js";
 import { cleaned, setUp, TRY_NIGHTS, usual } from "../src/trying.js";
 import { UPGRADES } from "../src/upgrades.js";
 import { person, seeded, WINDOWS } from "./player.js";
@@ -57,14 +58,28 @@ test("it only ends when supplies run out if that's picked", () => {
 });
 
 test("a choice from another version of the game is made into one that works", () => {
-  assert.deepEqual(cleaned({ night: 99, dangers: { fog: 7 }, has: ["gone", "bell"] }), { night: TRY_NIGHTS, dangers: usual(TRY_NIGHTS), has: ["bell"], ends: "never" });
+  assert.deepEqual(cleaned({ night: 99, dangers: { fog: 7 }, has: ["gone", "bell"] }), { night: TRY_NIGHTS, dangers: usual(TRY_NIGHTS), has: ["bell"], ends: "never", from: "night" });
   assert.deepEqual([true, false, "supplies"].map((ends) => cleaned({ ends }).ends), ["never", "never", "supplies"]);
   assert.deepEqual(cleaned(undefined).night, 1);
   const g = newGame(placeFor(...WINDOWS.computer), seeded(1));
   setUp(g, { night: 2, has: Object.keys(UPGRADES), ends: "supplies" });
   assert.equal(Object.keys(g.has).length, Object.keys(UPGRADES).length);
-  assert.equal(g.supplies, START + BOAT, "the spare boat has come in");
-  // Without supplies it has no use.
-  setUp(g, { night: 2, has: ["spare", "bell"] });
-  assert.deepEqual(Object.keys(g.has), ["bell"]);
+  assert.equal(g.supplies, START);
+  setUp(g, { night: 12, ends: "supplies" });
+  assert.ok(g.supplies > START, "a late night starts with enough to get through it");
+});
+
+test("the day before any night can be tried, with everything a day can have", () => {
+  for (const [night, ends] of [[1, "never"], [7, "never"], [9, "supplies"]]) {
+    const g = newGame(placeFor(...WINDOWS.computer), seeded(night));
+    setUp(g, { night, ends, from: "day", dangers: { ...none, monsters: 1, doze: 2, fog: 1 } });
+    assert.deepEqual(JOBS.filter((id) => isThere(g, id)), JOBS.filter((id) => id !== "garden" || ends === "supplies"));
+    assert.ok(doJob(g, "camp") && doJob(g, "cottage"));
+    assert.equal(doJob(g, "dock").tamed, true);
+    startNight(g);
+    assert.equal(g.mode, "play");
+    // Trying another night after it starts from nothing.
+    setUp(g, { night, ends });
+    assert.deepEqual([g.day, g.tamed, g.eased], [null, false, {}]);
+  }
 });

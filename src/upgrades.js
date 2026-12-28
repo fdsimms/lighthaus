@@ -1,33 +1,32 @@
-// The upgrades: what there is, which three are offered in the morning, and which ones a run adds for the runs after it.
+// The upgrades: what there is, which three can be made in a day, and which ones a run adds for the runs after it.
 //
 // Every run starts with none. What lasts is `found`: the ones that can be offered from now on (the owner's choice, 28 December
 // 2026, over permanent boosts, which would make the first nights too easy after a few runs).
 // What each one does is in sea.js, where `has` asks how many of it the player holds.
 
-import { BOAT, bring } from "./supplies.js";
-
 /**
  * `from` is the first night it's any use on.
+ * `needs` is what it's made of in the shed (day.js).
  * `hidden` ones have to be found.
  */
 export const UPGRADES = {
-  rudder: { name: "New rudders", does: "Boats turn to the light faster." },
-  rope: { name: "Longer rope", does: "One throw pulls in two boats." },
-  bell: { name: "Bell", does: "Ring it once a night, and every ship stops for 5 seconds." },
-  dock: { name: "Dock lamp", does: "Boats near the dock come in by themselves." },
-  watch: { name: "Lookouts", does: "Boats slow down when there's a rock ahead." },
-  dynamite: { name: "Dynamite boat", does: "Once a night, send it out and lead it into a rock to blow it up.", from: 3 },
-  box: { name: "Toolbox", does: "The oil, rope and key are back every morning." },
-  rings: { name: "Life rings", does: "Sailors wait all night, and boats reach them from farther away.", from: 2 },
-  red: { name: "Red lens", does: "Light on bubbles scares the monster away.", from: 2, hidden: true },
-  loot: { name: "Treasure", does: "Every second pirate ship you wreck gets you back a used tool.", from: 3, hidden: true },
-  horn: { name: "Foghorn", does: "In the dark, boats sail straight on instead of toward a rock.", hidden: true },
-  nets: { name: "Bigger nets", does: "A fishing boat comes every night. A full catch gets your tools back.", from: 5, hidden: true },
-  wax: { name: "Beeswax", does: "Your sailors plug their ears. Only pirates hear the sirens.", from: 6, hidden: true },
-  spare: { name: "Spare boat", does: `It comes in right away, with ${BOAT} supplies.`, hidden: true },
-  rescue: { name: "Rescue boat", does: "Once a night, lead it to sailors in the water and back.", from: 2, hidden: true },
-  decoy: { name: "Decoy boat", does: "Pirates chase it into rocks, or take it and leave. It stays out.", from: 3, hidden: true },
-  lightship: { name: "Lightship", does: "Send it out, and it stays. Two boats a night can wait at it.", from: 2, hidden: true },
+  rudder: { name: "New rudders", does: "Boats turn to the light faster.", needs: ["plank", "iron"] },
+  rope: { name: "Longer rope", does: "One throw pulls in two boats.", needs: ["rope", "rope"] },
+  bell: { name: "Bell", does: "Ring it once a night, and every ship stops for 5 seconds.", needs: ["iron", "rope"] },
+  dock: { name: "Dock lamp", does: "Boats near the dock come in by themselves.", needs: ["iron", "glass"] },
+  watch: { name: "Lookouts", does: "Boats slow down when there's a rock ahead.", needs: ["plank", "glass"] },
+  dynamite: { name: "Dynamite boat", does: "Once a night, send it out and lead it into a rock to blow it up.", needs: ["plank", "plank", "iron"], from: 3 },
+  box: { name: "Toolbox", does: "The oil, rope and key are back every morning.", needs: ["plank", "plank"] },
+  rings: { name: "Life rings", does: "Sailors wait all night, and boats reach them from farther away.", needs: ["plank", "rope"], from: 2 },
+  red: { name: "Red lens", does: "Light on bubbles scares the monster away.", needs: ["glass", "glass"], from: 2, hidden: true },
+  loot: { name: "Treasure", does: "Every second pirate ship you wreck gets you back a used tool.", needs: ["rope", "rope", "iron"], from: 3, hidden: true },
+  horn: { name: "Foghorn", does: "In the dark, boats sail straight on instead of toward a rock.", needs: ["iron", "iron"], hidden: true },
+  nets: { name: "Bigger nets", does: "A fishing boat comes every night. A full catch gets your tools back.", needs: ["rope", "rope", "plank"], from: 5, hidden: true },
+  wax: { name: "Beeswax", does: "Your sailors plug their ears. Only pirates hear the sirens.", needs: ["glass", "rope"], from: 6, hidden: true },
+  spare: { name: "Spare boat", does: "One more boat brings supplies every night.", needs: ["plank", "plank", "plank"], hidden: true },
+  rescue: { name: "Rescue boat", does: "Once a night, lead it to sailors in the water and back.", needs: ["plank", "rope", "iron"], from: 2, hidden: true },
+  decoy: { name: "Decoy boat", does: "Pirates chase it into rocks, or take it and leave. It stays out.", needs: ["plank", "plank", "rope"], from: 3, hidden: true },
+  lightship: { name: "Lightship", does: "Send it out, and it stays. Two boats a night can wait at it.", needs: ["plank", "plank", "glass"], from: 2, hidden: true },
 };
 const IDS = Object.keys(UPGRADES);
 
@@ -37,7 +36,8 @@ export const has = (game, id) => game.has[id] ?? 0;
 /** Only the ones there are, for a list that was kept by another version of the game. */
 export const known = (ids) => [...new Set(Array.isArray(ids) ? ids : [])].filter((id) => IDS.includes(id));
 
-const canHave = (game, id) => !has(game, id);
+/** Once the sea monster is on the keeper's side (day.js), nothing has to scare it away. */
+const canHave = (game, id) => !has(game, id) && !(id === "red" && game.tamed);
 
 /** Up to `count` different ones out of a list, in any order. */
 function some(game, ids, count) {
@@ -46,7 +46,7 @@ function some(game, ids, count) {
   return out;
 }
 
-/** The three to pick from before tonight. Fewer once there aren't three left. */
+/** The three that the shed can make today. Fewer once there aren't three left. */
 export function offerThree(game) {
   return some(game, IDS.filter((id) => (!UPGRADES[id].hidden || game.found.includes(id)) && (UPGRADES[id].from ?? 1) <= game.night && canHave(game, id)), 3);
 }
@@ -55,7 +55,6 @@ export function offerThree(game) {
 export function choose(game, id) {
   if (!game.offer.includes(id)) return false;
   game.has[id] = has(game, id) + 1;
-  if (id === "spare") bring(game, 1, 0);
   game.offer = [];
   return true;
 }

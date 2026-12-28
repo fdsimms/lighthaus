@@ -1,10 +1,17 @@
 // Supplies: what ends a run. Losing boats doesn't, and running out of what they bring does (the owner's idea and choice, 28 December 2026, over three
 // lost boats). On the icy sea `game.supplies` is null, and three lost boats still end it. Like sea.js, this never draws or touches the page.
+import { has } from "./upgrades.js";
 
 /** What a run starts with, and what each boat and each crew that was picked up brings. */
 export const START = 10, BOAT = 4, CREW = 2;
+/** How many boats come each night. The last is for every night after it. */
+const BOATS = [1, 2, 3, 3, 4, 4, 5, 5, 6];
+export const boatsOn = (game) => BOATS[Math.min(game.night, BOATS.length) - 1] + has(game, "spare");
 /** What a night uses, in the morning after it. */
-export const uses = (night) => 4 + 2 * night;
+export const uses = (night) => 6 + 2 * night;
+
+/** Whether tonight can't be got through with what there is, not even when every boat gets in. The garden always has enough to make up for it (day.js). */
+export const isShort = (game) => counted(game) && game.supplies + boatsOn(game) * BOAT < uses(game.night);
 
 export const counted = (game) => game.supplies !== null;
 /** How many lost boats end it where supplies aren't counted. */

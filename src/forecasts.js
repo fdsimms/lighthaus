@@ -19,7 +19,8 @@ const IDS = Object.keys(DANGERS);
 
 /** Two of the dangers there have been, in any order. None before night 4, when there haven't been two yet. */
 export function offerForecasts(game) {
-  const met = IDS.filter((id) => DANGERS[id].from < game.night), out = [];
+  // Sea monsters aren't a danger anymore once one is on the keeper's side (day.js).
+  const met = IDS.filter((id) => DANGERS[id].from < game.night && !(id === "monsters" && game.tamed)), out = [];
   if (met.length < 2) return [];
   while (out.length < 2) out.push(...met.splice(Math.floor(game.random() * met.length), 1));
   return out;
@@ -36,8 +37,8 @@ export function pickForecast(game, id) {
 /** Whether a night is late enough for a danger. On the test page (trying.js) it can be any night. */
 export const isOn = ({ night, tonight }, id) => (tonight?.set ? tonight.set[id] > 0 : night >= DANGERS[id].from);
 
-/** How much of a danger there is tonight: 0 is none, 1 is as much as on any night like it, and 2 is more. */
-export const much = ({ tonight }, id) => (tonight?.set ? tonight.set[id] : tonight?.more === id ? 2 : tonight?.none === id ? 0 : 1);
+/** How much of a danger there is tonight: 0 is none, 1 is as much as on any night like it, and 2 is more. What was done about it by day (day.js) takes one off. */
+export const much = ({ tonight, eased }, id) => Math.max(0, (tonight?.set ? tonight.set[id] : tonight?.more === id ? 2 : tonight?.none === id ? 0 : 1) - (eased?.[id] ?? 0));
 
 /** Only the ones there are, and only as a pair, for what was kept by another version of the game. */
 export const knownForecasts = (ids) => (Array.isArray(ids) && ids.length === 2 && ids[0] !== ids[1] && ids.every((id) => IDS.includes(id)) ? ids : []);

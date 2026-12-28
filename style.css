@@ -144,7 +144,7 @@ button:focus-visible {
 .top.title h1 {
   font-size: clamp(34px,11.5vw,64px);
 }
-.top div:last-child {
+.top > div:last-child {
   display: flex;
   gap: 8px;
   flex: none;

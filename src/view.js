@@ -452,7 +452,7 @@ export function makeView(canvas, icy = false) {
     }
   }
 
-  function drawBubbles(m) {
+  function drawBubbles(m, tamed) {
     const part = m.t / m.rise;
     if (part >= 1) return;
     for (let i = 0; i < 5 + part * 13; i++) {
@@ -468,7 +468,7 @@ export function makeView(canvas, icy = false) {
       g.fillRect(x + (n > 2 ? 1 : 0), y + (n > 2 ? 1 : 0), 1, 1);
     }
     // How far it will reach, just before it comes up.
-    if (part > 0.45) for (let i = 0; i < 26; i++) {
+    if (part > 0.45 && !tamed) for (let i = 0; i < 26; i++) {
       if ((i + Math.floor(m.t * 5)) % 2 === 0) continue;
       const a = (i / 26) * Math.PI * 2;
       g.fillStyle = part > 0.8 ? "#ffffff" : "#86b4e6";
@@ -680,6 +680,8 @@ export function makeView(canvas, icy = false) {
       const x = Math.round(ship.x), y = Math.round(ship.y) + 6;
       for (const [dx, dy, w, h] of [[-1, 0, 3, 1], [0, 0, 1, 7], [-3, 4, 1, 2], [3, 4, 1, 2], [-2, 6, 5, 1]]) g.fillRect(x + dx, y + dy, w, h);
     }
+    // One that's on the keeper's side says so before it comes up, so nobody steers away from it.
+    if (game.tamed) for (const m of game.monsters) if (m.t < m.rise + m.stay) drawHeart(Math.round(m.x), Math.round(m.y) - (m.t > m.rise ? 16 : 8), Math.sin(clock * 5) > 0);
     for (const boat of [...boats, ...game.specials]) {
       const x = Math.round(boat.x), y = Math.round(boat.y - (farOut(place, boat.y) ? 17 : 23));
       if (boat.warn && !boat.kind && areCalled(game)) drawHeart(x, y + 3, Math.sin(clock * 7 + boat.rocking) > 0);
@@ -843,7 +845,7 @@ export function makeView(canvas, icy = false) {
     } else things(g, game, dawn > 0.5);
     if (game.fog && !dawn && !evening) drawFog(game);
     if (glow > 0.02) drawLight(game);
-    for (const m of game.monsters) drawBubbles(m);
+    for (const m of game.monsters) drawBubbles(m, game.tamed);
     if (!evening && !dawn) {
       drawFish(game);
       drawNotes(game);

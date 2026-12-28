@@ -3,9 +3,10 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { placeFor } from "../src/place.js";
 import { ADRIFT, areCalled, BELL, DOCK_LAMP, hasRoom, newGame, nextSpecial, pool, startNight, startOver, step, useTool } from "../src/sea.js";
-import { BOAT, START } from "../src/supplies.js";
+import { make } from "../src/day.js";
+import { boatsOn } from "../src/supplies.js";
 import { choose, findNew, has, known, offerThree, UPGRADES } from "../src/upgrades.js";
-import { person, playRun, seeded, WINDOWS } from "./player.js";
+import { person, playRun, seeded, spendDay, WINDOWS } from "./player.js";
 
 const ids = Object.keys(UPGRADES), hidden = ids.filter((id) => UPGRADES[id].hidden);
 /** A night with nothing in it, for putting things where a test wants them. */
@@ -32,9 +33,9 @@ const piratesAt = (g, x, y) => {
 
 // ===== Picking one =====
 
-test("a run starts with nothing, and three different ones are on offer every morning", () => {
+test("a run starts with nothing, and three different ones can be made every day", () => {
   const seen = new Set();
-  const game = playRun({ size: WINDOWS.computer, seed: 2, longest: 6, pick: (g) => {
+  const game = playRun({ size: WINDOWS.computer, seed: 2, longest: 6, day: (g) => {
     assert.equal(g.offer.length, 3);
     assert.equal(new Set(g.offer).size, 3);
     for (const id of g.offer) {
@@ -42,7 +43,9 @@ test("a run starts with nothing, and three different ones are on offer every mor
       assert.ok(!UPGRADES[id].hidden, `${id} hasn't been found`);
       assert.ok((UPGRADES[id].from ?? 1) <= g.night, `${id} is no use yet`);
     }
-    return g.offer[0];
+    g.bag = { plank: 9, rope: 9, iron: 9, glass: 9 };
+    assert.ok(make(g, g.offer[0]));
+    spendDay(g);
   } });
   assert.ok(seen.size > 3);
   assert.deepEqual(newGame(game.place).has, {});
@@ -512,16 +515,13 @@ test("with beeswax boats follow the light while sirens sing, and pirates sail to
   assert.ok(all.some((e) => e.what === "piratesWrecked"));
 });
 
-test("the spare boat brings supplies as soon as it's picked", () => {
-  const g = Object.assign(newGame(placeFor(...WINDOWS.computer), seeded(1)), { offer: ["spare", "bell"] });
-  assert.ok(choose(g, "spare"));
-  assert.equal(g.supplies, START + BOAT);
-  g.offer = ["bell"];
-  choose(g, "bell");
-  assert.equal(g.supplies, START + BOAT);
+test("with the spare boat, one more comes every night", () => {
+  for (const night of [2, 5, 12]) assert.equal(boatsOn({ night, has: { spare: 1 } }), boatsOn({ night, has: {} }) + 1);
+  const g = newGame(placeFor(...WINDOWS.computer), seeded(1)), due = (has) => (startNight(Object.assign(g, { night: 4, has })), g.due.length);
+  assert.equal(due({ spare: 1 }), due({}) + 1);
 });
 
 test("runs with every upgrade found get at least as far as runs without any", () => {
   const far = (options) => Array.from({ length: 12 }, (_, i) => playRun({ size: WINDOWS.computer, seed: i + 1, play: person(), ...options }).night).reduce((a, b) => a + b) / 12;
-  assert.ok(far({ found: hidden }) > far({ pick: () => "" }) + 0.2);
+  assert.ok(far({ found: hidden }) > far({ day: ["dock", "cottage", "lighthouse", "garden"] }) + 0.2);
 });

@@ -1,8 +1,8 @@
 // What's on the test page before a night: everything there is to pick. What the choices do is in trying.js.
 import { DANGERS } from "./forecasts.js";
 import { DANGER_ICONS, UPGRADE_ICONS } from "./pictures.js";
-import { BOAT, CREW, START, uses } from "./supplies.js";
-import { cleaned, TRY_NIGHTS, usual } from "./trying.js";
+import { BOAT, CREW, uses } from "./supplies.js";
+import { cleaned, startsWith, TRY_NIGHTS, usual } from "./trying.js";
 import { UPGRADES } from "./upgrades.js";
 
 const KEPT = "tiny-lighthouse-test-night", MUCH = ["None", "Some", "More"];
@@ -16,6 +16,7 @@ export function tryPage(root, start) {
   const yesNo = (id, name) => `<button class="pick" data-yes="${id}">${name}</button>`;
   root.innerHTML = `<div class="setup"><h2>Test a night</h2>
 <div class="line"><span>Night</span><div class="seg"><button data-by="-1" aria-label="An earlier night">−</button><output id="trynight"></output><button data-by="1" aria-label="A later night">+</button></div></div>
+<h3>Start with</h3><div class="picks"><button class="pick" data-from="night">The night</button><button class="pick" data-from="day">The day before it</button></div>
 <h3>Dangers</h3>${Object.keys(DANGERS).map(danger).join("")}
 <h3>Boats</h3><div class="picks">${yesNo("fish", "Fishing boat")}${yesNo("ship", "Your ship home")}</div>
 <h3>Upgrades</h3><div class="picks">${Object.entries(UPGRADES).map(([id, { name, does }]) => `<button class="pick" data-has="${id}" title="${does}">${UPGRADE_ICONS[id]}${name}</button>`).join("")}</div>
@@ -28,31 +29,32 @@ export function tryPage(root, start) {
   function show() {
     root.querySelector("#trynight").textContent = choice.night;
     for (const el of root.querySelectorAll("button")) {
-      const { danger, much, yes, has, ends, by } = el.dataset;
+      const { danger, much, yes, has, ends, from, by } = el.dataset;
       if (danger) press(el, choice.dangers[danger] === Number(much));
       if (yes) press(el, choice.dangers[yes]);
       if (has) press(el, choice.has.includes(has));
-      if (has === "spare") el.disabled = choice.ends !== "supplies"; // It only brings some.
       if (ends) press(el, choice.ends === ends);
+      if (from) press(el, choice.from === from);
       if (by) el.disabled = choice.night + Number(by) < 1 || choice.night + Number(by) > TRY_NIGHTS;
     }
     root.querySelector("#tryends").textContent = {
       never: "Lose as many boats as you like.\nIt's over after this night.",
-      supplies: `You start with ${START + (choice.has.includes("spare") ? BOAT : 0)} supplies.\nA boat that gets in brings ${BOAT}.\nSailors who are picked up bring ${CREW}.\nNight ${choice.night} uses ${uses(choice.night)}, and each night after it uses 2 more.\nThe nights go on until you run out or sail home.`,
+      supplies: `You start with ${startsWith(choice.night)} supplies.\nA boat that gets in brings ${BOAT}.\nSailors who are picked up bring ${CREW}.\nNight ${choice.night} uses ${uses(choice.night)}, and each night after it uses 2 more.\nThe nights go on until you run out or sail home.`,
     }[choice.ends];
-    root.querySelector("#trygo").textContent = `Start night ${choice.night}`;
+    root.querySelector("#trygo").textContent = `Start ${choice.from} ${choice.night}`;
   }
   root.addEventListener("click", (e) => {
     const el = e.target.closest("button");
     if (!el) return;
-    const { danger, much, yes, has, ends, by, all } = el.dataset;
+    const { danger, much, yes, has, ends, from, by, all } = el.dataset;
     // Another night has its own dangers.
     if (by) choice = cleaned({ ...choice, night: choice.night + Number(by), dangers: usual(choice.night + Number(by)) });
     if (danger) choice.dangers[danger] = Number(much);
     if (yes) choice.dangers[yes] = choice.dangers[yes] ? 0 : 1;
     if (has) choice.has = choice.has.includes(has) ? choice.has.filter((id) => id !== has) : [...choice.has, has];
-    if (all) choice.has = all === "1" ? Object.keys(UPGRADES) : []; // `cleaned` leaves out what has no use.
+    if (all) choice.has = all === "1" ? Object.keys(UPGRADES) : [];
     if (ends) choice.ends = ends;
+    if (from) choice.from = from;
     choice = cleaned(choice);
     show();
     if (el.id !== "trygo") return;

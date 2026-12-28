@@ -1,5 +1,7 @@
 // The page: what the player touches, what it says, and the clock that keeps it all going.
-import { DANGERS, knownForecasts, pickForecast } from "./forecasts.js";
+import { knownDay } from "./day.js";
+import { makeDay } from "./daypage.js";
+import { DANGERS, isOn, knownForecasts, much, pickForecast } from "./forecasts.js";
 import { DANGER_ICONS, ICONS, UPGRADE_ICONS } from "./pictures.js";
 import { ICE_TITLE, ICE_TONIGHT, iceStart, iceTell } from "./icewords.js";
 import { goHome, LAST_NIGHT, LEAVING, moor, shipIsIn, stay } from "./home.js";
@@ -10,7 +12,7 @@ import { isQuiet, setQuiet, sounds, wakeSound } from "./sound.js";
 import { BOAT, canStay, counted, CREW, isLost, MOST_LOST, mostYet, START, uses } from "./supplies.js";
 import { setUp } from "./trying.js";
 import { tryPage } from "./trypage.js";
-import { choose, has, known, UPGRADES } from "./upgrades.js";
+import { has, known, UPGRADES } from "./upgrades.js";
 import { makeView } from "./view.js";
 
 const $ = (id) => document.getElementById(id);
@@ -22,35 +24,45 @@ const sea = $("sea"), view = makeView(sea, icy), calm = matchMedia("(prefers-red
 const here = () => placeFor(innerWidth, innerHeight, devicePixelRatio || 1);
 const many = (n, what) => `${n} ${what}${n === 1 ? "" : "s"}`;
 
-/** What lasts from one run to the next: the longest night, how many keepers sailed home, and the upgrades that were found. */
+/** What lasts from one run to the next: the longest night, how many keepers sailed home, and the upgrades and letters that were found. */
 function kept() {
   if (testing) return {};
   try {
-    return { best: Number(localStorage.getItem(key("best"))) || 0, homes: Number(localStorage.getItem(key("homes"))) || 0, found: known(JSON.parse(localStorage.getItem(key("found")) || "[]")) };
+    return { best: Number(localStorage.getItem(key("best"))) || 0, homes: Number(localStorage.getItem(key("homes"))) || 0, letters: Number(localStorage.getItem(key("letters"))) || 0, found: known(JSON.parse(localStorage.getItem(key("found")) || "[]")) };
   } catch {
     return {};
   }
 }
-function keep({ best, homes, found }) {
+function keep({ best, homes, letters, found }) {
   if (testing) return;
   try {
     localStorage.setItem(key("best"), best);
     localStorage.setItem(key("homes"), homes);
+    localStorage.setItem(key("letters"), letters);
     localStorage.setItem(key("found"), JSON.stringify(found));
   } catch {}
 }
 const game = newGame(here(), Math.random, { ...kept(), icy });
 
 // ===== Words =====
-const TONIGHT = [
-  "Hold on the water to shine the light. Boats follow it, and bring supplies.",
-  "Bubbles mean a sea monster is coming up. Steer the boats away from them.",
-  "Pirates are out tonight. Shine the light on a rock, and they'll sail onto it.",
-  "A fishing boat is out tonight. Lead it to the jumping fish first, then to the dock.",
-  "It's windy tonight, and the wind pushes the boats.",
-  "There are sirens tonight. Boats won't follow the light while they sing, so hold it on them.",
-  "It's foggy tonight. The light goes through it.",
-];
+/** What each new thing is, on the first night there is any. One that he did something about by day is explained on a later one. */
+const NEW = {
+  boats: "Hold on the water to shine the light. Boats follow it, and bring supplies.",
+  monsters: "Bubbles mean a sea monster is coming up. Steer the boats away from them.",
+  pirates: "Pirates are out tonight. Shine the light on a rock, and they'll sail onto it.",
+  fish: "A fishing boat is out tonight. Lead it to the jumping fish first, then to the dock.",
+  wind: "It's windy tonight, and the wind pushes the boats.",
+  sirens: "There are sirens tonight. Boats won't follow the light while they sing, so hold it on them.",
+  fog: "It's foggy tonight. The light goes through it.",
+};
+let told = []; // the ones that were explained in this run
+function whatsNew() {
+  const comes = { boats: true, monsters: isOn(game, "monsters") && much(game, "monsters") && !game.tamed, fish: !!game.fish };
+  const id = Object.keys(NEW).find((one) => !told.includes(one) && (comes[one] ?? (isOn(game, one) && much(game, one) > 0)));
+  if (!id) return null;
+  told.push(id);
+  return id === "sirens" ? sirens().tonight : NEW[id];
+}
 const GIFTS = { oil: "a can of oil", rope: "a rope", key: "a key" };
 const TOOL_WORDS = {
   oil: { name: "Oil", does: "Pour in the spare oil", did: "You poured in the spare can of oil." },
@@ -68,7 +80,7 @@ const OWN_BOATS = {
 };
 /** What it says about sirens, to boats that hear them and to ones that don't. */
 const SIRENS = {
-  true: { tonight: TONIGHT[5], singing: "Sirens are singing, and the boats only listen to them. Hold the light on them.", gone: "The sirens swam away. The boats follow the light again." },
+  true: { tonight: NEW.sirens, singing: "Sirens are singing, and the boats only listen to them. Hold the light on them.", gone: "The sirens swam away. The boats follow the light again." },
   false: { tonight: "There are sirens tonight, but only pirates hear them.", singing: "Sirens are singing, but only pirates hear them.", gone: "The sirens swam away." },
 };
 const howToWake = (him) => (matchMedia("(pointer: coarse)").matches ? `Tap ${him} to wake him up.` : `Click ${him} or press Enter to wake him up.`);
@@ -84,7 +96,7 @@ let ended = null; // a run that's over, while the panel says how it went
 let setup = null; // what there is to pick on test.html
 /** Whether what was set up there is only this night. With supplies, the nights after it follow as in a run. */
 const oneNight = () => !!setup && !counted(game);
-const canWalk = () => (game.mode === "ashore" || game.mode === "over") && !ended && !setup?.open;
+const canWalk = () => (game.mode === "ashore" || game.mode === "over") && !ended && !setup?.open && !day.isOpen;
 /** Between nights, and on the way home. */
 const isAshore = () => ["ashore", "over", "sailing"].includes(game.mode);
 
@@ -141,15 +153,14 @@ function showBoat() {
 }
 
 /**
- * What starts the night while the keeper is at the lighthouse's door: a button under it, or two forecasts to pick from. With a ship in, there's
- * a button for staying there, and one at the dock for sailing home.
+ * What starts the night, or the day before it, while the keeper is at the lighthouse's door. With a ship in, there's a button for staying there, and
+ * one at the dock for sailing home.
  */
 function showStart() {
-  const at = canWalk() && !game.offer.length ? isAt(game) : null, atDoor = at === "lighthouse", ship = shipIsIn(game), atShip = ship && at === "dock", { tower, top, dock, size } = game.place, button = $("start");
-  if (atDoor && game.forecasts.length ? !forecastSince : forecastSince) showForecasts(atDoor && game.forecasts.length > 0);
+  const at = canWalk() ? isAt(game) : null, atDoor = at === "lighthouse", ship = shipIsIn(game), atShip = ship && at === "dock", { tower, top, dock, size } = game.place, button = $("start");
   // With too little to stay, there's only the ship.
-  const there = atShip || (atDoor && !game.forecasts.length && !(ship && !canStay(game)));
-  const words = atShip ? "Sail home" : ship ? "Stay another night" : game.mode === "over" ? "Play again" : `Start night ${game.night}`;
+  const there = atShip || (atDoor && !(ship && !canStay(game)));
+  const words = atShip ? "Sail home" : ship ? "Stay another night" : game.mode === "over" ? "Play again" : game.day ? "Start the day" : `Start night ${game.night}`;
   if (button.hidden === !there && button.textContent === words) return;
   button.hidden = !there;
   button.textContent = words;
@@ -158,18 +169,8 @@ function showStart() {
   Object.assign(button.style, { left: `${x}px`, top: `${y}px` });
 }
 
-// ===== Upgrades =====
+// ===== Upgrades and forecasts =====
 const card = (tag, id, does, { name } = UPGRADES[id], icon = UPGRADE_ICONS[id]) => `<${tag} class="card" data-id="${id}">${icon}<span><b>${name}</b> ${does}</span></${tag}>`;
-
-/** The three to pick from, over the rock under the island. Afterward, a picture of each one that's held. */
-function showOffer() {
-  $("offer").hidden = !game.offer.length;
-  $("offer").classList.remove("found", "forecast");
-  $("offerheld").innerHTML = "";
-  $("offerword").textContent = "Pick one for this run";
-  $("cards").innerHTML = game.offer.map((id) => card("button", id, UPGRADES[id].does)).join("");
-  showHeld();
-}
 
 /** The ones a run found, for the runs after it. */
 function showFound(found) {
@@ -183,13 +184,13 @@ function showFound(found) {
 }
 
 let forecastSince = 0; // when the two forecasts came up, and 0 while they're not there
-/** The two forecasts, or what's there without them. */
-function showForecasts(on) {
-  forecastSince = on ? performance.now() : 0;
-  showOffer();
-  if (!on) return;
+/** The two forecasts for tonight, before anything else there is to do by day. */
+function showForecasts() {
+  forecastSince = performance.now();
+  showHeld();
   const [a, b] = game.forecasts;
   $("offer").hidden = false;
+  $("offer").classList.remove("found");
   $("offer").classList.add("forecast");
   $("offerword").textContent = "Pick tonight's forecast";
   $("offerheld").innerHTML = $("held").innerHTML;
@@ -197,34 +198,25 @@ function showForecasts(on) {
   $("cards").innerHTML = [[a, b], [b, a]].map(([id, other]) => card("button", id, `${DANGERS[id].does}<br>${DANGERS[other].none}`, DANGERS[id], DANGER_ICONS[id])).join("");
 }
 
-/** The one that's picked starts the night. A second tap on an upgrade can't, because the forecasts come up right where that was. */
+/** A press on something else right before it can't pick one. */
 function takeForecast(id) {
   if (!forecastSince || performance.now() - forecastSince < 350 || !pickForecast(game, id)) return;
   forecastSince = 0;
-  begin();
+  $("offer").hidden = true;
+  wakeSound();
+  sounds.ding();
+  day.ready();
+  sea.focus({ preventScroll: true });
 }
+$("cards").addEventListener("click", (e) => takeForecast(e.target.closest("button")?.dataset.id));
 
 function showHeld() {
   const list = Object.keys(game.has), name = (id) => UPGRADES[id].name;
-  $("held").hidden = !list.length || game.mode !== "ashore" || game.offer.length > 0;
+  $("held").hidden = !list.length || game.mode !== "ashore" || day.isOpen;
   $("held").innerHTML = list.map((id) => `<i role="img" aria-label="${name(id)}">${UPGRADE_ICONS[id]}</i>`).join("");
   $("heldnames").hidden = !list.length;
   $("heldnames").innerHTML = list.map((id) => `<span>${UPGRADE_ICONS[id]}${name(id)}</span>`).join("");
 }
-
-function take(id) {
-  if (!choose(game, id)) return;
-  wakeSound();
-  sounds.ding();
-  showOffer();
-  tellAshore($("night").textContent, [`You picked the ${UPGRADES[id].name.toLowerCase()}.`, `Tonight uses ${uses(game.night)} supplies.`]);
-  sea.focus({ preventScroll: true });
-}
-$("cards").addEventListener("click", (e) => {
-  const id = e.target.closest("button")?.dataset.id;
-  if (forecastSince) takeForecast(id);
-  else take(id);
-});
 
 let shown = -1;
 function showOil() {
@@ -371,10 +363,10 @@ const tell = {
     if (lines.length > room) lines.splice(1, lines.length - room);
     if (pirates && lines.length < room) lines.splice(1, 0, `${many(pirates, "pirate ship")} sank.`);
     // On the test page the next night is set up too, but a ship that's in can be sailed home first.
-    if (oneNight()) Object.assign(game, { offer: [], forecasts: [] });
+    if (oneNight()) Object.assign(game, { offer: [], forecasts: [], day: null });
     if (oneNight() && ship !== "in") return finish(`Night ${game.night - 1} is over`, lines, []);
     tellAshore(`Night ${game.night - 1} is over`, lines);
-    showOffer();
+    showHeld();
   },
   home({ nights, found }) {
     keep(game);
@@ -408,7 +400,7 @@ function leaveOrStay() {
     tellAshore("Sailing home", ["Somebody else has the light now."]);
   } else tellAshore($("night").textContent, ["The ship left without you.", "Another one comes tonight."]);
   if (oneNight() && !goes) return setup.show();
-  showOffer();
+  showHeld();
   // For anyone who has asked for less that moves, it's just gone.
   if (calm.matches) while (game.boats.some((b) => b.leaving)) for (const one of step(game, 0.05)) tell[one.what](one);
 }
@@ -416,12 +408,24 @@ function leaveOrStay() {
 function begin() {
   if (!canWalk()) return;
   if (shipIsIn(game)) return leaveOrStay();
-  if (game.offer.length || forecastSince) return void $("cards").querySelector("button")?.focus();
   if (isAt(game) !== "lighthouse") return;
   wakeSound();
   letGo();
-  if (game.mode === "over") startOver(game);
+  if (game.day) return openDay();
+  if (game.mode === "over") startOver(game), (told = []);
   goDark(calm.matches ? 0 : DUSK);
+}
+const day = makeDay({ game, sea, sounds, calm, say, changed: () => (keep(game), showStock()), askForecast: showForecasts, night: () => goDark(calm.matches ? 0 : DUSK) });
+/** The day before a night, on the whole island. */
+function openDay() {
+  $("start").hidden = true;
+  $("offer").hidden = true;
+  $("top").classList.remove("title");
+  showTop();
+  sounds.ding();
+  day.open();
+  showHeld();
+  sea.focus({ preventScroll: true });
 }
 /** The night starts, `dusk` seconds from now. */
 function goDark(dusk) {
@@ -430,7 +434,7 @@ function goDark(dusk) {
   $("offer").hidden = true;
   showHeld();
   const { night, tonight } = game;
-  say(oneNight() ? "Guide the boats in." : tonight?.set && night > 1 ? `Tonight uses ${uses(night)} supplies.\nA boat that gets in brings ${BOAT}.` : icy ? ICE_TONIGHT[night - 1] : night === LAST_NIGHT ? "The last boat tonight is your ship home. Lead it to the dock." : night === 6 ? sirens().tonight : TONIGHT[night - 1] ?? (tonight ? `${DANGERS[tonight.more].name} tonight. ${DANGERS[tonight.none].none}` : "Guide the boats in."));
+  say(oneNight() ? "Guide the boats in." : tonight?.set && night > 1 ? `Tonight uses ${uses(night)} supplies.\nA boat that gets in brings ${BOAT}.` : icy ? ICE_TONIGHT[night - 1] : night === LAST_NIGHT ? "The last boat tonight is your ship home. Lead it to the dock." : whatsNew() ?? "Guide the boats in.");
   showTop();
   sea.focus({ preventScroll: true });
 }
@@ -475,7 +479,7 @@ function leavePanel() {
   $("panel").hidden = true;
   $("panel").classList.remove("ended");
   if (setup) return setup.show();
-  tellAshore("Your next run", [icy ? "Night 1 again." : "Night 1 again, with no upgrades.", ...(found.length ? ["You can be offered new ones now."] : [])]);
+  tellAshore("Your next run", [icy ? "Night 1 again." : "Night 1 again, with nothing made yet.", ...(found.length ? ["The shed can make new ones now."] : [])]);
   showFound(found);
   sea.focus({ preventScroll: true });
 }
@@ -542,6 +546,7 @@ sea.addEventListener("pointerdown", (e) => {
   if (game.mode === "pause" || ended || setup?.open) return;
   e.preventDefault();
   wakeSound();
+  if (day.isOpen) return sea.focus({ preventScroll: true }), day.tap(e);
   // Another finger can be holding the light, and that one goes on.
   if (game.doze && game.mode === "play" && isKeeper(e)) return wakeUp();
   held = true;
@@ -566,6 +571,7 @@ sea.addEventListener("wheel", (e) => {
 }, { passive: false });
 
 const MOVES = { ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1], ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0], " ": [0, 0] };
+const MOVES_ONLY = Object.keys(MOVES).filter((key) => key !== " ");
 const named = (e) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
 addEventListener("keydown", (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -573,8 +579,14 @@ addEventListener("keydown", (e) => {
   // A key that was already down when the run ended doesn't press the panel's button.
   if (ended) return void (e.repeat && e.preventDefault());
   if (setup?.open) return;
-  if (key === "Escape" || key === "p") return game.mode === "pause" ? goOn() : pause();
+  if (!day.isOpen && (key === "Escape" || key === "p")) return game.mode === "pause" ? goOn() : pause();
   if (game.mode === "pause") return;
+  if (forecastSince && game.forecasts[key - 1]) return takeForecast(game.forecasts[key - 1]);
+  if (day.isOpen && !MOVES_ONLY.includes(key)) {
+    // A button that has the focus is pressed by the browser.
+    if (!(e.target.tagName === "BUTTON" && (key === " " || key === "Enter")) && !e.repeat && day.key(key)) e.preventDefault();
+    return;
+  }
   if (isAshore() && (key === " " || key === "Enter") && e.target.tagName !== "BUTTON") {
     e.preventDefault();
     if (!e.repeat) begin();
@@ -584,8 +596,6 @@ addEventListener("keydown", (e) => {
     e.preventDefault();
     return wakeUp();
   }
-  if (game.offer[key - 1]) return take(game.offer[key - 1]);
-  if (forecastSince && game.forecasts[key - 1]) return takeForecast(game.forecasts[key - 1]);
   if (TOOLS[key - 1]) return use(TOOLS[key - 1]);
   if (key === "n" && !e.repeat) return setNarrow(!game.narrow);
   if (MOVES[key] && !(key === " " && e.target.tagName === "BUTTON")) {
@@ -630,10 +640,14 @@ function frame(now) {
   // A slow frame moves the game on by less, instead of letting a boat jump over a rock.
   const dt = Math.min(0.05, (now - last) / 1000 || 0);
   last = now;
+  const way = () => Math.sign([...keys].reduce((sum, key) => sum + MOVES[key][0] - MOVES[key][1], 0));
+  if (day.isOpen) {
+    day.move(dt, way());
+    return void requestAnimationFrame(frame);
+  }
   if (game.mode !== "pause") {
     // On the path, up and right are both up from the dock.
-    const way = canWalk() ? Math.sign([...keys].reduce((sum, key) => sum + MOVES[key][0] - MOVES[key][1], 0)) : 0;
-    walk(game, dt, way);
+    walk(game, dt, canWalk() ? way() : 0);
     if (game.mode === "play") for (const key of keys) {
       game.aim.x += MOVES[key][0] * 95 * dt;
       game.aim.y += MOVES[key][1] * 76 * dt;
@@ -657,7 +671,8 @@ function start(was) {
   if (testing) {
     setup = tryPage($("setup"), (choice) => {
       setUp(game, choice);
-      goDark(0);
+      if (game.day) openDay();
+      else goDark(0);
     });
     $("change").addEventListener("click", () => {
       $("panel").hidden = true;
@@ -667,12 +682,14 @@ function start(was) {
     });
     setup.show();
   } else if (was?.night) {
-    const { night, saved, lost, supplies = icy ? null : START, tools, looted = 0, has = {}, offer = [], forecasts, ship } = was;
-    Object.assign(game, { night, saved, lost, supplies, tools, looted, has: Object.fromEntries(known(Object.keys(has)).map((id) => [id, 1])), offer: known(offer), forecasts: knownForecasts(forecasts) });
+    const { night, saved, lost, supplies = icy ? null : START, tools, looted = 0, has = {}, offer = [], forecasts, tonight = null, ship, island, told: before = [] } = was;
+    Object.assign(game, { night, saved, lost, supplies, tools, looted, has: Object.fromEntries(known(Object.keys(has)).map((id) => [id, 1])), offer: known(offer), forecasts: knownForecasts(forecasts), tonight, ...knownDay(island) });
+    told = before;
     comeOut(game);
     if (ship) moor(game);
     tellAshore(ship ? `Night ${night - 1} is over` : `Night ${night}`, [`You've brought in ${many(saved, "boat")} so far.`, ...(ship ? ["Your ship is in. Walk to the dock to sail home."] : [])]);
-    showOffer();
+    showHeld();
+    if (game.day && !ship) openDay();
   } else {
     const touch = matchMedia("(hover: none)").matches;
     tellAshore(icy ? ICE_TITLE : "Tiny Lighthouse", icy ? iceStart(touch) : [`Keep the light for ${LAST_NIGHT} nights, and a ship takes you home.`, "Walk to the lighthouse to start the night.", touch ? "Tap where you want to go." : "Click where you want to go, or use the arrow keys.", ...(game.homes ? [`You've sailed home ${game.homes > 1 ? `${game.homes} times` : "once"}.`] : game.best > 1 ? [`Your longest is night ${game.best}.`] : [])]);
@@ -681,6 +698,7 @@ function start(was) {
   addEventListener("resize", () => {
     moveTo(game, here());
     view.fit(game.place);
+    if (day.isOpen) day.fit();
     $("start").hidden = true; // It's put back in the right place.
   });
   requestAnimationFrame(frame);
@@ -688,6 +706,6 @@ function start(was) {
 
 // Only on claude.ai, where the page reloads when a new version of it is put there: that keeps the night you're on.
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => (testing || game.mode === "over" || game.mode === "sailing" || (game.mode === "ashore" && !game.dawn && game.night === 1) ? {} : { night: game.night, saved: game.saved, lost: game.lost, supplies: game.supplies, tools: game.tools, looted: game.looted, has: game.has, offer: game.offer, forecasts: game.tonight ? [game.tonight.more, game.tonight.none] : game.forecasts, ship: shipIsIn(game) }));
+hot?.snapshot?.(() => (testing || game.mode === "over" || game.mode === "sailing" || (game.mode === "ashore" && !game.dawn && game.night === 1) ? {} : { night: game.night, saved: game.saved, lost: game.lost, supplies: game.supplies, tools: game.tools, looted: game.looted, has: game.has, offer: game.offer, forecasts: game.forecasts, tonight: game.tonight, ship: shipIsIn(game), island: knownDay(game), told }));
 if (hot?.ready) hot.ready(start);
 else start(hot?.data);

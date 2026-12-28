@@ -8,17 +8,27 @@ gets sleepy on later nights, and the light goes out until you wake him. Boats br
 supplies, and every night uses more of them than the one before. A boat that picks up sailors in the water, and gets in, brings some of what they had with it. Sailors
 nobody picks up drown. Run out of supplies and it's over.
 
-Between nights you walk around the island, and the next night starts at the lighthouse's door. Every morning you pick one of three upgrades,
-which lasts until the run is over. Some are boats of your own to send out and lead: one with dynamite, one that gets sailors out of the water, a decoy
-for pirates, and a lightship that two boats a night can wait at until morning. Every run starts without any, but each one adds new upgrades to the ones you might be offered later.
+Between two nights there's a day on the island, with time for three things before sunset. A board says what's coming tonight, and what you do about it by day
+changes the night:
+
+- Comb the beach for planks, rope, iron and glass, which wash up overnight.
+- Build one of three upgrades out of them in the shed. It lasts until the run is over.
+- Pick the sunflowers. The seeds are supplies, and there are more of them if you wait.
+- Feed the sea monster, and it leaves your boats alone that night. After three days in a row it's on your side.
+- Take a nap, so the keeper stays awake.
+- Clean the lens, so the light gets through fog.
+- Have breakfast with a sailor you got out of the water. He helps you, so there's time for one more thing.
+
+Some upgrades are boats of your own to send out and lead: one with dynamite, one that gets sailors out of the water, a decoy
+for pirates, and a lightship that two boats a night can wait at until morning. Every run starts without any, but each one adds new upgrades that the shed might make later.
 
 From night 8, the last boat is a ship that has come for you. Lead it in, and in the morning you can walk to the dock and sail home, or stay another
 night. Another keeper takes over after you.
 
-Once you've met a few dangers, you also pick one of two forecasts before each night, such as pirates or fog. The one you pick is worse than usual, and there's none of the other, or less of it.
-The upgrades you've found are kept in the browser, along with your longest night and how many times you've sailed home.
+Once you've met a few dangers, each day starts with a pick between two forecasts for the night, such as pirates or fog. The one you pick is worse than usual, and there's none of the other, or less of it.
+The upgrades and letters you've found are kept in the browser, along with your longest night and how many times you've sailed home.
 
-`test.html` is for trying things out: pick a night, how much of each danger there is, and any upgrades and boats, and play that night. Nothing ends it early, or you can go on from there until your supplies run out, as in the game. It doesn't touch what's kept from the game.
+`test.html` is for trying things out: pick a night, how much of each danger there is, and any upgrades and boats, and play that night, or the day before it. Nothing ends it early, or you can go on from there until your supplies run out, as in the game. It doesn't touch what's kept from the game.
 
 `ice.html` is a test on its own: five nights on an icy sea. Boats sink on ice, which the light melts. Icebergs drift past, and killer whales hunt the boats until you lead them to the fish.
 
@@ -37,7 +47,8 @@ Hold the mouse or a finger on the water to shine the light. The arrow keys and S
 wide. 1, 2 and 3 use the oil, the rope and the key, 4 rings the bell and 5 sends out your next boat, if you have them. Click the keeper or press
 Enter to wake him up. P or Esc pauses.
 
-Between nights, 1, 2 and 3 pick an upgrade, and 1 and 2 a forecast. Click or tap where the keeper should go, or use the arrow keys. Space starts the night at the lighthouse.
+Between nights, click or tap where the keeper should go, or use the arrow keys. The buttons at the bottom take him straight to what there is to do, and so do the keys 1 to 7.
+Enter or Space presses the yellow button, and Esc is Not now.
 
 ## Change it
 
@@ -52,9 +63,10 @@ npm run odds -- ice        # the nights on the icy sea
 
 | File | What's in it |
 |---|---|
-| `docs/` | Plans for what isn't in the game yet: a day on the island, supplies, different keepers |
+| `docs/` | How the day and the supplies were worked out, and plans for what isn't in the game yet: people who move in, driftwood, different keepers |
 | `src/sea.js` | The rules: the light, the boats, the rocks, the sea monsters, the pirates, the sirens, the sailors in the water, how each night gets harder |
-| `src/upgrades.js` | The upgrades: what there is, what's on offer, what a run finds. What each one does is in `sea.js` |
+| `src/day.js` | The rules of a day: what there is to do, how much time there is, and what each thing changes |
+| `src/upgrades.js` | The upgrades: what there is, what each is made of, what the shed can make today, what a run finds. What each one does is in `sea.js` |
 | `src/forecasts.js` | The two forecasts before a night. What more or none of each danger means is in `sea.js` |
 | `src/supplies.js` | The supplies that boats bring and nights use, and when a run is lost |
 | `src/trying.js` | What a night that was set up on `test.html` does to the game |
@@ -66,6 +78,13 @@ npm run odds -- ice        # the nights on the icy sea
 | `src/home.js` | The ship that comes for the keeper, and the end of a run that went well |
 | `src/island.js` | Where the keeper walks between nights, and what they're next to |
 | `src/place.js` | Where everything stands in a window of any size, the doors included |
+| `src/dayplace.js` | Where everything stands on the whole island, which is wider than the window |
+| `src/daypage.js` | The day on the page: what's tapped, and what the keeper is doing |
+| `src/daywords.js` | What the day says, the sailor's stories and the letters |
+| `src/dayview.js` | Draws everything that moves by day |
+| `src/dayland.js` | Draws the island, the sky and the sea by day, once for each size of window |
+| `src/dayart.js` | The small pictures only the day needs |
+| `day.css` | How the day's buttons and cards look |
 | `src/view.js` | Draws everything that moves |
 | `src/scenery.js` | Draws the sky, the water, the land and the lighthouse, once for each size of window |
 | `src/coast.js` | Draws the side of the island: the rock wall, the ladder down it, and the beach at its foot |

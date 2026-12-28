@@ -5,7 +5,7 @@ build step: keep it that way unless the owner says otherwise.
 
 ## Rules
 
-- **What happens is decided in `src/sea.js`, `src/ice.js` and `src/island.js`**, which never draw or touch the page, so the tests can play whole nights. `src/view.js` only looks at
+- **What happens is decided in `src/sea.js`, `src/day.js`, `src/ice.js` and `src/island.js`**, which never draw or touch the page, so the tests can play whole nights and days. `src/view.js` only looks at
   the game. `step` answers with what happened, and `src/main.js` says it, shows it and plays its sound.
 - **Anything random in the rules uses `game.random`**, never `Math.random`, so a test plays the same night every time.
 - **A change to how hard it is gets `npm run odds` before and after**, with both tables in what you tell the owner. The simulated player has perfect
@@ -13,7 +13,7 @@ build step: keep it that way unless the owner says otherwise.
   bubbles: minding it has to work clearly better than ignoring it. Sea monsters didn't pass that at first, because boats had sailed past before
   anything came up. Look at the time between a danger and the first boat it gets, too: sirens could start to sing with a boat right next to them.
 - **Every run starts with nothing, and losing one adds upgrades that can be offered later** (the owner's choice, 28 December 2026, over permanent
-  boosts). A new upgrade goes in `UPGRADES` (`src/upgrades.js`) with an icon and a test that it does what it says, and `npm run odds -- upgrades`
+  boosts). A new upgrade goes in `UPGRADES` (`src/upgrades.js`) with what it's made of (`needs`), an icon and a test that it does what it says, and `npm run odds -- upgrades`
   has to show that it helps. That one uses a player more like a person, because one with perfect aim hardly needs any. Several ideas that sounded
   good lost boats: a wider light that could be seen from farther away drew in boats that nobody was leading.
 - **Special boats are upgrades the player sends out and leads with the light** (the owner's idea, 28 December 2026, over dynamite that only took rocks
@@ -36,6 +36,12 @@ build step: keep it that way unless the owner says otherwise.
   So it has to be guarded from pirates. No sea monster comes up near it, because it can't get away.
 - **Sirens only sing on a rock far from the dock** (`farOut`; the owner's point, 28 December 2026), or their song brings the boats in for you.
 - **The keeper never falls asleep while sirens are out**, because only the light stops them.
+- **By day there's time for 3 things, and each one changes the night** (`src/day.js`; the owner's idea, 28 December 2026: a cozy island by day, the job at night). The
+  sun only moves when something is done, so nothing by day is ever a race. A new thing to do goes in `JOBS` with a place (`src/dayplace.js`), words (`DO`,
+  `src/daywords.js`) and a picture (`src/dayart.js`), and it only shows up on days when it's any use. It has to be worth one of three: compare it with the
+  others over whole runs, because breakfast with a sailor made runs worse until it took no time. What it does is taken off a danger in `much`, or comes as supplies or parts.
+- **Upgrades are built in the shed**, out of what washed up, and no longer picked for free each morning. There's always enough on the beach for one of the three.
+- **A night never starts that's lost already.** When there can't be enough supplies for it, the last bit of time is kept for the garden (`mustPick`).
 - **A run is won by sailing home** (`src/home.js`; the owner's pick, 28 December 2026). From night 8 the last boat is the keeper's ship (the
   owner's choice over night 10). It has to be led in like any other, and in the morning he goes to it himself or stays another night, so nothing
   ends without the player choosing it. The next keeper has another coat. After a change to how hard it is, look at how many runs still get home (`npm run odds -- runs`).
@@ -46,7 +52,7 @@ build step: keep it that way unless the owner says otherwise.
   at a boat walked him off, and that was how the owner found out that it was over. The light goes out as soon as the run is lost.
 - **Oil hardly ever runs out** (1 or 2% of the time), so more of it isn't a reward.
 - **A danger gives a warning that can be seen in the dark**, for long enough to act on. The player loses a boat by choosing wrong, never by surprise.
-- **Anything new can be tried on `test.html`** (the owner's idea, 28 December 2026). Upgrades and dangers show up there by themselves, from `UPGRADES` and `DANGERS`. Anything
+- **Anything new can be tried on `test.html`** (the owner's idea, 28 December 2026), the day before a night included. Upgrades and dangers show up there by themselves, from `UPGRADES` and `DANGERS`. Anything
   else that only comes on some nights goes in `usual` (`src/trying.js`), and whether it comes is asked with `isOn` (`src/forecasts.js`), not with the night's number.
 - **A run ends when supplies run out** (`src/supplies.js`; the owner's idea and choice, 28 December 2026, over three lost boats). Whether it's lost is asked with `isLost`, never by
   counting `lost`, and it is as soon as the boats that are left can't bring enough for the night, so nobody plays on in a lost run. With the ship home in, too little left
@@ -58,13 +64,15 @@ build step: keep it that way unless the owner says otherwise.
   couldn't tell how they'd lose (28 December 2026). Now boats sail as in the first game and sink on ice, and killer whales hunt them (the owner's idea, the
   same day) until they're led to the fish. Whales ram a boat first and only sink it the second time, because most of the boats they sank at once had just come in.
   So far it's the whales that matter: a simulated player who ignores the ice loses about as many boats as one who minds it (`npm run odds -- ice`).
+- **The rock wall and the flat beach have to be told apart at a glance** (`src/coast.js`; the owner's point, 28 December 2026: they couldn't tell a cliff from a level shore). The day and the
+  night draw the same coast.
 - **Screens have no tests.** Check a change in a browser on a phone upright (390 and 320 wide), on one sideways, and on a computer, and say what only a
   real phone can show (touch, sound).
-- **A night starts at the lighthouse's door** (28 December 2026: it was the dock, and the owner asked who was working the lamp). Both
+- **A day and a night start at the lighthouse's door** (28 December 2026: it was the dock, and the owner asked who was working the lamp). Both
   doors can have rooms behind them later (`doors`, `src/place.js`; `isAt`, `src/island.js`). Nothing on the screen says the cottage opens until it does.
 - **This repo is public.** No real person's name, email or story in it.
 
 ## Words
 
 Plain and literal, American English, no em dashes, one fact per line. Say what happened, then what it means ("A boat hit the rocks. 2 more and it's
-over."). Each new thing is explained in one line at the top on the night it first shows up (`TONIGHT`, `src/main.js`).
+over."). Each new thing is explained in one line at the top on the first night there really is any (`NEW`, `src/main.js`): one that was dealt with by day waits for a later night.

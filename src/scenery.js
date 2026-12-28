@@ -92,7 +92,7 @@ function land(place, icy) {
     p.fillStyle = color;
     p.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
   };
-  drawCoast(place, fill, any, icy);
+  drawCoast(place, fill, any, icy ? "icy" : "night");
   const [ground, under] = icy ? SNOW : GRASS;
   for (let x = Math.round(topX) - 1; x < W; x++) {
     fill(ground, x, top - 2, 1, 3);

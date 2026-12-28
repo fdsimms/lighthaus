@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { mustPick } from "../src/day.js";
+import { pickForecast } from "../src/forecasts.js";
 import { shipIsIn, stay } from "../src/home.js";
 import { placeFor } from "../src/place.js";
 import { newGame, startNight, startOver, step } from "../src/sea.js";
 import { BOAT, canStay, CREW, isLost, MOST_LOST, mostYet, START, uses } from "../src/supplies.js";
 import { setUp, usual } from "../src/trying.js";
-import { leads, person, seeded, WINDOWS } from "./player.js";
+import { leads, person, seeded, spendDay, WINDOWS } from "./player.js";
 
 const AT = 1 / 30, none = Object.fromEntries(Object.keys(usual(1)).map((id) => [id, 0]));
 function night(n, dangers = none, seed = 1, size = WINDOWS.computer) {
@@ -89,6 +91,10 @@ test("no night starts with too little to get through it", () => {
     setUp(game, { night: 1, dangers: usual(1), ends: "supplies" });
     while (game.night < 11 && game.mode === "ashore") {
       if (shipIsIn(game) && !stay(game)) break;
+      if (game.forecasts.length) pickForecast(game, game.forecasts[0]);
+      // Someone who makes things first, and picks the garden only when they have to.
+      if (game.day) spendDay(game, ["make", "dock", "cottage", "garden"]);
+      assert.ok(!mustPick(game));
       startNight(game);
       assert.ok(!isLost(game), `night ${game.night}, ${seed}`);
       run(game, play);

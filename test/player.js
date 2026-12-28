@@ -1,10 +1,12 @@
 // A simulated player, for testing how hard a night is. Its aim is perfect, so a person loses more boats than it does.
 import { placeFor } from "../src/place.js";
 import { atSea, DOCK_LAMP, newGame, onRocks, seenFrom, startNight, STAYS, step, useTool, wake } from "../src/sea.js";
-import { pickForecast } from "../src/forecasts.js";
+import { much, pickForecast } from "../src/forecasts.js";
 import { goHome, shipIsIn, stay } from "../src/home.js";
 import { iceAt, THIN } from "../src/ice.js";
-import { choose, has } from "../src/upgrades.js";
+import { canDo, canMake, comb, doJob, make } from "../src/day.js";
+import { uses } from "../src/supplies.js";
+import { has, UPGRADES } from "../src/upgrades.js";
 
 /** The same numbers every time for the same seed. */
 export function seeded(seed) {
@@ -231,8 +233,35 @@ export function shareLost(options, nights = 40) {
   return lost / all;
 }
 
-/** Plays a whole run, picking upgrades with `pick`, and answers which night it ended on. `found` are the ones earlier runs added. */
-export function playRun({ size, seed, found = [], pick = (game) => game.offer[0], forecast = (game) => game.forecasts[0], play = person(), longest = 30, sails = false }) {
+/**
+ * Spends a day. It does the first thing in `first` that it can, again and again until there's no time left: any of the places on the island (day.js),
+ * "make" for the shed or else the beach for what's missing, "need" for the garden when there's too little for tonight without two boats,
+ * and "ripe" for the garden once it has grown as far as it does.
+ */
+export function spendDay(game, first = ["camp", "make", "need", "dock", "cottage", "lighthouse", "garden"]) {
+  const things = {
+    make: () => {
+      const id = game.offer.find((one) => canMake(game, one));
+      if (id) return make(game, id);
+      // For the one that has the least missing, and it takes other things along with it.
+      if (!canDo(game, "beach") || !game.offer.length) return null;
+      const { beach } = game.day, plans = game.offer.map((one) => {
+        const left = { ...game.bag }, missing = UPGRADES[one].needs.filter((what) => left[what]-- <= 0), picks = [];
+        for (const what of missing) picks.push(beach.findIndex((thing, i) => thing === what && !picks.includes(i)));
+        return { picks, short: picks.includes(-1) || picks.length > 3 ? 9 : picks.length };
+      }).sort((a, b) => a.short - b.short), picks = plans[0].short > 3 ? [] : plans[0].picks;
+      for (let i = 0; i < beach.length && picks.length < 3; i++) if (!picks.includes(i) && beach[i] !== "bottle") picks.push(i);
+      return comb(game, picks);
+    },
+    need: () => (game.supplies < uses(game.night) - 8 ? doJob(game, "garden") : null),
+    ripe: () => (game.ripe > 2 ? doJob(game, "garden") : null),
+    dock: () => (much(game, "monsters") || game.fed ? doJob(game, "dock") : null),
+  };
+  while (game.day?.left) if (!first.some((what) => (things[what] ?? (() => doJob(game, what)))())) break;
+}
+
+/** Plays a whole run, spending its days as `day` says, and answers which night it ended on. `found` are the upgrades earlier runs added. */
+export function playRun({ size, seed, found = [], day = undefined, forecast = (game) => game.forecasts[0], play = person(), longest = 30, sails = false, watch = () => {} }) {
   const game = newGame(placeFor(...size), seeded(seed), { found });
   while (game.mode !== "over" && game.night < longest) {
     if (shipIsIn(game)) {
@@ -244,8 +273,10 @@ export function playRun({ size, seed, found = [], pick = (game) => game.offer[0]
       if (!stay(game)) goHome(game); // There's too little to stay.
     }
     if (game.mode === "sailing") break;
-    if (game.offer.length) choose(game, pick(game));
     if (game.forecasts.length) pickForecast(game, forecast(game));
+    if (game.day && day) typeof day === "function" ? day(game) : spendDay(game, day);
+    else if (game.day) spendDay(game);
+    watch(game);
     startNight(game);
     while (game.mode === "play" && game.clock < 300) {
       play(game);
