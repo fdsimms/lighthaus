@@ -191,8 +191,12 @@ const tell = {
     sounds.ding();
     say(full ? "The nets are full. Lead the fishing boat in." : "The nets are up. Lead the fishing boat in.");
   },
-  aboard({ kind }) {
+  boarded({ x, y }) {
     sounds.ding();
+    view.burst("boarded", x, y - 6);
+  },
+  aboard({ kind }) {
+    sounds.rope();
     say(`The sailors are on ${kind ? "your rescue boat" : "the boat"}. Lead it in, and the one they lost won't count.`);
   },
   rescued({ crews }) {

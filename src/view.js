@@ -3,7 +3,7 @@ import { CLIMB, isAt, onPath } from "./island.js";
 import { blinded, boatPicture, catches, keeper, leaping, monster, notes, paper, rockPicture, siren, sleepy, walking, waving } from "./pictures.js";
 import { shore } from "./place.js";
 import { CLOUD, cloudsAt, drawScenery, MOON, moonAt } from "./scenery.js";
-import { ADRIFT, areCalled, DOCK_LAMP, DUSK, hasRoom, isAsleep, isUp, LIGHTSHIP, NODDING, pool, REACH, seenFrom, singing, SINKING, UNDER } from "./sea.js";
+import { ADRIFT, areCalled, BOARDING, DOCK_LAMP, DUSK, hasRoom, isAsleep, isUp, LIGHTSHIP, NODDING, pool, REACH, seenFrom, singing, SINKING, UNDER } from "./sea.js";
 import { has } from "./upgrades.js";
 
 const between = (a, b) => a + Math.random() * (b - a);
@@ -19,6 +19,7 @@ const SPLASHES = {
   wreck: { count: 14, colors: ["#7a4630", "#c98a55", "#dfe8ff"], wide: 0, x: 16, up: [4, 24], long: [0.6, 1.3] },
   cheer: { count: 12, colors: ["#ffd257", "#fff7d0", "#ff8a3d"], wide: 0, x: 14, up: [8, 30], long: [0.6, 1.2] },
   blast: { count: 60, colors: ["#fff7d0", "#ffd257", "#ff8a3d", "#e0604f", "#8d86a8"], wide: 8, x: 42, up: [12, 62], long: [0.5, 1.3] },
+  boarded: { count: 8, colors: ["#ffd257", "#fff7d0", "#ffffff"], wide: 6, x: 9, up: [10, 26], long: [0.4, 0.8] },
   splash: { count: 18, colors: ["#dff1ff", "#8fc4e8", "#ffffff"], wide: 10, x: 20, up: [10, 38], long: [0.5, 1] },
 };
 
@@ -99,11 +100,12 @@ export function makeView(canvas) {
   const farOut = (place, y) => y < place.horizon + (place.H - place.horizon) * 0.3;
 
   // ===== What's on the water =====
-  function things(p, game, isLit, list = [...game.rocks, ...game.boats, ...game.specials, ...game.pirates, ...game.monsters, ...game.adrift, ...game.under]) {
-    const deep = (o) => (o.grabbed ? o.grabbed.y + 1 : o.y);
+  function things(p, game, isLit, list = [...game.rocks, ...game.boats, ...game.specials, ...game.pirates, ...game.monsters, ...game.adrift, ...game.under, ...game.boarding]) {
+    const deep = (o) => (o.grabbed ? o.grabbed.y + 1 : o.boat ? o.boat.y + 0.5 : o.y);
     for (const thing of list.sort((a, b) => deep(a) - deep(b))) {
       if (thing.rise) drawMonster(p, game, thing, isLit);
       else if (thing.r) drawRock(p, game, thing, isLit);
+      else if (thing.boat) drawBoarding(p, game, thing, isLit);
       else if (thing.drowning) drawDrowning(p, game, thing, isLit);
       else if (thing.crews) drawSailors(p, game, thing, isLit);
       else if (thing.grabbed) drawGrabbed(p, game, thing, isLit);
@@ -199,6 +201,50 @@ export function makeView(canvas) {
     p.fillRect(at - 3, water + 2, many * 6 + 4, 1);
   }
 
+  /** One of them, from the waist up. `up` is where their arm is, and 0 is down. */
+  function drawSailor(p, x, y, isLit, up = 0) {
+    p.fillStyle = isLit ? "#ffd9b8" : "#c9a79c";
+    p.fillRect(x, y - 3, 3, 3);
+    if (up) p.fillRect(x + (up > 0 ? 3 : -1), y - 5, 1, 3);
+    p.fillStyle = isLit ? "#5a3a30" : "#3a2a3a";
+    p.fillRect(x, y - 4, 3, 1);
+  }
+
+  /** Where they sit on a boat, from the middle of it. */
+  const SEATS = [-7, 4, -2];
+
+  /** The boat throws a rope, pulls them over to its side, and they jump up onto it one after the other. */
+  function drawBoarding(p, { clock }, { x, y, crews, boat, t }, isLit) {
+    const many = Math.min(3, crews + 1), side = x < boat.x ? -1 : 1, thrown = calm.matches ? 1 : ease(t, 0, 0.25), pulled = calm.matches ? 0 : ease(t, 0.25, 0.8);
+    const cx = x + (boat.x + side * 13 - x) * pulled, water = Math.round(y + (boat.y + 3 - y) * pulled + Math.sin(clock * 2 + x) * 0.8), at = Math.round(cx - many * 3), deck = Math.round(boat.y - 1);
+    const gone = ease(t, BOARDING - (calm.matches ? 1.4 : 0.4), BOARDING);
+    // The rope, a little slack in the middle.
+    if (gone < 1) for (let k = 0; k <= 24 * thrown; k++) {
+      const u = k / 24, rx = boat.x + side * 5 + (cx - boat.x - side * 5) * u, ry = boat.y - 2 + (water - boat.y + 1) * u + Math.sin(u * Math.PI) * 3 * (1 - pulled);
+      p.fillStyle = isLit ? "#fff3c4" : "#d9bd84";
+      p.fillRect(Math.round(rx), Math.round(ry), 1, 1);
+    }
+    p.globalAlpha = 1 - gone;
+    drawRing(p, at, water, many, isLit);
+    p.globalAlpha = 1;
+    for (let i = 0; i < many; i++) {
+      const from = at + i * 6 + 1, to = Math.round(boat.x) + SEATS[i], jump = calm.matches ? 0 : ease(t, 0.75 + i * 0.25, 1.15 + i * 0.25);
+      if (calm.matches) {
+        // They fade out of the water and onto the boat.
+        for (const [sx, sy, much] of [[from, water - 1, 1 - gone], [to, deck, gone]]) {
+          p.globalAlpha = much;
+          drawSailor(p, sx, sy, isLit);
+        }
+        p.globalAlpha = 1;
+      } else drawSailor(p, Math.round(from + (to - from) * jump), Math.round(water - 1 + (deck - water + 1) * jump - Math.sin(jump * Math.PI) * 9), isLit, jump < 1 ? 1 : Math.sin(clock * 12 + i * 2) > 0 ? 1 : 0);
+      // What they splash up as they leave the water.
+      if (jump > 0 && jump < 0.7) {
+        p.fillStyle = "#dff1ff";
+        for (const way of [-1, 1]) p.fillRect(from + 1 + way * Math.round(2 + jump * 5), water - Math.round(Math.sin(jump * 4) * 4), 1, 1);
+      }
+    }
+  }
+
   /** They let go and slip under one after the other, an arm last. The ring floats on without them, and drifts out of sight. */
   function drawDrowning(p, { clock }, { x, y, crews, t }, isLit) {
     const many = Math.min(3, crews + 1), at = Math.round(x - many * 3), water = Math.round(y) + Math.round(Math.sin(clock * 2 + x) * 0.8);
@@ -286,7 +332,11 @@ export function makeView(canvas) {
         p.fillRect(gx + 1, gy - up, 2, 1);
       }
     }
-    if (boat.aboard) {
+    // Sailors it picked up, once they're all on it.
+    const crews = (boat.aboard ?? 0) - game.boarding.reduce((sum, crew) => sum + (crew.boat === boat ? crew.crews : 0), 0);
+    if (crews > 0) {
+      const sway = Math.round(Math.sin(game.clock * 2 + boat.rocking) * 0.9);
+      for (let i = 0; i < Math.min(3, crews + 1); i++) drawSailor(p, Math.round(boat.x) + SEATS[i], Math.round(boat.y - 1) + sway, isLit, !boat.docked && Math.sin(game.clock * 3 + i * 2.6) > 0.8 ? 1 : 0);
       p.fillStyle = "#ff7a4a";
       p.fillRect(back(w - 6, 4), y + h - 3, 4, 2);
       p.fillStyle = "#fff3e0";
@@ -431,7 +481,7 @@ export function makeView(canvas) {
     }
     // What stands in the light is lit to its top, which sticks up past the edge of it.
     g.globalAlpha = glow;
-    things(g, game, true, [...game.rocks, ...game.boats, ...game.specials, ...game.pirates, ...game.monsters.filter(isUp)].filter((o) => (!o.sunk || o.grabbed) && ((o.x - aim.x) / rx) ** 2 + ((o.y - aim.y) / ry) ** 2 < 1));
+    things(g, game, true, [...game.rocks, ...game.boats, ...game.specials, ...game.pirates, ...game.monsters.filter(isUp), ...game.boarding].filter((o) => (!o.sunk || o.grabbed) && ((o.x - aim.x) / rx) ** 2 + ((o.y - aim.y) / ry) ** 2 < 1));
     g.globalAlpha = 1;
   }
 

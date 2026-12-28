@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { placeFor, shore } from "../src/place.js";
-import { ADRIFT, atSea, BLINDED, DUSK, farOut, FISHING, isAsleep, isUp, mostLost, newGame, NODDING, onRocks, pool, seenFrom, startNight, step, useTool, wake } from "../src/sea.js";
+import { ADRIFT, BOARDING, atSea, BLINDED, DUSK, farOut, FISHING, isAsleep, isUp, mostLost, newGame, NODDING, onRocks, pool, seenFrom, startNight, step, useTool, wake } from "../src/sea.js";
 import { leads, playNight, seeded, WINDOWS } from "./player.js";
 
 const game = (night = 1, seed = 1) => {
@@ -334,6 +334,20 @@ test("a boat that picks up the sailors and gets in takes their boat off the coun
   Object.assign(boat, { x: g.place.dock.x, y: g.place.dock.y, seen: g.clock });
   assert.ok(run(g, 0.05).some((e) => e.what === "docked" && e.crews === 1));
   assert.equal(g.lost, 0);
+});
+
+test("sailors are seen climbing onto the boat that picks them up, unless it sinks first", () => {
+  for (const sinks of [false, true]) {
+    const g = wreck(), [, boat] = g.boats, [crew] = g.adrift;
+    g.rocks = [];
+    Object.assign(boat, { x: crew.x, y: crew.y });
+    run(g, 0.05);
+    assert.equal(boat.aboard, 1);
+    assert.equal(g.boarding.length, 1);
+    if (sinks) boat.sunk = 0.01;
+    assert.equal(run(g, BOARDING + 0.1).some((e) => e.what === "boarded"), !sinks);
+    assert.equal(g.boarding.length, 0);
+  }
 });
 
 test("sailors still in the water when the night is over drown before the morning", () => {

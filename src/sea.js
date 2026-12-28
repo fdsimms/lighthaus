@@ -22,7 +22,7 @@ const pick = (game, list) => list[Math.floor(game.random() * list.length)];
 /** The same game in a window of another size. */
 export function moveTo(game, place) {
   const was = game.place;
-  for (const thing of [...game.boats, ...game.rocks, ...game.monsters, ...game.pirates, ...game.adrift, ...game.under, ...game.specials, ...(game.fish ? [game.fish] : []), game.aim]) {
+  for (const thing of [...game.boats, ...game.rocks, ...game.monsters, ...game.pirates, ...game.adrift, ...game.under, ...game.boarding, ...game.specials, ...(game.fish ? [game.fish] : []), game.aim]) {
     thing.x *= place.W / was.W;
     thing.y *= place.H / was.H;
   }
@@ -55,6 +55,7 @@ export function newGame(place, random = Math.random, { best = 0, found = [] } = 
     boats: [], rocks: [], monsters: [], pirates: [], due: [], duePirates: [],
     adrift: [], // sailors in the water
     under: [], // and the ones going down
+    boarding: [], // and the ones climbing onto a boat, which has them already as far as the rules go
     drowned: 0, // crews, tonight
     specials: [], unsent: [], // the player's own boats, and the ones that can still be sent tonight
     fish: null, // where the fishing boat wants to go
@@ -74,7 +75,7 @@ export const DUSK = 5;
 /** `dusk` is how long until it's dark, and nothing comes before that. */
 export function startNight(game, dusk = 0) {
   const { night, place } = game;
-  Object.assign(game, { mode: "play", dusk, boats: [], monsters: [], pirates: [], adrift: [], under: [], drowned: 0, sirens: null, nextMonster: night === 3 ? 14 : 5, oil: 100, narrow: false, wound: 0, stopped: 0, offer: [], brought: 0, clock: 0, ending: 0, waiting: 0, dawn: 0 });
+  Object.assign(game, { mode: "play", dusk, boats: [], monsters: [], pirates: [], adrift: [], under: [], boarding: [], drowned: 0, sirens: null, nextMonster: night === 3 ? 14 : 5, oil: 100, narrow: false, wound: 0, stopped: 0, offer: [], brought: 0, clock: 0, ending: 0, waiting: 0, dawn: 0 });
   game.tools.bell = has(game, "bell");
   readySpecials(game);
   goIn(game);
@@ -133,7 +134,7 @@ export function useTool(game, tool) {
 
 /**
  * Moves everything on by `dt` seconds. Answers with what happened, for the words and the sounds:
- * dark, dry, docked, wrecked (by rocks, a monster, pirates, sirens or dynamite), collided, blast, specialLost, decoyTaken, rescued, tied (to the lightship), waiting, nodding, asleep, second (the night's second boat came), piratesWrecked, bubble, surfaced, scared, netsDown, netsUp, aboard,
+ * dark, dry, docked, wrecked (by rocks, a monster, pirates, sirens or dynamite), collided, blast, specialLost, decoyTaken, rescued, tied (to the lightship), waiting, nodding, asleep, second (the night's second boat came), piratesWrecked, bubble, surfaced, scared, netsDown, netsUp, aboard, boarded (all of them have climbed up),
  * singing, note, sirensGone, morning, over.
  */
 export function step(game, dt) {
@@ -170,6 +171,8 @@ export function step(game, dt) {
   if (game.mode === "play") pickUp(game, dt, happened);
   for (const crew of game.under) crew.t += dt;
   game.under = game.under.filter((crew) => crew.t < UNDER);
+  for (const crew of game.boarding) if ((crew.t += dt) >= BOARDING && !crew.boat.sunk) happened.push({ what: "boarded", x: crew.boat.x, y: crew.boat.y });
+  game.boarding = game.boarding.filter((crew) => crew.t < BOARDING && !crew.boat.sunk);
   if (game.mode === "play") for (const ship of game.pirates) sailPirates(game, ship, dt, happened);
   if (game.mode === "play") for (const boat of game.specials) sailSpecial(game, boat, dt, happened);
   if (game.mode === "play") endNight(game, dt, happened);
@@ -556,6 +559,8 @@ function blowUp(game, special, happened) {
 
 /** How long they can wait for a boat before they drown, and how long that takes to see. Whoever is still in the water when the night is over does too. */
 export const ADRIFT = 28, UNDER = 2.8;
+/** How long it takes to see them get onto a boat. */
+export const BOARDING = 1.9;
 
 /** The closest place to x, y that a boat can get to without touching a rock. */
 function clearWater(game, x, y) {
@@ -583,6 +588,7 @@ function pickUp(game, dt, happened) {
     if (!boat) continue;
     boat.aboard += crew.crews;
     crew.saved = true;
+    game.boarding.push({ x: crew.x, y: crew.y, crews: crew.crews, boat, t: 0 });
     happened.push({ what: "aboard", kind: boat.kind });
   }
   game.adrift = game.adrift.filter((crew) => !crew.saved);
