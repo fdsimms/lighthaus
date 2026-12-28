@@ -1,6 +1,6 @@
 // What stays still: the sky, the water, the land and the lighthouse. Drawn once for each size of window.
+import { drawCoast } from "./coast.js";
 import { paper } from "./pictures.js";
-import { shore } from "./place.js";
 
 const NIGHT = { sky: ["#0a0e2b", "#10163d", "#182252", "#233168", "#35447d", "#4d5c93"], sea: ["#14295f", "#0f1f4d", "#0b1840"], waves: ["#1e3a78", "#2a4b8f", "#17306a"], cloud: "#3b4a86", moon: "#f3e6b8", spots: "#dcc98f" };
 // The evening goes through these two on its way to NIGHT.
@@ -87,37 +87,25 @@ function heavens(place, colors, moon = true) {
 
 const GRASS = ["#6fae6a", "#3f7a55"], SNOW = ["#e6eefc", "#a9bce4"];
 function land(place, icy) {
-  const { W, H, top, topX, baseX, dock } = place, p = paper(W, H), any = same(31);
+  const { W, H, top, topX, dock } = place, p = paper(W, H), any = same(31);
   const fill = (color, x, y, w, h) => {
     p.fillStyle = color;
     p.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
   };
-  for (let y = top; y < H; y++) {
-    const x = shore(place, y) + Math.sin(y * 0.9) * 1.2;
-    fill("#3b3960", x, y, W, 1);
-    fill("#5c5a8a", x, y, 2, 1);
-    if (y % 4 && !icy) fill("#6f8cc6", x - 2 - (y % 3), y, 2, 1);
-    // Snow lies along its edge.
-    if (icy && y % 5 < 3) fill(SNOW[y % 2], x, y, 2 + (y % 3), 1);
-  }
-  for (let i = 0; i < ((W - baseX) * (H - top)) / 60; i++) {
-    const y = top + 8 + Math.floor(any() * (H - top - 9)), x = shore(place, y) + 5 + any() * (W - shore(place, y));
-    fill((icy ? ["#4d4b78", "#a9bce4", "#e6eefc"] : ["#4d4b78", "#2e2c50", "#5c5a8a"])[Math.floor(any() * 3)], x, y, 3 + any() * 6, 1);
-  }
+  drawCoast(place, fill, any, icy);
   const [ground, under] = icy ? SNOW : GRASS;
   for (let x = Math.round(topX) - 1; x < W; x++) {
     fill(ground, x, top - 2, 1, 3);
     if (x % 3 === 0) fill(under, x, top + 1, 1, 1 + any() * 4);
   }
 
-  // The dock, and the steps down to it.
+  // The dock. The steps down to it are part of the coast.
   const long = dock.to - dock.x + 4;
   for (let x = dock.x + 2; x < dock.to; x += 9) fill("#5f3b2a", x, dock.y + 2, 2, 7);
   fill("#a86f48", dock.x, dock.y - 1, long, 1);
   fill("#8a5a3c", dock.x, dock.y, long, 2);
   fill("#ffd257", dock.x, dock.y - 5, 2, 2);
   fill("#5f3b2a", dock.x, dock.y - 3, 1, 3);
-  for (let y = dock.y - 5, i = 0; y > top + 3; y -= 5, i++) fill("#b98a5e", shore(place, y) + 5 + (i % 2), y, 6, 1);
 
   // The cottage.
   const left = place.cottage;

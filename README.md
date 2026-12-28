@@ -68,6 +68,7 @@ npm run odds -- ice        # the nights on the icy sea
 | `src/place.js` | Where everything stands in a window of any size, the doors included |
 | `src/view.js` | Draws everything that moves |
 | `src/scenery.js` | Draws the sky, the water, the land and the lighthouse, once for each size of window |
+| `src/coast.js` | Draws the side of the island: the rock wall, the ladder down it, and the beach at its foot |
 | `src/pictures.js` | The boats, the pirates, the monster, the sirens, the keeper and the buttons, as rows of letters |
 | `src/main.js` | Touch, mouse and keys, what the game says, and the clock |
 | `src/sound.js` | Every sound |
