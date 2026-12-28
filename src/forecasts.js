@@ -33,8 +33,11 @@ export function pickForecast(game, id) {
   return true;
 }
 
+/** Whether a night is late enough for a danger. On the test page (trying.js) it can be any night. */
+export const isOn = ({ night, tonight }, id) => (tonight?.set ? tonight.set[id] > 0 : night >= DANGERS[id].from);
+
 /** How much of a danger there is tonight: 0 is none, 1 is as much as on any night like it, and 2 is more. */
-export const much = ({ tonight }, id) => (tonight?.more === id ? 2 : tonight?.none === id ? 0 : 1);
+export const much = ({ tonight }, id) => (tonight?.set ? tonight.set[id] : tonight?.more === id ? 2 : tonight?.none === id ? 0 : 1);
 
 /** Only the ones there are, and only as a pair, for what was kept by another version of the game. */
 export const knownForecasts = (ids) => (Array.isArray(ids) && ids.length === 2 && ids[0] !== ids[1] && ids.every((id) => IDS.includes(id)) ? ids : []);

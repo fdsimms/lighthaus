@@ -46,6 +46,8 @@ build step: keep it that way unless the owner says otherwise.
   at a boat walked him off, and that was how the owner found out that it was over. The light goes out with the last boat that could be lost.
 - **Oil hardly ever runs out** (1 or 2% of the time), so more of it isn't a reward.
 - **A danger gives a warning that can be seen in the dark**, for long enough to act on. The player loses a boat by choosing wrong, never by surprise.
+- **Anything new can be tried on `test.html`** (the owner's idea, 28 December 2026). Upgrades and dangers show up there by themselves, from `UPGRADES` and `DANGERS`. Anything
+  else that only comes on some nights goes in `usual` (`src/trying.js`), and whether it comes is asked with `isOn` (`src/forecasts.js`), not with the night's number.
 - **`ice.html` is a test on its own** (28 December 2026), to find out whether melting a way through ice is fun before a whole trip along the coast is
   built. Nothing in it changes the first game, and `icy` is what turns it on. The keeper doesn't get sleepy there.
 - **On the ice, oil is what there's too little of** (`src/ice.js`). The owner's point was that decisions didn't matter much, and here leading every boat in

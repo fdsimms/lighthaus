@@ -17,6 +17,8 @@ night. Another keeper takes over after you.
 Once you've met a few dangers, you also pick one of two forecasts before each night, such as pirates or fog. The one you pick is worse than usual, and there's none of the other, or less of it.
 The upgrades you've found are kept in the browser, along with your longest night and how many times you've sailed home.
 
+`test.html` is for trying things out: pick a night, how much of each danger there is, and any upgrades and boats, and play that night. Lost boats don't end it, and it doesn't touch what's kept from the game.
+
 `ice.html` is a test on its own: five nights on a frozen sea, where the light melts a way for the boats and the water freezes over again.
 
 It's plain HTML, CSS and JavaScript, with nothing to install and nothing to build.
@@ -27,7 +29,7 @@ It's plain HTML, CSS and JavaScript, with nothing to install and nothing to buil
 npm start
 ```
 
-Then open http://localhost:5173, or http://localhost:5173/ice.html for the frozen sea. (It uses the Python that comes with Xcode's command line tools. Any other way of serving the folder works too, but
+Then open http://localhost:5173, http://localhost:5173/test.html to try things out, or http://localhost:5173/ice.html for the frozen sea. (It uses the Python that comes with Xcode's command line tools. Any other way of serving the folder works too, but
 opening `index.html` by itself doesn't: browsers don't load a page's modules from a file.)
 
 Hold the mouse or a finger on the water to shine the light. The arrow keys and Space do the same. N or the mouse wheel makes the light narrow or
@@ -53,6 +55,8 @@ npm run odds -- ice        # the nights on the frozen sea
 | `src/sea.js` | The rules: the light, the boats, the rocks, the sea monsters, the pirates, the sirens, the sailors in the water, how each night gets harder |
 | `src/upgrades.js` | The upgrades: what there is, what's on offer, what a run finds. What each one does is in `sea.js` |
 | `src/forecasts.js` | The two forecasts before a night. What more or none of each danger means is in `sea.js` |
+| `src/trying.js` | What a night that was set up on `test.html` does to the game |
+| `src/trypage.js` | What there is to pick there |
 | `src/ice.js` | The rules of the frozen sea: the ice, how boats find their way through it, the icebergs, the crews that walk ashore |
 | `src/frost.js` | Draws the ice, the northern lights and the snow |
 | `src/icewords.js` | What the game says on `ice.html` |

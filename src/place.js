@@ -33,10 +33,10 @@ export function shore(place, y) {
   return place.topX + (place.baseX - place.topX) * Math.sqrt(t);
 }
 
-/** Where the keeper's feet can go: along the dock, up the steps, and over the grass. */
+/** Where the keeper's feet can go: along the dock, up the steps, and over the grass. His boots are in the row above this, which is a row lower than the walls' foot. */
 function pathOn(place) {
-  const { dock, top, topX, W } = place, path = [{ x: dock.x + 5, y: dock.y - 1 }, { x: dock.to - 5, y: dock.y - 1 }];
+  const { dock, top, topX, W } = place, path = [{ x: dock.x + 5, y: dock.y }, { x: dock.to - 5, y: dock.y }];
   for (let y = dock.y - 5; y > top + 3; y -= 5) path.push({ x: shore(place, y) + 8, y });
-  path.push({ x: topX + 9, y: top - 2 }, { x: W - 6, y: top - 2 });
+  path.push({ x: topX + 9, y: top }, { x: W - 6, y: top });
   return path;
 }

@@ -475,3 +475,112 @@ button.card:active {
     min-height: 46px;
   }
 }
+/* The test page (test.html): everything there is to pick before a night. */
+#setup {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+}
+.setup {
+  flex: 1;
+  overflow-y: auto;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--t) var(--r) 20px var(--l);
+}
+.setup h2 {
+  margin: 0 0 12px;
+  font-size: 42px;
+  line-height: 1;
+  font-weight: 400;
+  color: var(--gold);
+}
+.setup h3 {
+  margin: 22px 0 8px;
+  font-size: 26px;
+  line-height: 1;
+  font-weight: 400;
+  color: var(--gold);
+}
+.setup .line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-bottom: 8px;
+}
+.setup .line > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.setup svg {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+.seg {
+  display: flex;
+  align-items: stretch;
+}
+.seg button, .seg output, .pick {
+  min-height: 44px;
+  padding: 4px 12px;
+  border: 2px solid #4a4378;
+  background: none;
+  text-align: left;
+}
+.seg button {
+  min-width: 52px;
+  padding: 4px 9px;
+  text-align: center;
+}
+.seg > * + * {
+  margin-left: -2px;
+}
+.seg output {
+  display: grid;
+  place-items: center;
+  min-width: 56px;
+}
+.picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(150px,1fr));
+  gap: 8px;
+}
+.picks.all {
+  margin-top: 8px;
+}
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#setup [aria-pressed=true] {
+  position: relative;
+  border-color: var(--gold);
+  background: #3a2f5e;
+  color: var(--gold);
+}
+#setup button:disabled {
+  opacity: .4;
+}
+.setupgo {
+  padding: 12px var(--r) var(--b) var(--l);
+  border-top: 2px solid #4a4378;
+  text-align: center;
+}
+.setupgo .big {
+  width: min(100%,420px);
+  margin-bottom: 4px;
+}
+.big.ghost {
+  background: none;
+  color: var(--cream);
+  box-shadow: none;
+  border: 2px solid var(--cream);
+}
