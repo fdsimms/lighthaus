@@ -132,6 +132,25 @@ export const keeper = sprite([
   "...bb.bb..",
   "..kkk.kkk.",
 ], COAT);
+const LEGS = {
+  apart: ["..bb..bb..", ".bb....bb.", ".kkk...kkk"],
+  together: ["...bbbb...", "...bbbb...", "...kkkkk.."],
+};
+const standing = [
+  "...yyyy...",
+  "..yyyyyy..",
+  ".yyyyyyyy.",
+  "..ffkfk...",
+  "..ffffff..",
+  "..yyyyyy..",
+  "..yyyyyo..",
+  "..yfyyyo..",
+  "...yyyyo..",
+  "...yyyyo..",
+  "...yyyyo..",
+];
+/** Two steps of a walk to the right. */
+export const walking = [sprite([...standing, ...LEGS.apart], COAT), sprite([...standing, ...LEGS.together], COAT)];
 export const waving = sprite([
   "ff.yyyy.ff",
   ".yyyyyyyy.",

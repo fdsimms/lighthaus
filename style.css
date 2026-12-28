@@ -68,7 +68,7 @@ button:focus-visible {
   gap: 12px;
   pointer-events: none;
 }
-.top h2 {
+.top h1 {
   margin: 0;
   font-size: 34px;
   line-height: 1;
@@ -79,7 +79,21 @@ button:focus-visible {
   margin: 6px 0 0;
   max-width: 15em;
   text-wrap: balance;
+  white-space: pre-line;
   text-shadow: 0 2px 0 var(--night);
+}
+/* The sky is light until it's dark, so the words get an edge all the way around. */
+.top.light :is(h1, p) {
+  text-shadow: 0 2px 0 var(--night), 0 -2px 0 var(--night), 2px 0 0 var(--night), -2px 0 0 var(--night), 2px 2px 0 var(--night), -2px 2px 0 var(--night), 2px -2px 0 var(--night), -2px -2px 0 var(--night);
+}
+.top.ashore p {
+  max-width: 19em;
+}
+.top.ashore h1 {
+  font-size: clamp(28px,8.7vw,34px);
+}
+.top.title h1 {
+  font-size: clamp(34px,11.5vw,64px);
 }
 .top div:last-child {
   display: flex;
@@ -182,7 +196,7 @@ button:focus-visible {
   border: 3px solid var(--cream);
   box-shadow: 0 0 0 3px var(--panel);
 }
-#panel h1 {
+#panel h2 {
   margin: 0;
   font-size: clamp(44px,12vw,58px);
   line-height: .95;
@@ -194,8 +208,7 @@ button:focus-visible {
   margin: 12px 0 0;
   text-wrap: pretty;
 }
-#panel .go {
-  margin-top: 20px;
+.big {
   min-height: 52px;
   padding: 8px 24px;
   border: 0;
@@ -205,7 +218,15 @@ button:focus-visible {
   font-weight: 400;
   box-shadow: 0 4px 0 #b9812a;
 }
-#panel .go:active {
+#panel .big {
+  margin-top: 20px;
+}
+#start {
+  position: absolute;
+  translate: -50% 0;
+  white-space: nowrap;
+}
+.big:active {
   transform: translateY(4px);
   box-shadow: none;
 }
@@ -219,7 +240,7 @@ button:focus-visible {
     transform: none;
     margin-inline: auto;
   }
-  #panel h1 {
+  #panel h2 {
     font-size: 46px;
   }
 }
@@ -227,19 +248,14 @@ button:focus-visible {
   #panel {
     padding: 16px 20px 20px;
   }
-  #panel h1 {
+  #panel h2 {
     font-size: 42px;
   }
   #panel p {
     margin-top: 8px;
   }
-  #panel .go {
+  #panel .big {
     margin-top: 14px;
     min-height: 46px;
-  }
-}
-@media (hover:none) {
-  .keys {
-    display: none;
   }
 }

@@ -5,7 +5,7 @@ build step: keep it that way unless the owner says otherwise.
 
 ## Rules
 
-- **What happens is decided in `src/sea.js`**, which never draws or touches the page, so the tests can play whole nights. `src/view.js` only looks at
+- **What happens is decided in `src/sea.js` and `src/island.js`**, which never draw or touch the page, so the tests can play whole nights. `src/view.js` only looks at
   the game. `step` answers with what happened, and `src/main.js` says it, shows it and plays its sound.
 - **Anything random in the rules uses `game.random`**, never `Math.random`, so a test plays the same night every time.
 - **A change to how hard it is gets `npm run odds` before and after**, with both tables in what you tell the owner. The simulated player has perfect
@@ -15,6 +15,8 @@ build step: keep it that way unless the owner says otherwise.
 - **A danger gives a warning that can be seen in the dark**, for long enough to act on. The player loses a boat by choosing wrong, never by surprise.
 - **Screens have no tests.** Check a change in a browser on a phone upright (390 and 320 wide), on one sideways, and on a computer, and say what only a
   real phone can show (touch, sound).
+- **The two doors are for rooms later** (`doors`, `src/place.js`; `isAt`, `src/island.js`). Nothing on the screen says they open until something is
+  behind them.
 - **This repo is public.** No real person's name, email or story in it.
 
 ## Words

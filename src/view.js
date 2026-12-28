@@ -1,10 +1,16 @@
 // Draws the game, thirty to sixty times a second. It only looks at the game, and never changes it.
-import { boatPicture, keeper, monster, paper, rockPicture, waving } from "./pictures.js";
-import { cottageAt, drawScenery } from "./scenery.js";
-import { isUp, pool, REACH, SINKING } from "./sea.js";
+import { onPath } from "./island.js";
+import { boatPicture, keeper, monster, paper, rockPicture, walking, waving } from "./pictures.js";
+import { drawScenery, MOON, moonAt } from "./scenery.js";
+import { DUSK, isUp, pool, REACH, SINKING } from "./sea.js";
 
 const between = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
+/** 0 until `from`, 1 from `to`, and gently from one to the other. */
+const ease = (t, from, to) => {
+  const k = clamp((t - from) / (to - from), 0, 1);
+  return k * k * (3 - 2 * k);
+};
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
 const SPLASHES = {
@@ -15,7 +21,7 @@ const SPLASHES = {
 
 export function makeView(canvas) {
   const g = canvas.getContext("2d");
-  let scenery, lit, glints = [], stars = [], bits = [], glow = 0, wave = 0;
+  let scenery, lit, before, glints = [], stars = [], bits = [], glow = 0, wave = 0;
 
   function fit(place) {
     const { W, H, size, horizon } = place;
@@ -25,6 +31,7 @@ export function makeView(canvas) {
     canvas.style.height = `${H * size}px`;
     scenery = drawScenery(place);
     lit = paper(W, H);
+    before = null;
     glints = Array.from({ length: Math.round((W * (H - horizon)) / 420) }, () => ({ x: between(0, W), y: horizon + 2 + Math.random() ** 1.3 * (H - horizon - 3), long: between(2, 7), at: between(0, 9), speed: between(0.5, 1.3) }));
     stars = Array.from({ length: Math.round((W * horizon) / 260) }, () => ({ x: Math.floor(between(0, W)), y: Math.floor(between(0, horizon * 0.8)), at: between(0, 9), big: Math.random() < 0.08 }));
   }
@@ -51,9 +58,11 @@ export function makeView(canvas) {
 
   // ===== What's on the water =====
   function things(p, game, isLit, list = [...game.rocks, ...game.boats, ...game.pirates, ...game.monsters]) {
-    for (const thing of list.sort((a, b) => a.y - b.y)) {
+    const deep = (o) => (o.grabbed ? o.grabbed.y + 1 : o.y);
+    for (const thing of list.sort((a, b) => deep(a) - deep(b))) {
       if (thing.rise) drawMonster(p, game, thing, isLit);
       else if (thing.r) drawRock(p, game, thing, isLit);
+      else if (thing.grabbed) drawGrabbed(p, game, thing, isLit);
       else drawBoat(p, game, thing, isLit);
     }
   }
@@ -83,6 +92,45 @@ export function makeView(canvas) {
     if (boat.sunk) return;
     p.fillStyle = isLit ? "#dff1ff" : "#4d6fb0";
     p.fillRect(x + 1, y + h, w - 2, 1);
+  }
+
+  /** A sea monster throws two tentacles over the boat next to it, tips it over, and pulls it under. */
+  function drawGrabbed(p, game, boat, isLit) {
+    const m = boat.grabbed, t = boat.sunk, side = boat.x < m.x ? -1 : 1;
+    const picture = boatPicture(boat, false)[isLit ? "lit" : "dark"], { width: w, height: h } = picture;
+    const pull = ease(t, 0, 0.45), down = ease(t, 0.65, 1.6), water = Math.round(boat.y + 3 + (m.y + 5 - boat.y - 3) * pull);
+    const x = Math.round(boat.x + (m.x + side * (12 + w / 2) - boat.x) * pull + (t > 0.4 && t < 1.4 ? Math.sin(game.clock * 26) * 0.8 : 0));
+    // It tips toward the monster, one column at a time, and what's under the water isn't drawn.
+    const lean = -side * pull * (0.12 + Math.sin(t * 9) * 0.06 + down * 0.8);
+    const under = (i) => Math.round((i - w / 2) * lean + down * (h + 5));
+    for (let i = 0; i < w; i++) {
+      const tall = Math.min(h, h - under(i));
+      if (tall > 0) p.drawImage(picture, boat.left ? w - 1 - i : i, 0, 1, tall, Math.round(x - w / 2) + i, water - tall, 1, tall);
+    }
+    // Each goes up from the monster, over, and down onto the boat, and follows it under.
+    const out = 1 - ease(m.t, m.rise + m.stay, m.rise + m.stay + SINKING * 0.6);
+    for (const [on, high, late] of [[0.18, 13, 0], [0.62, 19, 0.12]]) {
+      const reach = ease(t, 0.08 + late, 0.42 + late) * out, i = side < 0 ? w * (1 - on) : w * on;
+      const from = { x: m.x + side * 7, y: m.y - 1 }, to = { x: x - w / 2 + i, y: water - 3 + under(i) };
+      const top = { x: (from.x + to.x) / 2 + side * 3, y: Math.min(from.y, water) - high * 1.6 * (1 - down * 0.75) };
+      if (reach > 0) for (let k = 0; k <= 40 * reach; k++) {
+        const u = k / 40, v = 1 - u, ax = Math.round(v * v * from.x + 2 * v * u * top.x + u * u * to.x), ay = Math.round(v * v * from.y + 2 * v * u * top.y + u * u * to.y);
+        if (ay >= water + 1) continue;
+        const thick = u < 0.55 ? 3 : 2;
+        p.fillStyle = isLit ? "#5b3789" : "#3f2b6e";
+        p.fillRect(ax, ay + 1, thick, thick);
+        p.fillStyle = isLit ? (k % 5 ? "#b27be0" : "#f0d8ff") : k % 5 ? "#7d59b5" : "#b39ad8";
+        p.fillRect(ax, ay, thick, thick - 1);
+      }
+    }
+    // The water goes round and round, and closes over it.
+    const wide = (w / 2 + 5) * pull * (1 - ease(t, 1.5, 2));
+    if (wide > 1) for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * Math.PI * 2 + game.clock * 6;
+      if (Math.sin(a) < -0.1) continue;
+      p.fillStyle = isLit ? (i % 3 ? "#bfe4ff" : "#ffffff") : i % 3 ? "#6f94d0" : "#a9c6ee";
+      p.fillRect(Math.round(x + Math.cos(a) * wide), Math.round(water + 1 + Math.sin(a) * 3), 1 + (i % 2), 1);
+    }
   }
 
   function drawMonster(p, game, m, isLit) {
@@ -161,7 +209,62 @@ export function makeView(canvas) {
     }
     // What stands in the light is lit to its top, which sticks up past the edge of it.
     g.globalAlpha = glow;
-    things(g, game, true, [...game.rocks, ...game.boats, ...game.pirates, ...game.monsters.filter(isUp)].filter((o) => !o.sunk && ((o.x - aim.x) / rx) ** 2 + ((o.y - aim.y) / ry) ** 2 < 1));
+    things(g, game, true, [...game.rocks, ...game.boats, ...game.pirates, ...game.monsters.filter(isUp)].filter((o) => (!o.sunk || o.grabbed) && ((o.x - aim.x) / rx) ** 2 + ((o.y - aim.y) / ry) ** 2 < 1));
+    g.globalAlpha = 1;
+  }
+
+  // ===== The evening =====
+  /** The sun goes down, the sky goes from orange to dark blue, and the moon comes up. `t` goes from 0 to 1. */
+  function drawEvening(place, t, clock) {
+    const { W, H, horizon } = place, [sunset, twilight, dark] = scenery.evening;
+    const paint = (picture, much) => {
+      g.globalAlpha = much;
+      if (much > 0) g.drawImage(picture, 0, 0);
+    };
+    paint(sunset, 1);
+    paint(twilight, ease(t, 0.18, 0.55));
+    paint(dark, ease(t, 0.5, 0.92));
+    g.globalAlpha = 1;
+    drawStars(t * 9, ease(t, 0.5, 0.95));
+
+    // The sun, and its light on the water. It gets redder and wider as it goes.
+    const low = ease(t, 0, 0.5), r = 13, sx = Math.round(W * 0.17), sy = Math.round(horizon - 12 + low * 28);
+    for (let y = -r; y <= r; y++) {
+      if (sy + y >= horizon) break;
+      const half = Math.round(Math.sqrt(r * r - y * y + 4) * (1 + low * 0.15));
+      g.fillStyle = y < -4 ? "#fff3c4" : y < 4 ? "#ffe08a" : "#ffb765";
+      g.fillRect(sx - half, sy + y, half * 2 + 1, 1);
+    }
+    g.globalAlpha = 1 - ease(t, 0.3, 0.6);
+    for (let y = horizon + 1, i = 0; y < horizon + (H - horizon) * 0.55; y += 2, i++) {
+      const long = 5 + ((i * 7) % 13) + Math.round(Math.sin(clock * 3 + i * 1.7) * 3);
+      g.fillStyle = i % 3 ? "#ffd58a" : "#fff0b8";
+      g.fillRect(Math.round(sx - long / 2 + Math.sin(i * 2.4) * 4), y, long, 1);
+    }
+
+    // The moon, big and orange at first. Only what's over the horizon is drawn.
+    const moon = moonAt(place), up = ease(t, 0.42, 0.94), my = Math.round(horizon + MOON + 2 + (moon.y - horizon - MOON - 2) * up), tall = Math.min(MOON * 2 + 1, horizon - (my - MOON));
+    for (const [picture, much] of [[scenery.moons[0], 1], [scenery.moons[1], ease(t, 0.6, 0.94)]]) {
+      g.globalAlpha = much;
+      if (tall > 0 && much > 0) g.drawImage(picture, 0, 0, MOON * 2 + 1, tall, moon.x - MOON, my - MOON, MOON * 2 + 1, tall);
+    }
+    paint(scenery.moonlight, ease(t, 0.62, 1));
+    g.globalAlpha = 1;
+  }
+
+  function drawStars(clock, much = 1) {
+    if (much <= 0) return;
+    g.globalAlpha = much;
+    for (const s of stars) {
+      const t = Math.sin(clock * 0.8 + s.at);
+      if (s.big) {
+        g.fillStyle = "#8f9cd6";
+        g.fillRect(s.x - 1, s.y, 3, 1);
+        g.fillRect(s.x, s.y - 1, 1, 3);
+      }
+      g.fillStyle = t > 0.75 ? "#ffffff" : t > -0.3 ? "#aab6ea" : "#6b78b5";
+      g.fillRect(s.x, s.y, 1, 1);
+    }
     g.globalAlpha = 1;
   }
 
@@ -173,6 +276,20 @@ export function makeView(canvas) {
       const x = (((clock * (3 + (i % 3)) * Math.sign(wind || 1) + i * 97) % round) + round) % round - 160;
       for (const [dx, dy, long] of [[0, 0, 150], [18, -3, 90], [-20, 3, 170], [30, 6, 100]]) g.fillRect(Math.round(x + dx), Math.round(y + dy), long, 3);
     }
+  }
+
+  function drawKeeper({ place, keeper: { far, to, left, walked } }) {
+    if (walked && Math.abs(to - far) > 6) {
+      const end = onPath(place, to);
+      g.fillStyle = "#ffd257";
+      for (const [x, wide] of [[0, 5], [1, 3], [2, 1]]) g.fillRect(Math.round(end.x) - 2 + x, Math.round(end.y) - 7 + x, wide, 1);
+    }
+    const { x, y } = onPath(place, far), picture = walked ? walking[Math.floor(walked / 4) % 2] : wave > 0 && Math.floor(wave * 5) % 2 ? waving : keeper;
+    g.save();
+    g.translate(Math.round(x), Math.round(y) - 14);
+    if (walked && left) g.scale(-1, 1);
+    g.drawImage(picture, -5, 0);
+    g.restore();
   }
 
   // ===== Marks =====
@@ -219,28 +336,28 @@ export function makeView(canvas) {
   }
 
   function draw(game) {
-    const { place, clock, dawn } = game;
+    const { place, dawn } = game, start = game.mode === "ashore" && !dawn, evening = start || game.dusk > 0, passed = start ? 0 : 1 - game.dusk / DUSK, clock = game.clock + (evening ? passed * DUSK : 0);
+    if (evening && !before) {
+      // What was there until now, to fade from.
+      before = paper(place.W, place.H);
+      before.drawImage(canvas, 0, 0);
+    }
+    if (!evening) before = null;
     g.globalAlpha = 1;
-    g.drawImage(scenery.night, 0, 0);
-    for (const s of stars) {
-      const t = Math.sin(clock * 0.8 + s.at);
-      if (s.big) {
-        g.fillStyle = "#8f9cd6";
-        g.fillRect(s.x - 1, s.y, 3, 1);
-        g.fillRect(s.x, s.y - 1, 1, 3);
-      }
-      g.fillStyle = t > 0.75 ? "#ffffff" : t > -0.3 ? "#aab6ea" : "#6b78b5";
-      g.fillRect(s.x, s.y, 1, 1);
+    if (evening) drawEvening(place, passed, clock);
+    else {
+      g.drawImage(scenery.night, 0, 0);
+      drawStars(clock);
     }
     if (dawn) {
       g.globalAlpha = dawn;
       g.drawImage(scenery.dawn, 0, 0);
       g.globalAlpha = 1;
     }
-    g.fillStyle = dawn > 0.5 ? "#ffe6bd" : "#3558a0";
+    g.fillStyle = dawn > 0.5 || (evening && passed < 0.4) ? "#ffe6bd" : "#3558a0";
     for (const w of glints) if (Math.sin(clock * w.speed + w.at) > 0.2) g.fillRect(Math.round(w.x + Math.sin(clock * 0.3 + w.at) * 3), Math.round(w.y), w.long, 1);
-    things(g, game, dawn > 0.5);
-    if (game.fog && game.mode !== "title") drawFog(game);
+    if (!evening) things(g, game, dawn > 0.5);
+    if (game.fog && !dawn && !evening) drawFog(game);
     if (glow > 0.02) drawLight(game);
     for (const m of game.monsters) drawBubbles(m);
 
@@ -250,14 +367,22 @@ export function makeView(canvas) {
     for (let i = 0; i < 4; i++) {
       const t = (clock * 0.35 + i / 4) % 1;
       g.globalAlpha = 0.5 * (1 - t);
-      g.fillRect(Math.round(cottageAt(place) + 23 + (game.wind * 4 + 3) * t), Math.round(place.top - 40 - t * 18), 2 + Math.round(t * 3), 2 + Math.round(t * 2));
+      g.fillRect(Math.round(place.cottage + 23 + (game.wind * 4 + 3) * t), Math.round(place.top - 40 - t * 18), 2 + Math.round(t * 3), 2 + Math.round(t * 2));
     }
     g.globalAlpha = 1;
-    g.drawImage(wave > 0 && Math.floor(wave * 5) % 2 ? waving : keeper, Math.round(place.dock.to - 10), place.dock.y - 15);
-    if (game.mode === "play") drawMarks(game);
+    drawKeeper(game);
+    if (game.mode === "play" && !evening) drawMarks(game);
     for (const bit of bits) {
       g.fillStyle = bit.color;
       g.fillRect(Math.round(bit.x), Math.round(bit.y), 2, 2);
+    }
+    if (evening) {
+      g.globalAlpha = 0.2 * (1 - ease(passed, 0.2, 0.7));
+      g.fillStyle = "#ff8a4a";
+      g.fillRect(0, 0, place.W, place.H);
+      g.globalAlpha = 1 - ease(passed, 0, 0.1);
+      g.drawImage(before.canvas, 0, 0);
+      g.globalAlpha = 1;
     }
   }
 

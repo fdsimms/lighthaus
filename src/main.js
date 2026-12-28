@@ -1,6 +1,8 @@
 // The page: what the player touches, what it says, and the clock that keeps it all going.
 import { ICONS } from "./pictures.js";
-import { MOST_LOST, moveTo, newGame, placeFor, startNight, startOver, step, TOOLS, useTool } from "./sea.js";
+import { atDock, isAt, walk, walkTo } from "./island.js";
+import { placeFor } from "./place.js";
+import { DUSK, MOST_LOST, moveTo, newGame, startNight, startOver, step, TOOLS, useTool } from "./sea.js";
 import { isQuiet, setQuiet, sounds, wakeSound } from "./sound.js";
 import { makeView } from "./view.js";
 
@@ -33,20 +35,36 @@ function say(words) {
   if (words !== said) $("say").textContent = said = words;
 }
 
-function showPanel(title, lines, button) {
-  $("ptitle").textContent = title;
-  $("pwords").replaceChildren(...lines.map((line) => Object.assign(document.createElement("p"), { textContent: line })));
-  $("go").textContent = button;
-  $("panel").hidden = false;
-  $("go").focus({ preventScroll: true });
+/** Between nights, when the keeper can walk about. */
+const isAshore = () => game.mode === "ashore" || game.mode === "over";
+
+/** What it says at the top between nights, one line for each fact. */
+function tellAshore(title, lines) {
   letGo();
   showTop();
+  $("night").textContent = title;
+  say(lines.join("\n"));
 }
 
 function showTop() {
-  $("top").hidden = $("low").hidden = game.mode === "title";
-  $("night").textContent = `Night ${game.night}`;
+  const ashore = isAshore();
+  $("low").hidden = ashore || game.dusk > 0;
+  $("pause").hidden = ashore;
+  $("top").classList.toggle("ashore", ashore);
+  $("top").classList.toggle("light", ashore || game.dusk > 0);
+  if (!ashore) $("night").textContent = `Night ${game.night}`;
   for (const tool of TOOLS) $(`use-${tool}`).disabled = !game.tools[tool] || game.mode !== "play";
+}
+
+/** The button that starts the night, over the dock while the keeper is on it. */
+function showStart() {
+  const there = isAshore() && isAt(game) === "dock", { dock, size } = game.place, button = $("start");
+  const words = game.mode === "over" ? "Play again" : `Start night ${game.night}`;
+  if (button.hidden === !there && button.textContent === words) return;
+  button.hidden = !there;
+  button.textContent = words;
+  const half = button.offsetWidth / 2 + 12, x = Math.max(half, Math.min(innerWidth - half, ((dock.x + dock.to) / 2) * size));
+  Object.assign(button.style, { left: `${x}px`, top: `${(dock.y + 12) * size}px` });
 }
 
 let shown = -1;
@@ -61,6 +79,7 @@ function showOil() {
 
 /** What each thing that happened says, shows and sounds like. */
 const tell = {
+  dark: showTop,
   dry: () => say("The oil ran out, so the light is small. A boat will bring more."),
   bubble: () => sounds.bubble(),
   surfaced({ x, y }) {
@@ -69,21 +88,20 @@ const tell = {
   },
   docked() {
     view.cheer();
-    if (game.mode !== "play") return;
     sounds.bell();
     view.burst("cheer", game.place.dock.x, game.place.dock.y - 6);
     say("A boat is in. The sailors brought you some oil.");
   },
   wrecked({ by, x, y }) {
     sounds.crash();
-    view.burst("wreck", x, y);
+    view.burst(by === "monster" ? "splash" : "wreck", x, y);
     const how = { rocks: "A boat hit the rocks.", monster: "A sea monster sank a boat.", pirates: "Pirates sank a boat." }[by], left = MOST_LOST - game.lost;
     say(left > 0 ? `${how} ${left} more and it's over.` : how);
   },
   piratesWrecked({ by, x, y }) {
     sounds.crash();
     sounds.cheer();
-    view.burst("wreck", x, y);
+    view.burst(by === "monster" ? "splash" : "wreck", x, y);
     say(by === "monster" ? "A sea monster sank the pirates." : "You wrecked the pirates.");
   },
   morning({ brought, of, pirates, gift }) {
@@ -91,7 +109,7 @@ const tell = {
     if (pirates) lines.push(`${many(pirates, "pirate ship")} sank.`);
     if (gift) lines.push(`The sailors left you ${GIFTS[gift]}.`);
     if (game.lost) lines.push(`Lose ${many(MOST_LOST - game.lost, "more boat")} and it's over.`);
-    showPanel(`Night ${game.night - 1} is over`, lines, `Start night ${game.night}`);
+    tellAshore(`Night ${game.night - 1} is over`, lines);
   },
   over() {
     const longest = game.night > best;
@@ -99,41 +117,46 @@ const tell = {
       best = game.night;
       try { localStorage.setItem("tiny-lighthouse-best", best); } catch {}
     }
-    showPanel("You lost three boats", [
-      `You kept the light until night ${game.night}, and brought in ${many(game.saved, "boat")}.`,
-      longest ? "That's your longest yet." : `Your longest is night ${best}.`,
+    tellAshore("You lost three boats", [
+      `You got to night ${game.night}${longest ? ", your longest yet" : ""}.`,
+      ...(longest ? [] : [`Your longest is night ${best}.`]),
+      `You brought in ${many(game.saved, "boat")}.`,
       "All the sailors swam ashore.",
-    ], "Play again");
+    ]);
   },
 };
 
 // ===== Starting and stopping =====
-function play() {
-  $("panel").hidden = true;
+function begin() {
+  if (!isAshore() || isAt(game) !== "dock") return;
+  wakeSound();
+  letGo();
+  if (game.mode === "over") startOver(game);
+  $("top").classList.remove("title");
+  startNight(game, calm.matches ? 0 : DUSK);
+  say(TONIGHT[game.night - 1] ?? "Guide the boats in.");
   showTop();
   sea.focus({ preventScroll: true });
-}
-
-function go() {
-  wakeSound();
-  if (game.mode === "pause") {
-    game.mode = "play";
-    return play();
-  }
-  if (game.mode === "over") startOver(game);
-  startNight(game);
-  say(TONIGHT[game.night - 1] ?? "Guide the boats in.");
-  play();
 }
 
 function pause() {
   if (game.mode !== "play") return;
   game.mode = "pause";
-  showPanel("Paused", [`It's night ${game.night}, and you've brought in ${many(game.saved, "boat")}.`], "Keep going");
+  letGo();
+  $("pwords").textContent = `It's night ${game.night}, and you've brought in ${many(game.saved, "boat")}.`;
+  $("panel").hidden = false;
+  $("go").focus({ preventScroll: true });
+}
+
+function goOn() {
+  if (game.mode !== "pause") return;
+  game.mode = "play";
+  $("panel").hidden = true;
+  sea.focus({ preventScroll: true });
 }
 
 function use(tool) {
-  if (game.mode !== "play" || !game.tools[tool]) return;
+  if (game.mode !== "play" || game.dusk || !game.tools[tool]) return;
   const words = TOOL_WORDS[tool];
   if (!useTool(game, tool)) return say(words.couldnt);
   sounds[tool]();
@@ -155,15 +178,18 @@ const aimAt = (e) => {
   game.aim.y = (e.clientY - above) / game.place.size;
 };
 sea.addEventListener("pointerdown", (e) => {
-  if (game.mode !== "play") return;
+  if (game.mode === "pause") return;
   e.preventDefault();
+  wakeSound();
   held = true;
-  aimAt(e);
+  if (isAshore()) walkTo(game, e.clientX / game.place.size, e.clientY / game.place.size);
+  else aimAt(e);
   sea.focus({ preventScroll: true });
   try { sea.setPointerCapture(e.pointerId); } catch {}
 });
 sea.addEventListener("pointermove", (e) => {
   if (game.mode === "play" && (held || e.pointerType === "mouse")) aimAt(e);
+  if (isAshore() && held) walkTo(game, e.clientX / game.place.size, e.clientY / game.place.size);
 });
 for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) sea.addEventListener(end, () => (held = false));
 sea.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -173,8 +199,13 @@ const named = (e) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
 addEventListener("keydown", (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const key = named(e);
-  if (key === "Escape" || key === "p") return game.mode === "pause" ? go() : pause();
-  if (game.mode !== "play") return;
+  if (key === "Escape" || key === "p") return game.mode === "pause" ? goOn() : pause();
+  if (game.mode === "pause") return;
+  if (isAshore() && (key === " " || key === "Enter") && e.target.tagName !== "BUTTON") {
+    e.preventDefault();
+    if (!e.repeat) begin();
+    return;
+  }
   if (TOOLS[key - 1]) return use(TOOLS[key - 1]);
   if (MOVES[key] && !(key === " " && e.target.tagName === "BUTTON")) {
     e.preventDefault();
@@ -188,9 +219,10 @@ addEventListener("blur", () => {
 });
 document.addEventListener("visibilitychange", () => document.hidden && pause());
 
-$("go").addEventListener("click", go);
+$("go").addEventListener("click", goOn);
+$("start").addEventListener("click", begin);
 $("pause").innerHTML = ICONS.pause;
-$("pause").addEventListener("click", () => (game.mode === "pause" ? go() : pause()));
+$("pause").addEventListener("click", () => (game.mode === "pause" ? goOn() : pause()));
 $("kit").innerHTML = TOOLS.map((tool) => `<button id="use-${tool}" aria-label="${TOOL_WORDS[tool].name}: ${TOOL_WORDS[tool].does}" title="${TOOL_WORDS[tool].does}"><span class="sq">${ICONS[tool]}</span>${TOOL_WORDS[tool].name}</button>`).join("");
 for (const tool of TOOLS) $(`use-${tool}`).addEventListener("click", () => {
   use(tool);
@@ -212,17 +244,22 @@ function frame(now) {
   // A slow frame moves the game on by less, instead of letting a boat jump over a rock.
   const dt = Math.min(0.05, (now - last) / 1000 || 0);
   last = now;
-  if (game.mode !== "pause" && !(game.mode === "title" && calm.matches && game.clock > 1)) {
+  if (game.mode !== "pause") {
+    // On the path, up and right are both up from the dock.
+    const way = isAshore() ? Math.sign([...keys].reduce((sum, key) => sum + MOVES[key][0] - MOVES[key][1], 0)) : 0;
+    walk(game, dt, way);
     if (game.mode === "play") for (const key of keys) {
       game.aim.x += MOVES[key][0] * 95 * dt;
       game.aim.y += MOVES[key][1] * 76 * dt;
     }
-    game.shining = held || keys.size > 0;
-    const happened = step(game, dt);
+    game.shining = game.mode === "play" && (held || keys.size > 0);
+    // The sea stands still between nights for anyone who has asked for less that moves.
+    const happened = isAshore() && calm.matches ? [] : step(game, dt);
     view.move(game, dt);
     for (const one of happened) tell[one.what](one);
   }
   showOil();
+  showStart();
   view.draw(game);
   requestAnimationFrame(frame);
 }
@@ -232,18 +269,24 @@ function start(was) {
   showSound();
   if (was?.night) {
     const { night, saved, lost, tools } = was;
-    Object.assign(game, { night, saved, lost, tools, mode: "again" });
-    showPanel(`Night ${night}`, [`You've brought in ${many(saved, "boat")} so far.`], `Start night ${night}`);
-  } else if (best > 1) $("pwords").append(Object.assign(document.createElement("p"), { textContent: `Your longest is night ${best}.` }));
+    Object.assign(game, { night, saved, lost, tools });
+    game.keeper.far = game.keeper.to = atDock(game.place);
+    tellAshore(`Night ${night}`, [`You've brought in ${many(saved, "boat")} so far.`]);
+  } else {
+    const touch = matchMedia("(hover: none)").matches;
+    tellAshore("Tiny Lighthouse", ["Walk down to the dock to start the night.", touch ? "Tap where you want to go." : "Click where you want to go, or use the arrow keys.", ...(best > 1 ? [`Your longest is night ${best}.`] : [])]);
+    $("top").classList.add("title");
+  }
   addEventListener("resize", () => {
     moveTo(game, here());
     view.fit(game.place);
+    $("start").hidden = true; // It's put back in the right place.
   });
   requestAnimationFrame(frame);
 }
 
 // Only on claude.ai, where the page reloads when a new version of it is put there: that keeps the night you're on.
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => (game.mode === "title" || game.mode === "over" ? {} : { night: game.night, saved: game.saved, lost: game.lost, tools: game.tools }));
+hot?.snapshot?.(() => (game.mode === "over" || (game.mode === "ashore" && !game.dawn && game.night === 1) ? {} : { night: game.night, saved: game.saved, lost: game.lost, tools: game.tools }));
 if (hot?.ready) hot.ready(start);
 else start(hot?.data);

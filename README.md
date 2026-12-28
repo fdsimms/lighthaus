@@ -2,7 +2,7 @@
 
 Tiny Lighthouse, a small pixel art game for a phone or a computer. You keep the light: hold on the water to shine it there, and boats sail toward
 it. Lead them past the rocks to the dock before the oil runs out. Bubbles mean a sea monster is coming up. Pirates steer around the rocks, unless
-you shine the light on one. Lose three boats and it's over.
+you shine the light on one. Lose three boats and it's over. Between nights you walk around the island, and the next night starts at the dock.
 
 It's plain HTML, CSS and JavaScript, with nothing to install and nothing to build.
 
@@ -16,7 +16,7 @@ Then open http://localhost:5173. (It uses the Python that comes with Xcode's com
 opening `index.html` by itself doesn't: browsers don't load a page's modules from a file.)
 
 Hold the mouse or a finger on the water to shine the light. The arrow keys and Space do the same. 1, 2 and 3 use the oil, the rope and the key, and P
-or Esc pauses.
+or Esc pauses. Between nights, click or tap where the keeper should go, or use the arrow keys. Space starts the night from the dock.
 
 ## Change it
 
@@ -28,6 +28,8 @@ npm run odds     # how many boats a simulated player loses, night by night
 | File | What's in it |
 |---|---|
 | `src/sea.js` | The rules: the light, the boats, the rocks, the sea monsters, the pirates, how each night gets harder |
+| `src/island.js` | Where the keeper walks between nights, and what they're next to |
+| `src/place.js` | Where everything stands in a window of any size, the doors included |
 | `src/view.js` | Draws everything that moves |
 | `src/scenery.js` | Draws the sky, the water, the land and the lighthouse, once for each size of window |
 | `src/pictures.js` | The boats, the pirates, the monster, the keeper and the buttons, as rows of letters |

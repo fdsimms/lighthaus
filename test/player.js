@@ -1,5 +1,6 @@
 // A simulated player, for testing how hard a night is. Its aim is perfect, so a person loses more boats than it does.
-import { atSea, newGame, onRocks, placeFor, startNight, step } from "../src/sea.js";
+import { placeFor } from "../src/place.js";
+import { atSea, newGame, onRocks, startNight, step } from "../src/sea.js";
 
 /** The same numbers every time for the same seed. */
 export function seeded(seed) {
@@ -63,7 +64,7 @@ export function playNight({ night, size, seed, play = () => {}, watch = () => {}
     play(game);
     watch(game, step(game, 1 / 30));
   }
-  return { game, brought: game.brought, lost: game.lost + 100, ended: game.mode === "morning", seconds: game.clock };
+  return { game, brought: game.brought, lost: game.lost + 100, ended: game.mode === "ashore", seconds: game.clock };
 }
 
 /** The share of boats lost over many nights, from 0 to 1. */

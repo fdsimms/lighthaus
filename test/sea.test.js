@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { atSea, isUp, MOST_LOST, newGame, onRocks, placeFor, pool, reaches, startNight, step, useTool } from "../src/sea.js";
+import { placeFor } from "../src/place.js";
+import { atSea, DUSK, isUp, MOST_LOST, newGame, onRocks, pool, reaches, startNight, step, useTool } from "../src/sea.js";
 import { leads, playNight, seeded, shareLost, WINDOWS } from "./player.js";
 
 const game = (night = 1, seed = 1) => {
@@ -141,4 +142,37 @@ test("boats stay on the water at every size", () => {
   for (const size of Object.values(WINDOWS)) for (let seed = 1; seed <= 15; seed++) playNight({ night: 6, size, seed, play: (g) => leads(g), watch: (g) => {
     for (const b of g.boats.filter(atSea)) if (!b.towed) assert.ok(b.x <= g.place.edge && b.y >= g.place.horizon && b.y <= g.place.low + 4);
   } });
+});
+
+test("nothing comes before it's dark, and holding the light on makes it dark sooner", () => {
+  const until = (shining) => {
+    const g = newGame(placeFor(1280, 720), seeded(1));
+    startNight(g, DUSK);
+    g.shining = shining;
+    let took = 0;
+    while (g.dusk > 0) {
+      took += 1 / 30;
+      const happened = step(g, 1 / 30);
+      assert.equal(g.boats.length, 0);
+      assert.equal(g.oil, 100);
+      assert.equal(happened.some((e) => e.what === "dark"), g.dusk === 0);
+    }
+    return took;
+  };
+  assert.ok(Math.abs(until(false) - DUSK) < 0.1);
+  assert.ok(until(true) < DUSK / 3);
+});
+
+test("a sea monster holds on to a boat, and goes under with it", () => {
+  const g = game(2);
+  Object.assign(g, { due: [99], nextMonster: Infinity, rocks: [], boats: [], monsters: [{ x: 80, y: 110, t: 4, rise: 4, stay: 3 }] });
+  g.due = [0];
+  run(g, 0.1);
+  Object.assign(g.boats[0], { x: 80, y: 110 });
+  run(g, 0.1);
+  assert.ok(g.boats[0].grabbed);
+  run(g, 1);
+  assert.equal(g.monsters.length, 1);
+  run(g, 1.2);
+  assert.equal(g.monsters.length, 0);
 });
