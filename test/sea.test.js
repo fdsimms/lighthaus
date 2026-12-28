@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { placeFor, shore } from "../src/place.js";
-import { ADRIFT, BOARDING, atSea, BLINDED, DUSK, farOut, FISHING, isAsleep, isUp, mostLost, newGame, NODDING, onRocks, PIRATES_ROOM, pool, reaches, seenFrom, startNight, step, useTool, wake } from "../src/sea.js";
+import { ADRIFT, BOARDING, atSea, BLINDED, DUSK, farOut, FISHING, isAsleep, isUp, newGame, NODDING, onRocks, PIRATES_ROOM, pool, reaches, seenFrom, startNight, step, useTool, wake } from "../src/sea.js";
+import { mostLost } from "../src/supplies.js";
 import { leads, playNight, seeded, WINDOWS } from "./player.js";
 
 const game = (night = 1, seed = 1) => {

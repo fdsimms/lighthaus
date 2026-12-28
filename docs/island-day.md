@@ -15,30 +15,30 @@ By day the island is a small, calm place to look after, and at night there's the
 ## Supplies (the owner's idea, 28 December 2026)
 
 Losing boats doesn't end a run. Running out of the supplies they bring does, so each lost boat makes the days after it harder. Sailors who are picked
-up bring a part of what their boat carried. Nothing in the game has changed yet: three lost boats still end a run.
+up bring a part of what their boat carried.
 
-Rough numbers, which came out about as hard as the game is now:
+It can be played on `test.html`, under "What ends it" (`src/supplies.js`). In the game itself, three lost boats still end a run.
 
 - A run starts with 10.
 - A boat that gets in brings 4. A crew that's picked up brings 2.
-- Each night uses up 5, and 2 more every night after that: 5, 7, 9, 11, 13, 15, 17, 19. Under 0, the run is over.
+- Each night uses 6, and 2 more every night after that: 6, 8, 10, 12, 14, 16, 18, 20. It was 1 less each night at first, and that was much easier than
+  three lost boats: 20 to 58% of the runs of a player more like a person got home, instead of 3 to 23%.
+- The run is over as soon as there can't be enough for the night anymore, even if every boat that's left gets in. So nobody plays on in a run that's lost.
+- With the ship home in, a keeper with too little left can still sail home. He just can't stay.
+- There's no spare boat to pick, because that's for a run that lost boats end.
 
-They're from 40 whole runs for each player and window, played once and then counted both ways (upright phone, sideways phone, computer):
+`npm run odds -- supplies`, 60 runs each, with every upgrade to be found (upright phone, sideways phone, computer):
 
-| Gets past night 8 | 3 lost boats, as now | Supplies |
+| Sails home | 3 lost boats | Supplies |
 |---|---|---|
-| Perfect aim | 73%, 85%, 95% | 83%, 95%, 100% |
-| More like a person | 18%, 40%, 55% | 18%, 38%, 73% |
-| Ignores sea monsters and sailors | 0%, 0%, 0% | 0%, 0%, 13% |
+| Perfect aim | 58%, 60%, 73% | 87%, 85%, 87% |
+| More like a person | 5%, 7%, 22% | 7%, 10%, 28% |
+| Ignores sea monsters and sailors | 0%, 0%, 2% | 0%, 0%, 8% |
 
-- The player who's more like a person has 8 to 13 left after each of the first four nights, and then it goes down.
-- A bad night can be made up for, but not often: of the runs that three lost boats would have ended by night 8, supplies let 0 of 33 through on an
-  upright phone, 4 of 24 sideways and 8 of 18 on a computer. The rest go on for some nights more and then run out.
 - That's without spending any. What the day costs has to come out of the same 10, so a boat has to bring more than 4 once there's something to buy.
 - To decide: what supplies are. One number is easy to read. Food, oil and wood would be three reasons to want one boat more than another, and then a
   boat has to show from far away what it carries.
 - To decide: whether the night's oil comes out of them. That would make a long night cost something.
-- The danger is a run that's lost long before it ends. When there's too little for tonight even if every boat gets in, the game should say so.
 
 ## People who move in (the owner's idea, 28 December 2026)
 

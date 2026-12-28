@@ -35,7 +35,8 @@ export const has = (game, id) => game.has[id] ?? 0;
 /** Only the ones there are, for a list that was kept by another version of the game. */
 export const known = (ids) => [...new Set(Array.isArray(ids) ? ids : [])].filter((id) => IDS.includes(id));
 
-const canHave = (game, id) => !has(game, id);
+/** A spare boat is for a run that lost boats end (supplies.js). */
+const canHave = (game, id) => !has(game, id) && !(id === "spare" && game.supplies !== null);
 
 /** Up to `count` different ones out of a list, in any order. */
 function some(game, ids, count) {

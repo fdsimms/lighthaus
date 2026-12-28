@@ -5,6 +5,7 @@ import { pickForecast } from "../src/forecasts.js";
 import { goHome, shipIsIn, stay } from "../src/home.js";
 import { iceAt, THIN } from "../src/ice.js";
 import { choose, has } from "../src/upgrades.js";
+import { START } from "../src/supplies.js";
 
 /** The same numbers every time for the same seed. */
 export function seeded(seed) {
@@ -232,8 +233,9 @@ export function shareLost(options, nights = 40) {
 }
 
 /** Plays a whole run, picking upgrades with `pick`, and answers which night it ended on. `found` are the ones earlier runs added. */
-export function playRun({ size, seed, found = [], pick = (game) => game.offer[0], forecast = (game) => game.forecasts[0], play = person(), longest = 30, sails = false }) {
+export function playRun({ size, seed, found = [], pick = (game) => game.offer[0], forecast = (game) => game.forecasts[0], play = person(), longest = 30, sails = false, supplies = false }) {
   const game = newGame(placeFor(...size), seeded(seed), { found });
+  if (supplies) game.supplies = START;
   while (game.mode !== "over" && game.night < longest) {
     if (shipIsIn(game)) {
       if (sails) {
@@ -241,8 +243,9 @@ export function playRun({ size, seed, found = [], pick = (game) => game.offer[0]
         while (game.mode === "sailing") step(game, 1 / 30);
         break;
       }
-      stay(game);
+      if (!stay(game)) goHome(game); // There's too little to stay.
     }
+    if (game.mode === "sailing") break;
     if (game.offer.length) choose(game, pick(game));
     if (game.forecasts.length) pickForecast(game, forecast(game));
     startNight(game);

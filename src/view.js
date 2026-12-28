@@ -637,7 +637,13 @@ export function makeView(canvas, icy = false) {
   function drawUpThere({ tower, lamp }, { inside, doze, clock }, who) {
     if (inside < CLIMB) return;
     if (doze) return drawAsleep(tower, lamp, clock, who);
-    g.drawImage(wave > 0 && Math.floor(wave * 5) % 2 ? who.waving : who.still, tower - 15, lamp - 5);
+    const picture = wave > 0 && Math.floor(wave * 5) % 2 ? who.waving : who.still;
+    // He looks out at the sea.
+    g.save();
+    g.translate(tower - 15 + picture.width, lamp - 5);
+    g.scale(-1, 1);
+    g.drawImage(picture, 0, 0);
+    g.restore();
     railing(tower, lamp);
   }
 
@@ -652,7 +658,7 @@ export function makeView(canvas, icy = false) {
     const { x, y } = onPath(place, far), picture = walked ? who.walking[Math.floor(walked / 4) % 2] : wave > 0 && Math.floor(wave * 5) % 2 ? who.waving : who.still;
     g.save();
     g.translate(Math.round(x), Math.round(y) - 15);
-    if (walked && left) g.scale(-1, 1);
+    if (left) g.scale(-1, 1);
     g.drawImage(picture, -6, 0);
     g.restore();
   }

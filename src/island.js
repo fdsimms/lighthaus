@@ -57,7 +57,7 @@ export function goIn({ keeper, place }) {
 /** Back out of the lighthouse door, looking at the sea. */
 export function comeOut({ keeper, place }) {
   keeper.far = keeper.to = atDoor(place, "lighthouse");
-  Object.assign(keeper, { inside: 0, walked: 0 });
+  Object.assign(keeper, { inside: 0, walked: 0, left: true });
 }
 
 /** Keeps the keeper where they were on the island when the window changes size: on the dock, at the same door, or as far along. */
@@ -82,7 +82,9 @@ export function walk(game, dt, way = 0) {
   keeper.far = was + Math.sign(by) * Math.min(Math.abs(by), SPEED * dt);
   if (Math.abs(by) < 0.01) return void (keeper.walked = 0);
   keeper.walked += Math.abs(keeper.far - was);
-  keeper.left = onPath(place, keeper.far).x < onPath(place, was).x;
+  // It stays that way when he stops, and on a part that goes straight up or down.
+  const right = onPath(place, keeper.far).x - onPath(place, was).x;
+  if (right) keeper.left = right < 0;
 }
 
 /** What the keeper is next to: dock, lighthouse, cottage or null. */

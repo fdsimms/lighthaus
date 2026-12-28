@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isAt, onPath, pathLength, walk, walkTo } from "../src/island.js";
+import { comeOut, goIn, isAt, onPath, pathLength, walk, walkTo } from "../src/island.js";
 import { placeFor } from "../src/place.js";
 import { moveTo, newGame } from "../src/sea.js";
-import { playNight, WINDOWS } from "./player.js";
+import { playNight, seeded, WINDOWS } from "./player.js";
 
 const walkFor = (g, seconds, way) => {
   for (let i = 0; i < seconds * 30; i++) walk(g, 1 / 30, way);
@@ -70,4 +70,21 @@ test("turning the phone keeps the keeper on the dock or at the same door", () =>
     moveTo(g, placeFor(750, 390));
     assert.equal(isAt(g), at);
   }
+});
+
+test("the keeper keeps facing the way he walked, and looks at the sea when he comes out", () => {
+  const game = newGame(placeFor(...WINDOWS.computer), seeded(1)), { doors, top, dock } = game.place;
+  const go = (x, y) => {
+    walkTo(game, x, y);
+    for (let t = 0; t < 40; t += 1 / 30) walk(game, 1 / 30);
+    return [game.keeper.walked, game.keeper.left];
+  };
+  assert.equal(game.keeper.left, true);
+  assert.deepEqual(go(dock.x, dock.y), [0, true]);
+  assert.deepEqual(go(doors.cottage, top), [0, false]);
+  assert.deepEqual(go(doors.lighthouse, top), [0, true]);
+  go(doors.cottage, top);
+  goIn(game);
+  comeOut(game);
+  assert.equal(game.keeper.left, true);
 });

@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { placeFor } from "../src/place.js";
-import { ADRIFT, areCalled, BELL, DOCK_LAMP, hasRoom, mostLost, newGame, nextSpecial, pool, startNight, startOver, step, useTool } from "../src/sea.js";
+import { ADRIFT, areCalled, BELL, DOCK_LAMP, hasRoom, newGame, nextSpecial, pool, startNight, startOver, step, useTool } from "../src/sea.js";
+import { mostLost } from "../src/supplies.js";
 import { choose, findNew, has, known, offerThree, UPGRADES } from "../src/upgrades.js";
 import { person, playRun, seeded, WINDOWS } from "./player.js";
 

@@ -17,7 +17,7 @@ night. Another keeper takes over after you.
 Once you've met a few dangers, you also pick one of two forecasts before each night, such as pirates or fog. The one you pick is worse than usual, and there's none of the other, or less of it.
 The upgrades you've found are kept in the browser, along with your longest night and how many times you've sailed home.
 
-`test.html` is for trying things out: pick a night, how much of each danger there is, and any upgrades and boats, and play that night. Lost boats don't end it, and it doesn't touch what's kept from the game.
+`test.html` is for trying things out: pick a night, how much of each danger there is, and any upgrades and boats, and play that night. Lost boats don't end it unless you want them to, and it doesn't touch what's kept from the game. It can also go on night after night until your supplies run out, which is a test of another way to lose.
 
 `ice.html` is a test on its own: five nights on an icy sea. Boats sink on ice, which the light melts. Icebergs drift past, and killer whales hunt the boats until you lead them to the fish.
 
@@ -46,6 +46,7 @@ npm run odds     # how many boats a simulated player loses, night by night
 npm run odds -- upgrades   # what each upgrade is worth
 npm run odds -- runs       # which night whole runs end on
 npm run odds -- forecasts  # what more or less of each danger does to a night
+npm run odds -- supplies   # whole runs that end when supplies run out, next to ones that three lost boats end
 npm run odds -- ice        # the nights on the icy sea
 ```
 
@@ -55,6 +56,7 @@ npm run odds -- ice        # the nights on the icy sea
 | `src/sea.js` | The rules: the light, the boats, the rocks, the sea monsters, the pirates, the sirens, the sailors in the water, how each night gets harder |
 | `src/upgrades.js` | The upgrades: what there is, what's on offer, what a run finds. What each one does is in `sea.js` |
 | `src/forecasts.js` | The two forecasts before a night. What more or none of each danger means is in `sea.js` |
+| `src/supplies.js` | What ends a run: three lost boats, or on `test.html` running out of supplies |
 | `src/trying.js` | What a night that was set up on `test.html` does to the game |
 | `src/trypage.js` | What there is to pick there |
 | `src/ice.js` | The rules of the ice: where it is, how it melts and freezes, the icebergs. The killer whales are in `sea.js` |

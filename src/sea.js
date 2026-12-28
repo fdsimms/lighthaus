@@ -5,11 +5,9 @@ import { shore } from "./place.js";
 import { isOn, much } from "./forecasts.js";
 import { breakIce, freeze, freezesAt, iceNight, ICE_NIGHTS, isShut, moveIce, refreeze, sendBerg } from "./ice.js";
 import { getReady, LAST_NIGHT, moveShip, shipBerth } from "./home.js";
+import { bring, counted, isLost, START, uses } from "./supplies.js";
 import { findNew, has } from "./upgrades.js";
 
-const MOST_LOST = 3;
-/** How many lost boats end the game. */
-export const mostLost = (game) => (game.endless ? Infinity : MOST_LOST + has(game, "spare"));
 /** How many boats come each night. The last is for every night after it. */
 const BOATS = [1, 2, 3, 3, 4, 4, 5, 5, 6];
 /** The first three are found again in the morning. The bell and the special boats come back by themselves every night, for whoever has them. */
@@ -54,6 +52,7 @@ export function newGame(place, random = Math.random, { best = 0, found = [], hom
     night: 1, saved: 0, lost: 0, brought: 0,
     has: {}, offer: [], // the upgrades of this run, and the ones to pick from
     forecasts: [], tonight: null, // the two to pick from, and which danger there is more of and which there is none of
+    supplies: null, // only counted on test.html, for a run they decide (supplies.js)
     looted: 0, // pirate ships wrecked since their treasure was last enough for a tool
     oil: 100, tools: { oil: 1, rope: 1, key: 1 }, wound: 0,
     stopped: 0, // how long the boats still stand still after the bell
@@ -82,6 +81,7 @@ export function newGame(place, random = Math.random, { best = 0, found = [], hom
 
 export function startOver(game) {
   Object.assign(game, { night: 1, saved: 0, lost: 0, looted: 0, has: {}, offer: [], forecasts: [], tonight: null, specials: [], tools: { oil: 1, rope: 1, key: 1 } });
+  if (counted(game)) game.supplies = START;
 }
 
 /** How long it takes to get dark, in seconds. */
@@ -185,8 +185,8 @@ export function step(game, dt) {
   if (game.mode === "play") {
     fallAsleep(game, dt, happened);
     const dark = !game.lit;
-    // It goes out with the last boat that could be lost.
-    game.lit = game.shining && !isAsleep(game) && game.lost < mostLost(game);
+    // It goes out when the run is lost.
+    game.lit = game.shining && !isAsleep(game) && !isLost(game);
     if (dark && game.lit) takeAlong(game);
     game.wound = Math.max(0, game.wound - dt);
     game.stopped = Math.max(0, game.stopped - dt);
@@ -233,7 +233,7 @@ export function step(game, dt) {
 }
 
 function endNight(game, dt, happened) {
-  const lost = game.lost >= mostLost(game);
+  const lost = isLost(game);
   if (!lost && (game.due.length || outThere(game))) return;
   if (!lost && !game.ending && stillOut(game)) {
     // Not right away, so that there's time to read how the last boat was lost.
@@ -262,14 +262,17 @@ function endNight(game, dt, happened) {
     game.brought++;
     game.saved++;
     game.lost -= boat.aboard;
+    bring(game, 1, boat.aboard);
   }
-  const used = FOUND_AGAIN.filter((tool) => !game.tools[tool]), gifts = has(game, "box") ? used : used.length && game.brought ? [pick(game, used)] : [];
+  const used = uses(game.night);
+  if (counted(game)) game.supplies -= used;
+  const gone = FOUND_AGAIN.filter((tool) => !game.tools[tool]), gifts = has(game, "box") ? gone : gone.length && game.brought ? [pick(game, gone)] : [];
   for (const tool of gifts) game.tools[tool] = 1;
   if (game.icy && game.night >= ICE_NIGHTS.length) {
     Object.assign(game, { mode: "over", best: game.night });
     return void happened.push({ what: "kept", brought: game.saved });
   }
-  happened.push({ what: "morning", brought: game.brought, waited: waited.length, of: game.boats.length, pirates: game.pirates.filter((ship) => ship.sunk).length, drowned: game.drowned, gifts, ship: game.shipAt && (game.boats.some((b) => b.ferry && b.docked) ? "in" : "lost") });
+  happened.push({ what: "morning", brought: game.brought, waited: waited.length, of: game.boats.length, pirates: game.pirates.filter((ship) => ship.sunk).length, drowned: game.drowned, gifts, used, ship: game.shipAt && (game.boats.some((b) => b.ferry && b.docked) ? "in" : "lost") });
   game.night++;
   if (!game.icy) getReady(game);
 }
@@ -388,6 +391,7 @@ function sail(game, boat, dt, happened) {
     game.oil = Math.min(100, game.oil + 25 + boat.net * CATCH);
     // A crew that's brought in is a boat that wasn't lost.
     game.lost -= boat.aboard;
+    bring(game, 1, boat.aboard);
     if (boat.net >= 1 && has(game, "nets")) for (const tool of FOUND_AGAIN) game.tools[tool] = 1;
     happened.push({ what: "docked", net: boat.net, crews: boat.aboard, ferry: boat.ferry });
   }
@@ -582,6 +586,7 @@ function loseSpecial(game, boat, happened) {
 function bringSailors(game, boat, happened) {
   if (!boat.aboard || !atTheDock(game.place.dock, boat)) return;
   game.lost -= boat.aboard;
+  bring(game, 0, boat.aboard);
   happened.push({ what: "rescued", crews: boat.aboard });
   boat.aboard = 0;
 }
@@ -684,7 +689,7 @@ function drown(game, who, happened) {
     game.under.push({ x, y, crews, t: -0.35 * i, drowning: true });
     game.drowned += crews;
   });
-  happened.push({ what: "drowned", over: !!(game.lost >= mostLost(game) || !(game.due.length || outThere(game))) });
+  happened.push({ what: "drowned", over: !!(isLost(game) || !(game.due.length || outThere(game))) });
 }
 
 // ===== The fishing boat =====

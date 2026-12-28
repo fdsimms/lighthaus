@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DANGERS } from "../src/forecasts.js";
 import { placeFor } from "../src/place.js";
-import { mostLost, newGame, startNight, step } from "../src/sea.js";
+import { newGame, startNight, step } from "../src/sea.js";
+import { mostLost } from "../src/supplies.js";
 import { cleaned, setUp, TRY_NIGHTS, usual } from "../src/trying.js";
 import { UPGRADES } from "../src/upgrades.js";
 import { person, seeded, WINDOWS } from "./player.js";
@@ -46,17 +47,18 @@ test("the usual dangers of a night are the ones a run has then", () => {
 
 test("lost boats only end it when that's picked", () => {
   const g = newGame(placeFor(...WINDOWS.computer), seeded(3));
-  for (const ends of [false, true]) {
+  for (const ends of ["never", "boats"]) {
     setUp(g, { night: 9, dangers: usual(9), ends });
     startNight(g);
     while (g.mode === "play" && g.clock < 200) step(g, 1 / 30);
-    assert.equal(g.mode, ends ? "over" : "ashore");
-    assert.equal(mostLost(g), ends ? 3 : Infinity);
+    assert.equal(g.mode, ends === "boats" ? "over" : "ashore");
+    assert.equal(mostLost(g), ends === "boats" ? 3 : Infinity);
   }
 });
 
 test("a choice from another version of the game is made into one that works", () => {
-  assert.deepEqual(cleaned({ night: 99, dangers: { fog: 7 }, has: ["gone", "bell"] }), { night: TRY_NIGHTS, dangers: usual(TRY_NIGHTS), has: ["bell"], ends: false });
+  assert.deepEqual(cleaned({ night: 99, dangers: { fog: 7 }, has: ["gone", "bell"] }), { night: TRY_NIGHTS, dangers: usual(TRY_NIGHTS), has: ["bell"], ends: "never" });
+  assert.deepEqual([true, false, "supplies"].map((ends) => cleaned({ ends }).ends), ["boats", "never", "supplies"]);
   assert.deepEqual(cleaned(undefined).night, 1);
   const g = newGame(placeFor(...WINDOWS.computer), seeded(1));
   setUp(g, { night: 2, has: Object.keys(UPGRADES) });

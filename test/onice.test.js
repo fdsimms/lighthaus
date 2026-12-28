@@ -128,5 +128,5 @@ test("there are only so many nights on the ice, and nothing from open water come
 test("every page has what main.js looks for", () => {
   const ids = (page) => [...readFileSync(new URL(`../${page}`, import.meta.url), "utf8").matchAll(/ id="(\w+)"/g)].map((m) => m[1]);
   assert.deepEqual(ids("ice.html"), ids("index.html"));
-  assert.deepEqual(ids("test.html").filter((id) => !["change", "setup"].includes(id)), ids("index.html"));
+  assert.deepEqual(ids("test.html").filter((id) => !["change", "setup", "stock"].includes(id)), ids("index.html"));
 });

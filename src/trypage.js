@@ -1,6 +1,7 @@
 // What's on the test page before a night: everything there is to pick. What the choices do is in trying.js.
 import { DANGERS } from "./forecasts.js";
 import { DANGER_ICONS, UPGRADE_ICONS } from "./pictures.js";
+import { BOAT, CREW, START, uses } from "./supplies.js";
 import { cleaned, TRY_NIGHTS, usual } from "./trying.js";
 import { UPGRADES } from "./upgrades.js";
 
@@ -19,7 +20,8 @@ export function tryPage(root, start) {
 <h3>Boats</h3><div class="picks">${yesNo("fish", "Fishing boat")}${yesNo("ship", "Your ship home")}</div>
 <h3>Upgrades</h3><div class="picks">${Object.entries(UPGRADES).map(([id, { name, does }]) => `<button class="pick" data-has="${id}" title="${does}">${UPGRADE_ICONS[id]}${name}</button>`).join("")}</div>
 <div class="picks all"><button class="pick" data-all="1">Pick all</button><button class="pick" data-all="0">Pick none</button></div>
-<h3>Lost boats</h3><div class="picks"><button class="pick" data-ends="0">Never end the night</button><button class="pick" data-ends="1">End the run, as in the game</button></div>
+<h3>What ends it</h3><div class="picks"><button class="pick" data-ends="never">Nothing</button><button class="pick" data-ends="boats">Lost boats, as in the game</button><button class="pick" data-ends="supplies">Running out of supplies</button></div>
+<p id="tryends"></p>
 </div><div class="setupgo"><button class="big" id="trygo"></button></div>`;
 
   const press = (el, on) => el.setAttribute("aria-pressed", !!on);
@@ -30,9 +32,15 @@ export function tryPage(root, start) {
       if (danger) press(el, choice.dangers[danger] === Number(much));
       if (yes) press(el, choice.dangers[yes]);
       if (has) press(el, choice.has.includes(has));
-      if (ends) press(el, choice.ends === (ends === "1"));
+      if (has === "spare") el.disabled = choice.ends === "supplies"; // It's for a run that lost boats end.
+      if (ends) press(el, choice.ends === ends);
       if (by) el.disabled = choice.night + Number(by) < 1 || choice.night + Number(by) > TRY_NIGHTS;
     }
+    root.querySelector("#tryends").textContent = {
+      never: "Lose as many boats as you like.\nIt's over after this night.",
+      boats: `${choice.has.includes("spare") ? "Four" : "Three"} lost boats end it.\nIt's over after this night.`,
+      supplies: `You start with ${START} supplies.\nA boat that gets in brings ${BOAT}.\nSailors who are picked up bring ${CREW}.\nNight ${choice.night} uses ${uses(choice.night)}, and each night after it uses 2 more.\nThe nights go on until you run out or sail home.`,
+    }[choice.ends];
     root.querySelector("#trygo").textContent = `Start night ${choice.night}`;
   }
   root.addEventListener("click", (e) => {
@@ -45,7 +53,8 @@ export function tryPage(root, start) {
     if (yes) choice.dangers[yes] = choice.dangers[yes] ? 0 : 1;
     if (has) choice.has = choice.has.includes(has) ? choice.has.filter((id) => id !== has) : [...choice.has, has];
     if (all) choice.has = all === "1" ? Object.keys(UPGRADES) : [];
-    if (ends) choice.ends = ends === "1";
+    if (ends) choice.ends = ends;
+    choice = cleaned(choice);
     show();
     if (el.id !== "trygo") return;
     try { localStorage.setItem(KEPT, JSON.stringify(choice)); } catch {}

@@ -2,6 +2,7 @@
 // it, which ends the run well, or stay another night, and then another ship comes. Like sea.js, this never draws or touches the page.
 import { offerForecasts } from "./forecasts.js";
 import { comeOut } from "./island.js";
+import { canStay } from "./supplies.js";
 import { findNew, offerThree } from "./upgrades.js";
 
 /**
@@ -36,7 +37,7 @@ const castOff = (game) => Object.assign(game.boats.find((b) => b.ferry && b.dock
 
 /** The ship leaves without the keeper. */
 export function stay(game) {
-  if (!shipIsIn(game)) return false;
+  if (!shipIsIn(game) || !canStay(game)) return false;
   castOff(game);
   getReady(game);
   return true;
