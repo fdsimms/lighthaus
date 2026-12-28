@@ -13,7 +13,7 @@ import { choose, has, known, UPGRADES } from "./upgrades.js";
 import { makeView } from "./view.js";
 
 const $ = (id) => document.getElementById(id);
-/** On ice.html it's the frozen sea (ice.js). */
+/** On ice.html it's the icy sea (ice.js). */
 const icy = document.body.dataset.place === "ice", key = (what) => `tiny-lighthouse-${icy ? "ice-" : ""}${what}`;
 /** On test.html any night can be set up (trying.js), and nothing is kept from it. */
 const testing = document.body.dataset.place === "test";
@@ -102,8 +102,8 @@ function showTop() {
   if (!ashore) $("night").textContent = `Night ${game.night}`;
   $("use-bell").hidden = !has(game, "bell");
   showBoat();
-  // There's only one boat on night 1, and on the ice boats wait for each other.
-  $("narrow").hidden = icy || game.night < 2;
+  // There's only one boat on night 1, but not on the ice.
+  $("narrow").hidden = !icy && game.night < 2;
   $("narrow").disabled = game.mode !== "play";
   $("narrow").setAttribute("aria-pressed", !!game.narrow);
   for (const tool of TOOLS) $(`use-${tool}`).disabled = !game.tools[tool] || game.mode !== "play";
@@ -300,9 +300,10 @@ const tell = {
   },
   wrecked({ by, ferry, x, y, adrift }) {
     sounds.crash();
+    if (by === "ice") sounds.crack();
     view.burst(by === "monster" ? "splash" : "wreck", x, y);
     const boat = ferry ? "your ship home" : "a boat";
-    const how = { rocks: ferry ? "Your ship home hit the rocks." : "A boat hit the rocks.", monster: `A sea monster sank ${boat}.`, pirates: `Pirates sank ${boat}.`, sirens: `The sirens drew ${boat} onto the rocks.`, dynamite: `The dynamite sank ${boat}.` }[by];
+    const how = { rocks: ferry ? "Your ship home hit the rocks." : "A boat hit the rocks.", monster: `A sea monster sank ${boat}.`, pirates: `Pirates sank ${boat}.`, sirens: `The sirens drew ${boat} onto the rocks.`, dynamite: `The dynamite sank ${boat}.`, ice: "A boat hit the ice.", berg: "A boat hit an iceberg.", whale: "A killer whale sank a boat." }[by];
     say(how + andThen(adrift));
   },
   blast({ x, y, rock, sirens, monsters, pirates }) {
@@ -361,7 +362,7 @@ const tell = {
     ], found);
   },
 };
-if (icy) Object.assign(tell, iceTell({ game, say, sounds, view, keep, tellAshore }));
+if (icy) Object.assign(tell, iceTell({ game, say, sounds, view, keep, finish }));
 
 // ===== Starting and stopping =====
 /** With a ship in, home from the dock, or another night from the lighthouse. */
@@ -444,7 +445,7 @@ function leavePanel() {
   $("panel").hidden = true;
   $("panel").classList.remove("ended");
   if (setup) return setup.show();
-  tellAshore("Your next run", ["Night 1 again, with no upgrades.", ...(found.length ? ["You can be offered new ones now."] : [])]);
+  tellAshore("Your next run", [icy ? "Night 1 again." : "Night 1 again, with no upgrades.", ...(found.length ? ["You can be offered new ones now."] : [])]);
   showFound(found);
   sea.focus({ preventScroll: true });
 }
@@ -468,7 +469,7 @@ function use(tool) {
 
 /** A narrow light is seen from half as far, so it leads one boat out of a few. */
 function setNarrow(on) {
-  if (game.mode !== "play" || game.dusk || icy || game.night < 2 || game.narrow === on) return;
+  if (game.mode !== "play" || game.dusk || (!icy && game.night < 2) || game.narrow === on) return;
   game.narrow = on;
   sounds[on ? "narrow" : "wide"]();
   showTop();

@@ -1,6 +1,7 @@
 // Draws the game, thirty to sixty times a second. It only looks at the game, and never changes it.
 import { LEAVING, shipIsIn } from "./home.js";
-import { drawComing, drawFrozen, drawNorthernLights, drawSnow, drawWalkers, drawWays, makeFrost } from "./frost.js";
+import { drawNorthernLights, drawSnow, makeFrost } from "./frost.js";
+import { drawWhale } from "./whales.js";
 import { CLIMB, isAt, onPath } from "./island.js";
 import { blinded, boatPicture, catches, keeperOf, leaping, monster, notes, paper, rockPicture, siren } from "./pictures.js";
 import { shore } from "./place.js";
@@ -25,7 +26,7 @@ const SPLASHES = {
   splash: { count: 18, colors: ["#dff1ff", "#8fc4e8", "#ffffff"], wide: 10, x: 20, up: [10, 38], long: [0.5, 1] },
 };
 
-/** `icy` is the frozen sea (ice.js), which frost.js draws. */
+/** `icy` is the icy sea (ice.js), which frost.js and whales.js draw. */
 export function makeView(canvas, icy = false) {
   const g = canvas.getContext("2d");
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -105,13 +106,13 @@ export function makeView(canvas, icy = false) {
   const sizeOf = (place, y) => (y < place.horizon + 12 ? "speck" : farOut(place, y) ? "far" : "near");
 
   // ===== What's on the water =====
-  function things(p, game, isLit, list = [...game.rocks, ...game.boats, ...game.specials, ...game.pirates, ...game.monsters, ...game.adrift, ...game.under, ...game.boarding, ...game.walking]) {
+  function things(p, game, isLit, list = [...game.rocks, ...game.boats, ...game.specials, ...game.pirates, ...game.monsters, ...game.adrift, ...game.under, ...game.boarding, ...game.whales]) {
     const deep = (o) => (o.grabbed ? o.grabbed.y + 1 : o.boat ? o.boat.y + 0.5 : o.y);
     for (const thing of list.sort((a, b) => deep(a) - deep(b))) {
       if (thing.rise) drawMonster(p, game, thing, isLit);
       else if (thing.r) drawRock(p, game, thing, isLit);
       else if (thing.boat) drawBoarding(p, game, thing, isLit);
-      else if (thing.afoot) drawWalkers(p, game, thing, isLit);
+      else if (thing.whale) drawWhale(p, game, thing, isLit);
       else if (thing.drowning) drawDrowning(p, game, thing, isLit);
       else if (thing.crews) drawSailors(p, game, thing, isLit);
       else if (thing.grabbed) drawGrabbed(p, game, thing, isLit);
@@ -272,9 +273,10 @@ export function makeView(canvas, icy = false) {
     p.globalAlpha = 1;
   }
 
-  /** Fish jump where the fishing boat wants to go, until its nets are full. */
-  function drawFish({ fish: spot, boats, clock }) {
-    if (!spot || !boats.some((b) => b.fishing && !b.sunk && !b.docked && b.net < 1)) return;
+  /** Fish jump where the fishing boat wants to go, until its nets are full, and where the whales can be led. */
+  function drawFish({ fish, shoal, boats, whales, dueWhales, clock }) {
+    const spot = fish && boats.some((b) => b.fishing && !b.sunk && !b.docked && b.net < 1) ? fish : whales.length || dueWhales.length ? shoal : null;
+    if (!spot) return;
     for (let i = 0; i < 3; i++) {
       const at = clock * 0.55 + i / 3, t = (at % 1) * 2.2, turn = Math.floor(at), from = spot.x - 9 + ((turn * 5 + i * 7) % 11), y = Math.round(spot.y + ((turn * 3 + i * 4) % 7) - 3);
       if (t < 1) {
@@ -303,7 +305,8 @@ export function makeView(canvas, icy = false) {
 
   function drawBoat(p, game, boat, isLit) {
     const picture = boatPicture(boat, sizeOf(game.place, boat.y))[isLit ? "lit" : "dark"], { width: w, height: h } = picture;
-    const under = boat.sunk ? Math.min(h, Math.round(boat.sunk * 9)) : 0;
+    // One that a whale rammed is low in the water.
+    const under = boat.sunk ? Math.min(h, Math.round(boat.sunk * 9)) : boat.leaks && !boat.docked ? 2 : 0;
     const x = Math.round(boat.x - w / 2), y = Math.round(boat.y - h + 3) + Math.round(Math.sin(game.clock * 2 + boat.rocking) * 0.9) + under;
     p.globalAlpha = leavingAlpha(boat.leaving);
     if (h > under) {
@@ -313,13 +316,21 @@ export function makeView(canvas, icy = false) {
         p.scale(-1, 1);
       } else p.translate(x, 0);
       p.drawImage(picture, 0, 0, w, h - under, 0, y, w, h - under);
-      const pile = !under && boat.net > 0.08 && catches[Math.min(catches.length, Math.ceil(boat.net * catches.length)) - 1][isLit ? "lit" : "dark"];
+      const pile = !boat.sunk && boat.net > 0.08 && catches[Math.min(catches.length, Math.ceil(boat.net * catches.length)) - 1][isLit ? "lit" : "dark"];
       if (pile) p.drawImage(pile, 0, y + 8 - pile.height);
       p.restore();
     }
     if (boat.sunk) return;
     p.fillStyle = isLit ? "#dff1ff" : "#4d6fb0";
-    p.fillRect(x + 1, y + h, w - 2, 1);
+    p.fillRect(x + 1, y + h - under, w - 2, 1);
+    if (under) {
+      // The crew throws the water back out.
+      p.fillStyle = "#8fe0ff";
+      for (let i = 0; i < 6; i++) {
+        const t = (game.clock * 1.3 + (i >> 1) * 0.12) % 1, side = i % 2 ? 1 : -1;
+        if (t < 0.7) p.fillRect(Math.round(boat.x + side * (4 + t * 11)), Math.round(y + h - 5 - Math.sin((t / 0.7) * Math.PI) * 6), 1, 1);
+      }
+    }
     if (boat.ferry) drawOnShip(p, game, boat, isLit, { x, y, w });
     p.globalAlpha = 1;
     if (boat.kind === "dynamite") {
@@ -511,7 +522,7 @@ export function makeView(canvas, icy = false) {
     }
     // What stands in the light is lit to its top, which sticks up past the edge of it.
     g.globalAlpha = glow;
-    things(g, game, true, [...game.rocks, ...game.boats, ...game.specials, ...game.pirates, ...game.monsters.filter(isUp), ...game.boarding, ...game.walking].filter((o) => (!o.sunk || o.grabbed) && ((o.x - aim.x) / rx) ** 2 + ((o.y - aim.y) / ry) ** 2 < 1));
+    things(g, game, true, [...game.rocks, ...game.boats, ...game.specials, ...game.pirates, ...game.monsters.filter(isUp), ...game.boarding, ...game.whales].filter((o) => (!o.sunk || o.grabbed) && ((o.x - aim.x) / rx) ** 2 + ((o.y - aim.y) / ry) ** 2 < 1));
     g.globalAlpha = 1;
   }
 
@@ -665,8 +676,7 @@ export function makeView(canvas, icy = false) {
     }
     for (const boat of [...boats, ...game.specials]) {
       const x = Math.round(boat.x), y = Math.round(boat.y - (farOut(place, boat.y) ? 17 : 23));
-      if (boat.frozen > 0.2 && !boat.sunk && !boat.docked) drawFrozen(g, boat, x, y, clock);
-      else if (boat.warn && !boat.kind && areCalled(game)) drawHeart(x, y + 3, Math.sin(clock * 7 + boat.rocking) > 0);
+      if (boat.warn && !boat.kind && areCalled(game)) drawHeart(x, y + 3, Math.sin(clock * 7 + boat.rocking) > 0);
       else if (boat.warn && Math.floor(clock * 6) % 3) {
         g.fillStyle = "#2b1c33";
         g.fillRect(x - 2, y - 1, 5, 9);
@@ -845,10 +855,6 @@ export function makeView(canvas, icy = false) {
     if (!evening && !dawn) drawDockLamp(game);
     if (!evening && !dawn) drawLightship(game);
     if (!evening && !dawn) drawLed(game);
-    if (frost && !evening && !dawn) {
-      drawComing(g, game);
-      drawWays(g, game);
-    }
     drawWayIn(game, clock);
     drawKeeper(game);
     if (frost && !calm.matches) drawSnow(g, place, clock);

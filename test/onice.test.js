@@ -1,133 +1,132 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { BERG_ROOM, breakIce, CELL, CRUSHED, iceAt, ICE_NIGHTS, isShut, THIN, theWay } from "../src/ice.js";
+import { BERG_ROOM, freezesAt, iceAt, ICE_NIGHTS, isShut } from "../src/ice.js";
 import { placeFor } from "../src/place.js";
-import { newGame, startNight, startOver, step } from "../src/sea.js";
-import { drags, opens, playIceNight, shareLostOnIce } from "./onice.js";
-import { seeded, WINDOWS } from "./player.js";
+import { atSea, EATING, newGame, PIRATES_ROOM, startNight, startOver, step } from "../src/sea.js";
+import { playIceNight, shareLostOnIce } from "./onice.js";
+import { person, seeded, WINDOWS } from "./player.js";
 
 const AT = 1 / 30;
-/** A night with one boat that's far out on new ice, with no rocks, no cracks and no icebergs. */
-function oneBoat(size = WINDOWS.computer) {
+/** A night with nothing in it but the ice and whatever is put there. Another boat is due much later, so it goes on. */
+function quiet(size = WINDOWS.computer) {
   const game = newGame(placeFor(...size), seeded(3), { icy: true });
   startNight(game);
-  step(game, 0.7);
-  const { ice, place } = game, [boat] = game.boats;
-  Object.assign(game, { rocks: [], due: [], coming: [], dueBergs: [], lost: -100 });
-  for (let i = 0; i < ice.thick.length; i++) ice.thick[i] = ice.harbor[i] ? 0 : 1, ice.open[i] = 0;
-  Object.assign(boat, { x: place.W * 0.2, y: place.dock.y, a: 0 });
-  breakIce(game, boat.x, boat.y, 9, 6);
-  return { game, boat };
+  Object.assign(game, { rocks: [], boats: [], due: [900], dueBergs: [], dueWhales: [], lost: -100 });
+  return game;
+}
+/** Water that isn't frozen anywhere. */
+const melted = (game) => (game.ice.thick.fill(0), game.ice.usual.fill(0), game);
+function boatAt(game, x, y, more = {}) {
+  const boat = { x, y, a: 0, speed: 10, color: 0, seen: -9, warn: false, sunk: 0, docked: 0, aboard: 0, net: 0, age: 20, rocking: 0, left: false, ...more };
+  game.boats.push(boat);
+  return boat;
+}
+function whaleAt(game, x, y) {
+  const whale = { whale: true, x, y, a: 0, speed: 10, rocking: 0, age: 20, seen: -9, left: false, fed: 0, drawn: false, rests: 0, from: null };
+  game.whales.push(whale);
+  return whale;
 }
 const run = (game, seconds, each = () => {}) => {
   const all = [];
   for (let t = 0; t < seconds && game.mode === "play"; t += AT) each(), all.push(...step(game, AT));
   return all;
 };
+/** A spot in the middle of thick ice, away from the land. */
+function onIce(game) {
+  const { place } = game;
+  for (let y = place.horizon + 20; y < place.low - 10; y += 3) for (let x = 30; x < place.dock.x - 60; x += 3) if (iceAt(game, x, y) >= 0.9 && freezesAt(game, x, y)) return { x, y };
+}
 
-test("a boat waits where the ice starts, and sails in by itself once it's open all the way", () => {
-  const { game, boat } = oneBoat(), { dock } = game.place, from = boat.x;
-  run(game, 2);
-  assert.ok(boat.x - from < 12, "it stays where it's open");
-  for (let x = from; x < dock.x; x += 5) breakIce(game, x, dock.y, 9, 6);
-  const all = run(game, 1);
-  assert.ok(all.some((e) => e.what === "wayOpen"));
-  assert.ok(theWay(game, boat).length > 10, "there are dots along the way");
-  assert.ok(run(game, 40).some((e) => e.what === "docked"), "nobody shines a light");
+test("boats sink on ice", () => {
+  const game = quiet();
+  for (let i = 0; i < game.ice.thick.length; i++) game.ice.thick[i] = game.ice.usual[i] = 1;
+  boatAt(game, 40, game.place.dock.y);
+  assert.ok(run(game, 6).some((e) => e.what === "wrecked" && e.by === "ice"));
 });
 
-test("the light melts ice, the water freezes over again, and without oil the light hardly melts any", () => {
-  const { game } = oneBoat();
-  // Another one is still to come, so the night goes on.
-  Object.assign(game, { due: [500], coming: [{ x: -8, y: game.place.dock.y, a: 0, at: 500 }] });
-  const spot = { x: game.place.W * 0.4, y: game.place.horizon + 30 }, shine = (seconds) => run(game, seconds, () => (Object.assign(game.aim, spot), (game.shining = true)));
-  shine(1.8);
+test("the light melts ice, and it only freezes again where there was some", () => {
+  const game = quiet(), spot = onIce(game), shine = (seconds) => run(game, seconds, () => Object.assign(game, { aim: { ...spot }, shining: true }));
+  const open = []; // Water that had no ice to begin with.
+  for (let x = 20; x < game.place.dock.x - 40; x += 8) for (let y = game.place.horizon + 16; y < game.place.low; y += 8) if (!freezesAt(game, x, y)) open.push([x, y]);
+  shine(2.5);
   assert.ok(!isShut(game, spot.x, spot.y));
   game.shining = false;
-  run(game, 7);
+  run(game, 6);
   assert.ok(!isShut(game, spot.x, spot.y), "it stays open for a while");
-  run(game, 8);
+  run(game, 24);
   assert.ok(isShut(game, spot.x, spot.y));
-  run(game, 12);
-  const full = iceAt(game, spot.x, spot.y);
-  game.oil = 0;
-  shine(1.2);
-  const melted = full - iceAt(game, spot.x, spot.y);
-  assert.ok(melted > 0.2 && melted < 0.6, `${melted}`);
+  assert.ok(open.length > 20 && open.every(([x, y]) => !iceAt(game, x, y)));
 });
 
-test("a boat that's frozen in is crushed after a while, unless the ice around it melts", () => {
-  for (const saved of [false, true]) {
-    const { game, boat } = oneBoat();
-    let since = 0;
-    const all = run(game, 60, () => {
-      if (boat.frozen) since += AT;
-      Object.assign(game.aim, boat.sunk ? {} : { x: boat.x, y: boat.y });
-      game.shining = saved && since > CRUSHED * 0.6;
-    });
-    assert.equal(all.filter((e) => e.what === "frozen").length > 0, true);
-    assert.equal(all.some((e) => e.what === "wrecked" && e.by === "ice"), !saved);
+test("a dry lamp melts less", () => {
+  const left = (oil) => {
+    const game = quiet(), spot = onIce(game);
+    run(game, 0.8, () => Object.assign(game, { oil, aim: { ...spot }, shining: true }));
+    return iceAt(game, spot.x, spot.y);
+  };
+  assert.ok(left(0) > left(100) + 0.15);
+});
+
+test("a killer whale rams a boat first, and sinks it the second time", () => {
+  const game = melted(quiet());
+  Object.assign(game, { shoal: null });
+  boatAt(game, 60, game.place.dock.y - 10, { speed: 2 });
+  whaleAt(game, 20, game.place.dock.y - 10);
+  const all = run(game, 40).filter((e) => ["rammed", "wrecked"].includes(e.what)).map((e) => e.by ?? e.what);
+  assert.deepEqual(all, ["rammed", "whale"]);
+});
+
+test("a killer whale that's led to the fish eats, and leaves the boats alone", () => {
+  const game = melted(quiet()), { shoal } = game;
+  const whale = whaleAt(game, shoal.x + 45, shoal.y);
+  boatAt(game, shoal.x + 80, shoal.y, { speed: 0.5 });
+  const all = run(game, 8, () => Object.assign(game, { shining: true, aim: { x: shoal.x, y: shoal.y } }));
+  assert.ok(all.some((e) => e.what === "whaleFed"), `${Math.hypot(whale.x - shoal.x, whale.y - shoal.y)}`);
+  game.shining = false;
+  assert.ok(!run(game, EATING + 25).some((e) => e.what === "rammed" || e.by === "whale"));
+  assert.equal(game.whales.length, 0);
+});
+
+test("killer whales and icebergs come in far from every boat, and a whale can't ram one right away", () => {
+  for (const [name, size] of Object.entries(WINDOWS)) for (let seed = 1; seed <= 8; seed++) {
+    const since = new Map();
+    playIceNight({ night: 3 + (seed % 3), size, seed, play: person(), watch: (game, all) => {
+      for (const whale of game.whales) if (!since.has(whale)) since.set(whale, game.clock);
+      for (const [what, room, at] of [["whale", PIRATES_ROOM, game.whales.at(-1)], ["berg", BERG_ROOM, game.rocks.at(-1)]]) if (all.some((e) => e.what === what))
+        for (const boat of game.boats) if (atSea(boat)) assert.ok(Math.hypot(boat.x - at.x, boat.y - at.y) > room - 3, `${name} ${seed} ${what}`);
+      if (all.some((e) => e.what === "rammed")) assert.ok(game.clock - Math.min(...since.values()) > 5.9, `${name} ${seed}`);
+    } });
   }
 });
 
-test("the crew of a lost boat walks ashore, so there's nobody in the water", () => {
-  const { game } = oneBoat();
-  game.due = [100];
-  game.coming = [{ x: -8, y: game.place.dock.y, a: 0, at: 100 }];
-  let walked = false;
-  run(game, 90, () => {
-    walked ||= game.walking.length > 0;
-    for (const { x, y } of game.walking) assert.ok(!game.ice.harbor[Math.floor((y - game.ice.top) / CELL) * game.ice.wide + Math.floor(x / CELL)], "not over open water");
-    assert.equal(game.adrift.length, 0);
-  });
-  assert.ok(walked);
-  assert.equal(game.walking.length, 0, "they get there");
-});
-
-test("icebergs come in far from every boat", () => {
-  for (const [name, size] of Object.entries(WINDOWS)) for (let seed = 1; seed <= 12; seed++) playIceNight({ night: 3 + (seed % 2) * 2, size, seed, play: opens(), watch: (game, all) => {
-    if (!all.some((e) => e.what === "berg")) return;
-    const berg = game.rocks.at(-1);
-    for (const boat of game.boats) if (!boat.sunk && !boat.docked) assert.ok(Math.hypot(boat.x - berg.x, boat.y - berg.y) > BERG_ROOM - 2, `${name} ${seed}`);
-  } });
+for (const [name, size] of Object.entries(WINDOWS)) test(`${name}: leading the whales to the fish works better than ignoring them`, () => {
+  const lost = (how) => [2, 3, 5].reduce((sum, night) => sum + shareLostOnIce({ night, size, play: () => person(how) }, 14).share / 3, 0);
+  const minded = lost({}), ignored = lost({ feeds: false });
+  assert.ok(ignored > minded + 0.1, `${ignored} ignored, ${minded} minded`);
+  assert.ok(minded < 0.4, `${minded}`);
 });
 
 test("there are only so many nights on the ice, and nothing from open water comes there", () => {
-  const game = newGame(placeFor(...WINDOWS.computer), seeded(5), { icy: true }), seen = new Set();
+  const game = newGame(placeFor(...WINDOWS.computer), seeded(5), { icy: true }), seen = new Set(), play = person();
   for (let night = 1; night <= ICE_NIGHTS.length; night++) {
     startNight(game);
     game.lost = -100;
-    const play = opens();
     for (let i = 0; i < 200 * 30 && game.mode === "play"; i++) {
       play(game);
       for (const e of step(game, AT)) seen.add(e.what);
     }
     assert.equal(game.offer.length, 0);
   }
-  assert.ok(seen.has("kept"));
+  assert.ok(seen.has("kept") && seen.has("whale") && seen.has("berg"));
   assert.equal(game.mode, "over");
-  for (const what of ["bubble", "singing", "netsDown", "nodding", "ship", "collided"]) assert.ok(!seen.has(what), what);
+  for (const what of ["bubble", "singing", "netsDown", "nodding", "ship"]) assert.ok(!seen.has(what), what);
   startOver(game);
   assert.equal(game.night, 1);
 });
 
-for (const [name, size] of Object.entries(WINDOWS)) test(`${name}: opening a way that boats sail by themselves works better than leading each of them in`, () => {
-  const lost = (play, nights = 6) => [4, 5].reduce((sum, night) => sum + shareLostOnIce({ night, size, play }, nights).share / 2, 0);
-  const opened = lost(() => opens({ shaky: true })), led = lost(drags), nothing = lost(undefined, 3);
-  assert.ok(opened < 0.3, `opened ${opened}`);
-  assert.ok(led > opened + 0.1, `led ${led}, opened ${opened}`);
-  assert.ok(nothing > 0.7, `nothing ${nothing}`);
-});
-
-test("looking out for icebergs works better than not", () => {
-  const sunk = (bergs) => Object.values(WINDOWS).reduce((sum, size) => sum + (shareLostOnIce({ night: 3, size, play: () => opens({ bergs }) }, 10).by.berg ?? 0), 0);
-  const minded = sunk(true), ignored = sunk(false);
-  assert.ok(ignored > minded + 3, `${ignored} ignored, ${minded} minded`);
-});
-
-test("both pages have everything that main.js looks for", () => {
+test("every page has what main.js looks for", () => {
   const ids = (page) => [...readFileSync(new URL(`../${page}`, import.meta.url), "utf8").matchAll(/ id="(\w+)"/g)].map((m) => m[1]);
   assert.deepEqual(ids("ice.html"), ids("index.html"));
-  assert.ok(THIN < 1);
+  assert.deepEqual(ids("test.html").filter((id) => !["change", "setup"].includes(id)), ids("index.html"));
 });

@@ -1,11 +1,11 @@
 // `npm run odds`: how many boats the simulated player loses, night by night. Look at it before and after changing how hard the game is.
 // `npm run odds -- upgrades` says what each upgrade is worth, `npm run odds -- runs` how far whole runs get with them,
-// and `npm run odds -- forecasts` what more or none of each danger does to a night. `npm run odds -- ice` is about the frozen sea.
+// and `npm run odds -- forecasts` what more or none of each danger does to a night. `npm run odds -- ice` is about the icy sea.
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { DANGERS } from "../src/forecasts.js";
 import { UPGRADES } from "../src/upgrades.js";
-import { drags, opens, shareLostOnIce } from "./onice.js";
+import { shareLostOnIce } from "./onice.js";
 import { leads, person, playRun, shareLost, WINDOWS } from "./player.js";
 
 const [what = "nights", name] = process.argv.slice(2);
@@ -21,12 +21,13 @@ else if (what === "upgrades") {
   console.log(`\nBoats lost with more or none of a danger, on nights 5, 6 and 8, by a player more like a person, ${name}`);
   console.table(table);
 } else if (what === "ice") {
-  const row = (play, nights = 16) => Object.fromEntries([1, 2, 3, 4, 5].map((night) => {
+  const row = (play, nights = 20) => Object.fromEntries([1, 2, 3, 4, 5].map((night) => {
     const { share, oil } = shareLostOnIce({ night, size: WINDOWS[name], play }, nights);
-    return [`Night ${night}`, `${Math.round(share * 100)}%${oil ? `, out of oil ${Math.round(oil * 100)}%` : ""}`];
+    return [`Night ${night}`, `${Math.round(share * 100)}%${oil ? `, dry ${oil.toFixed(1)}` : ""}`];
   }));
-  const table = { "opens a way": row(() => opens()), "more like a person": row(() => opens({ shaky: true })), "ignores icebergs": row(() => opens({ shaky: true, bergs: false })), "leads each boat in": row(drags), "does nothing": row(undefined, 6) };
-  console.log(`\nBoats lost on the frozen sea, and how often the oil ran out, ${name}`);
+  const like = (how) => row(() => person(how));
+  const table = { careful: row(() => (game) => leads(game)), "more like a person": like(), "ignores whales": like({ feeds: false }), "ignores ice and icebergs": like({ looks: false }), "bunches boats": like({ gathers: true }), "does nothing": row(undefined, 6) };
+  console.log(`\nBoats lost on the icy sea, and how many times a night the oil ran out, ${name}`);
   console.table(table);
 } else if (what === "runs") {
   const hidden = Object.keys(UPGRADES).filter((id) => UPGRADES[id].hidden);

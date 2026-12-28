@@ -48,11 +48,12 @@ build step: keep it that way unless the owner says otherwise.
 - **A danger gives a warning that can be seen in the dark**, for long enough to act on. The player loses a boat by choosing wrong, never by surprise.
 - **Anything new can be tried on `test.html`** (the owner's idea, 28 December 2026). Upgrades and dangers show up there by themselves, from `UPGRADES` and `DANGERS`. Anything
   else that only comes on some nights goes in `usual` (`src/trying.js`), and whether it comes is asked with `isOn` (`src/forecasts.js`), not with the night's number.
-- **`ice.html` is a test on its own** (28 December 2026), to find out whether melting a way through ice is fun before a whole trip along the coast is
+- **`ice.html` is a test on its own** (28 December 2026), to find out whether a second lighthouse can be as much fun as the first, before a trip along the coast is
   built. Nothing in it changes the first game, and `icy` is what turns it on. The keeper doesn't get sleepy there.
-- **On the ice, oil is what there's too little of** (`src/ice.js`). The owner's point was that decisions didn't matter much, and here leading every boat in
-  uses up the oil. Opening one way for several boats has to work better than that (`npm run odds -- ice`). When a dry lamp melted as much as a full
-  one, it didn't: running out cost nothing.
+- **Things have to move on the ice.** In the first version the light melted a way and the boats waited for it. The owner wasn't sold: it was "way less kinetic", and they
+  couldn't tell how they'd lose (28 December 2026). Now boats sail as in the first game and sink on ice, and killer whales hunt them (the owner's idea, the
+  same day) until they're led to the fish. Whales ram a boat first and only sink it the second time, because most of the boats they sank at once had just come in.
+  So far it's the whales that matter: a simulated player who ignores the ice loses about as many boats as one who minds it (`npm run odds -- ice`).
 - **Screens have no tests.** Check a change in a browser on a phone upright (390 and 320 wide), on one sideways, and on a computer, and say what only a
   real phone can show (touch, sound).
 - **A night starts at the lighthouse's door** (28 December 2026: it was the dock, and the owner asked who was working the lamp). Both

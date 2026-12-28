@@ -3,6 +3,7 @@ import { placeFor } from "../src/place.js";
 import { atSea, DOCK_LAMP, newGame, onRocks, seenFrom, startNight, STAYS, step, useTool, wake } from "../src/sea.js";
 import { pickForecast } from "../src/forecasts.js";
 import { goHome, shipIsIn, stay } from "../src/home.js";
+import { iceAt, THIN } from "../src/ice.js";
 import { choose, has } from "../src/upgrades.js";
 
 /** The same numbers every time for the same seed. */
@@ -21,6 +22,7 @@ export const WINDOWS = { "phone upright": [390, 750, 3], "phone sideways": [780,
 /**
  * Leads the boat in most trouble, or the closest one, around the rocks. What it bothers with: `dodges` the bubbles, `fights` pirates
  * once they're close to a boat, `chases` the sirens off, `rescues` the sailors in the water, and `fishes` before it leads the fishing boat in.
+ * On the icy sea it `feeds` whales once they're close to a boat, and `looks` where the icebergs and the ice are.
  * It `spreads` boats out, with a narrow light when others could see a wide one, or it `gathers` them into a bunch and leads that like one boat. It `wakes` the keeper. `tools` is whether it uses what's on the buttons.
  */
 export function leads(game, how) {
@@ -29,7 +31,7 @@ export function leads(game, how) {
   // It lets go of the light before it does anything else, or its own boat would come along.
   if (own && !(game.aim.x === own.to?.x && game.aim.y === own.to?.y)) game.shining = false;
 }
-function decide(game, { dodges = true, fights = true, chases = true, rescues = true, fishes = true, gathers = false, spreads = !gathers, wakes = true, tools = false } = {}) {
+function decide(game, { dodges = true, fights = true, chases = true, rescues = true, fishes = true, gathers = false, spreads = !gathers, wakes = true, tools = false, feeds = true, looks = true } = {}) {
   if (wakes) wake(game);
   game.narrow = false;
   if (tools) useTools(game);
@@ -39,6 +41,7 @@ function decide(game, { dodges = true, fights = true, chases = true, rescues = t
   }
   // They can be left to a decoy.
   if (fights && wreckPirates(game)) return;
+  if (feeds && feedWhales(game)) return;
   if (dodges && has(game, "red") && scare(game)) return;
   const { dock } = game.place, far = (b) => Math.hypot(b.x - dock.x, b.y - dock.y), sailing = game.boats.filter((b) => atSea(b) && !b.towed && !b.tied);
   if (leadSpecials(game, sailing)) return;
@@ -55,11 +58,11 @@ function decide(game, { dodges = true, fights = true, chases = true, rescues = t
     if (bunch.length > 1 && !boat.warn && bunch.some((b) => away(b, middle) > 13)) return void Object.assign(game.aim, middle);
     if (bunch.length > 1) boat = middle;
   }
-  steerTo(game, boat, to, { dodges, spreads });
+  steerTo(game, boat, to, { dodges, spreads, looks });
 }
 
 /** Holds the light a little ahead of a boat, on the best way around the rocks. */
-function steerTo(game, boat, to, { dodges = true, spreads = true } = {}) {
+function steerTo(game, boat, to, { dodges = true, spreads = true, looks = true } = {}) {
   const sailing = game.boats.filter((b) => atSea(b) && !b.towed);
   let best = 0, least = Infinity;
   for (let k = 0; k < 32; k++) {
@@ -67,7 +70,12 @@ function steerTo(game, boat, to, { dodges = true, spreads = true } = {}) {
     let cost = Math.hypot(boat.x + Math.cos(a) * 18 - to.x, (boat.y + Math.sin(a) * 14 - to.y) * 1.2);
     for (let d = 4; d < 24; d += 4) {
       const x = boat.x + Math.cos(a) * d, y = boat.y + Math.sin(a) * d * 0.78;
-      for (const r of game.rocks) if (((x - r.x) / (r.r + 6)) ** 2 + ((y - r.y) / (r.r * 0.55 + 6)) ** 2 < 1) cost += 300;
+      // An iceberg will have moved on by then.
+      for (const r of game.rocks) if ((looks || !r.berg) && ((x - r.x - (r.vx ?? 0) * (d / 11)) / (r.r + 6)) ** 2 + ((y - r.y - (r.vy ?? 0) * (d / 11)) / (r.r * 0.55 + 6)) ** 2 < 1) cost += 300;
+      // What's farther ahead has more time to melt.
+      const ice = looks && game.ice ? iceAt(game, x, y) : 0;
+      if (ice >= THIN) cost += d < 10 ? 200 : ice * 12;
+      if (looks) for (const w of game.whales) if (!w.fed && ((x - w.x) / 16) ** 2 + ((y - w.y) / 11) ** 2 < 1) cost += 60;
       if (spreads) for (const b of sailing) if (b !== boat && (d + 4 < 20 || !b.down) && ((x - b.x) / 15) ** 2 + ((y - b.y) / 9) ** 2 < 1) cost += 160;
       if (dodges) for (const m of game.monsters) if (m.t < m.rise + m.stay && ((x - m.x) / 20) ** 2 + ((y - m.y) / 13) ** 2 < 1) cost += 60 + d * 4;
     }
@@ -163,6 +171,23 @@ function scare(game) {
   const m = game.monsters.find((one) => one.t < one.rise && game.boats.some((b) => atSea(b) && !b.towed && Math.hypot(b.x - one.x, b.y - one.y) < 40));
   if (!m) return false;
   Object.assign(game.aim, { x: m.x, y: m.y });
+  return (game.shining = true);
+}
+
+/** Leads a whale to the fish when it's close to a boat, unless a boat is about to hit something. */
+function feedWhales(game) {
+  const { shoal } = game, sailing = game.boats.filter((b) => atSea(b) && !b.towed && b.x > 0), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  if (!shoal) return false;
+  const [whale] = game.whales.filter((w) => !w.fed && w.x > 4 && sailing.some((b) => far(b, w) < 70)).sort((a, b) => far(a, shoal) - far(b, shoal));
+  const soon = (b) => [0.7, 1.4, 2.1, 2.8].some((t) => {
+    const x = b.x + Math.cos(b.a) * b.speed * t, y = b.y + Math.sin(b.a) * b.speed * 0.78 * t;
+    return onRocks(game, x, y, 4) || iceAt(game, x, y) >= THIN;
+  });
+  if (!whale || sailing.some(soon)) return false;
+  const part = Math.min(1, 26 / (far(shoal, whale) || 1));
+  Object.assign(game.aim, { x: whale.x + (shoal.x - whale.x) * part, y: whale.y + (shoal.y - whale.y) * part });
+  const seen = seenFrom(game);
+  game.narrow = sailing.some((b) => ((b.x - game.aim.x) / seen.x) ** 2 + ((b.y - game.aim.y) / seen.y) ** 2 < 1.1);
   return (game.shining = true);
 }
 

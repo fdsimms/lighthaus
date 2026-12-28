@@ -1,5 +1,5 @@
-// Draws the frozen sea (ice.js): the ice itself pixel by pixel, the northern lights and the snow. Like view.js, it only looks at the game.
-import { CELL, CRUSHED, SEEN, THIN, theWay } from "./ice.js";
+// Draws the icy sea (ice.js): the ice itself pixel by pixel, the northern lights and the snow. Like view.js, it only looks at the game.
+import { CELL, THIN } from "./ice.js";
 import { paper } from "./pictures.js";
 import { same } from "./scenery.js";
 
@@ -118,70 +118,4 @@ export function drawSnow(g, { W, H }, clock) {
     g.fillRect(Math.round(x), Math.round(y), 1, 1);
   }
   g.globalAlpha = 1;
-}
-
-// ===== On the ice =====
-
-/** The lantern of a boat that's still out of sight, so that there's time to plan a way for it. */
-export function drawComing(g, { coming, clock, place }) {
-  for (const { x, y, at } of coming) {
-    const soon = at - clock;
-    if (soon > SEEN || soon < 0) continue;
-    const lx = Math.max(3, Math.round(x)), ly = x < 0 ? Math.round(y) - 6 : place.horizon - 1, on = soon < 2 || Math.sin(clock * 5) > -0.4;
-    g.fillStyle = "#ffb03d";
-    for (const [r, much] of [[5, 0.16], [3, 0.3]]) {
-      g.globalAlpha = on ? much : much / 3;
-      for (let j = -r; j <= r; j++) {
-        const half = Math.floor(Math.sqrt(r * r - j * j));
-        g.fillRect(lx - half, ly + j, half * 2 + 1, 1);
-      }
-    }
-    g.globalAlpha = 1;
-    g.fillStyle = on ? "#fff7d0" : "#c98f4a";
-    g.fillRect(lx - 1, ly - 1, 2, 2);
-  }
-}
-
-/** Dots along the open water that a boat follows to the dock by itself. */
-export function drawWays(g, game) {
-  g.fillStyle = "#ffe27a";
-  for (const boat of game.boats) {
-    if (boat.sunk || boat.docked || boat.towed) continue;
-    theWay(game, boat).forEach(({ x, y }, i) => {
-      if (i < 3 || (i - Math.floor(game.clock * 5)) % 4) return;
-      g.globalAlpha = 0.75;
-      g.fillRect(Math.round(x), Math.round(y), 2, 1);
-    });
-  }
-  g.globalAlpha = 1;
-}
-
-const FLAKE = ["..x.x..", "x..x..x", ".x.x.x.", "..xxx..", ".x.x.x.", "x..x..x", "..x.x.."];
-/** Over a boat that's frozen in: a snowflake, and how long it has left. */
-export function drawFrozen(g, { frozen }, x, y, clock) {
-  const left = 1 - frozen / CRUSHED;
-  g.fillStyle = "#16224c";
-  g.fillRect(x - 4, y - 4, 9, 9);
-  g.fillRect(x - 8, y + 6, 17, 4);
-  g.fillStyle = left < 0.4 && Math.floor(clock * 6) % 2 ? "#ff6b5b" : "#e6f6ff";
-  FLAKE.forEach((row, j) => [...row].forEach((dot, i) => dot === "x" && g.fillRect(x - 3 + i, y - 3 + j, 1, 1)));
-  g.fillStyle = left < 0.4 ? "#ff6b5b" : "#8fe0ff";
-  g.fillRect(x - 7, y + 7, Math.max(1, Math.round(15 * left)), 2);
-}
-
-/** The crew of a boat that's lost, on their way to the dock on foot. */
-export function drawWalkers(p, { clock }, { x, y, crews, t }, isLit) {
-  const many = Math.min(3, crews + 2), walks = t > 1;
-  for (let i = 0; i < many; i++) {
-    const sx = Math.round(x) - i * 5, sy = Math.round(y) + (i % 2), step = walks && Math.floor(clock * 6 + i) % 2;
-    p.fillStyle = isLit ? "#2f3560" : "#141a40";
-    p.fillRect(sx, sy - 2, 1, step ? 1 : 2);
-    p.fillRect(sx + 2, sy - 2, 1, step ? 2 : 1);
-    p.fillStyle = (isLit ? ["#e0604f", "#4a87c6", "#e0a03f"] : ["#8a3f4a", "#34568f", "#8f6a3f"])[i];
-    p.fillRect(sx, sy - 5, 3, 3);
-    p.fillStyle = isLit ? "#ffd9b8" : "#c9a79c";
-    p.fillRect(sx, sy - 8, 3, 3);
-    p.fillStyle = isLit ? "#5a3a30" : "#2a2038";
-    p.fillRect(sx, sy - 9, 3, 1);
-  }
 }

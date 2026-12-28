@@ -357,6 +357,44 @@ export const keeperOf = (homes) => {
   return { still: keeper[coat], sleepy: sleepy[coat], waving: waving[coat], walking: walking.map((step) => step[coat]) };
 };
 
+// ===== Killer whales =====
+// Its fin is tall and leans back, and the white by its eye always shows. With less of it out of the water, it looked like one more rock.
+const WHALE = { k: "#262b57", e: "#93a8e2", s: "#7f88ad", w: "#ffffff" }, whale = (rows) => ({ lit: sprite(rows, { ...WHALE, k: "#15172f", e: "#4a5580" }), dark: sprite(rows, WHALE) });
+/** On the water, to the right. */
+export const whaleSwims = whale([
+  "..........ee...............",
+  "..........eke..............",
+  "..........ekke.............",
+  "...........ekk.............",
+  "...........ekkk............",
+  "...........ekkk............",
+  "..........ekkkkk...........",
+  "......eeeekkkkkkeeee.......",
+  "...eeekkkkkkkkkkkkkkeee....",
+  "..ekksssskkkkkkkkkwwwkkee..",
+  ".ekkkkssskkkkkkkkwwwwkkkke.",
+  "ekkkkkkkkkkkkkkkkkkkkkkkkww",
+  ".kkkkkkkkkkkkkkkkkkkkwwwww.",
+]);
+const JUMP = [
+  "...............eee...",
+  ".............eekkke..",
+  "...........eekkwwkke.",
+  ".........ekkkkkkwkke.",
+  "........ekkkkkkkkwwe.",
+  "......eekkkkkkkwwww..",
+  ".....ekkkkkkkkwwww...",
+  "...e.kkkkkkkkwwww....",
+  "..ekkkkksskkwwwkk....",
+  "..ekkkkkkkkwww.kk....",
+  ".ekkkkkkkkww...k.....",
+  "ekkkkkkkw............",
+  "ee.kkkk..............",
+  "...ekk...............",
+  "....ee...............",
+];
+export const whaleJumps = { up: whale(JUMP), down: whale([...JUMP].reverse()) };
+
 // ===== Rocks =====
 const rocks = new WeakMap();
 
