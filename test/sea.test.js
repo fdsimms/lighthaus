@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { placeFor, shore } from "../src/place.js";
-import { ADRIFT, BOARDING, atSea, BLINDED, DUSK, farOut, FISHING, isAsleep, isUp, mostLost, newGame, NODDING, onRocks, pool, seenFrom, startNight, step, useTool, wake } from "../src/sea.js";
+import { ADRIFT, BOARDING, atSea, BLINDED, DUSK, farOut, FISHING, isAsleep, isUp, mostLost, newGame, NODDING, onRocks, PIRATES_ROOM, pool, reaches, seenFrom, startNight, step, useTool, wake } from "../src/sea.js";
 import { leads, playNight, seeded, WINDOWS } from "./player.js";
 
 const game = (night = 1, seed = 1) => {
@@ -32,6 +32,24 @@ test("a monster sinks a boat it touches, but only once it's up, and never one on
     assert.ok(isUp(g.monsters[0]));
     assert.equal(after.some((e) => e.by === "monster"), !towed);
   }
+});
+
+test("pirates come in far from every boat, and there's always time to do something about them", () => {
+  let came = 0, caught = 0;
+  for (const size of Object.values(WINDOWS)) for (const night of [3, 5, 7, 8]) for (let seed = 1; seed <= 12; seed++) {
+    playNight({ night, size, seed, play: (g) => leads(g, { fights: false }), watch: (g, all) => {
+      for (const ship of g.pirates) if (ship.age < 0.04) {
+        came++;
+        for (const boat of g.boats.filter(atSea)) assert.ok(Math.hypot(boat.x - ship.x, boat.y - ship.y) > PIRATES_ROOM - 3);
+      }
+      for (const e of all) if (e.what === "wrecked" && e.by === "pirates") {
+        caught++;
+        const [ship] = g.pirates.filter((one) => !one.sunk).sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y));
+        assert.ok(ship.age >= 6, `after ${ship.age} seconds`);
+      }
+    } });
+  }
+  assert.ok(came > 100 && caught > 30, `${came} came, and caught ${caught}`);
 });
 
 test("shining the light on a rock wrecks the pirates, and doesn't count as a lost boat", () => {
@@ -272,37 +290,50 @@ function fishing() {
   return g;
 }
 
-test("the fishing boat stays with the fish until its nets are full, with the light on it or without", () => {
-  for (const lit of [true, false]) {
+test("the fishing boat stays with the fish until its nets are full, wherever the light goes", () => {
+  for (const light of ["on it", "off", "next to it", "comes back"]) {
     const g = fishing(), [boat] = g.boats;
     run(g, 0.2);
     assert.ok(boat.down);
-    g.shining = lit;
-    const happened = run(g, FISHING + 0.5);
-    assert.deepEqual(happened.filter((e) => e.what === "netsUp").map((e) => e.full), [true]);
+    if (light === "next to it") g.aim.x += 25;
+    const happened = [];
+    for (let i = 0; i < FISHING + 0.5; i += 0.5) {
+      g.shining = light === "comes back" ? i % 2 > 0.5 : light !== "off";
+      happened.push(...run(g, 0.5));
+      if (boat.down) assert.ok(Math.hypot(boat.x - 90, boat.y - 110) < 2);
+    }
+    assert.equal(happened.filter((e) => e.what === "netsUp").length, 1, light);
     assert.equal(boat.net, 1);
   }
 });
 
-test("light that comes back calls the fishing boat away early, and light that's passing doesn't", () => {
-  const g = fishing(), [boat] = g.boats;
-  run(g, 2);
-  g.shining = false;
-  run(g, 1);
-  g.shining = true;
-  run(g, 0.3);
-  g.shining = false;
-  run(g, 0.5);
-  assert.ok(boat.down, "a passing light called it away");
-  g.shining = true;
-  assert.ok(run(g, 1).some((e) => e.what === "netsUp" && !e.full));
-  assert.ok(!boat.down && boat.net > 0.2 && boat.net < 0.6);
+test("neither sirens nor the rope get a boat away from its nets", () => {
+  const g = fishing(), [boat] = g.boats, rock = { x: 40, y: 150, r: 6 };
+  run(g, 0.2);
+  Object.assign(g, { rocks: [rock], sirens: { rock, t: 5, lit: 0, gone: 0, nextNote: 0 }, shining: false });
+  assert.ok(!useTool(g, "rope"));
+  run(g, 3);
+  assert.ok(boat.down && !boat.warn && Math.hypot(boat.x - 90, boat.y - 110) < 2);
+});
+
+test("no sea monster comes up where it reaches a boat that's fishing", () => {
+  let fished = 0, monsters = 0;
+  for (const size of Object.values(WINDOWS)) for (const night of [4, 6, 8]) for (let seed = 1; seed <= 25; seed++) {
+    const met = new Set();
+    playNight({ night, size, seed, play: (g) => leads(g), watch: (g, all) => {
+      const boat = g.boats.find((b) => b.down);
+      fished += all.some((e) => e.what === "netsDown");
+      for (const m of g.monsters) if (boat && !met.has(m) && met.add(m)) monsters++, assert.ok(!reaches(m, boat.x, boat.y, 6));
+      assert.ok(!g.boats.some((b) => b.net && b.net < 1 && b.grabbed));
+    } });
+  }
+  assert.ok(fished > 80 && monsters > 40, `${fished} fished, with ${monsters} monsters`);
 });
 
 test("the more fish it has, the more oil it brings", () => {
   const oil = [0, 0.5, 1].map((net) => {
     const g = fishing(), [boat] = g.boats, { dock } = g.place;
-    Object.assign(boat, { x: dock.x, y: dock.y, net, away: true, seen: g.clock });
+    Object.assign(boat, { x: dock.x, y: dock.y, net, seen: g.clock });
     g.oil = 10;
     g.shining = false;
     assert.ok(run(g, 0.05).some((e) => e.what === "docked"));

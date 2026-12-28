@@ -230,11 +230,11 @@ const tell = {
   },
   netsDown() {
     sounds.rope();
-    say("The nets are down. Shine the light on the boat again to bring it in early.");
+    say("The nets are down, and the boat stays there until they're full. Keep pirates away from it.");
   },
-  netsUp({ full }) {
+  netsUp() {
     sounds.ding();
-    say(full ? "The nets are full. Lead the fishing boat in." : "The nets are up. Lead the fishing boat in.");
+    say("The nets are full. Lead the fishing boat in.");
   },
   boarded({ x, y }) {
     sounds.ding();

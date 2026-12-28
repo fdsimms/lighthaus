@@ -28,6 +28,10 @@ build step: keep it that way unless the owner says otherwise.
   in place, so it leaves out what it costs to take them there.
 - **Whatever moves a boat by itself lets go when there's a monster or pirates near it** (`isHunted`; the owner's point, 28 December 2026). The dock lamp
   used to pull boats back into the bubbles they were being led away from.
+- **Pirates only come in far from every boat, and can't take one for 6 seconds** (`PIRATES_ROOM`, `ARRIVING`; the owner's point, 28 December 2026). They came
+  in right next to boats, which nobody could save. They wait for room, and come over the horizon as well as from the left.
+- **A fishing boat stays where it is until its nets are full** (the owner's choice, 28 December 2026, over a light that comes back calling it away early).
+  So it has to be guarded from pirates. No sea monster comes up near it, because it can't get away.
 - **Sirens only sing on a rock far from the dock** (`farOut`; the owner's point, 28 December 2026), or their song brings the boats in for you.
 - **The keeper never falls asleep while sirens are out**, because only the light stops them.
 - **A run is won by sailing home** (`src/home.js`; the owner's pick, 28 December 2026). From night 8 the last boat is the keeper's ship (the

@@ -38,7 +38,7 @@ export function leads(game, { dodges = true, fights = true, chases = true, rescu
   if (leadSpecials(game, sailing)) return;
   // With a lamp on the dock, a boat that can see it needs no help.
   const alone = (b) => has(game, "dock") && !b.warn && (!b.fishing || b.net) && Math.hypot(b.x - dock.x, (b.y - dock.y) * 1.3) < DOCK_LAMP - 4;
-  let [boat] = game.boats.filter((b) => atSea(b) && !b.tied && (!b.down || b.warn) && !alone(b)).sort((a, b) => b.warn - a.warn || far(a) - far(b));
+  let [boat] = game.boats.filter((b) => atSea(b) && !b.tied && !b.down && !alone(b)).sort((a, b) => b.warn - a.warn || far(a) - far(b));
   game.shining = !!boat;
   if (!boat) return;
   const away = (b, to) => Math.hypot(b.x - to.x, b.y - to.y);
@@ -158,11 +158,11 @@ function wreckPirates(game) {
   const sailing = game.boats.filter((b) => atSea(b) && !b.towed && b.x > 0), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const close = game.pirates.find((ship) => !ship.sunk && !ship.loaded && ship.x > 4 && sailing.some((b) => far(b, ship) < 70));
   // A boat about to hit a rock comes first.
-  const soon = (b) => [1, 2, 3].some((t) => onRocks(game, b.x + (Math.cos(b.a) * b.speed + game.wind) * t, b.y + Math.sin(b.a) * b.speed * 0.78 * t, 4));
+  const soon = (b) => !b.down && [1, 2, 3].some((t) => onRocks(game, b.x + (Math.cos(b.a) * b.speed + game.wind) * t, b.y + Math.sin(b.a) * b.speed * 0.78 * t, 4));
   if (!close || sailing.some(soon)) return false;
-  // Not a rock with a boat next to it, which would come to the light as well.
-  const [rock] = game.rocks.filter((r) => !sailing.some((b) => far(b, r) < 34)).sort((a, b) => far(a, close) - far(b, close));
-  if (!rock || far(rock, close) > 60) return false;
+  // Not a rock with a boat next to it, which would come to the light as well. One that's fishing stays where it is.
+  const [rock] = game.rocks.filter((r) => !sailing.some((b) => !b.down && far(b, r) < 34)).sort((a, b) => far(a, close) - far(b, close));
+  if (!rock || (far(rock, close) > 60 && !sailing.some((b) => b.down && far(b, close) < 60))) return false;
   const part = Math.min(1, 28 / far(rock, close));
   Object.assign(game.aim, { x: close.x + (rock.x - close.x) * part, y: close.y + (rock.y - close.y) * part });
   return (game.shining = true);

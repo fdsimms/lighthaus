@@ -133,7 +133,7 @@ export function useTool(game, tool) {
   if (tool === "key") game.wound = 10;
   if (tool === "rope") {
     const far = (b) => Math.hypot(b.x - game.place.dock.x, b.y - game.place.dock.y);
-    const closest = game.boats.filter((b) => atSea(b) && !b.towed && !b.tied && b.x > 4).sort((a, b) => far(a) - far(b)).slice(0, 1 + has(game, "rope"));
+    const closest = game.boats.filter((b) => atSea(b) && !b.towed && !b.tied && !b.down && b.x > 4).sort((a, b) => far(a) - far(b)).slice(0, 1 + has(game, "rope"));
     if (!closest.length) return false;
     for (const boat of closest) boat.towed = true;
   }
@@ -172,7 +172,8 @@ export function step(game, dt) {
       if (!game.oil) happened.push({ what: "dry" });
     }
     game.due = game.due.filter((at) => at > game.clock || (comes(game, at === game.shipAt, happened), false));
-    game.duePirates = game.duePirates.filter((at) => at > game.clock || (game.pirates.push(newPirates(game)), false));
+    // With no place far enough from every boat, they wait for one.
+    game.duePirates = game.duePirates.filter((at) => at > game.clock || !sendPirates(game));
     moveMonsters(game, dt, happened);
     moveSirens(game, dt, happened);
   } else game.lit = false;
@@ -293,7 +294,7 @@ function newBoat(game) {
   for (let tries = 0; tries < 30; tries++) {
     x = fromSide ? -8 : between(game, place.W * 0.08, place.W * 0.5);
     y = fromSide ? between(game, place.horizon + 12, place.low - 14) : place.horizon + 4;
-    if ((!game.sirens || Math.hypot(x - game.sirens.rock.x, y - game.sirens.rock.y) > 46) && !game.boats.some((b) => atSea(b) && Math.hypot(b.x - x, b.y - y) < 40)) break;
+    if ((!game.sirens || Math.hypot(x - game.sirens.rock.x, y - game.sirens.rock.y) > 46) && !game.boats.some((b) => atSea(b) && Math.hypot(b.x - x, b.y - y) < 40) && !game.pirates.some((ship) => !ship.sunk && Math.hypot(ship.x - x, ship.y - y) < PIRATES_ROOM)) break;
   }
   // It can't see the rocks, so it's headed for one.
   const rock = pick(game, game.rocks) ?? { x: place.W * 0.4, y: place.H * 0.6 };
@@ -305,7 +306,7 @@ function newBoat(game) {
     left: false, warn: false, towed: false, docked: 0, sunk: 0,
     aboard: 0, // how many crews it picked up
     shy: 0, // until when it stays away from where the sirens were
-    fishing, net: 0, down: false, alone: false, called: 0, away: false,
+    fishing, net: 0, down: false,
   };
 }
 
@@ -649,30 +650,26 @@ function fishingSpot(game) {
   return null;
 }
 
-/** Answers whether it stays where it is, with its nets down. */
+/**
+ * Answers whether it stays where it is, with its nets down. It does until they're full, whatever the light or the sirens do, so it has to be kept
+ * safe there (the owner's choice, 28 December 2026, over a light that comes back calling it away early).
+ */
 function fish(game, boat, dt, happened) {
   const { fish: spot, clock } = game;
   if (!boat.fishing || !spot) return false;
-  const far = Math.hypot(boat.x - spot.x, (boat.y - spot.y) * 1.3);
-  if (far > 22) boat.away = false;
-  if (areCalled(game)) return (boat.down = false);
   if (!boat.down) {
-    if (boat.away || boat.net >= 1 || far > 11 || !boat.seen || clock - boat.seen > 3) return false;
-    Object.assign(boat, { down: true, alone: false, called: 0 });
+    if (areCalled(game) || boat.net >= 1 || Math.hypot(boat.x - spot.x, (boat.y - spot.y) * 1.3) > 11 || !boat.seen || clock - boat.seen > 3) return false;
+    boat.down = true;
     happened.push({ what: "netsDown" });
   }
   boat.net = Math.min(1, boat.net + dt / FISHING);
-  // The light that led it there is still on it. Only one that comes back calls it away, and not one that's just passing.
-  const on = isLit(game, boat);
-  if (!on) boat.alone = true;
-  boat.called = on && boat.alone ? boat.called + dt : 0;
-  if (boat.net < 1 && boat.called < 0.6) {
+  if (boat.net < 1) {
     boat.x += (spot.x - boat.x) * dt;
     boat.y += (spot.y - boat.y) * dt;
     return true;
   }
-  Object.assign(boat, { down: false, away: true, seen: clock });
-  happened.push({ what: "netsUp", full: boat.net >= 1 });
+  Object.assign(boat, { down: false, seen: clock });
+  happened.push({ what: "netsUp" });
   return false;
 }
 
@@ -770,7 +767,7 @@ function rockAhead(game, boat, on) {
 }
 
 function inDanger(game, boat, on) {
-  if (areCalled(game) || rockAhead(game, boat, on) || boatAhead(game, boat)) return true;
+  if ((areCalled(game) && !boat.down) || rockAhead(game, boat, on) || boatAhead(game, boat)) return true;
   if (game.pirates.some((ship) => !ship.sunk && !ship.loaded && Math.hypot(ship.x - boat.x, ship.y - boat.y) < 32)) return true;
   return game.monsters.some((m) => m.t < m.rise + m.stay && (reaches(m, boat.x, boat.y, 2) || (isUp(m) && reaches(m, boat.x + on.x * 1.2, boat.y + on.y * 1.2, 2))));
 }
@@ -780,24 +777,29 @@ function inDanger(game, boat, on) {
 // to wreck them is to shine it on a rock, which they rush at.
 // How fast they rush matters most to how hard they are: any slower, and the boats are on the rocks before the pirates are.
 //
-// They come in slowly, and leave a boat alone until it has been out for a while. Boats come in from the same side, and without
-// both of these most were caught within four seconds of the pirates showing up, before anybody could do anything about it.
+// They come in slowly, far from every boat, and leave a boat alone until it has been out for a while. Boats come in from the same side, and
+// without these many were caught within four seconds of the pirates showing up, before anybody could do anything about it.
 
 /** They keep this far from the dock. */
 const TOWN = 40;
 /** How much faster they go after a decoy. */
 const CHASE = 1.4;
 /** How many seconds they take to come in, and how long a boat has been out before they go after it. */
-const ARRIVING = 4, NEW_BOAT = 7;
+const ARRIVING = 6, NEW_BOAT = 7;
+/** They only come in at least this far from every boat (the owner's point, 28 December 2026: some boats couldn't be saved). */
+export const PIRATES_ROOM = 80;
 const fromDock = (game, x, y) => Math.hypot(x - game.place.dock.x, (y - game.place.dock.y) * 1.3);
 
-function newPirates(game) {
-  const { place, night } = game;
-  // As far up or down from the boats as there is.
-  const spots = [0.1, 0.3, 0.5, 0.7, 0.9].map((part) => place.horizon + 12 + (place.low - place.horizon - 24) * part);
-  const room = (y) => Math.min(...game.boats.filter(atSea).map((b) => Math.hypot(b.x, b.y - y)), 60) + game.random();
-  const [y] = spots.sort((a, b) => room(b) - room(a));
-  return { pirates: true, x: -9, y, a: 0, speed: usualSpeed(night), rocking: between(game, 0, 9), age: 0, seen: -9, left: false, sunk: 0 };
+/** From the left or over the horizon. Answers whether there was a place for them. */
+function sendPirates(game) {
+  const { place: { W, horizon, low }, night } = game, parts = [0.1, 0.3, 0.5, 0.7, 0.9];
+  const spots = [...parts.map((part) => ({ x: -9, y: horizon + 12 + (low - horizon - 24) * part })), ...parts.map((part) => ({ x: W * (0.08 + part * 0.5), y: horizon + 4 }))];
+  const others = [...game.boats.filter(atSea), ...game.pirates.filter((ship) => !ship.sunk)];
+  const free = spots.filter((at) => others.every((b) => Math.hypot(b.x - at.x, b.y - at.y) >= PIRATES_ROOM));
+  if (!free.length) return false;
+  const at = pick(game, free);
+  game.pirates.push({ pirates: true, ...at, a: at.x < 0 ? 0 : Math.PI / 2, speed: usualSpeed(night), rocking: between(game, 0, 9), age: 0, seen: -9, left: false, sunk: 0 });
+  return true;
 }
 
 function sailPirates(game, ship, dt, happened) {
@@ -957,16 +959,18 @@ function grab(monster, boat) {
  */
 function sendMonster(game) {
   const { place, clock } = game, { dock } = place;
-  // They notice what moves, so not a boat that waits at a lightship.
-  const boat = pick(game, game.boats.filter((b) => atSea(b) && !b.towed && !b.tied && b.x > place.W * 0.08));
+  // They notice what moves, so not a boat that waits at a lightship, or one with its nets down.
+  const boat = pick(game, game.boats.filter((b) => atSea(b) && !b.towed && !b.tied && !b.down && b.x > place.W * 0.08));
   if (!boat) return false;
   const rise = Math.max(3.2, 4.6 - game.night * 0.15), led = clock - boat.seen < 1;
+  // Nor anywhere close to where one fishes. It can't get away from there.
+  const nets = game.boats.some((b) => b.fishing && atSea(b) && b.net < 1) && game.fish;
   const course = led ? Math.atan2(dock.y - boat.y, dock.x - boat.x) : boat.a;
   for (let tries = 0; tries < 40; tries++) {
     const a = course + between(game, -0.3, 0.3), far = boat.speed * (led ? 1.2 : 1) * (rise + between(game, 0.2, 1.4));
     const x = boat.x + Math.cos(a) * far + game.wind * rise, y = boat.y + Math.sin(a) * far * (led ? 1 : 0.78);
     const inWater = x >= 16 && y >= place.horizon + 16 && y <= place.low && x <= (y > place.top - 10 ? shore(place, y) : place.edge) - 19;
-    const clear = Math.hypot(x - dock.x, (y - dock.y) * 1.3) >= 36 && !onRocks(game, x, y, 10) && !game.monsters.some((m) => Math.hypot(m.x - x, m.y - y) < 40);
+    const clear = Math.hypot(x - dock.x, (y - dock.y) * 1.3) >= 36 && !onRocks(game, x, y, 10) && !game.monsters.some((m) => Math.hypot(m.x - x, m.y - y) < 40) && !(nets && reaches({ x, y }, nets.x, nets.y, 18));
     if (!inWater || !clear) continue;
     game.monsters.push({ x, y, rise, stay: 3, t: 0, nextBubble: 0 });
     return true;
