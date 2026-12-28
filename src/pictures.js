@@ -67,6 +67,37 @@ const STEAM = [
 const steamer = both(STEAM, HULL, 0.62);
 const sailboats = SAILS.map(([c, s]) => ({ near: both(NEAR, { ...HULL, c, s }, 0.62), far: both(FAR, { ...HULL, c, s }, 0.62) }));
 
+// The ship that's here for the keeper. Its windows are lit, so it's a row of lights in the dark. There's room on deck at the back.
+const LINER = { ...HULL, w: "#f6efdc", n: "#5a78b8", N: "#2f4580", d: "#a83a44" };
+const ship = { near: both([
+  "..............kk....kk..........",
+  "..............rr....rr..........",
+  "..............rr....rr.....m....",
+  "..............rr....rr.....m....",
+  "..........wwwwwwwwwwwwwwww.m....",
+  "..........wyywyywyywyywyyw.m....",
+  "..........wwwwwwwwwwwwwwwwwm....",
+  "........wwwwwwwwwwwwwwwwwwwwww..",
+  "........wyywyywyywyywyywyywyyw..",
+  "........wwwwwwwwwwwwwwwwwwwwww..",
+  "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+  ".NNyNNyNNyNNyNNyNNyNNyNNyNNyNNN.",
+  "..NNNNNNNNNNNNNNNNNNNNNNNNNNNN..",
+  "...dddddddddddddddddddddddddd...",
+], LINER, 0.5), far: both([
+  "......k..k.......",
+  "......r..r...m...",
+  "....wwwwwwww.m...",
+  "....wywywywywwww.",
+  "nnnnnnnnnnnnnnnnn",
+  ".NNNNNNNNNNNNNNN.",
+  "..ddddddddddddd..",
+], LINER, 0.5), speck: both([
+  "..r.r..",
+  ".wwwww.",
+  "nnnnnnn",
+], LINER, 0.5) };
+
 // The red lantern is what gives them away in the dark.
 const pirates = both([
   ".........mrrr......",
@@ -169,12 +200,14 @@ const specials = {
 };
 
 /** A sailboat far out is drawn smaller. */
-export function boatPicture(boat, farOut) {
+/** `size` is how far away it is: near, far, or a speck on the horizon, which only the big ship is ever seen as. */
+export function boatPicture(boat, size) {
+  if (boat.ferry) return ship[size];
   if (boat.pirates) return pirates;
   if (boat.kind) return specials[boat.kind];
   if (boat.fishing) return trawler;
   if (boat.steam) return steamer;
-  return sailboats[Math.floor(boat.color * sailboats.length)][farOut ? "far" : "near"];
+  return sailboats[Math.floor(boat.color * sailboats.length)][size === "near" ? "near" : "far"];
 }
 
 // ===== The sea monster =====
@@ -198,8 +231,11 @@ const MONSTER = [
 export const monster = both(MONSTER, { p: "#9a63c9", s: "#6a429c", h: "#d3a8f2", y: "#ffd257", k: "#2b1c33", w: "#f6efdc" }, 0.35);
 
 // ===== The keeper =====
-const COAT = { y: "#ffcf3f", o: "#d99b22", f: "#f0b48a", k: "#2b1c33", b: "#34507e" };
-export const keeper = sprite([
+/** One for each keeper there has been, in turn: the next one has another coat. Red is hard to see in front of the tower, so it isn't the second. */
+const COATS = [["#ffcf3f", "#d99b22"], ["#5fc0b0", "#2f8086"], ["#e79ab8", "#ab5f8c"], ["#9d86e0", "#67509f"], ["#e0604f", "#a83a44"], ["#f3e6b8", "#bda77a"]];
+const FACE = { f: "#f0b48a", e: "#b9795c", k: "#2b1c33", b: "#34507e" };
+const inCoats = (rows) => COATS.map(([y, o]) => sprite(rows, { ...FACE, y, o }));
+const keeper = inCoats([
   "...yyyy...",
   "..yyyyyy..",
   ".yyyyyyyy.",
@@ -214,9 +250,9 @@ export const keeper = sprite([
   "...bb.bb..",
   "...bb.bb..",
   "..kkk.kkk.",
-], COAT);
+]);
 /** Nodding off: the head hangs, and the eyes are shut. */
-export const sleepy = sprite([
+const sleepy = inCoats([
   "..........",
   "..yyyy....",
   ".yyyyyy...",
@@ -231,7 +267,7 @@ export const sleepy = sprite([
   "...bb.bb..",
   "...bb.bb..",
   "..kkk.kkk.",
-], { ...COAT, e: "#b9795c" });
+]);
 export const siren = both([
   "...pppp.....",
   "..pppppp....",
@@ -293,8 +329,8 @@ const standing = [
   "...yyyyo..",
 ];
 /** Two steps of a walk to the right. */
-export const walking = [sprite([...standing, ...LEGS.apart], COAT), sprite([...standing, ...LEGS.together], COAT)];
-export const waving = sprite([
+const walking = [inCoats([...standing, ...LEGS.apart]), inCoats([...standing, ...LEGS.together])];
+const waving = inCoats([
   "ff.yyyy.ff",
   ".yyyyyyyy.",
   ".yyyyyyyy.",
@@ -309,7 +345,12 @@ export const waving = sprite([
   "...bb.bb..",
   "...bb.bb..",
   "..kkk.kkk.",
-], COAT);
+]);
+/** How this keeper looks, where `homes` is how many have sailed home before. */
+export const keeperOf = (homes) => {
+  const coat = homes % COATS.length;
+  return { still: keeper[coat], sleepy: sleepy[coat], waving: waving[coat], walking: walking.map((step) => step[coat]) };
+};
 
 // ===== Rocks =====
 const rocks = new WeakMap();

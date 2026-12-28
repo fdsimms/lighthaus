@@ -2,6 +2,7 @@
 import { placeFor } from "../src/place.js";
 import { atSea, DOCK_LAMP, newGame, onRocks, seenFrom, startNight, step, useTool, wake } from "../src/sea.js";
 import { pickForecast } from "../src/forecasts.js";
+import { goHome, shipIsIn, stay } from "../src/home.js";
 import { choose, has } from "../src/upgrades.js";
 
 /** The same numbers every time for the same seed. */
@@ -194,9 +195,17 @@ export function shareLost(options, nights = 40) {
 }
 
 /** Plays a whole run, picking upgrades with `pick`, and answers which night it ended on. `found` are the ones earlier runs added. */
-export function playRun({ size, seed, found = [], pick = (game) => game.offer[0], forecast = (game) => game.forecasts[0], play = person(), longest = 30 }) {
+export function playRun({ size, seed, found = [], pick = (game) => game.offer[0], forecast = (game) => game.forecasts[0], play = person(), longest = 30, sails = false }) {
   const game = newGame(placeFor(...size), seeded(seed), { found });
   while (game.mode !== "over" && game.night < longest) {
+    if (shipIsIn(game)) {
+      if (sails) {
+        goHome(game);
+        while (game.mode === "sailing") step(game, 1 / 30);
+        break;
+      }
+      stay(game);
+    }
     if (game.offer.length) choose(game, pick(game));
     if (game.forecasts.length) pickForecast(game, forecast(game));
     startNight(game);

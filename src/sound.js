@@ -64,6 +64,9 @@ export const sounds = {
     [500, 750, 1050, 1250].forEach((late, i) => setTimeout(() => tone(190 - i * 22, 0.1, "sine", 0.05, 130), late));
   },
   splash: () => tone(420, 0.3, "triangle", 0.07, -300),
+  /** The big ship's, twice. */
+  horn: () => [0, 900].forEach((late) => setTimeout(() => [98, 147, 196].forEach((pitch) => tone(pitch, 0.8 + late / 900, "triangle", 0.08)), late)),
+  home: () => [392, 523, 659, 784, 659, 784, 1047].forEach((pitch, i) => setTimeout(() => tone(pitch, i === 6 ? 1.4 : 0.35, "triangle", 0.09), i * 190)),
   roar: () => tone(95, 0.55, "sawtooth", 0.08, -45),
   bubble: () => tone(170 + Math.random() * 130, 0.09, "sine", 0.05, 160),
   /** The big one, that everyone at sea hears. bell() is the small one on the dock. */

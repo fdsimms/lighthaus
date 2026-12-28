@@ -9,10 +9,13 @@ they lost. Sailors nobody picks up drown. Lose three boats and it's over.
 
 Between nights you walk around the island, and the next night starts at the lighthouse's door. Every morning you pick one of three upgrades,
 which lasts until the run is over. Some are boats of your own to send out and lead: one with dynamite, one that gets sailors out of the water, a decoy
-for pirates, and a lightship that two boats a night can wait at until morning. Every run starts without any, but each one you lose adds new upgrades to the ones you might be offered later.
+for pirates, and a lightship that two boats a night can wait at until morning. Every run starts without any, but each one adds new upgrades to the ones you might be offered later.
+
+From night 10, the last boat is a ship that has come for you. Lead it in, and in the morning you can walk to the dock and sail home, or stay another
+night. Another keeper takes over after you.
 
 Once you've met a few dangers, you also pick one of two forecasts before each night, such as pirates or fog. The one you pick is worse than usual, and there's none of the other, or less of it.
-Those are kept in the browser, along with your longest night.
+The upgrades you've found are kept in the browser, along with your longest night and how many times you've sailed home.
 
 It's plain HTML, CSS and JavaScript, with nothing to install and nothing to build.
 
@@ -46,6 +49,7 @@ npm run odds -- forecasts  # what more or less of each danger does to a night
 | `src/sea.js` | The rules: the light, the boats, the rocks, the sea monsters, the pirates, the sirens, the sailors in the water, how each night gets harder |
 | `src/upgrades.js` | The upgrades: what there is, what's on offer, what a run finds. What each one does is in `sea.js` |
 | `src/forecasts.js` | The two forecasts before a night. What more or none of each danger means is in `sea.js` |
+| `src/home.js` | The ship that comes for the keeper, and the end of a run that went well |
 | `src/island.js` | Where the keeper walks between nights, and what they're next to |
 | `src/place.js` | Where everything stands in a window of any size, the doors included |
 | `src/view.js` | Draws everything that moves |

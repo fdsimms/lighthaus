@@ -1,6 +1,7 @@
 // Draws the game, thirty to sixty times a second. It only looks at the game, and never changes it.
+import { LEAVING, shipIsIn } from "./home.js";
 import { CLIMB, isAt, onPath } from "./island.js";
-import { blinded, boatPicture, catches, keeper, leaping, monster, notes, paper, rockPicture, siren, sleepy, walking, waving } from "./pictures.js";
+import { blinded, boatPicture, catches, keeperOf, leaping, monster, notes, paper, rockPicture, siren } from "./pictures.js";
 import { shore } from "./place.js";
 import { CLOUD, cloudsAt, drawScenery, MOON, moonAt } from "./scenery.js";
 import { ADRIFT, areCalled, BOARDING, DOCK_LAMP, DUSK, hasRoom, isAsleep, isUp, LIGHTSHIP, NODDING, pool, REACH, seenFrom, singing, SINKING, UNDER } from "./sea.js";
@@ -98,6 +99,7 @@ export function makeView(canvas) {
   }
 
   const farOut = (place, y) => y < place.horizon + (place.H - place.horizon) * 0.3;
+  const sizeOf = (place, y) => (y < place.horizon + 12 ? "speck" : farOut(place, y) ? "far" : "near");
 
   // ===== What's on the water =====
   function things(p, game, isLit, list = [...game.rocks, ...game.boats, ...game.specials, ...game.pirates, ...game.monsters, ...game.adrift, ...game.under, ...game.boarding]) {
@@ -113,12 +115,12 @@ export function makeView(canvas) {
     }
   }
 
-  /** They come up one after the other while it gets dark, and push the water aside. `t` is how far along the evening is, from 0 to 1. */
-  function drawRising({ rocks }, t, clock) {
+  /** They come up one after the other while it gets dark, and push the water aside. `t` is how far along the evening is, from 0 to 1. Backward, they go under. */
+  function drawRising({ rocks }, t, clock, isLit = false) {
     const order = rocks.map((rock, i) => ({ rock, up: ease(t, 0.42 + (0.32 * i) / rocks.length, 0.62 + (0.32 * i) / rocks.length) }));
     for (const { rock, up } of order.sort((a, b) => a.rock.y - b.rock.y)) {
       if (up <= 0) continue;
-      const picture = rockPicture(rock).dark, { width: w, height: h } = picture, foot = Math.round(rock.y + rock.r * 0.5), x = Math.round(rock.x - w / 2);
+      const picture = rockPicture(rock)[isLit ? "lit" : "dark"], { width: w, height: h } = picture, foot = Math.round(rock.y + rock.r * 0.5), x = Math.round(rock.x - w / 2);
       if (calm.matches) {
         g.globalAlpha = up;
         g.drawImage(picture, x, foot - h);
@@ -296,9 +298,10 @@ export function makeView(canvas) {
   }
 
   function drawBoat(p, game, boat, isLit) {
-    const picture = boatPicture(boat, farOut(game.place, boat.y))[isLit ? "lit" : "dark"], { width: w, height: h } = picture;
+    const picture = boatPicture(boat, sizeOf(game.place, boat.y))[isLit ? "lit" : "dark"], { width: w, height: h } = picture;
     const under = boat.sunk ? Math.min(h, Math.round(boat.sunk * 9)) : 0;
     const x = Math.round(boat.x - w / 2), y = Math.round(boat.y - h + 3) + Math.round(Math.sin(game.clock * 2 + boat.rocking) * 0.9) + under;
+    p.globalAlpha = leavingAlpha(boat.leaving);
     if (h > under) {
       p.save();
       if (boat.left) {
@@ -313,6 +316,8 @@ export function makeView(canvas) {
     if (boat.sunk) return;
     p.fillStyle = isLit ? "#dff1ff" : "#4d6fb0";
     p.fillRect(x + 1, y + h, w - 2, 1);
+    if (boat.ferry) drawOnShip(p, game, boat, isLit, { x, y, w });
+    p.globalAlpha = 1;
     if (boat.kind === "dynamite") {
       // The spark on its fuse, which shows in the dark.
       const sx = boat.left ? x + w - 13 : x + 12, on = Math.sin(game.clock * 17) > 0;
@@ -352,10 +357,30 @@ export function makeView(canvas) {
     }
   }
 
+  /** The smoke of the ship that's here for the keeper, and on the way home the keeper himself, waving at the back of it. */
+  function drawOnShip(p, { mode, clock, homes }, { left, y: at, leaving }, isLit, { x, y, w }) {
+    const near = w > 20, back = (n, long) => (left ? x + w - n - long : x + n);
+    p.fillStyle = isLit ? "#fff3e0" : "#5b6ba6";
+    for (let i = 0; i < 3 && !calm.matches; i++) {
+      const t = (clock * 0.45 + i / 3) % 1, big = near ? 1 + Math.round(t * 2) : 1, high = near ? 14 : w > 9 ? 7 : 4;
+      p.globalAlpha = 0.6 * (1 - t) * leavingAlpha(leaving);
+      p.fillRect(back(Math.round(w * 0.45 - t * (near ? 9 : 4)), big), Math.round(y - 1 - t * high), big, big);
+    }
+    p.globalAlpha = leavingAlpha(leaving);
+    if (mode !== "sailing" || !leaving || w < 9) return;
+    const { still, waving } = keeperOf(homes - 1), waves = Math.floor(clock * 4) % 2 === 0;
+    if (near) return p.drawImage(waves ? waving : still, 0, 0, 10, 10, back(0, 10), y, 10, 10);
+    p.drawImage(waving, 4, 1, 1, 1, back(1, 2), y + 2, 2, 1);
+    p.fillStyle = "#f0b48a";
+    p.fillRect(back(1, 2), y + 3, 2, 1);
+  }
+  /** It fades into the light at the very end. */
+  const leavingAlpha = (leaving) => (leaving ? clamp((LEAVING - leaving) / 1.2, 0, 1) : 1);
+
   /** A sea monster throws two tentacles over the boat next to it, tips it over, and pulls it under. */
   function drawGrabbed(p, game, boat, isLit) {
     const m = boat.grabbed, t = boat.sunk, side = boat.x < m.x ? -1 : 1;
-    const picture = boatPicture(boat, false)[isLit ? "lit" : "dark"], { width: w, height: h } = picture;
+    const picture = boatPicture(boat, "near")[isLit ? "lit" : "dark"], { width: w, height: h } = picture;
     const pull = ease(t, 0, 0.45), down = ease(t, 0.65, 1.6), water = Math.round(boat.y + 3 + (m.y + 5 - boat.y - 3) * pull);
     const x = Math.round(boat.x + (m.x + side * (12 + w / 2) - boat.x) * pull + (t > 0.4 && t < 1.4 ? Math.sin(game.clock * 26) * 0.8 : 0));
     // It tips toward the monster, one column at a time, and what's under the water isn't drawn.
@@ -567,7 +592,7 @@ export function makeView(canvas) {
 
   /** On the balcony by the lamp, behind its rail, once they've climbed up there. */
   /** The bubble says where to tap, and it's wide enough to find on a phone. */
-  function drawAsleep(tower, lamp, clock) {
+  function drawAsleep(tower, lamp, clock, { sleepy }) {
     const nod = Math.sin(clock * 3) > 0 ? 1 : 0;
     g.drawImage(sleepy, tower - 14, lamp - 4 + nod);
     railing(tower, lamp);
@@ -593,21 +618,22 @@ export function makeView(canvas) {
     g.fillRect(tower - 14, lamp + 6, 11, 1);
     for (const x of [-14, -10, -6]) g.fillRect(tower + x, lamp + 6, 1, 4);
   }
-  function drawUpThere({ tower, lamp }, { inside, doze, clock }) {
+  function drawUpThere({ tower, lamp }, { inside, doze, clock }, who) {
     if (inside < CLIMB) return;
-    if (doze) return drawAsleep(tower, lamp, clock);
-    g.drawImage(wave > 0 && Math.floor(wave * 5) % 2 ? waving : keeper, tower - 14, lamp - 4);
+    if (doze) return drawAsleep(tower, lamp, clock, who);
+    g.drawImage(wave > 0 && Math.floor(wave * 5) % 2 ? who.waving : who.still, tower - 14, lamp - 4);
     railing(tower, lamp);
   }
 
-  function drawKeeper({ place, keeper: { far, to, left, walked, inside }, doze, clock }) {
-    if (inside) return drawUpThere(place, { inside, doze, clock });
+  function drawKeeper({ place, keeper: { far, to, left, walked, inside }, doze, clock, homes }) {
+    const who = keeperOf(homes);
+    if (inside) return drawUpThere(place, { inside, doze, clock }, who);
     if (walked && Math.abs(to - far) > 6) {
       const end = onPath(place, to);
       g.fillStyle = "#ffd257";
       for (const [x, wide] of [[0, 5], [1, 3], [2, 1]]) g.fillRect(Math.round(end.x) - 2 + x, Math.round(end.y) - 7 + x, wide, 1);
     }
-    const { x, y } = onPath(place, far), picture = walked ? walking[Math.floor(walked / 4) % 2] : wave > 0 && Math.floor(wave * 5) % 2 ? waving : keeper;
+    const { x, y } = onPath(place, far), picture = walked ? who.walking[Math.floor(walked / 4) % 2] : wave > 0 && Math.floor(wave * 5) % 2 ? who.waving : who.still;
     g.save();
     g.translate(Math.round(x), Math.round(y) - 14);
     if (walked && left) g.scale(-1, 1);
@@ -719,10 +745,11 @@ export function makeView(canvas) {
     }
   }
 
-  /** An arrow over the lighthouse's door, while the keeper is somewhere else and could start the night there. */
+  /** An arrow over the lighthouse's door, while the keeper is somewhere else and could start the night there. With a ship in, it's over the dock. */
   function drawWayIn(game, clock) {
-    if ((game.mode !== "ashore" && game.mode !== "over") || game.offer.length || isAt(game) === "lighthouse") return;
-    const ax = game.place.tower - 3, ay = game.place.top - 20 + Math.round(Math.sin(clock * 4) * 1.5);
+    const { tower, top, dock } = game.place, ship = shipIsIn(game);
+    if ((game.mode !== "ashore" && game.mode !== "over") || game.offer.length || isAt(game) === (ship ? "dock" : "lighthouse")) return;
+    const ax = (ship ? dock.x + 6 : tower) - 3, ay = (ship ? dock.y - 13 : top - 20) + Math.round(Math.sin(clock * 4) * 1.5);
     g.fillStyle = "#24152e";
     for (const [dy, inset] of [[-1, -1], [0, -1], [1, -1], [2, -1], [3, 0], [4, 1], [5, 2]]) g.fillRect(ax + inset, ay + dy, 7 - inset * 2, 1);
     g.fillStyle = "#ffd257";
@@ -764,11 +791,15 @@ export function makeView(canvas) {
       g.globalAlpha = 1;
     }
     drawClouds(place, evening ? passed : 1, dawn);
+    const leaving = game.boats.find((b) => b.leaving);
     g.fillStyle = dawn > 0.5 || (evening && passed < 0.4) ? "#ffe6bd" : "#3558a0";
     for (const w of glints) if (Math.sin(clock * w.speed + w.at) > 0.2) g.fillRect(Math.round(w.x + Math.sin(clock * 0.3 + w.at) * 3), Math.round(w.y), w.long, 1);
     if (evening) {
       drawRising(game, passed, clock);
       things(g, game, passed < 0.5, [...game.specials]);
+    } else if (leaving) {
+      drawRising(game, 1 - leaving.leaving / 3, clock, true);
+      things(g, game, true, [...game.boats, ...game.specials, ...game.pirates]);
     } else things(g, game, dawn > 0.5);
     if (game.fog && !dawn && !evening) drawFog(game);
     if (glow > 0.02) drawLight(game);
@@ -819,5 +850,5 @@ export function makeView(canvas) {
     }
   }
 
-  return { fit, move, draw, burst, cheer: () => (wave = 2.4) };
+  return { fit, move, draw, burst, cheer: (long = 2.4) => (wave = long) };
 }

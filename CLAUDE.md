@@ -30,6 +30,9 @@ build step: keep it that way unless the owner says otherwise.
   used to pull boats back into the bubbles they were being led away from.
 - **Sirens only sing on a rock far from the dock** (`farOut`; the owner's point, 28 December 2026), or their song brings the boats in for you.
 - **The keeper never falls asleep while sirens are out**, because only the light stops them.
+- **A run is won by sailing home** (`src/home.js`; the owner's pick, 28 December 2026). From night 10 the last boat is the keeper's ship. It has to be led in like
+  any other, and in the morning he goes to it himself or stays another night, so nothing ends without the player choosing it. The next keeper has
+  another coat. After a change to how hard it is, look at how many runs still get home (`npm run odds -- runs`).
 - **Leading boats one at a time has to work better than leading them in a bunch** (the owner's point, 28 December 2026). That's why both boats sink when
   two hit each other: when only one did, the other came back for its sailors, and bunching was as good as before. A player who bunches is `gathers` in
   `test/player.js`. In the dark boats steer clear of each other, so a crash is always the player's doing.

@@ -1,6 +1,7 @@
 // The page: what the player touches, what it says, and the clock that keeps it all going.
 import { DANGERS, knownForecasts, pickForecast } from "./forecasts.js";
 import { DANGER_ICONS, ICONS, UPGRADE_ICONS } from "./pictures.js";
+import { goHome, LAST_NIGHT, LEAVING, moor, shipIsIn, stay } from "./home.js";
 import { comeOut, isAt, walk, walkTo } from "./island.js";
 import { placeFor } from "./place.js";
 import { DUSK, mostLost, moveTo, newGame, nextSpecial, startNight, startOver, step, TOOLS, useTool, wake } from "./sea.js";
@@ -13,17 +14,18 @@ const sea = $("sea"), view = makeView(sea), calm = matchMedia("(prefers-reduced-
 const here = () => placeFor(innerWidth, innerHeight, devicePixelRatio || 1);
 const many = (n, what) => `${n} ${what}${n === 1 ? "" : "s"}`;
 
-/** What lasts from one run to the next: the longest night, and the upgrades that were found. */
+/** What lasts from one run to the next: the longest night, how many keepers sailed home, and the upgrades that were found. */
 function kept() {
   try {
-    return { best: Number(localStorage.getItem("tiny-lighthouse-best")) || 0, found: known(JSON.parse(localStorage.getItem("tiny-lighthouse-found") || "[]")) };
+    return { best: Number(localStorage.getItem("tiny-lighthouse-best")) || 0, homes: Number(localStorage.getItem("tiny-lighthouse-homes")) || 0, found: known(JSON.parse(localStorage.getItem("tiny-lighthouse-found") || "[]")) };
   } catch {
     return {};
   }
 }
-function keep({ best, found }) {
+function keep({ best, homes, found }) {
   try {
     localStorage.setItem("tiny-lighthouse-best", best);
+    localStorage.setItem("tiny-lighthouse-homes", homes);
     localStorage.setItem("tiny-lighthouse-found", JSON.stringify(found));
   } catch {}
 }
@@ -68,7 +70,9 @@ function say(words) {
 }
 
 /** Between nights, when the keeper can walk about. */
-const isAshore = () => game.mode === "ashore" || game.mode === "over";
+const canWalk = () => game.mode === "ashore" || game.mode === "over";
+/** Between nights, and on the way home. */
+const isAshore = () => canWalk() || game.mode === "sailing";
 
 /** What it says at the top between nights, one line for each fact. */
 function tellAshore(title, lines) {
@@ -106,17 +110,21 @@ function showBoat() {
   $("use-boat").firstChild.innerHTML = UPGRADE_ICONS[next];
 }
 
-/** What starts the night while the keeper is at the lighthouse's door: a button under it, or two forecasts to pick from. */
+/**
+ * What starts the night while the keeper is at the lighthouse's door: a button under it, or two forecasts to pick from. With a ship in, there's
+ * a button for staying there, and one at the dock for sailing home.
+ */
 function showStart() {
-  const atDoor = isAshore() && !game.offer.length && isAt(game) === "lighthouse", { tower, top, size } = game.place, button = $("start");
+  const at = canWalk() && !game.offer.length ? isAt(game) : null, atDoor = at === "lighthouse", ship = shipIsIn(game), atShip = ship && at === "dock", { tower, top, dock, size } = game.place, button = $("start");
   if (atDoor && game.forecasts.length ? !forecastSince : forecastSince) showForecasts(atDoor && game.forecasts.length > 0);
-  const there = atDoor && !game.forecasts.length;
-  const words = game.mode === "over" ? "Play again" : `Start night ${game.night}`;
+  const there = atShip || (atDoor && !game.forecasts.length);
+  const words = atShip ? "Sail home" : ship ? "Stay another night" : game.mode === "over" ? "Play again" : `Start night ${game.night}`;
   if (button.hidden === !there && button.textContent === words) return;
   button.hidden = !there;
   button.textContent = words;
-  const half = button.offsetWidth / 2 + 12, x = Math.max(half, Math.min(innerWidth - half, tower * size));
-  Object.assign(button.style, { left: `${x}px`, top: `${(top + 7) * size}px` });
+  const half = button.offsetWidth / 2 + 12, x = Math.max(half, Math.min(innerWidth - half, (atShip ? dock.x + 4 : tower) * size));
+  const y = Math.min(innerHeight - button.offsetHeight - 14, (atShip ? dock.y + 15 : top + 7) * size);
+  Object.assign(button.style, { left: `${x}px`, top: `${y}px` });
 }
 
 // ===== Upgrades =====
@@ -206,11 +214,16 @@ const tell = {
     sounds.roar();
     view.burst("splash", x, y);
   },
-  docked({ net, crews }) {
+  ship() {
+    sounds.horn();
+    say("Your ship home is out there. Lead it to the dock.");
+  },
+  docked({ net, crews, ferry }) {
     view.cheer();
     sounds.bell();
     view.burst("cheer", game.place.dock.x, game.place.dock.y - 6);
     showTop();
+    if (ferry) return say("Your ship home is in. You can sail in the morning.");
     if (crews) return say(`A boat is in, with the sailors it picked up. ${crews > 1 ? `${crews} lost boats don't count` : "Their boat doesn't count as lost"}.`);
     if (net >= 1 && has(game, "nets")) return say("The fishing boat is in. Its catch got your tools back.");
     say(net ? "The fishing boat is in. Its fish are worth extra oil." : "A boat is in. The sailors brought you some oil.");
@@ -269,10 +282,11 @@ const tell = {
     view.burst("splash", x, y);
     say(sirens().gone);
   },
-  wrecked({ by, x, y, adrift }) {
+  wrecked({ by, ferry, x, y, adrift }) {
     sounds.crash();
     view.burst(by === "monster" ? "splash" : "wreck", x, y);
-    const how = { rocks: "A boat hit the rocks.", monster: "A sea monster sank a boat.", pirates: "Pirates sank a boat.", sirens: "The sirens drew a boat onto the rocks.", dynamite: "The dynamite sank a boat." }[by], left = mostLost(game) - game.lost;
+    const boat = ferry ? "your ship home" : "a boat";
+    const how = { rocks: ferry ? "Your ship home hit the rocks." : "A boat hit the rocks.", monster: `A sea monster sank ${boat}.`, pirates: `Pirates sank ${boat}.`, sirens: `The sirens drew ${boat} onto the rocks.`, dynamite: `The dynamite sank ${boat}.` }[by], left = mostLost(game) - game.lost;
     say(left > 0 ? `${how} ${left} more and it's over.${adrift ? " Lead another boat to the sailors." : ""}` : how);
   },
   blast({ x, y, rock, sirens, monsters, pirates }) {
@@ -285,12 +299,12 @@ const tell = {
     say(`The keeper is falling asleep. ${howToWake("him")}`);
   },
   asleep: () => say(`The light is out. ${howToWake("the keeper")}`),
-  collided({ x, y, adrift }) {
+  collided({ ferry, x, y, adrift }) {
     sounds.crash();
     view.burst("wreck", x - 4, y);
     view.burst("wreck", x + 4, y);
     const left = mostLost(game) - game.lost;
-    say(`Two boats hit each other, and both sank.${left > 0 ? ` ${left} more and it's over.${adrift ? " Lead another boat to the sailors." : ""}` : ""}`);
+    say(`${ferry ? "Your ship home hit another boat" : "Two boats hit each other"}, and both sank.${left > 0 ? ` ${left} more and it's over.${adrift ? " Lead another boat to the sailors." : ""}` : ""}`);
   },
   second: () => game.night === 2 && say("If two boats hit each other, both sink.\nA narrow light leads one at a time."),
   piratesWrecked({ by, x, y, loot }) {
@@ -300,16 +314,24 @@ const tell = {
     showTop();
     say(by === "monster" ? "A sea monster sank the pirates." : `You wrecked the pirates.${loot ? ` Their treasure got you ${GIFTS[loot]}.` : has(game, "loot") && game.looted === 1 ? " One more, and you get their treasure." : ""}`);
   },
-  morning({ brought, of, waited, pirates, drowned, gifts }) {
+  morning({ brought, of, waited, pirates, drowned, gifts, ship }) {
     const lines = [`You brought in ${brought} of ${many(of, "boat")}.`];
     if (waited) lines.push(`${waited === 1 ? "One" : "Two"} waited at your lightship.`);
     if (drowned) lines.push("Some sailors drowned.");
     if (gifts.length) lines.push(has(game, "box") ? "Your tools are ready again." : `A boat left you ${GIFTS[gifts[0]]}.`);
     if (game.lost) lines.push(`Lose ${many(mostLost(game) - game.lost, "more boat")} and it's over.`);
+    if (ship) lines.push(ship === "in" ? "Your ship is in. Walk to the dock to sail home." : "Your ship home sank. Another one comes tonight.");
     // There is only room for five on a phone sideways, and wrecking pirates was said when it happened.
+    if (lines.length > 5) lines.splice(1, lines.length - 5);
     if (pirates && lines.length < 5) lines.splice(1, 0, `${many(pirates, "pirate ship")} sank.`);
     tellAshore(`Night ${game.night - 1} is over`, lines);
     showOffer();
+  },
+  home({ nights, found }) {
+    keep(game);
+    sounds.home();
+    tellAshore("You sailed home", [`You kept the light for ${nights} nights.`, `You brought in ${many(game.saved, "boat")}.`, ...(game.homes > 1 ? [`You've sailed home ${game.homes} times.`] : [])]);
+    showFound(found);
   },
   over({ longest, found }) {
     keep(game);
@@ -323,8 +345,26 @@ const tell = {
 };
 
 // ===== Starting and stopping =====
+/** With a ship in, home from the dock, or another night from the lighthouse. */
+function leaveOrStay() {
+  const goes = isAt(game) === "dock";
+  if (!(goes ? goHome(game) : isAt(game) === "lighthouse" && stay(game))) return;
+  wakeSound();
+  sounds.horn();
+  if (goes) {
+    // Kept right away, for a page that's closed on the way.
+    keep(game);
+    view.cheer(LEAVING);
+    tellAshore("Sailing home", ["Somebody else has the light now."]);
+  } else tellAshore($("night").textContent, ["The ship left without you.", "Another one comes tonight."]);
+  showOffer();
+  // For anyone who has asked for less that moves, it's just gone.
+  if (calm.matches) while (game.boats.some((b) => b.leaving)) for (const one of step(game, 0.05)) tell[one.what](one);
+}
+
 function begin() {
-  if (!isAshore()) return;
+  if (!canWalk()) return;
+  if (shipIsIn(game)) return leaveOrStay();
   if (game.offer.length || forecastSince) return void $("cards").querySelector("button")?.focus();
   if (isAt(game) !== "lighthouse") return;
   wakeSound();
@@ -335,7 +375,7 @@ function begin() {
   $("offer").hidden = true;
   showHeld();
   const { night, tonight } = game;
-  say(night === 6 ? sirens().tonight : TONIGHT[night - 1] ?? (tonight ? `${DANGERS[tonight.more].name} tonight. ${DANGERS[tonight.none].none}` : "Guide the boats in."));
+  say(night === LAST_NIGHT ? "The last boat tonight is your ship home. Lead it to the dock." : night === 6 ? sirens().tonight : TONIGHT[night - 1] ?? (tonight ? `${DANGERS[tonight.more].name} tonight. ${DANGERS[tonight.none].none}` : "Guide the boats in."));
   showTop();
   sea.focus({ preventScroll: true });
 }
@@ -414,14 +454,14 @@ sea.addEventListener("pointerdown", (e) => {
   if (game.doze && game.mode === "play" && isKeeper(e)) return wakeUp();
   held = true;
   holder = e.pointerId;
-  if (isAshore()) walkTo(game, e.clientX / game.place.size, e.clientY / game.place.size);
-  else aimAt(e);
+  if (canWalk()) walkTo(game, e.clientX / game.place.size, e.clientY / game.place.size);
+  else if (game.mode === "play") aimAt(e);
   sea.focus({ preventScroll: true });
   try { sea.setPointerCapture(e.pointerId); } catch {}
 });
 sea.addEventListener("pointermove", (e) => {
   if (game.mode === "play" && (held ? e.pointerId === holder : e.pointerType === "mouse")) aimAt(e);
-  if (isAshore() && held) walkTo(game, e.clientX / game.place.size, e.clientY / game.place.size);
+  if (canWalk() && held) walkTo(game, e.clientX / game.place.size, e.clientY / game.place.size);
 });
 for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) sea.addEventListener(end, (e) => e.pointerId === holder && (held = false));
 sea.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -494,7 +534,7 @@ function frame(now) {
   last = now;
   if (game.mode !== "pause") {
     // On the path, up and right are both up from the dock.
-    const way = isAshore() ? Math.sign([...keys].reduce((sum, key) => sum + MOVES[key][0] - MOVES[key][1], 0)) : 0;
+    const way = canWalk() ? Math.sign([...keys].reduce((sum, key) => sum + MOVES[key][0] - MOVES[key][1], 0)) : 0;
     walk(game, dt, way);
     if (game.mode === "play") for (const key of keys) {
       game.aim.x += MOVES[key][0] * 95 * dt;
@@ -502,7 +542,8 @@ function frame(now) {
     }
     game.shining = game.mode === "play" && (held || keys.size > 0);
     // The sea stands still between nights for anyone who has asked for less that moves.
-    const happened = isAshore() && calm.matches ? [] : step(game, dt);
+    // Holding on makes the ship go faster, as it does the evening.
+    const happened = isAshore() && calm.matches ? [] : step(game, game.mode === "sailing" && held ? dt * 4 : dt);
     view.move(game, dt);
     for (const one of happened) tell[one.what](one);
   }
@@ -516,14 +557,15 @@ function start(was) {
   view.fit(game.place);
   showSound();
   if (was?.night) {
-    const { night, saved, lost, tools, looted = 0, has = {}, offer = [], forecasts } = was;
+    const { night, saved, lost, tools, looted = 0, has = {}, offer = [], forecasts, ship } = was;
     Object.assign(game, { night, saved, lost, tools, looted, has: Object.fromEntries(known(Object.keys(has)).map((id) => [id, 1])), offer: known(offer), forecasts: knownForecasts(forecasts) });
     comeOut(game);
-    tellAshore(`Night ${night}`, [`You've brought in ${many(saved, "boat")} so far.`]);
+    if (ship) moor(game);
+    tellAshore(ship ? `Night ${night - 1} is over` : `Night ${night}`, [`You've brought in ${many(saved, "boat")} so far.`, ...(ship ? ["Your ship is in. Walk to the dock to sail home."] : [])]);
     showOffer();
   } else {
     const touch = matchMedia("(hover: none)").matches;
-    tellAshore("Tiny Lighthouse", ["Walk to the lighthouse to start the night.", touch ? "Tap where you want to go." : "Click where you want to go, or use the arrow keys.", ...(game.best > 1 ? [`Your longest is night ${game.best}.`] : [])]);
+    tellAshore("Tiny Lighthouse", [`Keep the light for ${LAST_NIGHT} nights, and a ship takes you home.`, "Walk to the lighthouse to start the night.", touch ? "Tap where you want to go." : "Click where you want to go, or use the arrow keys.", ...(game.homes ? [`You've sailed home ${game.homes > 1 ? `${game.homes} times` : "once"}.`] : game.best > 1 ? [`Your longest is night ${game.best}.`] : [])]);
     $("top").classList.add("title");
   }
   addEventListener("resize", () => {
@@ -536,6 +578,6 @@ function start(was) {
 
 // Only on claude.ai, where the page reloads when a new version of it is put there: that keeps the night you're on.
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => (game.mode === "over" || (game.mode === "ashore" && !game.dawn && game.night === 1) ? {} : { night: game.night, saved: game.saved, lost: game.lost, tools: game.tools, looted: game.looted, has: game.has, offer: game.offer, forecasts: game.tonight ? [game.tonight.more, game.tonight.none] : game.forecasts }));
+hot?.snapshot?.(() => (game.mode === "over" || game.mode === "sailing" || (game.mode === "ashore" && !game.dawn && game.night === 1) ? {} : { night: game.night, saved: game.saved, lost: game.lost, tools: game.tools, looted: game.looted, has: game.has, offer: game.offer, forecasts: game.tonight ? [game.tonight.more, game.tonight.none] : game.forecasts, ship: shipIsIn(game) }));
 if (hot?.ready) hot.ready(start);
 else start(hot?.data);
