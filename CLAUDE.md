@@ -18,7 +18,9 @@ build step: keep it that way unless the owner says otherwise.
   good lost boats: a wider light that could be seen from farther away drew in boats that nobody was leading.
 - **Special boats are upgrades the player sends out and leads with the light** (the owner's idea, 28 December 2026, over dynamite that only took rocks
   away, which left hardly any danger). A new kind goes in `SPECIALS` (`src/sea.js`) and `specials` (`src/pictures.js`). One button sends them
-  out, one at each press, and shows which is next. Those in `STAYS` are still there on later nights, so they only go with the light right on them.
+  out, one at each press, and shows which is next. Those in `STAYS` are still there on later nights, so they only go when the light
+  comes on right at them (press and drag), and then they follow it until it goes off, around the rocks. They used to need the light right on them all the way, which
+  was too hard (the owner's point, 28 December 2026).
 - **The lightship is a harbor, not a place to wait.** Boats that only waited at it still had to be led in, several at once, and more were lost than
   without it. It doesn't work close to the dock, where it brought in one boat after the other.
 - **A new danger gets a forecast** (the owner's pick, 28 December 2026): an entry in `DANGERS` (`src/forecasts.js`) with an icon, and what more and none of it

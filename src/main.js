@@ -56,8 +56,8 @@ const TOOL_WORDS = {
 const OWN_BOATS = {
   dynamite: "Your dynamite boat is out. Lead it into a rock, a sea monster or pirates.",
   rescue: "Your rescue boat is out. Lead it to sailors in the water, then to the dock.",
-  decoy: "Your decoy is out. Hold the light on it and lead it away from the dock. Pirates will chase it.",
-  lightship: "Your lightship is out. Hold the light on it and lead it to where two boats can wait until morning.",
+  decoy: "Your decoy is out. Press on it and drag it away from the dock. Pirates will chase it.",
+  lightship: "Your lightship is out. Press on it and drag it to where two boats can wait until morning.",
 };
 /** What it says about sirens, to boats that hear them and to ones that don't. */
 const SIRENS = {
@@ -459,7 +459,10 @@ sea.addEventListener("pointerdown", (e) => {
   held = true;
   holder = e.pointerId;
   if (canWalk()) walkTo(game, e.clientX / game.place.size, e.clientY / game.place.size);
-  else if (game.mode === "play") aimAt(e);
+  else if (game.mode === "play") {
+    aimAt(e);
+    game.pressed = { x: e.clientX / game.place.size, y: e.clientY / game.place.size };
+  }
   sea.focus({ preventScroll: true });
   try { sea.setPointerCapture(e.pointerId); } catch {}
 });

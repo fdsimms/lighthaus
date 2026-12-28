@@ -285,13 +285,25 @@ test("the decoy and the lightship stay out on the nights after, with no rock too
   assert.deepEqual(g.specials, []);
 });
 
-test("the lightship only goes while the light is right on it, and a rescue boat when it sees it", () => {
-  const g = withOwn("lightship", 80, 110, { shining: true, aim: { x: 110, y: 110 } }), [ship] = g.specials;
-  run(g, 2);
-  assert.equal(ship.x, 80);
-  g.aim = { x: 90, y: 110 };
+test("the lightship goes along with a light that came on at it, however far, until it goes off, and a rescue boat with any it sees", () => {
+  const g = withOwn("lightship", 60, 110, { shining: true, aim: { x: 90, y: 110 }, rocks: [{ x: 90, y: 110, r: 6 }] }), [ship] = g.specials, at = (x, y = 110) => (g.aim = { x, y });
   run(g, 1);
-  assert.ok(ship.x > 85);
+  for (const x of [80, 60, 40]) at(x), run(g, 1);
+  assert.equal(ship.x, 60, "a light that passes over it doesn't take it along");
+  g.shining = false;
+  run(g, 0.1);
+  at(66);
+  g.shining = true;
+  run(g, 0.1);
+  at(125);
+  run(g, 5);
+  assert.ok(Math.hypot(ship.x - 125, ship.y - 110) < 4 && !ship.sunk, "around the rock, to a light that's out of its sight");
+  g.shining = false;
+  run(g, 0.1);
+  at(100);
+  g.shining = true;
+  run(g, 2);
+  assert.ok(ship.x > 120, "it stays where it was let go");
   const other = withOwn("rescue", 80, 110, { shining: true, aim: { x: 110, y: 110 } });
   run(other, 1);
   assert.ok(other.specials[0].x > 88);

@@ -5,7 +5,7 @@ import { CLIMB, isAt, onPath } from "./island.js";
 import { blinded, boatPicture, catches, keeperOf, leaping, monster, notes, paper, rockPicture, siren } from "./pictures.js";
 import { shore } from "./place.js";
 import { CLOUD, cloudsAt, drawScenery, MOON, moonAt } from "./scenery.js";
-import { ADRIFT, areCalled, BOARDING, DOCK_LAMP, DUSK, hasRoom, isAsleep, isUp, LIGHTSHIP, NODDING, pool, REACH, seenFrom, singing, SINKING, UNDER } from "./sea.js";
+import { ADRIFT, areCalled, BOARDING, DOCK_LAMP, DUSK, GRIP, hasRoom, isAsleep, isUp, LIGHTSHIP, NODDING, pool, REACH, seenFrom, singing, SINKING, STAYS, UNDER } from "./sea.js";
 import { has } from "./upgrades.js";
 
 const between = (a, b) => a + Math.random() * (b - a);
@@ -729,6 +729,16 @@ export function makeView(canvas, icy = false) {
     }
     g.globalAlpha = 1;
   }
+  /** How close to press on one that was just sent out, and the way to the light from one that's being taken along. */
+  function drawLed({ place, specials, aim, clock }) {
+    g.fillStyle = "#ffe27a";
+    for (const own of specials) {
+      if (!STAYS.includes(own.kind) || own.sunk || own.takenBy) continue;
+      if (!own.placed) drawReach(place, own, GRIP + (calm.matches ? 0 : Math.round(Math.sin(clock * 5) * 1.5)));
+      const dx = aim.x - own.x, dy = aim.y - own.y, far = Math.hypot(dx, dy);
+      if (own.led) for (let d = 12 + ((calm.matches ? 0 : clock * 14) % 6); d < far; d += 6) g.fillRect(Math.round(own.x + (dx / far) * d), Math.round(own.y + (dy / far) * d), 2, 1);
+    }
+  }
   /** Its lamp, how far that shines while there's room at it, and the ropes of the boats that are there. */
   function drawLightship(game) {
     const { place, specials, clock } = game;
@@ -834,6 +844,7 @@ export function makeView(canvas, icy = false) {
     g.globalAlpha = 1;
     if (!evening && !dawn) drawDockLamp(game);
     if (!evening && !dawn) drawLightship(game);
+    if (!evening && !dawn) drawLed(game);
     if (frost && !evening && !dawn) {
       drawComing(g, game);
       drawWays(g, game);

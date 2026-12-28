@@ -1,6 +1,6 @@
 // A simulated player, for testing how hard a night is. Its aim is perfect, so a person loses more boats than it does.
 import { placeFor } from "../src/place.js";
-import { atSea, DOCK_LAMP, newGame, onRocks, seenFrom, startNight, step, useTool, wake } from "../src/sea.js";
+import { atSea, DOCK_LAMP, newGame, onRocks, seenFrom, startNight, STAYS, step, useTool, wake } from "../src/sea.js";
 import { pickForecast } from "../src/forecasts.js";
 import { goHome, shipIsIn, stay } from "../src/home.js";
 import { choose, has } from "../src/upgrades.js";
@@ -23,7 +23,13 @@ export const WINDOWS = { "phone upright": [390, 750, 3], "phone sideways": [780,
  * once they're close to a boat, `chases` the sirens off, `rescues` the sailors in the water, and `fishes` before it leads the fishing boat in.
  * It `spreads` boats out, with a narrow light when others could see a wide one, or it `gathers` them into a bunch and leads that like one boat. It `wakes` the keeper. `tools` is whether it uses what's on the buttons.
  */
-export function leads(game, { dodges = true, fights = true, chases = true, rescues = true, fishes = true, gathers = false, spreads = !gathers, wakes = true, tools = false } = {}) {
+export function leads(game, how) {
+  const own = game.specials.find((s) => s.led);
+  decide(game, how);
+  // It lets go of the light before it does anything else, or its own boat would come along.
+  if (own && !(game.aim.x === own.to?.x && game.aim.y === own.to?.y)) game.shining = false;
+}
+function decide(game, { dodges = true, fights = true, chases = true, rescues = true, fishes = true, gathers = false, spreads = !gathers, wakes = true, tools = false } = {}) {
   if (wakes) wake(game);
   game.narrow = false;
   if (tools) useTools(game);
@@ -52,7 +58,7 @@ export function leads(game, { dodges = true, fights = true, chases = true, rescu
   steerTo(game, boat, to, { dodges, spreads });
 }
 
-/** Holds the light a little ahead of a boat, on the best way around the rocks. A decoy or a lightship needs it closer. */
+/** Holds the light a little ahead of a boat, on the best way around the rocks. */
 function steerTo(game, boat, to, { dodges = true, spreads = true } = {}) {
   const sailing = game.boats.filter((b) => atSea(b) && !b.towed);
   let best = 0, least = Infinity;
@@ -67,9 +73,8 @@ function steerTo(game, boat, to, { dodges = true, spreads = true } = {}) {
     }
     if (cost < least) [least, best] = [cost, a];
   }
-  const ahead = ["decoy", "lightship"].includes(boat.kind) ? 0.8 : 1;
-  game.aim.x = boat.x + Math.cos(best) * 16 * ahead;
-  game.aim.y = boat.y + Math.sin(best) * 12 * ahead;
+  game.aim.x = boat.x + Math.cos(best) * 16;
+  game.aim.y = boat.y + Math.sin(best) * 12;
   const seen = seenFrom(game);
   game.narrow = spreads && sailing.some((b) => b !== boat && ((b.x - game.aim.x) / seen.x) ** 2 + ((b.y - game.aim.y) / seen.y) ** 2 < 1.2);
 }
@@ -106,6 +111,13 @@ function leadSpecials(game, sailing) {
   const own = (kind) => game.specials.find((s) => s.kind === kind && !s.sunk), { dock } = game.place, away = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.3);
   const lead = (boat, to, near) => {
     if (away(boat, to) < near) return false;
+    if (STAYS.includes(boat.kind)) {
+      // The light has to come on right at it, and then it can go straight to where it should be.
+      boat.to = { x: to.x, y: to.y };
+      Object.assign(game.aim, boat.led ? boat.to : { x: boat.x, y: boat.y });
+      game.shining = boat.led || !game.lit;
+      return true;
+    }
     steerTo(game, boat, to);
     return (game.shining = true);
   };

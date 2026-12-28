@@ -59,6 +59,7 @@ export function newGame(place, random = Math.random, { best = 0, found = [], hom
     stopped: 0, // how long the boats still stand still after the bell
     aim: { x: place.W * 0.45, y: place.horizon + (place.H - place.horizon) * 0.35 },
     shining: false, // the player is holding the light on
+    pressed: null, // where a finger or the mouse just did that
     lit: false, // it's on, whoever is holding it
     narrow: false,
     doze: 0, nextDoze: Infinity, // how long the keeper has been falling asleep
@@ -182,7 +183,9 @@ export function step(game, dt) {
   game.clock += dt;
   if (game.mode === "play") {
     fallAsleep(game, dt, happened);
+    const dark = !game.lit;
     game.lit = game.shining && !isAsleep(game);
+    if (dark && game.lit) takeAlong(game);
     game.wound = Math.max(0, game.wound - dt);
     game.stopped = Math.max(0, game.stopped - dt);
     if (game.lit && game.oil > 0) {
@@ -503,10 +506,19 @@ export function wake(game) {
 /** What each kind does wherever it is. The name is its upgrade's. The lightship and the decoy only have to be there. */
 const SPECIALS = { dynamite: blowUp, rescue: bringSailors, decoy() {}, lightship() {} };
 /**
- * These stay where they were left, on the nights after it too. So they only go while the light is right on them, not when they just see it, or
- * leading somebody else past would take them along. If one is lost, there's another the next night.
+ * These stay where they were left, on the nights after it too. So they only go when the light came on right at them, and then they follow it however far
+ * away it is, around the rocks, until it goes off. A light that only passes doesn't take them along. (The owner's point, 28 December 2026: they used to
+ * go only while the light was right on them, and that made the lightship too hard to lead.) If one is lost, there's another the next night.
  */
-const STAYS = ["decoy", "lightship"];
+export const STAYS = ["decoy", "lightship"];
+/** How close to one the light has to come on. */
+export const GRIP = 14;
+/** Takes the closest of them along, unless the light came on for a boat that's closer. A finger is a little below the light, and either can be on it. */
+function takeAlong(game) {
+  const far = (b) => Math.min(...[game.aim, game.pressed ?? game.aim].map((at) => Math.hypot(b.x - at.x, (b.y - at.y) * 1.3))), [own] = game.specials.filter((s) => STAYS.includes(s.kind) && !s.sunk && !s.takenBy).sort((a, b) => far(a) - far(b));
+  if (own && far(own) < GRIP && !game.boats.some((b) => atSea(b) && !b.tied && far(b) < far(own))) Object.assign(own, { led: true, placed: true });
+  game.pressed = null;
+}
 /** Before a night: which are still out there, and which can be sent, in the order they were picked. */
 function readySpecials(game) {
   game.specials = game.specials.filter((s) => STAYS.includes(s.kind) && !s.sunk && !s.takenBy);
@@ -540,14 +552,21 @@ function sailSpecial(game, boat, dt, happened) {
     return void (boat.gone = x < -20);
   }
   // It stops in the middle of the light, so it can be put down right where it should stay.
-  const stays = STAYS.includes(boat.kind), led = (stays ? isLit(game, boat) : seesLight(game, boat)) && Math.hypot(boat.x - game.aim.x, boat.y - game.aim.y) > 2.5;
-  if (led) {
+  const stays = STAYS.includes(boat.kind), led = (stays ? boat.led && game.lit : seesLight(game, boat)) && Math.hypot(boat.x - game.aim.x, boat.y - game.aim.y) > 2.5;
+  if (!game.lit) boat.led = false;
+  if (led && stays) {
+    const was = { x: boat.x, y: boat.y };
+    follow(game, boat, game.aim, 8, dt);
+    // Slower at the end, or it goes around and around the light.
+    goOn(game, boat, boat.speed * 2.1 * Math.min(1, Math.hypot(boat.x - game.aim.x, boat.y - game.aim.y) / 12 + 0.15), dt);
+    if (onRocks(game, boat.x, boat.y, 3.5)) Object.assign(boat, was);
+  } else if (led) {
     boat.seen = game.clock;
     turn(boat, game.aim.x, game.aim.y, 5, dt);
-    goOn(game, boat, boat.speed * (stays ? 1.7 : 1.25), dt);
+    goOn(game, boat, boat.speed * 1.25, dt);
   }
   if (boat.kind !== "dynamite") {
-    boat.warn = led && rockAhead(game, boat, speedOf(game, boat));
+    boat.warn = led && !stays && rockAhead(game, boat, speedOf(game, boat));
     if (onRocks(game, boat.x, boat.y, 3)) return loseSpecial(game, boat, happened);
   }
   SPECIALS[boat.kind](game, boat, happened);
@@ -937,14 +956,16 @@ function follow(game, ship, to, rate, dt, but = null) {
 /** The way closest to straight there that has no rock in it, and doesn't go near the dock unless that's where it's going. */
 function wayAround(game, ship, to, but) {
   const straight = Math.atan2((to.y - ship.y) * 1.3, to.x - ship.x);
+  // One that the light takes along can be put down right in front of a rock.
+  const room = ship.led && onRocks(game, to.x, to.y, 6) ? 4 : 6, long = ship.led ? Math.min(28, Math.max(4, Math.hypot(to.x - ship.x, (to.y - ship.y) * 1.3))) : 28;
   let best = straight, least = Infinity;
   for (let k = 0; k < 24; k++) {
     const by = ((k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI) / 12, a = straight + by;
     let cost = Math.abs(by);
-    for (let d = 4; d <= 28; d += 4) {
+    for (let d = 4; d <= long; d += 4) {
       const x = ship.x + Math.cos(a) * d, y = ship.y + Math.sin(a) * d * 0.78;
-      if (onRocks(game, x, y, 6, but)) cost += 8 - d * 0.2;
-      if (to !== game.place.dock && fromDock(game, x, y) < TOWN - 6) cost += 3;
+      if (onRocks(game, x, y, room, but)) cost += 8 - d * 0.2;
+      if (to !== game.place.dock && !ship.led && fromDock(game, x, y) < TOWN - 6) cost += 3;
     }
     if (cost < least) [least, best] = [cost, a];
   }
