@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tiny Lighthouse</title>
+<meta name="claude:search" content="A small pixel art game set at a lighthouse at night. Hold on the water to shine the light there, and lead sailboats past hidden rocks to the dock before the oil runs out. Bubbles warn of sea monsters about to come up. Nights get harder, with more boats, wind and fog. An arcade game in dark blues with a red and white tower, for a phone or a computer.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<canvas id="sea" tabindex="0" aria-label="The sea at night. Hold on the water to shine the light there. Arrow keys move the light, and Space shines it."></canvas>
+<div class="top" id="top" hidden>
+  <div><h2 id="night">Night 1</h2><p id="say" role="status"></p></div>
+  <div><button class="sq" id="sound" aria-label="Turn the sound off"></button><button class="sq" id="pause" aria-label="Pause"></button></div>
+</div>
+<div class="low" id="low" hidden>
+  <div class="oil" id="oil"><span id="oilword">Oil</span><i><b id="oilbar"></b></i></div>
+  <div class="kit" id="kit"></div>
+</div>
+<section id="panel" aria-live="polite">
+  <h1 id="ptitle">Tiny Lighthouse</h1>
+  <div id="pwords"><p>Boats are coming in, and it's too dark for them to see the rocks.</p><p>Hold on the water to shine the light there. Boats sail toward it, so lead them to the dock.</p><p class="keys">You can also use the arrow keys and Space.</p></div>
+  <button class="go" id="go">Light the lamp</button>
+</section>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+// Every sound is made here, so there are no sound files.
+let audio = null, quiet = false;
+try { quiet = localStorage.getItem("tiny-lighthouse-quiet") === "1"; } catch {}
+
+/** Browsers only let a page make a sound after a tap or a key. */
+export function wakeSound() {
+  try {
+    audio ??= new (window.AudioContext || window.webkitAudioContext)();
+    audio.resume();
+  } catch {}
+}
+export const isQuiet = () => quiet;
+export function setQuiet(on) {
+  quiet = on;
+  try { localStorage.setItem("tiny-lighthouse-quiet", on ? "1" : "0"); } catch {}
+}
+
+function tone(pitch, seconds, shape, loud, slide = 0) {
+  if (quiet || !audio) return;
+  const now = audio.currentTime, wave = audio.createOscillator(), volume = audio.createGain();
+  wave.type = shape;
+  wave.frequency.setValueAtTime(pitch, now);
+  if (slide) wave.frequency.linearRampToValueAtTime(Math.max(30, pitch + slide), now + seconds);
+  volume.gain.setValueAtTime(loud, now);
+  volume.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
+  wave.connect(volume).connect(audio.destination);
+  wave.start(now);
+  wave.stop(now + seconds);
+}
+
+export const sounds = {
+  ding: () => tone(660, 0.3, "triangle", 0.1),
+  bell: () => [660, 880, 1320].forEach((pitch, i) => setTimeout(() => tone(pitch, 0.7, "triangle", 0.1), i * 110)),
+  crash() {
+    tone(140, 0.35, "sawtooth", 0.09, -90);
+    tone(70, 0.5, "square", 0.06, -30);
+  },
+  roar: () => tone(95, 0.55, "sawtooth", 0.08, -45),
+  bubble: () => tone(170 + Math.random() * 130, 0.09, "sine", 0.05, 160),
+  oil: () => tone(300, 0.12, "square", 0.04, 200),
+  rope: () => tone(220, 0.25, "triangle", 0.08, 180),
+  key() {
+    tone(500, 0.08, "square", 0.04);
+    setTimeout(() => tone(640, 0.1, "square", 0.04), 90);
+  },
+};

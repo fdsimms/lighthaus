@@ -1,0 +1,168 @@
+// Every picture that doesn't change with the size of the window, drawn as letters: each one is a color.
+
+const mix = (a, b, t) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, "0")).join("");
+
+export function paper(w, h) {
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, w);
+  canvas.height = Math.max(1, h);
+  return canvas.getContext("2d");
+}
+
+/** `dim` is how far into the dark it is, from 0 to 1. Lamps, windows and eyes (l and y) glow all the same. */
+function sprite(rows, colors, dim = 0) {
+  const p = paper(rows[0].length, rows.length);
+  rows.forEach((row, y) => [...row].forEach((k, x) => {
+    if (!colors[k]) return;
+    p.fillStyle = dim && k !== "l" && k !== "y" ? mix(colors[k], "#0d1a44", dim) : colors[k];
+    p.fillRect(x, y, 1, 1);
+  }));
+  return p.canvas;
+}
+const both = (rows, colors, dim) => ({ lit: sprite(rows, colors), dark: sprite(rows, colors, dim) });
+
+// ===== Boats =====
+const HULL = { h: "#c98a55", H: "#7a4630", m: "#3a2430", l: "#ffd257", k: "#3a2430", w: "#e9dfc8", r: "#e0604f", y: "#ffd257" };
+const SAILS = [["#f6efdc", "#cfc3a8"], ["#e0604f", "#a83a44"], ["#5fc0b0", "#2f8086"], ["#f2b84b", "#bd7f2f"], ["#e79ab8", "#ab5f8c"]];
+const NEAR = [
+  "........m........",
+  ".......sm........",
+  "......ssmc.......",
+  ".....sssmcc......",
+  ".....sssmccc.....",
+  "....ssssmcccc....",
+  "....ssssmccccc...",
+  "...sssssmcccccc..",
+  "...sssssmccccccc.",
+  ".l......m........",
+  ".l......m........",
+  "hhhhhhhhhhhhhhhhh",
+  ".hHHHHHHHHHHHHHh.",
+  "..HHHHHHHHHHHHH..",
+  "...HHHHHHHHHHH...",
+];
+const FAR = [
+  ".....m.....",
+  "....smc....",
+  "...ssmcc...",
+  "...ssmccc..",
+  "..sssmcccc.",
+  ".l...m.....",
+  "hhhhhhhhhhh",
+  ".HHHHHHHHH.",
+  "..HHHHHHH..",
+];
+const STEAM = [
+  ".......kk......",
+  ".......rr......",
+  ".......rr......",
+  ".......kk..ww..",
+  "...wwwwwwwwww..",
+  "...wyywyywyyw..",
+  "l..wwwwwwwwww..",
+  "hhhhhhhhhhhhhhh",
+  ".HHHHHHHHHHHHH.",
+  "..HHHHHHHHHHH..",
+];
+const steamer = both(STEAM, HULL, 0.62);
+const sailboats = SAILS.map(([c, s]) => ({ near: both(NEAR, { ...HULL, c, s }, 0.62), far: both(FAR, { ...HULL, c, s }, 0.62) }));
+
+/** A sailboat far out is drawn smaller. */
+export function boatPicture(boat, farOut) {
+  if (boat.steam) return steamer;
+  return sailboats[Math.floor(boat.color * sailboats.length)][farOut ? "far" : "near"];
+}
+
+// ===== The sea monster =====
+// The left half and the middle: the right half is the same, in shadow.
+const MONSTER = [
+  "........pppp",
+  "......pppppp",
+  ".....phppppp",
+  ".pp..phppppp",
+  "p.pp.ppppppp",
+  "...p.pyykppp",
+  "...p.pyykppp",
+  "..pp.ppppppp",
+  "..p..ppwkwkw",
+  ".pp..ppkkkkk",
+  ".p...ppwkwkw",
+  ".pp..ppppppp",
+  "..pppppppppp",
+  "...ppppppppp",
+].map((half) => half + [...half.slice(0, -1)].reverse().join("").replace(/h/g, "p").replace(/p/g, (_, i) => (i > 2 ? "s" : "p")));
+export const monster = both(MONSTER, { p: "#9a63c9", s: "#6a429c", h: "#d3a8f2", y: "#ffd257", k: "#2b1c33", w: "#f6efdc" }, 0.35);
+
+// ===== The keeper =====
+const COAT = { y: "#ffcf3f", o: "#d99b22", f: "#f0b48a", k: "#2b1c33", b: "#34507e" };
+export const keeper = sprite([
+  "...yyyy...",
+  "..yyyyyy..",
+  ".yyyyyyyy.",
+  "..ffkfk...",
+  "..ffffff..",
+  "..yyyyyy..",
+  ".yyyyyyyo.",
+  "ff.yyyyoff",
+  "...yyyyo..",
+  "...yyyyo..",
+  "...yyyyo..",
+  "...bb.bb..",
+  "...bb.bb..",
+  "..kkk.kkk.",
+], COAT);
+export const waving = sprite([
+  "ff.yyyy.ff",
+  ".yyyyyyyy.",
+  ".yyyyyyyy.",
+  "..ffkfk...",
+  "..ffffff..",
+  "..yyyyyy..",
+  "...yyyyo..",
+  "...yyyyo..",
+  "...yyyyo..",
+  "...yyyyo..",
+  "...yyyyo..",
+  "...bb.bb..",
+  "...bb.bb..",
+  "..kkk.kkk.",
+], COAT);
+
+// ===== Rocks =====
+const rocks = new WeakMap();
+
+/** Each rock gets a shape of its own, the first time it's drawn. */
+export function rockPicture(rock) {
+  if (!rocks.has(rock)) rocks.set(rock, newRock(rock.r));
+  return rocks.get(rock);
+}
+function newRock(r) {
+  const dark = paper(r * 2 + 3, r * 2), lit = paper(r * 2 + 3, r * 2);
+  const [left, right] = [-0.5 + Math.random() * 0.4, 0.2 + Math.random() * 0.4];
+  for (let i = -r; i <= r; i++) {
+    const t = i / r, peaks = Math.max(0, (1 - Math.abs(t - left) * 1.2) * 0.8, 1 - Math.abs(t - right) * 1.35);
+    const height = Math.round(r * 1.5 * peaks + 2 * (1 - t * t));
+    for (let j = 0; j < height; j++) {
+      const edge = j >= height - 2;
+      dark.fillStyle = edge ? "#262a5c" : "#1a1d49";
+      lit.fillStyle = edge ? "#d9cdb0" : t > right - 0.05 ? "#a08d8a" : j % 3 ? "#6c6380" : "#5b5474";
+      for (const p of [dark, lit]) p.fillRect(i + r + 1, r * 2 - 1 - j, 1, 1);
+    }
+  }
+  return { dark: dark.canvas, lit: lit.canvas };
+}
+
+// ===== What's on the buttons =====
+const INK = { r: "#e0604f", d: "#8a2f3f", t: "#d2a56b", b: "#a87a45", g: "#ffd257", o: "#bd8a2c", c: "#f3e6b8" };
+const icon = (rows) => {
+  const dots = rows.flatMap((row, y) => [...row].map((k, x) => (INK[k] ? `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${INK[k]}"/>` : "")));
+  return `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" aria-hidden="true">${dots.join("")}</svg>`;
+};
+export const ICONS = {
+  oil: icon(["...dddd.....", "...d..d....r", ".rrrrrrr..rr", ".rrrrrrr.rr.", ".rrrrrrrrr..", ".rcrrrrrr...", ".rcrrrrr....", ".rcrrrrd....", ".rrrrrdd....", ".ddddddd...."]),
+  rope: icon(["...tttttt...", "..tbbbbbbt..", ".tb......bt.", ".tb.tttt.bt.", ".tb.t..t.bt.", ".tb.tttt.bt.", ".tb......bt.", "..tbbbbbbt..", "...ttttttt..", ".........tt."]),
+  key: icon(["..gggg......", ".gg..gg.....", ".g....g.....", ".gg..ggggggg", "..gggg..o.oo", "........o..o", "............"]),
+  sound: icon(["...c...c...", "..cc....c..", "cccc..c..c.", "cccc...c.c.", "cccc...c.c.", "cccc..c..c.", "..cc....c..", "...c...c..."]),
+  quiet: icon(["...c.......", "..cc.r...r.", "cccc..r.r..", "cccc...r...", "cccc..r.r..", "cccc.r...r.", "..cc.......", "...c......."]),
+  pause: icon(["ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc"]),
+};
