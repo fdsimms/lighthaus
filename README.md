@@ -5,7 +5,9 @@ it. Lead them past the rocks to the dock before the oil runs out. Bubbles mean a
 you shine the light on one. Boats only listen to sirens until the light chases those off. The fishing boat goes to the fish first. A boat that
 picks up sailors in the water, and gets in, makes up for the boat they lost. Lose three boats and it's over.
 
-Between nights you walk around the island, and the next night starts at the lighthouse's door.
+Between nights you walk around the island, and the next night starts at the lighthouse's door. Every morning you pick one of three upgrades,
+which lasts until the run is over. Every run starts without any, but each one you lose adds new upgrades to the ones you might be offered later.
+Those are kept in the browser, along with your longest night.
 
 It's plain HTML, CSS and JavaScript, with nothing to install and nothing to build.
 
@@ -18,19 +20,23 @@ npm start
 Then open http://localhost:5173. (It uses the Python that comes with Xcode's command line tools. Any other way of serving the folder works too, but
 opening `index.html` by itself doesn't: browsers don't load a page's modules from a file.)
 
-Hold the mouse or a finger on the water to shine the light. The arrow keys and Space do the same. 1, 2 and 3 use the oil, the rope and the key, and P
-or Esc pauses. Between nights, click or tap where the keeper should go, or use the arrow keys. Space starts the night at the lighthouse.
+Hold the mouse or a finger on the water to shine the light. The arrow keys and Space do the same. 1, 2 and 3 use the oil, the rope and the key, 4 rings
+the bell if you have it, and P or Esc pauses. Between nights, 1, 2 and 3 pick an upgrade. Click or tap where the keeper should go, or use the arrow
+keys. Space starts the night at the lighthouse.
 
 ## Change it
 
 ```bash
 npm test         # the rules, and whether each night can be won
 npm run odds     # how many boats a simulated player loses, night by night
+npm run odds -- upgrades   # what each upgrade is worth
+npm run odds -- runs       # which night whole runs end on
 ```
 
 | File | What's in it |
 |---|---|
 | `src/sea.js` | The rules: the light, the boats, the rocks, the sea monsters, the pirates, the sirens, the sailors in the water, how each night gets harder |
+| `src/upgrades.js` | The upgrades: what there is, what's on offer, what a run finds. What each one does is in `sea.js` |
 | `src/island.js` | Where the keeper walks between nights, and what they're next to |
 | `src/place.js` | Where everything stands in a window of any size, the doors included |
 | `src/view.js` | Draws everything that moves |
@@ -38,7 +44,7 @@ npm run odds     # how many boats a simulated player loses, night by night
 | `src/pictures.js` | The boats, the pirates, the monster, the sirens, the keeper and the buttons, as rows of letters |
 | `src/main.js` | Touch, mouse and keys, what the game says, and the clock |
 | `src/sound.js` | Every sound |
-| `test/player.js` | The simulated player |
+| `test/player.js` | The simulated players: one with perfect aim, and one more like a person |
 | `test/nights.js` | Whole nights with it, in three sizes of window, each in a test file of its own so that they run side by side |
 
 The lettering is [Jersey 15](https://github.com/scfried/soft-type-jersey), under the license in `fonts/LICENSE`.

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { placeFor } from "../src/place.js";
-import { ADRIFT, atSea, BLINDED, DUSK, FISHING, isUp, MOST_LOST, newGame, onRocks, pool, startNight, step, useTool } from "../src/sea.js";
+import { placeFor, shore } from "../src/place.js";
+import { ADRIFT, atSea, BLINDED, DUSK, FISHING, isUp, mostLost, newGame, onRocks, pool, startNight, step, useTool } from "../src/sea.js";
 import { leads, playNight, seeded, WINDOWS } from "./player.js";
 
 const game = (night = 1, seed = 1) => {
@@ -80,7 +80,7 @@ test("each tool works once, and the rope isn't used up when there's no boat", ()
 
 test("losing three boats ends the game", () => {
   const g = game(4);
-  g.lost = MOST_LOST - 1;
+  g.lost = mostLost(g) - 1;
   const all = run(g, 120);
   assert.equal(g.mode, "over");
   assert.equal(all.at(-1).what, "over");
@@ -123,6 +123,39 @@ test("a sea monster holds on to a boat, and goes under with it", () => {
   assert.equal(g.monsters.length, 1);
   run(g, 1.2);
   assert.equal(g.monsters.length, 0);
+});
+
+test("a boat that has seen the light ties up wherever it touches the dock, and one that hasn't sails by", () => {
+  for (const size of Object.values(WINDOWS)) for (const seen of [0, 0.1]) for (const [dx, dy] of [[0, 0], [-10, 2], [12, 0], [6, -7], [8, 11], [14, 8]]) {
+    const g = newGame(placeFor(...size), seeded(1));
+    startNight(g);
+    Object.assign(g, { due: [0], rocks: [], nextMonster: Infinity });
+    run(g, 0.05);
+    // The light has been off it for a while.
+    Object.assign(g, { due: [99], clock: 20 });
+    Object.assign(g.boats[0], { x: g.place.dock.x + dx, y: g.place.dock.y + dy, a: Math.PI, seen });
+    assert.equal(run(g, 0.05).some((e) => e.what === "docked"), !!seen, `${size}: ${dx}, ${dy}`);
+  }
+});
+
+test("docked boats lie next to each other, in the water and off the rocks", () => {
+  for (const size of Object.values(WINDOWS)) for (let seed = 1; seed <= 60; seed++) {
+    const g = newGame(placeFor(...size), seeded(seed)), { place } = g;
+    g.night = 9;
+    startNight(g);
+    // All six, one after another, from wherever they come.
+    Object.assign(g, { due: [0, 0, 0, 0, 0, 0], duePirates: [], nextMonster: Infinity, nextSirens: Infinity });
+    step(g, 1 / 1000);
+    assert.equal(g.boats.length, 6);
+    for (const [i, boat] of g.boats.entries()) Object.assign(boat, { x: place.dock.x - 11 + i * 2, y: place.dock.y - 6 + ((i * 7) % 18), towed: true });
+    g.due = [99];
+    run(g, 4);
+    for (const [i, a] of g.boats.entries()) {
+      assert.ok(a.docked && a.y < place.low && a.x + 9 < shore(place, a.y) && a.x > 9, `${size}: ${a.x}, ${a.y}`);
+      assert.ok(!onRocks(g, a.x, a.y, 6));
+      for (const b of g.boats.slice(i + 1)) assert.ok(Math.abs(a.x - b.x) > 17 || Math.abs(a.y - b.y) > 8, `${size}: ${a.x}, ${a.y} and ${b.x}, ${b.y}`);
+    }
+  }
 });
 
 // ===== The fishing boat =====

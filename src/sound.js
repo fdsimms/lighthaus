@@ -48,6 +48,8 @@ export const sounds = {
   splash: () => tone(420, 0.3, "triangle", 0.07, -300),
   roar: () => tone(95, 0.55, "sawtooth", 0.08, -45),
   bubble: () => tone(170 + Math.random() * 130, 0.09, "sine", 0.05, 160),
+  /** The big one, that everyone at sea hears. bell() is the small one on the dock. */
+  toll: () => [0, 700].forEach((late) => setTimeout(() => [330, 495, 830].forEach((pitch) => tone(pitch, 1.6, "triangle", 0.07)), late)),
   oil: () => tone(300, 0.12, "square", 0.04, 200),
   rope: () => tone(220, 0.25, "triangle", 0.08, 180),
   key() {

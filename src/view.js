@@ -1,8 +1,10 @@
 // Draws the game, thirty to sixty times a second. It only looks at the game, and never changes it.
 import { CLIMB, isAt, onPath } from "./island.js";
 import { blinded, boatPicture, keeper, leaping, monster, notes, paper, rockPicture, siren, walking, waving } from "./pictures.js";
+import { shore } from "./place.js";
 import { drawScenery, MOON, moonAt } from "./scenery.js";
-import { ADRIFT, DUSK, isUp, pool, REACH, singing, SINKING } from "./sea.js";
+import { DOCK_LAMP, DUSK, isUp, patienceOf, pool, REACH, singing, SINKING } from "./sea.js";
+import { has } from "./upgrades.js";
 
 const between = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
@@ -104,8 +106,9 @@ export function makeView(canvas) {
   }
 
   /** Sailors holding on to a ring, waving. They blink when there isn't much time left. */
-  function drawSailors(p, { clock }, { x, y, crews, t }, isLit) {
-    if (ADRIFT - t < 7 && Math.sin(clock * 9) > 0.35) return;
+  function drawSailors(p, game, { x, y, crews, t }, isLit) {
+    const { clock } = game;
+    if (patienceOf(game) - t < 7 && Math.sin(clock * 9) > 0.35) return;
     const many = Math.min(3, crews + 1), at = Math.round(x - many * 3), water = Math.round(y) + Math.round(Math.sin(clock * 2 + x) * 0.8);
     for (let i = 0; i < many; i++) {
       const hx = at + i * 6 + 1, waves = Math.sin(clock * 7 + i * 2.4) > 0;
@@ -291,6 +294,12 @@ export function makeView(canvas) {
     }
     // The whole sea as it is in the light, of which only what's in the pool is shown.
     lit.drawImage(scenery.lit, 0, 0);
+    if (has(game, "red")) {
+      lit.globalAlpha = 0.34;
+      lit.fillStyle = "#ff3048";
+      lit.fillRect(0, 0, W, place.H);
+      lit.globalAlpha = 1;
+    }
     lit.fillStyle = "#ffeeb0";
     for (const w of glints) if (Math.sin(clock * w.speed * 1.6 + w.at) > -0.2) lit.fillRect(Math.round(w.x), Math.round(w.y), w.long, 1);
     things(lit, game, true);
@@ -410,6 +419,13 @@ export function makeView(canvas) {
       g.fillRect(x + 1, y + 2, 3, 1);
       g.fillRect(x + 2, y + 3, 1, 1);
     }
+    if (game.stopped) for (const ship of [...boats, ...game.pirates]) {
+      // Its anchor is out.
+      if (ship.sunk || ship.docked || ship.towed || ship.x < 6) continue;
+      g.fillStyle = "#f3e6b8";
+      const x = Math.round(ship.x), y = Math.round(ship.y) + 6;
+      for (const [dx, dy, w, h] of [[-1, 0, 3, 1], [0, 0, 1, 7], [-3, 4, 1, 2], [3, 4, 1, 2], [-2, 6, 5, 1]]) g.fillRect(x + dx, y + dy, w, h);
+    }
     for (const boat of boats) {
       if (boat.warn && Math.floor(clock * 6) % 3) {
         const x = Math.round(boat.x), y = Math.round(boat.y - (farOut(place, boat.y) ? 17 : 23));
@@ -439,9 +455,29 @@ export function makeView(canvas) {
     }
   }
 
+  /** The lamp on the dock, and how far away a boat can see it. */
+  function drawDockLamp(game) {
+    const { place: { dock }, clock } = game;
+    if (!has(game, "dock")) return;
+    g.fillStyle = "#ffd257";
+    for (const [r, much] of [[9, 0.12], [5, 0.25]]) {
+      g.globalAlpha = much + Math.sin(clock * 2.3) * 0.03;
+      for (let j = -r; j <= r; j++) {
+        const half = Math.floor(Math.sqrt(r * r - j * j));
+        g.fillRect(dock.x + 1 - half, dock.y - 4 + j, half * 2 + 1, 1);
+      }
+    }
+    g.globalAlpha = 0.5;
+    for (let i = 0; i < 40; i++) {
+      const a = (i / 40) * Math.PI * 2, x = Math.round(dock.x + Math.cos(a) * DOCK_LAMP), y = Math.round(dock.y + (Math.sin(a) * DOCK_LAMP) / 1.3);
+      if (y > game.place.horizon + 2 && x < shore(game.place, Math.max(game.place.top, y)) - 4) g.fillRect(x, y, 2, 1);
+    }
+    g.globalAlpha = 1;
+  }
+
   /** An arrow over the lighthouse's door, while the keeper is somewhere else and could start the night there. */
   function drawWayIn(game, clock) {
-    if ((game.mode !== "ashore" && game.mode !== "over") || isAt(game) === "lighthouse") return;
+    if ((game.mode !== "ashore" && game.mode !== "over") || game.offer.length || isAt(game) === "lighthouse") return;
     const ax = game.place.tower - 3, ay = game.place.top - 20 + Math.round(Math.sin(clock * 4) * 1.5);
     g.fillStyle = "#24152e";
     for (const [dy, inset] of [[-1, -1], [0, -1], [1, -1], [2, -1], [3, 0], [4, 1], [5, 2]]) g.fillRect(ax + inset, ay + dy, 7 - inset * 2, 1);
@@ -502,6 +538,7 @@ export function makeView(canvas) {
       g.fillRect(Math.round(place.cottage + 23 + (game.wind * 4 + 3) * t), Math.round(place.top - 40 - t * 18), 2 + Math.round(t * 3), 2 + Math.round(t * 2));
     }
     g.globalAlpha = 1;
+    if (!evening && !dawn) drawDockLamp(game);
     drawWayIn(game, clock);
     drawKeeper(game);
     if (game.mode === "play" && !evening) drawMarks(game);

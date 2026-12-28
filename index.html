@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tiny Lighthouse</title>
-<meta name="claude:search" content="A small pixel art game set at a lighthouse at night. Hold on the water to shine the light there, and lead sailboats past hidden rocks to the dock before the oil runs out. Bubbles warn of sea monsters about to come up, pirates have to be led onto the rocks, and sirens lure the boats until the light chases them off. A fishing boat wants to catch something first, and sailors in the water can be picked up. Between nights the keeper walks around the island. An arcade game in dark blues with a red and white tower, for a phone or a computer.">
+<meta name="claude:search" content="A small pixel art game set at a lighthouse at night. Hold on the water to shine the light there, and lead sailboats past hidden rocks to the dock before the oil runs out. Bubbles warn of sea monsters about to come up, pirates have to be led onto the rocks, and sirens lure the boats until the light chases them off. A fishing boat wants to catch something first, and sailors in the water can be picked up. Each morning you pick one of three upgrades, and losing a run finds new ones. An arcade roguelite in dark blues with a red and white tower.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -15,6 +15,8 @@
   <div><button class="sq" id="sound" aria-label="Turn the sound off"></button><button class="sq" id="pause" aria-label="Pause" hidden></button></div>
 </div>
 <button class="big" id="start" hidden></button>
+<section id="offer" hidden><h2 id="offerword"></h2><div id="cards"></div></section>
+<div id="held" hidden></div>
 <div class="low" id="low" hidden>
   <div class="oil" id="oil"><span id="oilword">Oil</span><i><b id="oilbar"></b></i></div>
   <div class="kit" id="kit"></div>
@@ -22,6 +24,7 @@
 <section id="panel" aria-live="polite" hidden>
   <h2>Paused</h2>
   <p id="pwords"></p>
+  <div id="heldnames" hidden></div>
   <button class="big" id="go">Keep going</button>
 </section>
 </main>

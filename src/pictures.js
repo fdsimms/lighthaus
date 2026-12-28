@@ -253,7 +253,7 @@ function newRock(r) {
 }
 
 // ===== What's on the buttons =====
-const INK = { r: "#e0604f", d: "#8a2f3f", t: "#d2a56b", b: "#a87a45", g: "#ffd257", o: "#bd8a2c", c: "#f3e6b8" };
+const INK = { r: "#e0604f", d: "#8a2f3f", t: "#d2a56b", b: "#a87a45", g: "#ffd257", o: "#bd8a2c", c: "#f3e6b8", s: "#8fc4e8", w: "#5d7fb8", m: "#6c6380" };
 const icon = (rows) => {
   const dots = rows.flatMap((row, y) => [...row].map((k, x) => (INK[k] ? `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${INK[k]}"/>` : "")));
   return `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" aria-hidden="true">${dots.join("")}</svg>`;
@@ -262,7 +262,25 @@ export const ICONS = {
   oil: icon(["...dddd.....", "...d..d....r", ".rrrrrrr..rr", ".rrrrrrr.rr.", ".rrrrrrrrr..", ".rcrrrrrr...", ".rcrrrrr....", ".rcrrrrd....", ".rrrrrdd....", ".ddddddd...."]),
   rope: icon(["...tttttt...", "..tbbbbbbt..", ".tb......bt.", ".tb.tttt.bt.", ".tb.t..t.bt.", ".tb.tttt.bt.", ".tb......bt.", "..tbbbbbbt..", "...ttttttt..", ".........tt."]),
   key: icon(["..gggg......", ".gg..gg.....", ".g....g.....", ".gg..ggggggg", "..gggg..o.oo", "........o..o", "............"]),
+  bell: icon(["....gg....", "...gggg...", "..gcgggg..", "..gcgggg..", "..gcgggg..", "..gcgggo..", ".gcggggoo.", "gggggggggg", "oooooooooo", "....oo...."]),
   sound: icon(["...c...c...", "..cc....c..", "cccc..c..c.", "cccc...c.c.", "cccc...c.c.", "cccc..c..c.", "..cc....c..", "...c...c..."]),
   quiet: icon(["...c.......", "..cc.r...r.", "cccc..r.r..", "cccc...r...", "cccc..r.r..", "cccc.r...r.", "..cc.......", "...c......."]),
   pause: icon(["ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc"]),
+};
+/** One for each upgrade (upgrades.js). */
+export const UPGRADE_ICONS = {
+  beam: icon(["..........gg", ".......ggggg", "rr..gggggggg", "rrggggcccggg", "rrggcccccccc", "rrggggcccggg", "rr..gggggggg", ".......ggggg", "..........gg"]),
+  rope: ICONS.rope,
+  bell: ICONS.bell,
+  dock: icon(["...gggg.....", "..gccccg....", "..gccccg....", "...gggg.....", "....b.......", "....b.......", "tttttttttttt", "bbbbbbbbbbbb", "..b...b...b.", "..b...b...b."]),
+  watch: icon(["..........gg", "........ttgg", "......tttbg.", "....gtttbb..", "..ttgtbb....", ".ctttgb.....", "scttbb......", "sscbb.......", ".ss........."]),
+  rocks: icon([".......gg...", "......c..g..", ".....c......", "..rrcrrrrr..", ".drrrrrrrrd.", ".drccrccrrd.", ".drrrrrrrrd.", "..rrrrrrrr..", "..dddddddd.."]),
+  box: icon(["....cccc....", "....c..c....", "rrrrrrrrrrrr", "rrrrrrrrrrrr", "dddddggddddd", "rrrrrggrrrrr", "rrrrrrrrrrrr", "rrrrrrrrrrrr", "dddddddddddd"]),
+  rings: icon(["...rrcc...", "..rrrccc..", ".rr....cc.", "rr......cc", "rr......cc", "cc......rr", "cc......rr", ".cc....rr.", "..cccrrr..", "...ccrr..."]),
+  red: icon(["..cccccc..", ".crrrrrrc.", "crccrrrrrc", "crcrrrrrrc", "crrrrrrrrc", "crrrrrrrdc", "crrrrrrddc", ".crrrrddc.", "..cccccc.."]),
+  loot: icon(["..bbbbbbbb..", ".bttttttttb.", "bttttttttttb", "gggggggggggg", "gcggcgggcggg", "bbbbboobbbbb", "bttttoottttb", "bttttttttttb", "bbbbbbbbbbbb"]),
+  horn: icon([".......dd...", ".....ddrr..c", "ggdddrrrr.c.", "ggrrrrrrr...", "ggrrrrrrr.cc", "ggdddrrrr...", ".....ddrr.c.", ".......dd..c"]),
+  nets: icon(["c..c..c..c..", ".cc.cc.cc...", "....sss.....", "..ssssss..ss", ".scssssssss.", "sssssssssss.", "..wwwwww..ww", "....www.....", ".cc.cc.cc...", "c..c..c..c.."]),
+  wax: icon(["....gggg....", "..ggccgggg..", ".ggcggggggo.", ".gggggggggo.", "ggggggggggoo", "oggggggggoo.", ".oooooooo...", "..gg..oo....", "..gg........"]),
+  spare: icon([".....c......", ".....cc.....", ".....ccc....", ".....cccc...", ".....c......", "rrrrrrrrrrrr", ".cccccccccc.", "..rrrrrrrr.."]),
 };
