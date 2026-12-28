@@ -184,7 +184,8 @@ export function step(game, dt) {
   if (game.mode === "play") {
     fallAsleep(game, dt, happened);
     const dark = !game.lit;
-    game.lit = game.shining && !isAsleep(game);
+    // It goes out with the last boat that could be lost.
+    game.lit = game.shining && !isAsleep(game) && game.lost < mostLost(game);
     if (dark && game.lit) takeAlong(game);
     game.wound = Math.max(0, game.wound - dt);
     game.stopped = Math.max(0, game.stopped - dt);

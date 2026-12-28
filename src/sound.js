@@ -39,6 +39,8 @@ export const sounds = {
     tone(140, 0.35, "sawtooth", 0.09, -90);
     tone(70, 0.5, "square", 0.06, -30);
   },
+  /** The run is over. */
+  over: () => [392, 330, 262, 196].forEach((pitch, i) => setTimeout(() => tone(pitch, i === 3 ? 1.4 : 0.4, "triangle", 0.1, i === 3 ? -20 : 0), i * 260)),
   /** A slow yawn. */
   yawn() {
     tone(330, 0.9, "sine", 0.07, -150);

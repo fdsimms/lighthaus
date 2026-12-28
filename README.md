@@ -49,6 +49,7 @@ npm run odds -- ice        # the nights on the frozen sea
 
 | File | What's in it |
 |---|---|
+| `docs/` | Plans for what isn't in the game yet: a day on the island, supplies, different keepers |
 | `src/sea.js` | The rules: the light, the boats, the rocks, the sea monsters, the pirates, the sirens, the sailors in the water, how each night gets harder |
 | `src/upgrades.js` | The upgrades: what there is, what's on offer, what a run finds. What each one does is in `sea.js` |
 | `src/forecasts.js` | The two forecasts before a night. What more or none of each danger means is in `sea.js` |

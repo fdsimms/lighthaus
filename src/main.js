@@ -73,9 +73,10 @@ function say(words) {
 }
 
 /** Between nights, when the keeper can walk about. */
-const canWalk = () => game.mode === "ashore" || game.mode === "over";
+let ended = null; // a run that's over, while the panel says how it went
+const canWalk = () => game.mode === "ashore" || (game.mode === "over" && !ended);
 /** Between nights, and on the way home. */
-const isAshore = () => canWalk() || game.mode === "sailing";
+const isAshore = () => ["ashore", "over", "sailing"].includes(game.mode);
 
 /** What it says at the top between nights, one line for each fact. */
 function tellAshore(title, lines) {
@@ -290,7 +291,7 @@ const tell = {
     view.burst(by === "monster" ? "splash" : "wreck", x, y);
     const boat = ferry ? "your ship home" : "a boat";
     const how = { rocks: ferry ? "Your ship home hit the rocks." : "A boat hit the rocks.", monster: `A sea monster sank ${boat}.`, pirates: `Pirates sank ${boat}.`, sirens: `The sirens drew ${boat} onto the rocks.`, dynamite: `The dynamite sank ${boat}.` }[by], left = mostLost(game) - game.lost;
-    say(left > 0 ? `${how} ${left} more and it's over.${adrift ? " Lead another boat to the sailors." : ""}` : how);
+    say(left > 0 ? `${how} ${left} more and it's over.${adrift ? " Lead another boat to the sailors." : ""}` : `${how} The run is over.`);
   },
   blast({ x, y, rock, sirens, monsters, pirates }) {
     sounds.blast();
@@ -307,7 +308,7 @@ const tell = {
     view.burst("wreck", x - 4, y);
     view.burst("wreck", x + 4, y);
     const left = mostLost(game) - game.lost;
-    say(`${ferry ? "Your ship home hit another boat" : "Two boats hit each other"}, and both sank.${left > 0 ? ` ${left} more and it's over.${adrift ? " Lead another boat to the sailors." : ""}` : ""}`);
+    say(`${ferry ? "Your ship home hit another boat" : "Two boats hit each other"}, and both sank.${left > 0 ? ` ${left} more and it's over.${adrift ? " Lead another boat to the sailors." : ""}` : " The run is over."}`);
   },
   second: () => game.night === 2 && say("If two boats hit each other, both sink.\nA narrow light leads one at a time."),
   piratesWrecked({ by, x, y, loot }) {
@@ -333,17 +334,17 @@ const tell = {
   home({ nights, found }) {
     keep(game);
     sounds.home();
-    tellAshore("You sailed home", [`You kept the light for ${nights} nights.`, `You brought in ${many(game.saved, "boat")}.`, ...(game.homes > 1 ? [`You've sailed home ${game.homes} times.`] : [])]);
-    showFound(found);
+    finish("You sailed home", [`You kept the light for ${nights} nights.`, `You brought in ${many(game.saved, "boat")}.`, ...(game.homes > 1 ? [`You've sailed home ${game.homes} times.`] : [])], found);
   },
   over({ longest, found }) {
     keep(game);
-    tellAshore(`You lost ${["", "", "", "three", "four"][mostLost(game)]} boats`, [
+    sounds.over();
+    finish("Game over", [
+      `You lost ${["", "", "", "three", "four"][mostLost(game)]} boats.`,
       `You got to night ${game.night}${longest ? ", your longest yet" : ""}.`,
       ...(longest ? [] : [`Your longest is night ${game.best}.`]),
       `You brought in ${many(game.saved, "boat")}.`,
-    ]);
-    showFound(found);
+    ], found);
   },
 };
 if (icy) Object.assign(tell, iceTell({ game, say, sounds, view, keep, tellAshore }));
@@ -388,12 +389,46 @@ function pause() {
   if (game.mode !== "play") return;
   game.mode = "pause";
   letGo();
+  $("ptitle").textContent = "Paused";
+  $("go").textContent = "Keep going";
+  showHeld();
   $("pwords").textContent = `It's night ${game.night}, and you've brought in ${many(game.saved, "boat")}.`;
   $("panel").hidden = false;
   $("go").focus({ preventScroll: true });
 }
 
+/**
+ * How a run went, on a panel of its own. The keeper can't walk until it's closed, and its button waits a moment: somebody who was still leading a
+ * boat used to walk him off with the next press, and only saw from that that the run was over (the owner's point, 28 December 2026).
+ */
+function finish(title, lines, found) {
+  letGo();
+  ended = { found };
+  $("ptitle").textContent = title;
+  $("pwords").textContent = lines.join("\n");
+  $("heldnames").hidden = true;
+  $("go").textContent = "Continue";
+  $("go").disabled = true;
+  $("panel").classList.add("ended");
+  $("panel").hidden = false;
+  showTop();
+  setTimeout(() => {
+    $("go").disabled = false;
+    $("go").focus({ preventScroll: true });
+  }, 1000);
+}
+function leavePanel() {
+  const { found } = ended;
+  ended = null;
+  $("panel").hidden = true;
+  $("panel").classList.remove("ended");
+  tellAshore("Your next run", ["Night 1 again, with no upgrades.", ...(found.length ? ["You can be offered new ones now."] : [])]);
+  showFound(found);
+  sea.focus({ preventScroll: true });
+}
+
 function goOn() {
+  if (ended) return leavePanel();
   if (game.mode !== "pause") return;
   game.mode = "play";
   $("panel").hidden = true;
@@ -451,7 +486,7 @@ const aimAt = (e) => {
   game.aim.y = (e.clientY - above) / game.place.size;
 };
 sea.addEventListener("pointerdown", (e) => {
-  if (game.mode === "pause") return;
+  if (game.mode === "pause" || ended) return;
   e.preventDefault();
   wakeSound();
   // Another finger can be holding the light, and that one goes on.
@@ -482,6 +517,8 @@ const named = (e) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
 addEventListener("keydown", (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const key = named(e);
+  // A key that was already down when the run ended doesn't press the panel's button.
+  if (ended) return void (e.repeat && e.preventDefault());
   if (key === "Escape" || key === "p") return game.mode === "pause" ? goOn() : pause();
   if (game.mode === "pause") return;
   if (isAshore() && (key === " " || key === "Enter") && e.target.tagName !== "BUTTON") {

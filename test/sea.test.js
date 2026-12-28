@@ -463,3 +463,13 @@ test("the light chases sirens off, and a boat close to them turns around", () =>
   assert.equal(g.sirens, null);
 });
 
+
+test("the light goes out with the last boat that could be lost", () => {
+  const g = game(4);
+  Object.assign(g, { shining: true, due: [900] });
+  run(g, 0.2);
+  assert.ok(g.lit);
+  g.lost = mostLost(g);
+  run(g, 0.2);
+  assert.ok(!g.lit && g.mode === "play", "there's time to see it before the run is over");
+});

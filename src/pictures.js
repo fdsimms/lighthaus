@@ -234,12 +234,17 @@ export const monster = both(MONSTER, { p: "#9a63c9", s: "#6a429c", h: "#d3a8f2",
 /** One for each keeper there has been, in turn: the next one has another coat. Red is hard to see in front of the tower, so it isn't the second. */
 const COATS = [["#ffcf3f", "#d99b22"], ["#5fc0b0", "#2f8086"], ["#e79ab8", "#ab5f8c"], ["#9d86e0", "#67509f"], ["#e0604f", "#a83a44"], ["#f3e6b8", "#bda77a"]];
 const FACE = { f: "#f0b48a", e: "#b9795c", k: "#2b1c33", b: "#34507e" };
-const inCoats = (rows) => COATS.map(([y, o]) => sprite(rows, { ...FACE, y, o }));
+/** With a dark line around him, but not under his feet: the first coat is as yellow as the windows, and he got lost in front of them (the owner's point, 28 December 2026). */
+function inCoats(rows) {
+  const wide = ["", ...rows].map((row) => `.${row.padEnd(rows[0].length, ".")}.`), has = (x, y) => (wide[y]?.[x] ?? ".") !== ".";
+  const lined = wide.map((row, y) => [...row].map((k, x) => (k === "." && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => has(x + dx, y + dy)) ? "#" : k)).join(""));
+  return COATS.map(([y, o]) => sprite(lined, { ...FACE, y, o, "#": "#24152e" }));
+}
 const keeper = inCoats([
   "...yyyy...",
   "..yyyyyy..",
   ".yyyyyyyy.",
-  "..ffkfk...",
+  "..ffkfkf..",
   "..ffffff..",
   "..yyyyyy..",
   ".yyyyyyyo.",
@@ -319,7 +324,7 @@ const standing = [
   "...yyyy...",
   "..yyyyyy..",
   ".yyyyyyyy.",
-  "..ffkfk...",
+  "..ffkfkf..",
   "..ffffff..",
   "..yyyyyy..",
   "..yyyyyo..",
@@ -334,7 +339,7 @@ const waving = inCoats([
   "ff.yyyy.ff",
   ".yyyyyyyy.",
   ".yyyyyyyy.",
-  "..ffkfk...",
+  "..ffkfkf..",
   "..ffffff..",
   "..yyyyyy..",
   "...yyyyo..",
@@ -346,7 +351,7 @@ const waving = inCoats([
   "...bb.bb..",
   "..kkk.kkk.",
 ]);
-/** How this keeper looks, where `homes` is how many have sailed home before. */
+/** How this keeper looks, with 1 more at the top and the sides for the line around him, where `homes` is how many have sailed home before. */
 export const keeperOf = (homes) => {
   const coat = homes % COATS.length;
   return { still: keeper[coat], sleepy: sleepy[coat], waving: waving[coat], walking: walking.map((step) => step[coat]) };

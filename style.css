@@ -206,6 +206,27 @@ button:focus-visible {
   border: 3px solid var(--cream);
   box-shadow: 0 0 0 3px var(--panel);
 }
+/* How a run went. Everything around it goes dark. */
+#panel.ended {
+  box-shadow: 0 0 0 3px var(--panel), 0 0 0 200vmax rgb(10 7 28 / .62);
+  animation: ended .5s both;
+}
+@keyframes ended {
+  from {
+    opacity: 0;
+  }
+}
+#panel.ended p {
+  white-space: pre-line;
+}
+.ended .big:disabled {
+  opacity: .45;
+}
+@media (prefers-reduced-motion:reduce) {
+  #panel.ended {
+    animation: none;
+  }
+}
 #panel h2 {
   margin: 0;
   font-size: clamp(44px,12vw,58px);

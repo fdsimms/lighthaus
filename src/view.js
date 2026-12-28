@@ -373,8 +373,8 @@ export function makeView(canvas, icy = false) {
     p.globalAlpha = leavingAlpha(leaving);
     if (mode !== "sailing" || !leaving || w < 9) return;
     const { still, waving } = keeperOf(homes - 1), waves = Math.floor(clock * 4) % 2 === 0;
-    if (near) return p.drawImage(waves ? waving : still, 0, 0, 10, 10, back(0, 10), y, 10, 10);
-    p.drawImage(waving, 4, 1, 1, 1, back(1, 2), y + 2, 2, 1);
+    if (near) return p.drawImage(waves ? waving : still, 0, 0, 12, 11, back(-1, 12), y - 1, 12, 11);
+    p.drawImage(waving, 5, 2, 1, 1, back(1, 2), y + 2, 2, 1);
     p.fillStyle = "#f0b48a";
     p.fillRect(back(1, 2), y + 3, 2, 1);
   }
@@ -599,7 +599,7 @@ export function makeView(canvas, icy = false) {
   /** The bubble says where to tap, and it's wide enough to find on a phone. */
   function drawAsleep(tower, lamp, clock, { sleepy }) {
     const nod = Math.sin(clock * 3) > 0 ? 1 : 0;
-    g.drawImage(sleepy, tower - 14, lamp - 4 + nod);
+    g.drawImage(sleepy, tower - 15, lamp - 5 + nod);
     railing(tower, lamp);
     const x = tower - 31, y = lamp - 20 - (calm.matches ? 0 : nod);
     g.fillStyle = "#1d1428";
@@ -626,7 +626,7 @@ export function makeView(canvas, icy = false) {
   function drawUpThere({ tower, lamp }, { inside, doze, clock }, who) {
     if (inside < CLIMB) return;
     if (doze) return drawAsleep(tower, lamp, clock, who);
-    g.drawImage(wave > 0 && Math.floor(wave * 5) % 2 ? who.waving : who.still, tower - 14, lamp - 4);
+    g.drawImage(wave > 0 && Math.floor(wave * 5) % 2 ? who.waving : who.still, tower - 15, lamp - 5);
     railing(tower, lamp);
   }
 
@@ -640,9 +640,9 @@ export function makeView(canvas, icy = false) {
     }
     const { x, y } = onPath(place, far), picture = walked ? who.walking[Math.floor(walked / 4) % 2] : wave > 0 && Math.floor(wave * 5) % 2 ? who.waving : who.still;
     g.save();
-    g.translate(Math.round(x), Math.round(y) - 14);
+    g.translate(Math.round(x), Math.round(y) - 15);
     if (walked && left) g.scale(-1, 1);
-    g.drawImage(picture, -5, 0);
+    g.drawImage(picture, -6, 0);
     g.restore();
   }
 

@@ -42,6 +42,8 @@ build step: keep it that way unless the owner says otherwise.
 - **Leading boats one at a time has to work better than leading them in a bunch** (the owner's point, 28 December 2026). That's why both boats sink when
   two hit each other: when only one did, the other came back for its sailors, and bunching was as good as before. A player who bunches is `gathers` in
   `test/player.js`. In the dark boats steer clear of each other, so a crash is always the player's doing.
+- **A run ends on a panel of its own, won or lost** (`finish`, `src/main.js`; the owner's point, 28 December 2026). The keeper could walk right away, so the next press
+  at a boat walked him off, and that was how the owner found out that it was over. The light goes out with the last boat that could be lost.
 - **Oil hardly ever runs out** (1 or 2% of the time), so more of it isn't a reward.
 - **A danger gives a warning that can be seen in the dark**, for long enough to act on. The player loses a boat by choosing wrong, never by surprise.
 - **`ice.html` is a test on its own** (28 December 2026), to find out whether melting a way through ice is fun before a whole trip along the coast is
