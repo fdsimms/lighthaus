@@ -31,6 +31,7 @@ function tone(pitch, seconds, shape, loud, slide = 0) {
 export const sounds = {
   ding: () => tone(660, 0.3, "triangle", 0.1),
   bell: () => [660, 880, 1320].forEach((pitch, i) => setTimeout(() => tone(pitch, 0.7, "triangle", 0.1), i * 110)),
+  cheer: () => [392, 523, 784].forEach((pitch, i) => setTimeout(() => tone(pitch, 0.18, "square", 0.04), 250 + i * 90)),
   crash() {
     tone(140, 0.35, "sawtooth", 0.09, -90);
     tone(70, 0.5, "square", 0.06, -30);

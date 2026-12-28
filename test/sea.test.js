@@ -21,18 +21,18 @@ for (const [name, size] of Object.entries(WINDOWS)) {
   });
 
   test(`${name}: night 1 can be won`, () => {
-    assert.ok(shareLost({ night: 1, size, play: (g) => leads(g, true) }) < 0.05);
+    assert.ok(shareLost({ night: 1, size, play: (g) => leads(g) }) < 0.05);
   });
 
   test(`${name}: the bubbles are worth steering away from`, () => {
-    const dodging = shareLost({ night: 2, size, play: (g) => leads(g, true) }), ignoring = shareLost({ night: 2, size, play: (g) => leads(g, false) });
+    const dodging = shareLost({ night: 2, size, play: (g) => leads(g) }), ignoring = shareLost({ night: 2, size, play: (g) => leads(g, { dodges: false }) });
     assert.ok(dodging < 0.15, `lost ${dodging} dodging them`);
     assert.ok(ignoring > 0.4, `lost ${ignoring} ignoring them`);
   });
 
   test(`${name}: a monster gives at least three seconds' warning, away from the dock and the rocks`, () => {
     const seen = new Set();
-    for (let seed = 1; seed <= 30; seed++) playNight({ night: 8, size, seed, play: (g) => leads(g, true), watch: (g) => {
+    for (let seed = 1; seed <= 30; seed++) playNight({ night: 8, size, seed, play: (g) => leads(g), watch: (g) => {
       for (const m of g.monsters) if (!seen.has(m)) {
         seen.add(m);
         assert.ok(m.rise >= 3);
@@ -62,8 +62,37 @@ test("a monster sinks a boat it touches, but only once it's up, and never one on
     boat.towed = towed;
     const after = run(g, 0.3);
     assert.ok(isUp(g.monsters[0]));
-    assert.equal(after.some((e) => e.what === "wrecked" && e.eaten), !towed);
+    assert.equal(after.some((e) => e.by === "monster"), !towed);
   }
+});
+
+for (const [name, size] of Object.entries(WINDOWS)) {
+  test(`${name}: pirates never hit a rock by themselves`, () => {
+    let came = 0;
+    for (const night of [3, 8]) for (let seed = 1; seed <= 30; seed++) {
+      const { game } = playNight({ night, size, seed, watch: (g, all) => assert.ok(!all.some((e) => e.what === "piratesWrecked" && e.by === "rocks")) });
+      came += game.pirates.length;
+    }
+    assert.ok(came > 30);
+  });
+
+  test(`${name}: pirates are worth wrecking`, () => {
+    // One night has too few boats to tell on a small screen.
+    const over = (how) => [3, 4, 5].reduce((sum, night) => sum + shareLost({ night, size, play: (g) => leads(g, how) }), 0) / 3;
+    const fighting = over({}), ignoring = over({ fights: false });
+    assert.ok(fighting < 0.3, `lost ${fighting} fighting them`);
+    assert.ok(ignoring > fighting + 0.08, `lost ${ignoring} ignoring them, and ${fighting} fighting them`);
+  });
+}
+
+test("shining the light on a rock wrecks the pirates, and doesn't count as a lost boat", () => {
+  const g = game(3);
+  Object.assign(g, { due: [99], duePirates: [0], nextMonster: Infinity, rocks: [{ x: 90, y: 110, r: 6 }], shining: true });
+  run(g, 0.1);
+  Object.assign(g.pirates[0], { x: 60, y: 112 });
+  Object.assign(g.aim, { x: 90, y: 110 });
+  assert.ok(run(g, 5).some((e) => e.what === "piratesWrecked" && e.by === "rocks"));
+  assert.equal(g.lost, 0);
 });
 
 test("the light burns oil only while it's on, and a boat brings some back", () => {
@@ -109,7 +138,7 @@ test("losing three boats ends the game", () => {
 });
 
 test("boats stay on the water at every size", () => {
-  for (const size of Object.values(WINDOWS)) for (let seed = 1; seed <= 15; seed++) playNight({ night: 6, size, seed, play: (g) => leads(g, true), watch: (g) => {
+  for (const size of Object.values(WINDOWS)) for (let seed = 1; seed <= 15; seed++) playNight({ night: 6, size, seed, play: (g) => leads(g), watch: (g) => {
     for (const b of g.boats.filter(atSea)) if (!b.towed) assert.ok(b.x <= g.place.edge && b.y >= g.place.horizon && b.y <= g.place.low + 4);
   } });
 });

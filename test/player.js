@@ -1,5 +1,5 @@
 // A simulated player, for testing how hard a night is. Its aim is perfect, so a person loses more boats than it does.
-import { atSea, newGame, placeFor, startNight, step } from "../src/sea.js";
+import { atSea, newGame, onRocks, placeFor, startNight, step } from "../src/sea.js";
 
 /** The same numbers every time for the same seed. */
 export function seeded(seed) {
@@ -14,8 +14,12 @@ export function seeded(seed) {
 
 export const WINDOWS = { "phone upright": [390, 750, 3], "phone sideways": [780, 360, 3], computer: [1280, 720, 1] };
 
-/** Leads the boat in most trouble, or the closest one, around the rocks. `dodges` says whether it minds the bubbles. */
-export function leads(game, dodges) {
+/**
+ * Leads the boat in most trouble, or the closest one, around the rocks. `dodges` says whether it minds the bubbles, and
+ * `fights` whether it leads pirates onto the rocks once they're close to a boat.
+ */
+export function leads(game, { dodges = true, fights = true } = {}) {
+  if (fights && wreckPirates(game)) return;
   const { dock } = game.place, far = (b) => Math.hypot(b.x - dock.x, b.y - dock.y);
   const [boat] = game.boats.filter(atSea).sort((a, b) => b.warn - a.warn || far(a) - far(b));
   game.shining = !!boat;
@@ -33,6 +37,20 @@ export function leads(game, dodges) {
   }
   game.aim.x = boat.x + Math.cos(best) * 16;
   game.aim.y = boat.y + Math.sin(best) * 12;
+}
+
+function wreckPirates(game) {
+  const sailing = game.boats.filter((b) => atSea(b) && !b.towed && b.x > 0), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const close = game.pirates.find((ship) => !ship.sunk && ship.x > 4 && sailing.some((b) => far(b, ship) < 70));
+  // A boat about to hit a rock comes first.
+  const soon = (b) => [1, 2, 3].some((t) => onRocks(game, b.x + (Math.cos(b.a) * b.speed + game.wind) * t, b.y + Math.sin(b.a) * b.speed * 0.78 * t, 4));
+  if (!close || sailing.some(soon)) return false;
+  // Not a rock with a boat next to it, which would come to the light as well.
+  const [rock] = game.rocks.filter((r) => !sailing.some((b) => far(b, r) < 34)).sort((a, b) => far(a, close) - far(b, close));
+  if (!rock || far(rock, close) > 60) return false;
+  const part = Math.min(1, 28 / far(rock, close));
+  Object.assign(game.aim, { x: close.x + (rock.x - close.x) * part, y: close.y + (rock.y - close.y) * part });
+  return (game.shining = true);
 }
 
 /** Plays one night to its end. `play` is called before every step, and `watch` with what happened in it. */

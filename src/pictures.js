@@ -67,8 +67,29 @@ const STEAM = [
 const steamer = both(STEAM, HULL, 0.62);
 const sailboats = SAILS.map(([c, s]) => ({ near: both(NEAR, { ...HULL, c, s }, 0.62), far: both(FAR, { ...HULL, c, s }, 0.62) }));
 
+// The red lantern is what gives them away in the dark.
+const pirates = both([
+  ".........mrrr......",
+  ".........mrr.......",
+  "....bbbbbmbbbbb....",
+  "....bbbbbmbbbbb....",
+  "...bbbwwwwwbbbbb...",
+  "...bbbwkwkwbbbbb...",
+  "...bbbwwwwwbbbbb...",
+  "...bbbbwwwbbbbbb...",
+  "....bbbbbmbbbbb....",
+  ".........m.........",
+  ".l.......m.......hh",
+  ".hhh.....m.....hhhh",
+  "hhhhhhhhhhhhhhhhhhh",
+  ".HHkHHkHHkHHkHHkHH.",
+  "..HHHHHHHHHHHHHHH..",
+  "...HHHHHHHHHHHHH...",
+], { ...HULL, h: "#8a5a4a", H: "#553243", b: "#5a4a70", w: "#f6efdc", k: "#1d1428", l: "#ff5a48" }, 0.4);
+
 /** A sailboat far out is drawn smaller. */
 export function boatPicture(boat, farOut) {
+  if (boat.pirates) return pirates;
   if (boat.steam) return steamer;
   return sailboats[Math.floor(boat.color * sailboats.length)][farOut ? "far" : "near"];
 }

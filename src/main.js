@@ -17,6 +17,7 @@ try { best = Number(localStorage.getItem("tiny-lighthouse-best")) || 0; } catch 
 const TONIGHT = [
   "Hold on the water to shine the light. The boat sails toward it.",
   "Bubbles mean a sea monster is coming up. Steer the boats away from them.",
+  "Pirates are out tonight. Shine the light on a rock, and they'll sail onto it.",
   "It's windy tonight, and the wind pushes the boats.",
   "It's foggy tonight. The light goes through it.",
 ];
@@ -73,14 +74,21 @@ const tell = {
     view.burst("cheer", game.place.dock.x, game.place.dock.y - 6);
     say("A boat is in. The sailors brought you some oil.");
   },
-  wrecked({ eaten, x, y }) {
+  wrecked({ by, x, y }) {
     sounds.crash();
     view.burst("wreck", x, y);
-    const how = eaten ? "A sea monster sank a boat." : "A boat hit the rocks.", left = MOST_LOST - game.lost;
+    const how = { rocks: "A boat hit the rocks.", monster: "A sea monster sank a boat.", pirates: "Pirates sank a boat." }[by], left = MOST_LOST - game.lost;
     say(left > 0 ? `${how} ${left} more and it's over.` : how);
   },
-  morning({ brought, of, gift }) {
+  piratesWrecked({ by, x, y }) {
+    sounds.crash();
+    sounds.cheer();
+    view.burst("wreck", x, y);
+    say(by === "monster" ? "A sea monster sank the pirates." : "You wrecked the pirates.");
+  },
+  morning({ brought, of, pirates, gift }) {
     const lines = [`You brought in ${brought} of ${many(of, "boat")}.`];
+    if (pirates) lines.push(`${many(pirates, "pirate ship")} sank.`);
     if (gift) lines.push(`The sailors left you ${GIFTS[gift]}.`);
     if (game.lost) lines.push(`Lose ${many(MOST_LOST - game.lost, "more boat")} and it's over.`);
     showPanel(`Night ${game.night - 1} is over`, lines, `Start night ${game.night}`);

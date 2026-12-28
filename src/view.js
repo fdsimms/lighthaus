@@ -50,7 +50,7 @@ export function makeView(canvas) {
   const farOut = (place, y) => y < place.horizon + (place.H - place.horizon) * 0.3;
 
   // ===== What's on the water =====
-  function things(p, game, isLit, list = [...game.rocks, ...game.boats, ...game.monsters]) {
+  function things(p, game, isLit, list = [...game.rocks, ...game.boats, ...game.pirates, ...game.monsters]) {
     for (const thing of list.sort((a, b) => a.y - b.y)) {
       if (thing.rise) drawMonster(p, game, thing, isLit);
       else if (thing.r) drawRock(p, game, thing, isLit);
@@ -161,7 +161,7 @@ export function makeView(canvas) {
     }
     // What stands in the light is lit to its top, which sticks up past the edge of it.
     g.globalAlpha = glow;
-    things(g, game, true, [...game.rocks, ...game.boats, ...game.monsters.filter(isUp)].filter((o) => !o.sunk && ((o.x - aim.x) / rx) ** 2 + ((o.y - aim.y) / ry) ** 2 < 1));
+    things(g, game, true, [...game.rocks, ...game.boats, ...game.pirates, ...game.monsters.filter(isUp)].filter((o) => !o.sunk && ((o.x - aim.x) / rx) ** 2 + ((o.y - aim.y) / ry) ** 2 < 1));
     g.globalAlpha = 1;
   }
 
