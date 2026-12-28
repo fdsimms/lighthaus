@@ -4,6 +4,8 @@
 // 2026, over permanent boosts, which would make the first nights too easy after a few runs).
 // What each one does is in sea.js, where `has` asks how many of it the player holds.
 
+import { BOAT, bring } from "./supplies.js";
+
 /**
  * `from` is the first night it's any use on.
  * `hidden` ones have to be found.
@@ -22,7 +24,7 @@ export const UPGRADES = {
   horn: { name: "Foghorn", does: "In the dark, boats sail straight on instead of toward a rock.", hidden: true },
   nets: { name: "Bigger nets", does: "A fishing boat comes every night. A full catch gets your tools back.", from: 5, hidden: true },
   wax: { name: "Beeswax", does: "Your sailors plug their ears. Only pirates hear the sirens.", from: 6, hidden: true },
-  spare: { name: "Spare boat", does: "You can lose one more boat.", hidden: true },
+  spare: { name: "Spare boat", does: `It comes in right away, with ${BOAT} supplies.`, hidden: true },
   rescue: { name: "Rescue boat", does: "Once a night, lead it to sailors in the water and back.", from: 2, hidden: true },
   decoy: { name: "Decoy boat", does: "Pirates chase it into rocks, or take it and leave. It stays out.", from: 3, hidden: true },
   lightship: { name: "Lightship", does: "Send it out, and it stays. Two boats a night can wait at it.", from: 2, hidden: true },
@@ -35,8 +37,7 @@ export const has = (game, id) => game.has[id] ?? 0;
 /** Only the ones there are, for a list that was kept by another version of the game. */
 export const known = (ids) => [...new Set(Array.isArray(ids) ? ids : [])].filter((id) => IDS.includes(id));
 
-/** A spare boat is for a run that lost boats end (supplies.js). */
-const canHave = (game, id) => !has(game, id) && !(id === "spare" && game.supplies !== null);
+const canHave = (game, id) => !has(game, id);
 
 /** Up to `count` different ones out of a list, in any order. */
 function some(game, ids, count) {
@@ -54,6 +55,7 @@ export function offerThree(game) {
 export function choose(game, id) {
   if (!game.offer.includes(id)) return false;
   game.has[id] = has(game, id) + 1;
+  if (id === "spare") bring(game, 1, 0);
   game.offer = [];
   return true;
 }

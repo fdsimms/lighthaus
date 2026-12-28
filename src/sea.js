@@ -52,7 +52,7 @@ export function newGame(place, random = Math.random, { best = 0, found = [], hom
     night: 1, saved: 0, lost: 0, brought: 0,
     has: {}, offer: [], // the upgrades of this run, and the ones to pick from
     forecasts: [], tonight: null, // the two to pick from, and which danger there is more of and which there is none of
-    supplies: null, // only counted on test.html, for a run they decide (supplies.js)
+    supplies: icy ? null : START, // what ends a run once it's gone (supplies.js)
     looted: 0, // pirate ships wrecked since their treasure was last enough for a tool
     oil: 100, tools: { oil: 1, rope: 1, key: 1 }, wound: 0,
     stopped: 0, // how long the boats still stand still after the bell

@@ -7,7 +7,7 @@ import { leads, playNight, playRun, seeded, WINDOWS } from "./player.js";
 
 /** A morning with the ship in: it's the only boat, and it's pulled in with the rope. */
 function morning(size = WINDOWS.computer, night = LAST_NIGHT) {
-  const g = Object.assign(newGame(placeFor(...size), seeded(2)), { night });
+  const g = Object.assign(newGame(placeFor(...size), seeded(2)), { night, supplies: 40 });
   startNight(g);
   Object.assign(g, { due: [g.shipAt = 0.1], duePirates: [], nextMonster: Infinity, nextSirens: Infinity, nextDoze: Infinity, rocks: [] });
   const all = [];
@@ -62,7 +62,7 @@ test("a morning that was kept by the page still has its ship", () => {
 });
 
 test("a ship that sinks is a lost boat, and the run goes on with the next one", () => {
-  const g = Object.assign(newGame(placeFor(...WINDOWS.computer), seeded(2)), { night: LAST_NIGHT });
+  const g = Object.assign(newGame(placeFor(...WINDOWS.computer), seeded(2)), { night: LAST_NIGHT, supplies: 40 });
   startNight(g);
   Object.assign(g, { due: [g.shipAt = 0.1], duePirates: [], nextMonster: Infinity, nextSirens: Infinity });
   for (let i = 0; i < 9 && !g.boats.length; i++) step(g, 1 / 30);

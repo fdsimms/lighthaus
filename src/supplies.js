@@ -1,16 +1,14 @@
-// Supplies, a test on test.html of the owner's idea (28 December 2026): losing boats doesn't end a run, and running out of what they bring does.
-// `game.supplies` is null everywhere else, and then three lost boats end a run, as always. Like sea.js, this never draws or touches the page.
-import { has } from "./upgrades.js";
+// Supplies: what ends a run. Losing boats doesn't, and running out of what they bring does (the owner's idea and choice, 28 December 2026, over three
+// lost boats). On the icy sea `game.supplies` is null, and three lost boats still end it. Like sea.js, this never draws or touches the page.
 
 /** What a run starts with, and what each boat and each crew that was picked up brings. */
 export const START = 10, BOAT = 4, CREW = 2;
 /** What a night uses, in the morning after it. */
 export const uses = (night) => 4 + 2 * night;
 
-const MOST_LOST = 3;
 export const counted = (game) => game.supplies !== null;
-/** How many lost boats end the run. */
-export const mostLost = (game) => (game.endless || counted(game) ? Infinity : MOST_LOST + has(game, "spare"));
+/** How many lost boats end it where supplies aren't counted. */
+export const MOST_LOST = 3;
 
 /** For boats that got in, and for the crews they had picked up. */
 export function bring(game, boats, crews) {
@@ -27,7 +25,7 @@ export function mostYet({ supplies, due, boats, adrift, specials }) {
 const canLeave = ({ shipAt, due, boats }) => !!shipAt && (due.includes(shipAt) || boats.some((b) => b.ferry && !b.sunk));
 
 /** Whether the run can't go on from here: too many boats are lost, or there can't be enough supplies for the night anymore. */
-export const isLost = (game) => (counted(game) ? mostYet(game) < uses(game.night) && !canLeave(game) : game.lost >= mostLost(game));
+export const isLost = (game) => !game.endless && (counted(game) ? mostYet(game) < uses(game.night) && !canLeave(game) : game.lost >= MOST_LOST);
 
 /** Whether there's enough to stay for another night. Only a morning with a ship in can have too little. */
 export const canStay = (game) => !counted(game) || game.supplies >= 0;

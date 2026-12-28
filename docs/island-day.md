@@ -1,6 +1,6 @@
 # A day on the island
 
-A plan. There's a mock of it, and none of it is in the game yet.
+A plan. There's a mock of it, and only the supplies are in the game yet.
 
 By day the island is a small, calm place to look after, and at night there's the job. What was done by day decides what the night is like.
 
@@ -14,26 +14,26 @@ By day the island is a small, calm place to look after, and at night there's the
 
 ## Supplies (the owner's idea, 28 December 2026)
 
-Losing boats doesn't end a run. Running out of the supplies they bring does, so each lost boat makes the days after it harder. Sailors who are picked
-up bring a part of what their boat carried.
-
-It can be played on `test.html`, under "What ends it" (`src/supplies.js`). In the game itself, three lost boats still end a run.
+In the game since 28 December 2026 (`src/supplies.js`), instead of three lost boats. Losing boats doesn't end a run. Running out of the supplies they bring
+does, so each lost boat makes the days after it harder. Sailors who are picked up bring a part of what their boat carried.
 
 - A run starts with 10.
 - A boat that gets in brings 4. A crew that's picked up brings 2.
-- Each night uses 6, and 2 more every night after that: 6, 8, 10, 12, 14, 16, 18, 20. It was 1 less each night at first, and that was much easier than
-  three lost boats: 20 to 58% of the runs of a player more like a person got home, instead of 3 to 23%.
-- The run is over as soon as there can't be enough for the night anymore, even if every boat that's left gets in. So nobody plays on in a run that's lost.
-- With the ship home in, a keeper with too little left can still sail home. He just can't stay.
-- There's no spare boat to pick, because that's for a run that lost boats end.
+- Each night uses 6, and 2 more every night after that: 6, 8, 10, 12, 14, 16, 18, 20.
+- The spare boat, which used to be one more boat to lose, comes in with 4 right away.
 
-`npm run odds -- supplies`, 60 runs each, with every upgrade to be found (upright phone, sideways phone, computer):
+How many runs sail home (upright phone, sideways phone, computer). It's 60 runs each, and 40 for the last column. The spare boat couldn't be picked in the
+runs with supplies:
 
-| Sails home | 3 lost boats | Supplies |
-|---|---|---|
-| Perfect aim | 58%, 60%, 73% | 87%, 85%, 87% |
-| More like a person | 5%, 7%, 22% | 7%, 10%, 28% |
-| Ignores sea monsters and sailors | 0%, 0%, 2% | 0%, 0%, 8% |
+| Sails home | 3 lost boats | Supplies | Supplies, with nights that use 1 less |
+|---|---|---|---|
+| Perfect aim | 58%, 60%, 73% | 87%, 85%, 87% | 95%, 98%, 100% |
+| More like a person | 5%, 7%, 22% | 7%, 10%, 28% | 23%, 20%, 58% |
+| Ignores sea monsters and sailors | 0%, 0%, 2% | 0%, 0%, 8% | 8%, 3%, 30% |
+
+With the spare boat, 9%, 15% and 37% of 150 runs of a player more like a person get home, and without it 5%, 10% and 33%.
+
+What's still open for the day:
 
 - That's without spending any. What the day costs has to come out of the same 10, so a boat has to bring more than 4 once there's something to buy.
 - To decide: what supplies are. One number is easy to read. Food, oil and wood would be three reasons to want one boat more than another, and then a

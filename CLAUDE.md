@@ -43,14 +43,15 @@ build step: keep it that way unless the owner says otherwise.
   two hit each other: when only one did, the other came back for its sailors, and bunching was as good as before. A player who bunches is `gathers` in
   `test/player.js`. In the dark boats steer clear of each other, so a crash is always the player's doing.
 - **A run ends on a panel of its own, won or lost** (`finish`, `src/main.js`; the owner's point, 28 December 2026). The keeper could walk right away, so the next press
-  at a boat walked him off, and that was how the owner found out that it was over. The light goes out with the last boat that could be lost.
+  at a boat walked him off, and that was how the owner found out that it was over. The light goes out as soon as the run is lost.
 - **Oil hardly ever runs out** (1 or 2% of the time), so more of it isn't a reward.
 - **A danger gives a warning that can be seen in the dark**, for long enough to act on. The player loses a boat by choosing wrong, never by surprise.
 - **Anything new can be tried on `test.html`** (the owner's idea, 28 December 2026). Upgrades and dangers show up there by themselves, from `UPGRADES` and `DANGERS`. Anything
   else that only comes on some nights goes in `usual` (`src/trying.js`), and whether it comes is asked with `isOn` (`src/forecasts.js`), not with the night's number.
-- **Supplies are a test, on `test.html` only** (the owner's idea, 28 December 2026): running out of what boats bring ends a run, instead of three lost boats. What ends a run
-  is asked with `isLost` (`src/supplies.js`), never by counting `lost`, so both ways work everywhere. The numbers are in `docs/island-day.md`, and `npm run odds -- supplies`
-  compares the two.
+- **A run ends when supplies run out** (`src/supplies.js`; the owner's idea and choice, 28 December 2026, over three lost boats). Whether it's lost is asked with `isLost`, never by
+  counting `lost`, and it is as soon as the boats that are left can't bring enough for the night, so nobody plays on in a lost run. With the ship home in, too little left
+  still gets him home. After a change to what boats bring or nights use, look at `npm run odds -- runs`: 1 less a night was enough to make it much easier. On the icy sea it's
+  still three lost boats.
 - **`ice.html` is a test on its own** (28 December 2026), to find out whether a second lighthouse can be as much fun as the first, before a trip along the coast is
   built. Nothing in it changes the first game, and `icy` is what turns it on. The keeper doesn't get sleepy there.
 - **Things have to move on the ice.** In the first version the light melted a way and the boats waited for it. The owner wasn't sold: it was "way less kinetic", and they

@@ -1,7 +1,6 @@
 // `npm run odds`: how many boats the simulated player loses, night by night. Look at it before and after changing how hard the game is.
 // `npm run odds -- upgrades` says what each upgrade is worth, `npm run odds -- runs` how far whole runs get with them,
-// and `npm run odds -- forecasts` what more or none of each danger does to a night. `npm run odds -- ice` is about the icy sea,
-// and `npm run odds -- supplies` compares whole runs that three lost boats end with ones that end when supplies run out.
+// and `npm run odds -- forecasts` what more or none of each danger does to a night. `npm run odds -- ice` is about the icy sea.
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { DANGERS } from "../src/forecasts.js";
@@ -30,15 +29,6 @@ else if (what === "upgrades") {
   const table = { careful: row(() => (game) => leads(game)), "more like a person": like(), "ignores whales": like({ feeds: false }), "ignores ice and icebergs": like({ looks: false }), "bunches boats": like({ gathers: true }), "does nothing": row(undefined, 6) };
   console.log(`\nBoats lost on the icy sea, and how many times a night the oil ran out, ${name}`);
   console.table(table);
-} else if (what === "supplies") {
-  const found = Object.keys(UPGRADES).filter((id) => UPGRADES[id].hidden), players = { careful: () => (game) => leads(game, { tools: true }), "more like a person": () => person(), "ignores monsters and sailors": () => person({ dodges: false, rescues: false }) };
-  const row = (play, supplies) => {
-    const runs = Array.from({ length: 60 }, (_, i) => playRun({ size: WINDOWS[name], seed: i + 1, found, sails: true, supplies, play: play() }));
-    const lost = runs.filter((g) => !g.homes).map((g) => g.night).sort((a, b) => a - b), at = (part) => lost[Math.floor(lost.length * part)];
-    return { "sails home": `${Math.round((100 * (60 - lost.length)) / 60)}%`, "half of the others got to": lost.length ? `night ${at(0.5)} (8 in 10 between ${at(0.1)} and ${at(0.9)})` : "" };
-  };
-  console.log(`\nWhat ends a run, ${name}`);
-  console.table(Object.fromEntries(Object.entries(players).flatMap(([who, play]) => [[`${who}, 3 lost boats`, row(play, false)], [`${who}, supplies`, row(play, true)]])));
 } else if (what === "runs") {
   const hidden = Object.keys(UPGRADES).filter((id) => UPGRADES[id].hidden);
   const gets = (options, count = 100) => `${Math.round((100 * Array.from({ length: count }, (_, i) => playRun({ size: WINDOWS[name], seed: i + 1, found: hidden, sails: true, ...options }).homes).filter(Boolean).length) / count)}%`;

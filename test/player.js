@@ -5,7 +5,6 @@ import { pickForecast } from "../src/forecasts.js";
 import { goHome, shipIsIn, stay } from "../src/home.js";
 import { iceAt, THIN } from "../src/ice.js";
 import { choose, has } from "../src/upgrades.js";
-import { START } from "../src/supplies.js";
 
 /** The same numbers every time for the same seed. */
 export function seeded(seed) {
@@ -209,8 +208,8 @@ function wreckPirates(game) {
 /** Plays one night to its end. `play` is called before every step, and `watch` with what happened in it. */
 export function playNight({ night, size, seed, has: held = {}, tonight = null, play = () => {}, watch = () => {} }) {
   const game = newGame(placeFor(...size), seeded(seed));
-  // Far from the three that end a game, so that every night is played to its end.
-  Object.assign(game, { night, lost: -100, has: { ...held }, tonight });
+  // So that every night is played to its end.
+  Object.assign(game, { night, endless: true, has: { ...held }, tonight });
   // These have been out since an earlier night, like they are in most of a run.
   for (const kind of ["decoy", "lightship"]) if (held[kind]) game.specials.push({ ...lightshipAt(game), kind, a: Math.PI, left: true, speed: 12, age: 0, sunk: 0, rocking: 0 });
   startNight(game);
@@ -218,7 +217,7 @@ export function playNight({ night, size, seed, has: held = {}, tonight = null, p
     play(game);
     watch(game, step(game, 1 / 30));
   }
-  return { game, brought: game.brought, lost: game.lost + 100, ended: game.mode === "ashore", seconds: game.clock };
+  return { game, brought: game.brought, lost: game.lost, ended: game.mode === "ashore", seconds: game.clock };
 }
 
 /** The share of boats lost over many nights, from 0 to 1. */
@@ -233,9 +232,8 @@ export function shareLost(options, nights = 40) {
 }
 
 /** Plays a whole run, picking upgrades with `pick`, and answers which night it ended on. `found` are the ones earlier runs added. */
-export function playRun({ size, seed, found = [], pick = (game) => game.offer[0], forecast = (game) => game.forecasts[0], play = person(), longest = 30, sails = false, supplies = false }) {
+export function playRun({ size, seed, found = [], pick = (game) => game.offer[0], forecast = (game) => game.forecasts[0], play = person(), longest = 30, sails = false }) {
   const game = newGame(placeFor(...size), seeded(seed), { found });
-  if (supplies) game.supplies = START;
   while (game.mode !== "over" && game.night < longest) {
     if (shipIsIn(game)) {
       if (sails) {

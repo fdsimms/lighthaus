@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { placeFor } from "../src/place.js";
 import { ADRIFT, areCalled, BELL, DOCK_LAMP, hasRoom, newGame, nextSpecial, pool, startNight, startOver, step, useTool } from "../src/sea.js";
-import { mostLost } from "../src/supplies.js";
+import { BOAT, START } from "../src/supplies.js";
 import { choose, findNew, has, known, offerThree, UPGRADES } from "../src/upgrades.js";
 import { person, playRun, seeded, WINDOWS } from "./player.js";
 
@@ -11,7 +11,7 @@ const ids = Object.keys(UPGRADES), hidden = ids.filter((id) => UPGRADES[id].hidd
 /** A night with nothing in it, for putting things where a test wants them. */
 const quiet = (held = {}, night = 3) => {
   const g = newGame(placeFor(...WINDOWS.computer), seeded(4));
-  Object.assign(g, { night, has: { ...held } });
+  Object.assign(g, { night, has: { ...held }, endless: true });
   startNight(g);
   return Object.assign(g, { due: [99], duePirates: [], nextMonster: Infinity, nextSirens: Infinity, wind: 0, fog: 0, fish: null });
 };
@@ -512,15 +512,13 @@ test("with beeswax boats follow the light while sirens sing, and pirates sail to
   assert.ok(all.some((e) => e.what === "piratesWrecked"));
 });
 
-test("a lifeboat lets one more boat be lost", () => {
-  assert.equal(mostLost(quiet({ spare: 1 })), mostLost(quiet()) + 1);
-  const g = quiet({ spare: 1 });
-  Object.assign(g, { lost: 3, due: [99] });
-  run(g, 3);
-  assert.equal(g.mode, "play");
-  g.lost = 4;
-  run(g, 3);
-  assert.equal(g.mode, "over");
+test("the spare boat brings supplies as soon as it's picked", () => {
+  const g = Object.assign(newGame(placeFor(...WINDOWS.computer), seeded(1)), { offer: ["spare", "bell"] });
+  assert.ok(choose(g, "spare"));
+  assert.equal(g.supplies, START + BOAT);
+  g.offer = ["bell"];
+  choose(g, "bell");
+  assert.equal(g.supplies, START + BOAT);
 });
 
 test("runs with every upgrade found get at least as far as runs without any", () => {

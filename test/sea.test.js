@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { placeFor, shore } from "../src/place.js";
 import { ADRIFT, BOARDING, atSea, BLINDED, DUSK, farOut, FISHING, isAsleep, isUp, newGame, NODDING, onRocks, PIRATES_ROOM, pool, reaches, seenFrom, startNight, step, useTool, wake } from "../src/sea.js";
-import { mostLost } from "../src/supplies.js";
 import { leads, playNight, seeded, WINDOWS } from "./player.js";
 
 const game = (night = 1, seed = 1) => {
   const g = newGame(placeFor(...WINDOWS.computer), seeded(seed));
-  g.night = night;
+  // These are about one thing at a time, so nothing ends the night.
+  Object.assign(g, { night, endless: true });
   startNight(g);
   return g;
 };
@@ -97,9 +97,8 @@ test("each tool works once, and the rope isn't used up when there's no boat", ()
   assert.ok(pool(g).x > narrow);
 });
 
-test("losing three boats ends the game", () => {
-  const g = game(4);
-  g.lost = mostLost(g) - 1;
+test("losing too many boats ends the run", () => {
+  const g = Object.assign(game(4), { endless: false });
   const all = run(g, 120);
   assert.equal(g.mode, "over");
   assert.equal(all.at(-1).what, "over");
@@ -465,12 +464,12 @@ test("the light chases sirens off, and a boat close to them turns around", () =>
 });
 
 
-test("the light goes out with the last boat that could be lost", () => {
+test("the light goes out when the run is lost", () => {
   const g = game(4);
-  Object.assign(g, { shining: true, due: [900] });
+  Object.assign(g, { shining: true, due: [900], endless: false });
   run(g, 0.2);
   assert.ok(g.lit);
-  g.lost = mostLost(g);
+  g.supplies = 0;
   run(g, 0.2);
   assert.ok(!g.lit && g.mode === "play", "there's time to see it before the run is over");
 });

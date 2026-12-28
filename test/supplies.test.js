@@ -2,11 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { shipIsIn, stay } from "../src/home.js";
 import { placeFor } from "../src/place.js";
-import { atSea, newGame, startNight, startOver, step } from "../src/sea.js";
-import { BOAT, canStay, CREW, isLost, mostYet, START, uses } from "../src/supplies.js";
-import { cleaned, setUp, usual } from "../src/trying.js";
-import { offerThree, UPGRADES } from "../src/upgrades.js";
-import { leads, person, playRun, seeded, WINDOWS } from "./player.js";
+import { newGame, startNight, startOver, step } from "../src/sea.js";
+import { BOAT, canStay, CREW, isLost, MOST_LOST, mostYet, START, uses } from "../src/supplies.js";
+import { setUp, usual } from "../src/trying.js";
+import { leads, person, seeded, WINDOWS } from "./player.js";
 
 const AT = 1 / 30, none = Object.fromEntries(Object.keys(usual(1)).map((id) => [id, 0]));
 function night(n, dangers = none, seed = 1, size = WINDOWS.computer) {
@@ -39,7 +38,7 @@ test("sailors who are picked up save a part of what their boat had", () => {
   assert.equal(game.supplies, START + BOAT + 2 * CREW);
 });
 
-test("three lost boats don't end a run with supplies, and too little for the night does, as soon as that's certain", () => {
+test("three lost boats don't end a run, and too little for the night does, as soon as that's certain", () => {
   const game = night(6);
   game.supplies = uses(6);
   game.lost = 5;
@@ -97,22 +96,14 @@ test("no night starts with too little to get through it", () => {
   }
 });
 
-test("a spare boat is only for a run that lost boats end", () => {
-  const all = Object.keys(UPGRADES);
-  assert.ok(!cleaned({ night: 3, has: all, ends: "supplies" }).has.includes("spare"));
-  assert.ok(cleaned({ night: 3, has: all }).has.includes("spare"));
-  const game = night(9);
-  Object.assign(game, { found: all, has: Object.fromEntries(all.filter((id) => id !== "spare").map((id) => [id, 1])) });
-  assert.deepEqual(offerThree(game), []);
-  game.supplies = null;
-  assert.deepEqual(offerThree(game), ["spare"]);
-});
-
-test("supplies aren't counted in the game itself, and a new run with them starts with as many", () => {
-  assert.equal(playRun({ size: WINDOWS.computer, seed: 2, longest: 4 }).supplies, null);
-  const game = night(7);
-  game.supplies = 3;
+test("a run starts with the same supplies every time, and on the ice three lost boats end it", () => {
+  const game = newGame(placeFor(...WINDOWS.computer), seeded(1));
+  assert.equal(game.supplies, START);
+  Object.assign(game, { supplies: 3, night: 7 });
   startOver(game);
   assert.equal(game.supplies, START);
-  assert.ok(game.boats.every(atSea));
+  const ice = newGame(placeFor(...WINDOWS.computer), seeded(1), { icy: true });
+  startNight(ice);
+  assert.equal(ice.supplies, null);
+  assert.deepEqual([MOST_LOST - 1, MOST_LOST].map((lost) => isLost({ ...ice, lost })), [false, true]);
 });
