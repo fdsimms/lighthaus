@@ -3,7 +3,7 @@
 import { atCamp, canDo, grown, isOver, JOBS } from "./day.js";
 import { balloon, cat, crab, finds as FINDS, fish, flower, folk, gull, heart, sailor } from "./dayart.js";
 import { drawDay, TINTS } from "./dayland.js";
-import { homeOf, islandFor, signOf, spotOf } from "./dayplace.js";
+import { homeOf, islandFor, sailing, signOf, spotOf } from "./dayplace.js";
 import { onPath } from "./island.js";
 import { boatPicture, keeperOf, monster, paper } from "./pictures.js";
 import { sunsetAt } from "./scenery.js";
@@ -149,14 +149,12 @@ export function makeDayView(canvas, calm) {
     for (const [x, y, speed] of GULLS) put(g, gull[Math.floor(t * 3 + x * 9) % 2], ((x * W + t * speed - cam * 0.3) % (W + 20) + W + 20) % (W + 20) - 10, y * horizon + Math.sin(t + x * 9) * 3);
   }
   function drawSea(hour) {
-    const { horizon, world } = place, x = -Math.round(cam), t = calm.matches ? 0 : clock;
+    const x = -Math.round(cam), t = calm.matches ? 0 : clock;
     across(art.seas, hour, x);
     g.save();
     g.translate(x, 0);
     for (const glint of stage.glints) if (Math.sin(t * glint.speed + glint.at) > 0.55) box(g, hour < 2.5 ? "rgba(255,255,255,.75)" : "rgba(255,205,130,.7)", glint.x, glint.y, glint.long, 1);
-    // Two sailboats a long way out.
-    put(g, boatPicture({ color: 0.3 }, "far").lit, 30 + ((t * 2.2) % 60), horizon + 9);
-    put(g, boatPicture({ color: 0.05 }, "far").lit, world - 30 - ((t * 1.6) % 50), horizon + 12, true);
+    for (const boat of sailing(place, t)) put(g, boatPicture(boat, "far").lit, boat.x, boat.y, boat.left);
     g.restore();
   }
 

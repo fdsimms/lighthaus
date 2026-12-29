@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { askFor, canDo, canMake, CARRY, comb, doJob, GROWN, isOver, isThere, JOBS, knownDay, LETTERS, make, mustPick, NOTHING_YET, parts, STUFF, TAMED, TIME } from "../src/day.js";
 import { boardOf, cameOf, DO, FOUND_LETTERS, THINGS } from "../src/daywords.js";
+import { islandFor, sailing } from "../src/dayplace.js";
 import { DANGERS, much, pickForecast } from "../src/forecasts.js";
 import { getReady } from "../src/home.js";
 import { placeFor } from "../src/place.js";
@@ -245,4 +246,23 @@ test("a page that's loaded again goes on with the same day", () => {
   const kept = knownDay(JSON.parse(JSON.stringify(knownDay(g))));
   for (const what of ["day", "bag", "ripe", "fed", "wasFed", "tamed", "eased", "letters"]) assert.deepEqual(kept[what], g[what], what);
   assert.deepEqual(knownDay(undefined), { ...NOTHING_YET(), letters: 0 });
+});
+
+test("the sailboats by day only ever start over where nobody can see them, and there's one on the sea at every moment", () => {
+  for (const [name, size] of Object.entries(WINDOWS)) {
+    const isle = islandFor(placeFor(...size)), isOut = ({ x }) => x < -6 || x > isle.world + 6;
+    let before = sailing(isle, 0), jumps = 0;
+    assert.ok(before.every((boat) => !isOut(boat)), `${name}: a boat starts out of sight`);
+    for (let t = 0.1; t < 1200; t += 0.1) {
+      const now = sailing(isle, t);
+      now.forEach((boat, i) => {
+        if (Math.abs(boat.x - before[i].x) < 1) return;
+        jumps++;
+        assert.ok(isOut(boat) && isOut(before[i]), `${name}: a boat jumps from ${before[i].x} to ${boat.x}`);
+      });
+      assert.ok(now.some((boat) => !isOut(boat)), `${name}: an empty sea after ${t} seconds`);
+      before = now;
+    }
+    assert.ok(jumps > 3, `${name}: they never started over`);
+  }
 });

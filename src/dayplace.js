@@ -25,6 +25,16 @@ export function islandFor(place) {
   return isle;
 }
 
+/** The sailboats a long way out, two each way. They cross the whole sea and start over past the end of it, where nobody can see them jump. */
+const PAST = 12;
+export function sailing({ horizon, world }, t) {
+  const long = world + PAST * 2, along = (far) => (((far + PAST) % long) + long) % long - PAST;
+  return [0, long / 2].flatMap((apart) => [
+    { x: along(30 + apart + t * 2.2), y: horizon + 9, color: 0.3, left: false },
+    { x: along(world - 30 - apart - t * 1.6), y: horizon + 12, color: 0.05, left: true },
+  ]);
+}
+
 /** How high the ground is at x: flat on top, and then down the slope to the beach. */
 export function ground({ top, slope, sand, beach }, x) {
   const t = Math.max(0, Math.min(1, (x - slope) / (sand - slope)));
