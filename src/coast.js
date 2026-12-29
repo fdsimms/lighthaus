@@ -10,16 +10,16 @@ const NIGHT_ROCK = { base: "#45416d", other: "#3d3963", light: "#625e92", dark: 
 const LOOKS = {
   night: {
     rock: NIGHT_ROCK, sand: { dry: "#7b6d86", light: "#948292", dark: "#66597c", wet: "#50487a", shade: "#4b4269", stone: "#524e7c" },
-    surf: "#a9c4ee", foam: "#6f8cc6", wood: ["#5f3b2a", "#b98a5e"], green: ["#4f8a63", "#3f7255"], weed: "#4c7a5c", cap: NIGHT_ROCK.edge,
+    surf: "#a9c4ee", wood: ["#5f3b2a", "#b98a5e"], green: ["#4f8a63", "#3f7255"], weed: "#4c7a5c", cap: NIGHT_ROCK.edge,
   },
   icy: {
     rock: { ...NIGHT_ROCK, ledge: "#dfe8fb" }, sand: { dry: "#a3b3dc", light: "#d5e0f8", dark: "#8596c8", wet: "#667cb5", shade: "#6676ac", stone: "#5b6a9e" },
-    surf: "#a9c4ee", foam: "#6f8cc6", wood: ["#5f3b2a", "#b98a5e"], cap: "#dfe8fb",
+    surf: "#a9c4ee", wood: ["#5f3b2a", "#b98a5e"], cap: "#dfe8fb",
   },
   day: {
     rock: { base: "#978aae", other: "#8b7ea4", light: "#b7abcb", dark: "#6c6088", edge: "#d6cde4", shade: "#5f5479", ledge: "#c9bfd9" },
     sand: { dry: "#f4dca4", light: "#fff0c8", dark: "#dfbd80", wet: "#c49c68", shade: "#c9a36c", stone: "#b3a2b8" },
-    surf: "#f6fdf8", foam: "#cdeef0", wood: ["#8a5a3c", "#e2b581"], green: ["#7cc062", "#5da554"], weed: "#7f9a5e", cap: "#d6cde4",
+    surf: "#f6fdf8", wood: ["#8a5a3c", "#e2b581"], green: ["#7cc062", "#5da554"], weed: "#7f9a5e", cap: "#d6cde4",
   },
 };
 
@@ -36,7 +36,7 @@ export function drawCoast(place, fill, any, look = "night", roof = () => place.t
 }
 
 /** Where the beach ends on the right, this far down: at the side of the window, or around the end of the island. */
-function beachEnd({ W, dock, slope, sand, sandEnd }, y) {
+export function beachEnd({ W, dock, slope, sand, sandEnd }, y) {
   if (!sandEnd) return W;
   const far = (y - (dock.y - 4)) / 13;
   // Higher up than that there's only the wall.
@@ -44,23 +44,21 @@ function beachEnd({ W, dock, slope, sand, sandEnd }, y) {
   return far < 1 ? sand - 6 + (sandEnd - sand + 6) * Math.sqrt(far) : sandEnd + (far - 1) * 5 + Math.sin(y * 0.35) * 1.5;
 }
 
-function beach(place, fill, any, { sand: colors, surf, foam, weed }) {
+function beach(place, fill, any, { sand: colors, surf, weed }) {
   const { H, dock, sandEnd } = place, from = dock.y - 10, edge = (y) => shore(place, y) + Math.sin(y * 0.37) * 1.4;
   for (let y = from; y < H; y++) {
     const x = edge(y), wet = 5 + Math.sin(y * 0.23) * 1.6, end = beachEnd(place, y);
     fill(colors.dry, x, y, end - x, 1);
     fill(colors.wet, x, y, wet, 1);
     fill(colors.dark, x + wet, y, 2, 1);
-    // One wave on the sand, and one that's still coming in.
+    // Where the last wave got to. The ones that are still coming in move (drawSurf, water.js).
     fill(surf, x - 1, y, 2, 1);
-    if ((y * 7) % 11 < 7) fill(foam, x - 7 - Math.sin(y * 0.29) * 2, y, 2, 1);
     if (!sandEnd || end < place.sand + 2) continue;
     // Around the far end, the water comes from behind too, so the first rows there are wet all along.
     const before = Math.max(place.sand, beachEnd(place, y - 1)), shoal = Math.max(4, end - before);
     fill(colors.dark, end - shoal - 3, y, 3, 1);
     fill(colors.wet, end - shoal, y, shoal, 1);
     fill(surf, Math.max(before, end - 1), y - (end - before > 3 ? 1 : 0), Math.max(2, end - before), 1);
-    if ((y * 5) % 9 < 6) fill(foam, end + 4 + Math.sin(y * 0.3) * 2, y, 2, 1);
   }
   const right = (y) => beachEnd(place, y) - (sandEnd ? 12 : 0), spots = ((right(H) - shore(place, H)) * (H - from)) / 34;
   for (let i = 0; i < spots; i++) {

@@ -1,38 +1,22 @@
 // What stays still: the sky, the water, the land and the lighthouse. Drawn once for each size of window.
+import { same } from "./brush.js";
 import { drawCoast } from "./coast.js";
+import { addDetails } from "./details.js";
 import { paper } from "./pictures.js";
+import { drawWater } from "./water.js";
 
-const NIGHT = { sky: ["#0a0e2b", "#10163d", "#182252", "#233168", "#35447d", "#4d5c93"], sea: ["#14295f", "#0f1f4d", "#0b1840"], waves: ["#1e3a78", "#2a4b8f", "#17306a"], cloud: "#3b4a86", moon: "#f3e6b8", spots: "#dcc98f" };
+const NIGHT = { sky: ["#0a0e2b", "#10163d", "#182252", "#233168", "#35447d", "#4d5c93"], moon: "#f3e6b8", spots: "#dcc98f" };
 // The evening goes through these two on its way to NIGHT.
-const SUNSET = { sky: ["#4a4a8f", "#7d5a9c", "#b9638f", "#e8796f", "#ff9f5e", "#ffd27a"], sea: ["#a8607f", "#70477c", "#48336b"], waves: ["#ffb56b", "#c9708a", "#7d5190"], cloud: "#ffb98a", moon: "#ffc98a", spots: "#eba468" };
-const TWILIGHT = { sky: ["#141742", "#262560", "#443579", "#6e4788", "#a35d8c", "#d8808a"], sea: ["#3d3a78", "#262b62", "#181f4e"], waves: ["#8a5f98", "#4a4a8c", "#2f3673"], cloud: "#7a5590", moon: "#ffdca0", spots: "#eebd80" };
-const DAWN = { sky: ["#5a68ab", "#8678b4", "#bd84ab", "#ea9b90", "#ffbd83", "#ffdf9f"], sea: ["#5b84b4", "#46709f", "#355c8c"], waves: ["#ffd9a0", "#7fa3c9", "#f0b59a"], cloud: "#ffe3c0", moon: "#ffe9c4", spots: "#f6cfa6" };
-const LIT = { sea: ["#3f7da6", "#2f6d98", "#285f8a"], waves: ["#ffe9a6", "#7fb4c9", "#5a97b8"] };
+const SUNSET = { sky: ["#4a4a8f", "#7d5a9c", "#b9638f", "#e8796f", "#ff9f5e", "#ffd27a"], moon: "#ffc98a", spots: "#eba468" };
+const TWILIGHT = { sky: ["#141742", "#262560", "#443579", "#6e4788", "#a35d8c", "#d8808a"], moon: "#ffdca0", spots: "#eebd80" };
+const DAWN = { sky: ["#5a68ab", "#8678b4", "#bd84ab", "#ea9b90", "#ffbd83", "#ffdf9f"], moon: "#ffe9c4", spots: "#f6cfa6" };
 
 /** `icy` is the frozen place, with snow on it and a blue tower. */
 export function drawScenery(place, icy = false) {
   const lit = paper(place.W, place.H);
-  water(lit, place, LIT);
-  const evening = [SUNSET, TWILIGHT, NIGHT].map((colors) => heavens(place, colors, false));
-  return { night: heavens(place, NIGHT), dawn: heavens(place, DAWN, place.wide), evening, moons: [SUNSET, NIGHT].map(moonPicture), moonlight: moonlight(place, NIGHT), lit: lit.canvas, land: land(place, icy) };
-}
-
-/** The same numbers every time, so that the waves of the night, the dawn and the light are in the same places. */
-export function same(seed) {
-  return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-}
-
-function water(p, { W, H, horizon }, colors) {
-  const deep = H - horizon, any = same(77);
-  for (let y = horizon; y < H; y++) {
-    p.fillStyle = colors.sea[y < horizon + deep * 0.16 ? 0 : y < horizon + deep * 0.48 ? 1 : 2];
-    p.fillRect(0, y, W, 1);
-  }
-  for (let i = 0; i < (W * deep) / 85; i++) {
-    const y = horizon + 1 + Math.floor(any() ** 1.3 * (deep - 2)), long = 3 + Math.floor(any() * (3 + (y - horizon) / 12));
-    p.fillStyle = colors.waves[Math.floor(any() * 3)];
-    p.fillRect(Math.floor(any() * W), y, long, 1);
-  }
+  drawWater(lit, place, place.W, "lit");
+  const evening = [[SUNSET, "sunset"], [TWILIGHT, "twilight"], [NIGHT, "night"]].map(([colors, name]) => heavens(place, colors, name, false));
+  return { night: heavens(place, NIGHT, "night"), dawn: heavens(place, DAWN, "dawn", place.wide), evening, moons: [SUNSET, NIGHT].map(moonPicture), lit: lit.canvas, land: land(place, icy) };
 }
 
 /** Where the moon is, once it's up. */
@@ -52,26 +36,8 @@ function moonPicture(colors) {
   return p.canvas;
 }
 
-/** The moon on the water. */
-function moonlight(place, colors) {
-  const { W, H, horizon } = place, p = paper(W, H), any = same(9), { x } = moonAt(place);
-  for (let y = horizon + 2; y < horizon + (H - horizon) * 0.5; y += 2) {
-    const long = 3 + Math.floor(any() * 8);
-    p.fillStyle = y < horizon + (H - horizon) * 0.25 ? colors.moon : colors.waves[1];
-    p.fillRect(Math.round(x - long / 2 + (any() - 0.5) * 10), y, long, 1);
-  }
-  return p.canvas;
-}
-
-/**
- * Thin clouds that drift over the moon and all the way around: how far from the moon each one starts, how long it is, and how fast it goes.
- * They aren't in the pictures of the sky, because they're in front of a moon that's still coming up, too.
- */
-export const cloudsAt = ({ W }) => [[-22, 5, 34, 0.8], [-10, 8, 44, 1.1], [-18, 11, 30, 0.9], [W * 0.3, -10, 40, 1.2], [W * 0.27, -7, 26, 1], [-W * 0.33, 16, 38, 0.7]];
-export const CLOUD = { sunset: SUNSET.cloud, twilight: TWILIGHT.cloud, night: NIGHT.cloud, dawn: DAWN.cloud };
-
 /** `moon` is off for the evening, where it comes up by itself, and in the morning on a tall window, where the words would be in front of it. */
-function heavens(place, colors, moon = true) {
+function heavens(place, colors, name, moon = true) {
   const { W, H, horizon } = place, p = paper(W, H), bands = colors.sky.length;
   for (let y = 0; y < horizon; y++) for (let x = 0; x < W; x++) {
     // One color runs into the next in a pattern of dots.
@@ -82,8 +48,7 @@ function heavens(place, colors, moon = true) {
   }
   const { x: mx, y: my } = moonAt(place);
   if (moon) p.drawImage(moonPicture(colors), mx - MOON, my - MOON);
-  water(p, place, colors);
-  if (moon) p.drawImage(moonlight(place, colors), 0, 0);
+  drawWater(p, place, W, name);
   return p.canvas;
 }
 
@@ -124,6 +89,7 @@ function land(place, icy) {
   }
   fill("#3a2430", left + 12, top - 14, 6, 13);
   lighthouse(place, fill, icy ? BLUE : RED);
+  addDetails(p, place, icy ? "icy" : "night");
   return p.canvas;
 }
 

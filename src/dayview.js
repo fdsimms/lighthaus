@@ -1,34 +1,41 @@
 // Draws a day on the island: the sun, the sea, and everything on land that moves or changes. What stands still is in dayland.js. It only looks at the
 // game and at `s`, where the keeper is and what he's doing (daypage.js).
+import { box, clamp } from "./brush.js";
+import { drawFlag, drawGrass, drawLaundry, drawSmoke, grassOn } from "./breeze.js";
 import { atCamp, canDo, grown, isOver, JOBS } from "./day.js";
 import { balloon, cat, crab, finds as FINDS, fish, flower, folk, gull, heart, sailor } from "./dayart.js";
-import { drawDay, TINTS } from "./dayland.js";
+import { drawDay, HOURS, TINTS } from "./dayland.js";
 import { homeOf, islandFor, sailing, signOf, spotOf } from "./dayplace.js";
+import { frames } from "./details.js";
 import { onPath } from "./island.js";
 import { boatPicture, keeperOf, monster, paper } from "./pictures.js";
 import { sunsetAt } from "./scenery.js";
+import { cloudsOf, coastOf, drawClouds, glow } from "./sky.js";
+import { makeTraces } from "./traces.js";
 import { has } from "./upgrades.js";
+import { drawPath, drawSurf, drawWaves, mirror, seaLook, wavesOn } from "./water.js";
 
-const clamp = (v, low, high) => Math.max(low, Math.min(high, v)), mixed = (a, b, t) => a + (b - a) * t;
+const mixed = (a, b, t) => a + (b - a) * t;
 const between = (a, b) => a + Math.random() * (b - a);
 /** Where the sun is at each hour, as a part of the window's width and of the open sky's height. After that it's where the evening starts. On a tall
  *  window it's on the right, because the words are on the left when he's by the water. */
 const SUN = { wide: [[0.6, 0.72], [0.54, 0.24], [0.45, 0.5]], tall: [[0.88, 0.5], [0.88, 0], [0.86, 0.4]] };
-const CLOUDS = [[0.12, 0.3, 26, 1.5], [0.5, 0.13, 38, 2.1], [0.86, 0.42, 22, 1.2], [1.15, 0.22, 32, 1.7]], GULLS = [[0.2, 0.32, 9], [0.42, 0.22, 7], [0.75, 0.5, 11]];
+const GULLS = [[0.2, 0.32, 9], [0.42, 0.22, 7], [0.75, 0.5, 11]];
 /** How long it takes to fade in over the morning. */
 const FADE = 0.7;
 
 export function makeDayView(canvas, calm) {
   const g = canvas.getContext("2d");
   let place, art, stage, board = {}, cam = 0, clock = 0, hearts = [], sparks = [], before = null, there = {};
+  const traces = makeTraces();
 
   function fit(night) {
     place = islandFor(night);
-    const { W, H, horizon, world } = place;
+    const { W, H, world } = place;
     art = drawDay(place);
     stage = {
-      layer: paper(W, H), shape: paper(W, H),
-      glints: Array.from({ length: Math.round((world * (H - horizon)) / 380) }, () => ({ x: between(0, world), y: horizon + 2 + Math.random() ** 1.3 * (H - horizon - 3), long: Math.round(between(2, 6)), at: between(0, 9), speed: between(0.5, 1.3) })),
+      layer: paper(W, H), shape: paper(W, H), waves: wavesOn(place, world), blades: grassOn(place),
+      clouds: HOURS.map(cloudsOf), coasts: HOURS.map((name) => coastOf(place, world, name)),
     };
     before = null;
     there = {};
@@ -64,6 +71,7 @@ export function makeDayView(canvas, calm) {
   function move(dt, s, game) {
     clock += dt;
     moveFolk(game, dt);
+    traces.move(game, dt, false);
     if (before && (before.t += dt) > FADE) before = null;
     const to = goal(s);
     cam = calm.matches ? to : cam + (to - cam) * Math.min(1, dt * 3.4);
@@ -74,7 +82,6 @@ export function makeDayView(canvas, calm) {
   }
 
   // ===== Small things =====
-  const box = (p, color, x, y, w, h) => { p.fillStyle = color; p.fillRect(Math.round(x), Math.round(y), w, h); };
   /** A picture with its feet at x, y. */
   function put(p, picture, x, y, turned = false) {
     const w = picture.width, left = Math.round(x - w / 2), top = Math.round(y - picture.height);
@@ -107,14 +114,14 @@ export function makeDayView(canvas, calm) {
   }
 
   // ===== The sky and the sea =====
-  /** The picture of this hour, with the next one coming up over it. */
-  function across(list, hour, x) {
+  /** Paints what there is for this hour, with the next one coming up over it. */
+  function across(list, hour, paint) {
     const i = Math.min(list.length - 1, Math.floor(hour)), part = hour - i;
     g.globalAlpha = 1;
-    g.drawImage(list[i], x, 0);
+    paint(list[i]);
     if (part < 0.01 || !list[i + 1]) return;
     g.globalAlpha = part;
-    g.drawImage(list[i + 1], x, 0);
+    paint(list[i + 1]);
     g.globalAlpha = 1;
   }
   function disc(color, x, y, r, alpha = 1) {
@@ -125,7 +132,7 @@ export function makeDayView(canvas, calm) {
     }
     g.globalAlpha = 1;
   }
-  /** The sun is the clock: how high it stands says how much of the day is left, and nothing moves it but what he does. */
+  /** The sun is the clock: how high it stands says how much of the day is left, and nothing moves it but what he does. Answers with how far to the right it is. */
   function drawSun(hour) {
     const { W, horizon, wide, words } = place, last = sunsetAt(place), high = Math.min((board.under ?? 0) + 12, horizon - 3), i = Math.min(2, Math.floor(hour)), t = hour - i;
     const at = [...SUN[wide ? "wide" : "tall"].map(([x, y]) => [Math.max(x * W, wide ? words + 16 : 0), mixed(high, Math.max(high, last.y), y)]), [last.x, Math.max(last.y, wide ? 0 : high)]];
@@ -133,35 +140,42 @@ export function makeDayView(canvas, calm) {
     for (const [r, alpha] of [[19, 0.16], [14, 0.24]]) disc(color[0], x, y, r, alpha);
     disc(color[0], x, y, 10);
     disc(color[1], x - 1, y - 1, 8);
+    return x;
   }
   function drawSky(hour) {
     const { W, horizon } = place, t = calm.matches ? 0 : clock;
-    across(art.skies, hour, 0);
-    drawSun(hour);
-    const top = hour < 2.5 ? "#ffffff" : "#ffd0a0", under = hour < 2.5 ? "#c9def0" : "#c9708a";
-    for (const [x, y, w, speed] of CLOUDS) {
-      const long = W + 90, at = Math.round((((x * W + t * speed - cam * 0.12) % long) + long) % long) - 45, high = Math.round(y * horizon * 0.9);
-      g.globalAlpha = 0.92;
-      for (const [dx, dy, part] of [[0.22, -5, 0.3], [0.12, -3, 0.62], [0, 0, 1]]) box(g, top, at + dx * w, high + dy, Math.round(part * w), 3 - (dy ? 0 : 1));
-      box(g, under, at + 2, high + 2, w - 5, 1);
-    }
-    g.globalAlpha = 1;
+    across(art.skies, hour, (sky) => g.drawImage(sky, 0, 0));
+    const sun = drawSun(hour);
+    across(stage.clouds, hour, (clouds) => drawClouds(g, clouds, place, t, cam));
+    across(stage.coasts, hour, (coast) => g.drawImage(coast, -Math.round(cam), 0));
     for (const [x, y, speed] of GULLS) put(g, gull[Math.floor(t * 3 + x * 9) % 2], ((x * W + t * speed - cam * 0.3) % (W + 20) + W + 20) % (W + 20) - 10, y * horizon + Math.sin(t + x * 9) * 3);
+    return sun;
   }
-  function drawSea(hour) {
-    const x = -Math.round(cam), t = calm.matches ? 0 : clock;
-    across(art.seas, hour, x);
+  function drawSea(hour, sun) {
+    const x = -Math.round(cam), t = calm.matches ? 0 : clock, i = Math.min(HOURS.length - 1, Math.floor(hour)), look = seaLook(HOURS[i], HOURS[i + 1] ?? HOURS[i], hour - i);
+    across(art.seas, hour, (sea) => g.drawImage(sea, x, 0));
     g.save();
     g.translate(x, 0);
-    for (const glint of stage.glints) if (Math.sin(t * glint.speed + glint.at) > 0.55) box(g, hour < 2.5 ? "rgba(255,255,255,.75)" : "rgba(255,205,130,.7)", glint.x, glint.y, glint.long, 1);
-    for (const boat of sailing(place, t)) put(g, boatPicture(boat, "far").lit, boat.x, boat.y, boat.left);
+    drawWaves(g, stage.waves, look, t, -x, place.W - x);
+    drawPath(g, place, look, sun - x, t);
+    drawSurf(g, place, look, t);
+    for (const boat of sailing(place, t)) {
+      const picture = boatPicture(boat, "far").lit;
+      mirror(g, picture, boat.x, Math.round(boat.y) - 1, t, { left: boat.left });
+      put(g, picture, boat.x, boat.y, boat.left);
+    }
     g.restore();
   }
 
   // ===== On land =====
   /** Everything there that moves or changes. It gets the color of the hour, as the land does. */
   function drawLand(p, game, s) {
-    const { top, camp, garden, shed, tree, tower, lamp, cottage, beach, sandEnd, low, finds } = place, { scene } = s, { day } = game, t = calm.matches ? 0 : clock;
+    const { top, camp, garden, shed, tree, tower, lamp, beach, sandEnd, low, finds } = place, { scene } = s, { day } = game, t = calm.matches ? 0 : clock;
+    traces.draw(p, place, "day");
+    drawGrass(p, stage.blades, "day", t, 1, cam, cam + place.W);
+    drawLaundry(p, place, "day", t, 1);
+    drawFlag(p, place, "day", t, 1);
+    drawSmoke(p, place, "day", t, 1);
     drawGarden(p, game, s, t);
     // By the shed, what's been built. The boats stand there until night.
     const boats = Object.keys(game.has).filter((id) => ["dynamite", "rescue", "decoy", "lightship"].includes(id)).slice(-2);
@@ -172,14 +186,8 @@ export function makeDayView(canvas, calm) {
     });
     if (has(game, "horn")) box(p, "#8a78a8", shed - 27, top - 9, 2, 8), box(p, "#d64f48", shed - 31, top - 13, 8, 5), box(p, "#f0705a", shed - 34, top - 15, 3, 9);
     if (has(game, "red")) box(p, "#e0604f", tower - 5, lamp - 5, 11, 11), box(p, "#ff9d8a", tower - 5, lamp - 5, 3, 11);
-    // The fire, and smoke from the chimney.
+    // The fire.
     for (let i = 0; i < 3; i++) box(p, ["#ffd257", "#ff8a3d", "#e0604f"][i], camp + i, top - 4 - ((t * 7 + i * 2) % 3), 1, 2);
-    for (let i = 0; i < 4; i++) {
-      const up = (t * 0.35 + i / 4) % 1;
-      p.globalAlpha = (1 - up) * 0.55;
-      box(p, "#ffffff", cottage + 23 + Math.sin(up * 5 + i) * 2 + up * 5, top - 41 - up * 20, 2 + Math.round(up * 2), 2);
-    }
-    p.globalAlpha = 1;
     // What washed up.
     if (day && !day.done.beach) day.beach.forEach((what, i) => {
       if (s.taken.includes(i)) return;
@@ -318,7 +326,12 @@ export function makeDayView(canvas, calm) {
     for (const y of [22, 48]) if (lamp + y < top - 12) box(g, "#ffd257", tower - 2, lamp + y + 10, 4, 6);
     box(g, "#ffd257", dock.x, dock.y - 5, 2, 2);
     box(g, "#ffd257", shed + 7, top - 19, 3, 3);
+    frames(g, place, "day");
     g.globalAlpha = 1;
+    const much = clamp((hour - 2.4) * 1.7, 0, 1);
+    for (const x of [7, 23]) glow(g, cottage + x, top - 12, 13, "#ff9d3d", 0.45 * much);
+    glow(g, dock.x + 1, dock.y - 4, 9, "#ff9d3d", 0.5 * much);
+    glow(g, shed + 8, top - 18, 11, "#ff9d3d", 0.45 * much);
   }
 
   // ===== Over everything, in its own colors =====
@@ -387,8 +400,7 @@ export function makeDayView(canvas, calm) {
 
   function draw(game, s) {
     const x = -Math.round(cam);
-    drawSky(s.hour);
-    drawSea(s.hour);
+    drawSea(s.hour, drawSky(s.hour));
     tinted(s.hour, (p) => {
       p.drawImage(art.land, 0, 0);
       drawLand(p, game, s);

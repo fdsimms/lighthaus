@@ -1,43 +1,40 @@
 // The island by day: the sky, the sea and the land in the colors of each hour, and everything that stands on it. Drawn once for each size of window.
 import { drawCoast } from "./coast.js";
 import { ground } from "./dayplace.js";
+import { same } from "./brush.js";
+import { addDetails } from "./details.js";
 import { paper } from "./pictures.js";
-import { same } from "./scenery.js";
+import { drawWater } from "./water.js";
 
-// One for each part of the day: morning, noon, afternoon and sunset. What comes after that is the evening (view.js).
+/** The parts of the day. The last is when it ends, and what comes after that is the evening (view.js). */
+export const HOURS = ["morning", "noon", "afternoon", "sunset"];
+// The sky at each of them, from the top down.
 const SKIES = [
-  { sky: ["#6c93d6", "#8cabe0", "#b0c3e8", "#d8d3e4", "#f7d6c4", "#ffe6b4"], sea: ["#86bfd4", "#5a9fc2", "#3f82ab"], waves: ["#fff3d0", "#b4dbe6", "#74b1cd"] },
-  { sky: ["#3c8edb", "#55a1e4", "#74b7ec", "#98ccf2", "#bce0f6", "#dcf1fa"], sea: ["#5cbccd", "#38a0bd", "#2587a8"], waves: ["#e2f8f4", "#86d4dc", "#4fb1c8"] },
-  { sky: ["#5d8ecb", "#83a4d2", "#b3b6ce", "#e6c6b2", "#ffd097", "#ffe3a0"], sea: ["#7fb3b8", "#5090a8", "#397592"], waves: ["#ffeab2", "#a9d0c8", "#6cabb8"] },
-  { sky: ["#4a4a8f", "#7d5a9c", "#b9638f", "#e8796f", "#ff9f5e", "#ffd27a"], sea: ["#a8607f", "#70477c", "#48336b"], waves: ["#ffb56b", "#c9708a", "#7d5190"] },
+  ["#6c93d6", "#8cabe0", "#b0c3e8", "#d8d3e4", "#f7d6c4", "#ffe6b4"],
+  ["#3c8edb", "#55a1e4", "#74b7ec", "#98ccf2", "#bce0f6", "#dcf1fa"],
+  ["#5d8ecb", "#83a4d2", "#b3b6ce", "#e6c6b2", "#ffd097", "#ffe3a0"],
+  ["#4a4a8f", "#7d5a9c", "#b9638f", "#e8796f", "#ff9f5e", "#ffd27a"],
 ];
 /** What the light does to everything on land, as a color to multiply it with. */
 export const TINTS = [[255, 238, 226], [255, 255, 255], [255, 226, 186], [228, 146, 142]];
 
-function water(p, { H, horizon, world }, colors) {
-  const deep = H - horizon, any = same(77);
-  for (let y = horizon; y < H; y++) {
-    p.fillStyle = colors.sea[y < horizon + deep * 0.16 ? 0 : y < horizon + deep * 0.48 ? 1 : 2];
-    p.fillRect(0, y, world, 1);
-  }
-  for (let i = 0; i < (world * deep) / 85; i++) {
-    const y = horizon + 1 + Math.floor(any() ** 1.3 * (deep - 2)), long = 3 + Math.floor(any() * (3 + (y - horizon) / 12));
-    p.fillStyle = colors.waves[Math.floor(any() * 3)];
-    p.fillRect(Math.floor(any() * world), y, long, 1);
-  }
-}
 function sky(place, colors) {
-  const { W, horizon } = place, p = paper(W, horizon), bands = colors.sky.length;
+  const { W, horizon } = place, p = paper(W, horizon), bands = colors.length;
   for (let y = 0; y < horizon; y++) for (let x = 0; x < W; x++) {
     const at = (y / horizon) ** 1.15 * bands, band = Math.min(bands - 1, Math.floor(at)), part = at - band;
     const dot = band < bands - 1 && part > 0.72 && (x + y) % 2 === 0 && (part > 0.88 || x % 4 < 2);
-    p.fillStyle = colors.sky[dot ? band + 1 : band];
+    p.fillStyle = colors[dot ? band + 1 : band];
     p.fillRect(x, y, 1, 1);
   }
   return p.canvas;
 }
 export function drawDay(place) {
-  return { skies: SKIES.map((colors) => sky(place, colors)), seas: SKIES.map((colors) => { const p = paper(place.world, place.H); water(p, place, colors); return p.canvas; }), land: land(place) };
+  const seas = HOURS.map((name) => {
+    const p = paper(place.world, place.H);
+    drawWater(p, place, place.world, name);
+    return p.canvas;
+  });
+  return { skies: SKIES.map((colors) => sky(place, colors)), seas, land: land(place) };
 }
 
 function land(isle) {
@@ -47,7 +44,7 @@ function land(isle) {
     p.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
   };
   drawCoast(isle, fill, any, "day", high);
-  // Grass on top and down the slope, with flowers in it. It ends in the sand.
+  // Grass on top and down the slope, which ends in the sand. The blades that move are drawn by breeze.js.
   for (let x = Math.round(topX) - 1; x < sand; x++) {
     const y = Math.round(high(x)), thin = x > sand - 9;
     if (thin && any() < (x - sand + 9) / 9) continue;
@@ -56,8 +53,6 @@ function land(isle) {
     if (thin) continue;
     if (x > slope) fill("#74b85c", x, y + 2, 1, 2);
     if (x % 3 === 0) fill("#5da554", x, y + 1, 1, 1 + any() * 4);
-    if (any() < 0.12) fill("#5da554", x, y - 3, 1, 1);
-    if (any() < 0.05) fill(["#ff9db4", "#fff3d0", "#ffd257"][Math.floor(any() * 3)], x, y - 4, 1, 2);
   }
 
   const long = dock.to - dock.x + 4;
@@ -73,6 +68,7 @@ function land(isle) {
   shed(isle, fill);
   tree(isle, fill, any);
   lighthouse(isle, fill);
+  addDetails(p, isle, "day");
   return p.canvas;
 }
 
@@ -115,22 +111,11 @@ function camp({ camp: x, top }, fill) {
   fill("#8fb0dc", x, top - 9, 1, 2);
 }
 
-/** Dark earth behind a low fence. The sunflowers are drawn by day.js, because they get picked. */
+/** Dark earth behind a low fence. The fence and the sunflowers, which get picked, are drawn by dayview.js. */
 function garden({ garden: x, top }, fill) {
   fill("#7a5140", x - 24, top - 3, 48, 3);
   for (let i = 0; i < 48; i += 4) fill("#94664e", x - 24 + i, top - 3, 2, 1);
 }
-export function fence(p, { garden: x, top }) {
-  for (let i = -26; i <= 26; i += 5) {
-    p.fillStyle = "#fff3e0";
-    p.fillRect(x + i, top - 8, 2, 7);
-    p.fillStyle = "#d9c7b4";
-    p.fillRect(x + i + 1, top - 7, 1, 6);
-  }
-  p.fillStyle = "#f0e0cc";
-  p.fillRect(x - 27, top - 6, 55, 1);
-}
-
 /** Open at the front, with a workbench, tools on the wall, and room to build a boat beside it. */
 function shed({ shed: x, top }, fill) {
   fill("#8a5a48", x - 18, top - 25, 36, 24);

@@ -1,7 +1,7 @@
 // Draws the icy sea (ice.js): the ice itself pixel by pixel, the northern lights and the snow. Like view.js, it only looks at the game.
 import { CELL, THIN } from "./ice.js";
 import { paper } from "./pictures.js";
-import { same } from "./scenery.js";
+import { same } from "./brush.js";
 
 // What a pixel of ice can be, in the order of the colors below. The first is open water.
 const [WATER, SLUSH, NEW, STREAK, SHADE, CRACK, WHITE, BRIGHT, GRAY, RIM, SIDE] = Array.from({ length: 11 }, (_, i) => i);

@@ -1,6 +1,6 @@
 // Every picture that doesn't change with the size of the window, drawn as letters: each one is a color.
 
-const mix = (a, b, t) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, "0")).join("");
+import { mix } from "./brush.js";
 
 export function paper(w, h) {
   const canvas = document.createElement("canvas");

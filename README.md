@@ -96,6 +96,12 @@ npm run odds -- ice        # the nights on the icy sea
 | `src/view.js` | Draws everything that moves |
 | `src/scenery.js` | Draws the sky, the water, the land and the lighthouse, once for each size of window |
 | `src/coast.js` | Draws the side of the island: the rock wall, the ladder down it, and the beach at its foot |
+| `src/details.js` | Adds texture, light and shadow to everything on land that stands still, by day and by night |
+| `src/water.js` | Draws the sea: its colors at each hour, the waves, the surf, the path of light on it, and what's mirrored in it |
+| `src/sky.js` | Draws the clouds, the Milky Way, the coast a long way off, and the glow around lamps |
+| `src/breeze.js` | Draws what the wind moves on land: the grass, the flag, the laundry and the smoke |
+| `src/traces.js` | Draws what the run leaves on the island: a crate for every 2 supplies, a chalk mark for every night, and a wreck |
+| `src/brush.js` | Small tools for drawing that all of these use |
 | `src/pictures.js` | The boats, the pirates, the monster, the sirens, the keeper and the buttons, as rows of letters |
 | `src/main.js` | Touch, mouse and keys, what the game says, and the clock |
 | `src/sound.js` | Every sound |
