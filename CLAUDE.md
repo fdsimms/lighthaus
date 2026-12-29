@@ -77,7 +77,8 @@ build step: keep it that way unless the owner says otherwise.
   same day) until they're led to the fish. Whales ram a boat first and only sink it the second time, because most of the boats they sank at once had just come in.
   So far it's the whales that matter: a simulated player who ignores the ice loses about as many boats as one who minds it (`npm run odds -- ice`).
 - **The art is detailed** (the owner's pick, 29 December 2026, over a version with flat shapes and fewer things to look at): bricks, rust, roof
-  tiles, cracks, dotted shading (`src/details.js`), with the light from the left. Something new gets as much. **No gusts to see on the water**: the owner didn't think they read well.
+  tiles, cracks, dotted shading (`src/details.js`), with the light from the left. People and boats get theirs from
+  `rounded` (`src/pictures.js`), on top of what's drawn in their letters. A boat keeps its size when it's drawn again, because seats, lamps and piles of fish are placed by it. Something new gets as much detail. **No gusts to see on the water**: the owner didn't think they read well.
 - **The sea at night stays quiet** (`night` in `src/water.js`), or rocks, bubbles and boats get lost in it. The moon's path on it is only bright far away (`MOON_PATH`, `src/view.js`).
 - **What's lying around comes from the run** (`src/traces.js`): a crate for every 2 supplies, a chalk mark for every night, a wreck when a boat was lost. A crate drops onto the
   pile instead of being there all at once, and a wreck only washes up by day.

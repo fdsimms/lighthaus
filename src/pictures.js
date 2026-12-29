@@ -9,86 +9,101 @@ export function paper(w, h) {
   return canvas.getContext("2d");
 }
 
-/** `dim` is how far into the dark it is, from 0 to 1. Lamps, windows and eyes (l and y) glow all the same. */
-function sprite(rows, colors, dim = 0) {
+/** `dim` is how far into the dark it is, from 0 to 1. Lamps, windows and eyes (l and y) glow all the same. `round` is how it gets its shape (`rounded`). */
+export function sprite(rows, colors, dim = 0, round = rounded) {
   const p = paper(rows[0].length, rows.length);
   rows.forEach((row, y) => [...row].forEach((k, x) => {
     if (!colors[k]) return;
-    p.fillStyle = dim && k !== "l" && k !== "y" ? mix(colors[k], "#0d1a44", dim) : colors[k];
+    const color = k === "l" || k === "y" ? colors[k] : round(colors[k], rows, x, y);
+    p.fillStyle = dim && k !== "l" && k !== "y" ? mix(color, "#0d1a44", dim) : color;
     p.fillRect(x, y, 1, 1);
   }));
   return p.canvas;
 }
+const flat = (color) => color;
+/** Brighter along the left and the top, where the light comes from, and darker along the right and underneath, as everything on the island is. */
+function rounded(color, rows, x, y) {
+  const has = (dx, dy) => (rows[y + dy]?.[x + dx] ?? ".") !== ".", left = has(-1, 0), right = has(1, 0);
+  // Hair and boots stay dark.
+  const shine = [1, 3, 5].reduce((sum, i) => sum + parseInt(color.slice(i, i + 2), 16), 0) < 190 ? 0.1 : 0.24;
+  if (!left && right) return mix(color, "#fff4dc", shine);
+  if (!right && left) return mix(color, "#2b1440", 0.24);
+  return !has(0, 1) && has(0, -1) ? mix(color, "#2b1440", 0.2) : !has(0, -1) && has(0, 1) ? mix(color, "#fff4dc", shine * 0.75) : color;
+}
 const both = (rows, colors, dim) => ({ lit: sprite(rows, colors), dark: sprite(rows, colors, dim) });
 
 // ===== Boats =====
-const HULL = { h: "#c98a55", H: "#7a4630", m: "#3a2430", l: "#ffd257", k: "#3a2430", w: "#e9dfc8", r: "#e0604f", y: "#ffd257" };
+const HULL = { h: "#c98a55", H: "#7a4630", m: "#3a2430", l: "#ffd257", k: "#3a2430", w: "#e9dfc8", r: "#e0604f", y: "#ffd257", j: "#5a3240", t: "#d2a56b", b: "#a56c46", v: "#bfb09c", d: "#a83a44", o: "#e8935a" };
+// The two sides of the sail. The seams in it are a bit darker.
 const SAILS = [["#f6efdc", "#cfc3a8"], ["#e0604f", "#a83a44"], ["#5fc0b0", "#2f8086"], ["#f2b84b", "#bd7f2f"], ["#e79ab8", "#ab5f8c"]];
 const NEAR = [
-  "........m........",
-  ".......sm........",
+  "........mrr......",
+  ".......smr.......",
   "......ssmc.......",
   ".....sssmcc......",
-  ".....sssmccc.....",
+  ".....SSSmCCC.....",
   "....ssssmcccc....",
   "....ssssmccccc...",
-  "...sssssmcccccc..",
+  "...SSSSSmCCCCCC..",
   "...sssssmccccccc.",
-  ".l......m........",
-  ".l......m........",
+  ".l.bbbbbmbbbbbbb.",
+  ".l......m..tt.t..",
   "hhhhhhhhhhhhhhhhh",
-  ".hHHHHHHHHHHHHHh.",
-  "..HHHHHHHHHHHHH..",
-  "...HHHHHHHHHHH...",
+  ".hHHHHjHHHHjHHHh.",
+  "..jHHHHHHHHHHHj..",
+  "...jjjjjjjjjjj...",
 ];
 const FAR = [
-  ".....m.....",
+  ".....mr....",
   "....smc....",
   "...ssmcc...",
-  "...ssmccc..",
+  "...SSmCCC..",
   "..sssmcccc.",
-  ".l...m.....",
+  ".l...m.tt..",
   "hhhhhhhhhhh",
-  ".HHHHHHHHH.",
-  "..HHHHHHH..",
+  ".HHjHHHHjH.",
+  "..jjjjjjj..",
 ];
 const STEAM = [
   ".......kk......",
-  ".......rr......",
-  ".......rr......",
-  ".......kk..ww..",
-  "...wwwwwwwwww..",
-  "...wyywyywyyw..",
-  "l..wwwwwwwwww..",
+  ".......rd......",
+  ".......wv......",
+  ".......rd..wv..",
+  "..bbbbbbbbbbbb.",
+  "...wyywyywyyv..",
+  "l..wwwwwwwwwv..",
   "hhhhhhhhhhhhhhh",
-  ".HHHHHHHHHHHHH.",
-  "..HHHHHHHHHHH..",
+  ".HHoHHoHHoHHoH.",
+  "..jjjjjjjjjjj..",
 ];
 const steamer = both(STEAM, HULL, 0.62);
-const sailboats = SAILS.map(([c, s]) => ({ near: both(NEAR, { ...HULL, c, s }, 0.62), far: both(FAR, { ...HULL, c, s }, 0.62) }));
+const sailboats = SAILS.map(([c, s]) => {
+  const colors = { ...HULL, c, s, C: mix(c, s, 0.5), S: mix(s, "#2b1440", 0.22) };
+  return { near: both(NEAR, colors, 0.62), far: both(FAR, colors, 0.62) };
+});
 
 // The ship that's here for the keeper. Its windows are lit, so it's a row of lights in the dark. There's room on deck at the back.
-const LINER = { ...HULL, w: "#f6efdc", n: "#5a78b8", N: "#2f4580", d: "#a83a44" };
+const LINER = { ...HULL, w: "#f6efdc", v: "#c2b8c8", n: "#5a78b8", N: "#2f4580", M: "#22335f", d: "#a83a44", o: "#ff9a5c" };
 const ship = { near: both([
   "..............kk....kk..........",
-  "..............rr....rr..........",
-  "..............rr....rr.....m....",
-  "..............rr....rr.....m....",
-  "..........wwwwwwwwwwwwwwww.m....",
-  "..........wyywyywyywyywyyw.m....",
-  "..........wwwwwwwwwwwwwwwwwm....",
-  "........wwwwwwwwwwwwwwwwwwwwww..",
-  "........wyywyywyywyywyywyywyyw..",
-  "........wwwwwwwwwwwwwwwwwwwwww..",
+  "..............rd....rd..........",
+  "..............wv....wv.....mrr..",
+  "..............rd....rd.....mr...",
+  "..........wwwwwwwwwwwwwwwv.m....",
+  "..........wyywyywyywyywyyv.m....",
+  "..........vvvvvvvvvvvvvvvvvm....",
+  "........wwwwwwwwwwwwwwwwwwwwwv..",
+  "........wyywyywyywyywyywyywyyv..",
+  "........wwwwowwwwwwowwwwwwowwv..",
   "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
   ".NNyNNyNNyNNyNNyNNyNNyNNyNNyNNN.",
-  "..NNNNNNNNNNNNNNNNNNNNNNNNNNNN..",
+  "..MNNNNNNNNNNNNNNNNNNNNNNNNNNM..",
   "...dddddddddddddddddddddddddd...",
 ], LINER, 0.5), far: both([
   "......k..k.......",
-  "......r..r...m...",
-  "....wwwwwwww.m...",
-  "....wywywywywwww.",
+  "......r..r...mr..",
+  "....wwwwwwwv.m...",
+  "....wywywywywwwv.",
   "nnnnnnnnnnnnnnnnn",
   ".NNNNNNNNNNNNNNN.",
   "..ddddddddddddd..",
@@ -102,37 +117,37 @@ const ship = { near: both([
 const pirates = both([
   ".........mrrr......",
   ".........mrr.......",
-  "....bbbbbmbbbbb....",
-  "....bbbbbmbbbbb....",
-  "...bbbwwwwwbbbbb...",
-  "...bbbwkwkwbbbbb...",
-  "...bbbwwwwwbbbbb...",
-  "...bbbbwwwbbbbbb...",
-  "....bbbbbmbbbbb....",
+  "....bbbbbmbbbBB....",
+  "....bbbbbmbbbBB....",
+  "...bbbwwwwwbbbBB...",
+  "...bbbwkwkwbbbBB...",
+  "...bbbwwwwwbbbBB...",
+  "...BBBBwwwBBBBBB...",
+  "....bbb.bmbbB.b....",
   ".........m.........",
   ".l.......m.......hh",
   ".hhh.....m.....hhhh",
   "hhhhhhhhhhhhhhhhhhh",
   ".HHkHHkHHkHHkHHkHH.",
-  "..HHHHHHHHHHHHHHH..",
-  "...HHHHHHHHHHHHH...",
-], { ...HULL, h: "#8a5a4a", H: "#553243", b: "#5a4a70", w: "#f6efdc", k: "#1d1428", l: "#ff5a48" }, 0.4);
+  "..HjHHHHjHHHHjHHH..",
+  "...jjjjjjjjjjjjj...",
+], { ...HULL, h: "#8a5a4a", H: "#553243", j: "#3f2436", b: "#5a4a70", B: "#45375c", w: "#f6efdc", k: "#1d1428", l: "#ff5a48" }, 0.4);
 
 // Its pole and net are at the back, and the wheelhouse is at the front.
 const trawler = both([
   ".m................",
   ".mm...............",
   ".m.m.......kk.....",
-  ".m..m......rr.....",
-  ".m...m...wwwwww...",
-  ".m....m..wyywyw...",
-  ".m....n..wyywyw.l.",
-  ".m....n..wwwwww.l.",
+  ".m..m......rd.....",
+  ".m...m..bbbbbbbb..",
+  ".m....m..wyywyv...",
+  ".m....n..wyywyv.l.",
+  ".m....n..wwwwwv.l.",
   "gggggnnngggggggggg",
-  ".GGGGGGGGGGGGGGGG.",
-  "..GGGGGGGGGGGGGG..",
-  "...GGGGGGGGGGGG...",
-], { ...HULL, g: "#58b98f", G: "#2b6f5c", n: "#dfe8ff" }, 0.55);
+  ".GGoGGGGGoGGGGoGG.",
+  "..JGGGGGGGGGGGGJ..",
+  "...JJJJJJJJJJJJ...",
+], { ...HULL, g: "#58b98f", G: "#2b6f5c", J: "#1f5048", n: "#dfe8ff" }, 0.55);
 
 /** The fish on the fishing boat, behind its cabin: a bigger pile the fuller its net got, from nothing to all of it. */
 const FISH = { s: "#9fd0ee", c: "#eef8ff", w: "#5d7fb8", o: "#ff9a5c", k: "#2b1c33" };
@@ -146,76 +161,76 @@ const specials = {
     "..........kk...",
     ".........k.....",
     "....r.rr.r.....",
-    "...rrrrrrrrr...",
-    "...rrrrrrrrr...",
-    "...cccccccccc..",
-    "...rrrrrrrrr...",
-    "...rrrrrrrrr...",
-    "tttttttttttttt.",
-    ".bbbbbbbbbbbb..",
+    "...rRrrRrrRd...",
+    "...rRrrRrrRd...",
+    "...cccccccccC..",
+    "...rRrrRrrRd...",
+    "...rRrrRrrRd...",
+    "ttttjttttjtttt.",
+    ".bbjbbbbjbbbb..",
     "..b..b..b..b...",
-  ], { k: "#c9b48a", r: "#e0604f", c: "#f3e6b8", t: "#d2a56b", b: "#8a5a3c" }, 0.3),
+  ], { k: "#c9b48a", r: "#e0604f", R: "#b8404a", d: "#8a2f3f", c: "#f3e6b8", C: "#cbb98a", t: "#d2a56b", b: "#8a5a3c", j: "#6a4230" }, 0.3),
   rescue: both([
     "......m.......",
     "......moo.....",
     "......m.......",
-    "...wwwwww.....",
-    "...wkwwkw...l.",
-    "...wwwwww...l.",
+    "..oooooooo....",
+    "...wkwwkv...l.",
+    "...wwwwwv...l.",
     "oooooooooooooo",
-    ".wwwwwwwwwwww.",
-    "..oooooooooo..",
-    "...oooooooo...",
-  ], { m: "#8a5a3c", o: "#ff7a4a", w: "#fff3e0", k: "#34507e", l: "#ffd257" }, 0.35),
+    ".wnwwnwwnwwnw.",
+    "..OOOOOOOOOO..",
+    "...OOOOOOOO...",
+  ], { m: "#8a5a3c", o: "#ff7a4a", O: "#c9523a", w: "#fff3e0", v: "#cbbccc", n: "#d2a56b", k: "#34507e", l: "#ffd257" }, 0.35),
   // Its gold shines in the dark.
   decoy: both([
     "........m......",
     "........mrr....",
     "...ccccpmcp....",
     "...ccccpmcp....",
-    "...cccpcmpc....",
+    "...CCCpCmpC....",
     "....cccpmc.....",
     "........m......",
-    "..yyy...m.yyy..",
-    ".yyyyyy.myyyyy.",
+    "..yGy...m.yGy..",
+    ".yGyyGy.myGyGy.",
     "hhhhhhhhhhhhhhh",
     ".hyhhyhhyhhyhh.",
-    "..hhhhhhhhhhh..",
-  ], { m: "#7a4a30", r: "#e0604f", c: "#f6efdc", p: "#b66fb0", y: "#ffd257", h: "#8a5a3c" }, 0.35),
+    "..jjjjjjjjjjj..",
+  ], { m: "#7a4a30", r: "#e0604f", c: "#f6efdc", C: "#d8cdb8", p: "#b66fb0", y: "#ffd257", G: "#d9942f", h: "#8a5a3c", j: "#5f3b2a" }, 0.35),
   lightship: both([
     "......mmm......",
     ".....mlllm.....",
     ".....mlllm.....",
     "......mmm......",
     ".......m.......",
-    "......mmm......",
+    "......mnm......",
     ".......m.......",
-    "...wwwwmwwww...",
-    "...wkwwmwwkw...",
+    "...wwwwmwwwv...",
+    "...wkwwmwwkv...",
     "rrrrrrrrrrrrrrr",
     ".rwrwwrwrwwrwr.",
-    "..rrrrrrrrrrr..",
-    "...rrrrrrrrr...",
-  ], { m: "#4a3a52", l: "#ffe9a0", w: "#f3e6d8", k: "#34507e", r: "#d8505a" }, 0.35),
+    "..ddddddddddd..",
+    "...ddddddddd...",
+  ], { m: "#4a3a52", l: "#ffe9a0", w: "#f3e6d8", v: "#c2b2c0", n: "#8a78a8", k: "#34507e", r: "#d8505a", d: "#a0384a" }, 0.35),
 };
 
 // ===== Whoever could move in (people.js) =====
-const FOLK = { f: "#f0b48a", k: "#2b1c33", h: "#7a4a30", r: "#e0604f", d: "#8a2f3f", W: "#f6efdc", c: "#f3e6b8", w: "#5d7fb8", o: "#bd8a2c", b: "#8a5a3c", t: "#d2a56b", n: "#5fc0b0", N: "#2f8086", p: "#8f5fb0", P: "#5e3a86", l: "#ffd257", m: "#4a3a52", g: "#ffd257" };
+const FOLK = { f: "#f0b48a", k: "#2b1c33", h: "#7a4a30", r: "#e0604f", d: "#8a2f3f", W: "#f6efdc", c: "#f3e6b8", w: "#5d7fb8", o: "#bd8a2c", b: "#8a5a3c", t: "#d2a56b", n: "#5fc0b0", N: "#2f8086", p: "#8f5fb0", P: "#5e3a86", l: "#ffd257", m: "#4a3a52", g: "#ffd257", j: "#5f3b2a", q: "#46296a", e: "#d98c68", V: "#c2b8c8" };
 /** The boats of the ones who have their own: a houseboat with a cook in it, and one with a singer under strings of lanterns. */
 const guests = {
   cook: { near: both([
     "....mm...........",
     "....mm...........",
     "..rrrrrrrrrrr....",
-    ".rrrrrrrrrrrrr...",
-    "..WWWWWWWWWWW.WW.",
-    "..WllWllWbbWW.WWW",
-    "..WllWllWbbWW.ff.",
-    "..WWWWWWWbbWWWWWl",
+    ".rdrrdrrdrrdrr...",
+    "..WWWWWWWWWWV.WW.",
+    "..WllWllWbbWV.WWW",
+    "..WllWllWbjWV.ff.",
+    "..WnpWpnWbbWWWWWl",
     "ttttttttttttttttt",
-    ".bbbbbbbbbbbbbbb.",
+    ".bbjbbbbjbbbbjbb.",
     "..bbbbbbbbbbbbb..",
-    "...bbbbbbbbbbb...",
+    "...jjjjjjjjjjj...",
   ], FOLK, 0.4), far: both([
     "..m........",
     ".rrrrrrr...",
@@ -234,13 +249,13 @@ const guests = {
     "...l....m....l...",
     "..l.....m.kkk.l..",
     ".l......m.kfk..l.",
-    "l.......m..nn...l",
-    "p.......m.nnnn..p",
-    "pp......m.nnnn.pp",
+    "l.......m..nN...l",
+    "p.......m.nnnN..p",
+    "pp......m.nnnN.pp",
     "ppppppppppppppppp",
     ".PgPgPgPgPgPgPgP.",
     "..PPPPPPPPPPPPP..",
-    "...PPPPPPPPPPP...",
+    "...qqqqqqqqqqq...",
   ], FOLK, 0.4), far: both([
     ".....m.....",
     "...l.m.l...",
@@ -344,98 +359,99 @@ export function boatPicture(boat, size) {
 // The left half and the middle: the right half is the same, in shadow.
 const MONSTER = [
   "........pppp",
-  "......pppppp",
-  ".....phppppp",
-  ".pp..phppppp",
-  "p.pp.ppppppp",
+  "......pphppp",
+  ".....phhpqpp",
+  ".pp..phpppqp",
+  "p.pp.pqqqppp",
   "...p.pyykppp",
   "...p.pyykppp",
-  "..pp.ppppppp",
+  "..pp.ppppqpp",
   "..p..ppwkwkw",
   ".pp..ppkkkkk",
   ".p...ppwkwkw",
-  ".pp..ppppppp",
-  "..pppppppppp",
-  "...ppppppppp",
+  ".pp..pqppppp",
+  "..ppqppqppqp",
+  "...pqppqppqp",
 ].map((half) => half + [...half.slice(0, -1)].reverse().join("").replace(/h/g, "p").replace(/p/g, (_, i) => (i > 2 ? "s" : "p")));
-export const monster = both(MONSTER, { p: "#9a63c9", s: "#6a429c", h: "#d3a8f2", y: "#ffd257", k: "#2b1c33", w: "#f6efdc" }, 0.35);
+export const monster = both(MONSTER, { p: "#9a63c9", s: "#6a429c", h: "#d3a8f2", q: "#59358c", y: "#ffd257", k: "#2b1c33", w: "#f6efdc" }, 0.35);
 
 // ===== The keeper =====
 /** One for each keeper there has been, in turn: the next one has another coat. Red is hard to see in front of the tower, so it isn't the second. */
 const COATS = [["#ffcf3f", "#d99b22"], ["#5fc0b0", "#2f8086"], ["#e79ab8", "#ab5f8c"], ["#9d86e0", "#67509f"], ["#e0604f", "#a83a44"], ["#f3e6b8", "#bda77a"]];
-const FACE = { f: "#f0b48a", e: "#b9795c", k: "#2b1c33", b: "#34507e" };
+/** The light comes from the left, so there's a brighter line down his coat (Y), and a darker one under the brim, at the buttons and at the hem (O). */
+const FACE = { f: "#f0b48a", e: "#c98765", k: "#2b1c33", b: "#34507e", B: "#263a60", K: "#5a4668" };
 /** With a dark line around him, but not under his feet: the first coat is as yellow as the windows, and he got lost in front of them (the owner's point, 28 December 2026). */
 function inCoats(rows) {
   const wide = ["", ...rows].map((row) => `.${row.padEnd(rows[0].length, ".")}.`), has = (x, y) => (wide[y]?.[x] ?? ".") !== ".";
   const lined = wide.map((row, y) => [...row].map((k, x) => (k === "." && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => has(x + dx, y + dy)) ? "#" : k)).join(""));
-  return COATS.map(([y, o]) => sprite(lined, { ...FACE, y, o, "#": "#24152e" }));
+  return COATS.map(([y, o]) => sprite(lined, { ...FACE, y, o, Y: mix(y, "#ffffff", 0.45), O: mix(o, "#2b1440", 0.35), "#": "#24152e" }, 0, flat));
 }
 const keeper = inCoats([
-  "...yyyy...",
-  "..yyyyyy..",
-  ".yyyyyyyy.",
-  "..ffkfkf..",
-  "..ffffff..",
-  "..yyyyyy..",
-  ".yyyyyyyo.",
-  "ff.yyyyoff",
-  "...yyyyo..",
-  "...yyyyo..",
-  "...yyyyo..",
-  "...bb.bb..",
-  "...bb.bb..",
-  "..kkk.kkk.",
+  "...YYyy...",
+  "..Yyyyyo..",
+  ".YyyyyyyO.",
+  "..ffkfke..",
+  "..fffffe..",
+  "..OyyyyO..",
+  ".YyyyyyyO.",
+  "ff.YyOyoff",
+  "...YyyyO..",
+  "...YyOyO..",
+  "...OooOO..",
+  "...bB.bB..",
+  "...bB.bB..",
+  "..Kkk.Kkk.",
 ]);
 /** Nodding off: the head hangs, and the eyes are shut. */
 const sleepy = inCoats([
   "..........",
-  "..yyyy....",
-  ".yyyyyy...",
-  "yyyyyyyy..",
-  ".fefeff...",
-  ".ffffyyy..",
-  ".yyyyyyyo.",
-  ".ffyyyyoo.",
-  "...yyyyo..",
-  "...yyyyo..",
-  "...yyyyo..",
-  "...bb.bb..",
-  "...bb.bb..",
-  "..kkk.kkk.",
+  "..YYyy....",
+  ".Yyyyyo...",
+  "YyyyyyyO..",
+  ".fefeee...",
+  ".ffffyyO..",
+  ".YyyyyyyO.",
+  ".ffyyOyOO.",
+  "...YyyyO..",
+  "...YyOyO..",
+  "...OooOO..",
+  "...bB.bB..",
+  "...bB.bB..",
+  "..Kkk.Kkk.",
 ]);
 export const siren = both([
-  "...pppp.....",
-  "..pppppp....",
-  "..pffffp....",
-  "..pfkfkp....",
-  "..pfffff....",
-  ".pppfrrf....",
-  ".ppffffff...",
-  ".ppgggg.ff..",
-  "..pffff..f..",
-  "...tttt.....",
-  "..ttttt...T.",
-  "..tttttt.TT.",
-  "...TTttttT..",
+  "...hppp.....",
+  "..hppppP....",
+  "..pffffP....",
+  "..pfkfkP....",
+  "..pffeff....",
+  ".hppfrrf....",
+  ".hPffffff...",
+  ".pPgggg.ff..",
+  "..Pffff..f..",
+  "...tTtt.....",
+  "..uttTt...T.",
+  "..tTtttt.uT.",
+  "...TTtTttT..",
   ".....TTTT...",
-], { p: "#ff8fb0", f: "#ffd9b8", k: "#3a2430", r: "#d8405a", g: "#ffd257", t: "#4fd0b8", T: "#2b8f8a" }, 0.22);
+], { p: "#ff8fb0", f: "#ffd9b8", k: "#3a2430", r: "#d8405a", g: "#ffd257", h: "#ffc3d6", P: "#cf5f8c", e: "#ec9f8c", u: "#a5f0dc", t: "#4fd0b8", T: "#2b8f8a" }, 0.22);
 /** The same one with an arm over the eyes. */
 export const blinded = both([
-  "...pppp.....",
-  "..pppppp....",
-  "..pffffp....",
+  "...hppp.....",
+  "..hppppP....",
+  "..pffffP....",
   ".ffffffff...",
-  "ffffffffff..",
-  ".pppfkkf.f..",
-  ".ppffffff...",
-  ".ppgggg.....",
-  "..pffff.....",
-  "...tttt.....",
-  "..ttttt...T.",
-  "..tttttt.TT.",
-  "...TTttttT..",
+  "fffffffffe..",
+  ".hppfkkf.f..",
+  ".hPffffff...",
+  ".pPgggg.....",
+  "..Pffff.....",
+  "...tTtt.....",
+  "..uttTt...T.",
+  "..tTtttt.uT.",
+  "...TTtTttT..",
   ".....TTTT...",
-], { p: "#ff8fb0", f: "#ffd9b8", k: "#3a2430", g: "#ffd257", t: "#4fd0b8", T: "#2b8f8a" }, 0.22);
+], { p: "#ff8fb0", f: "#ffd9b8", k: "#3a2430", g: "#ffd257", h: "#ffc3d6", P: "#cf5f8c", e: "#ec9f8c", u: "#a5f0dc", t: "#4fd0b8", T: "#2b8f8a" }, 0.22);
 /** A fish on its way up, to the right. */
 export const leaping = sprite([
   "...ss..",
@@ -444,42 +460,42 @@ export const leaping = sprite([
   "Ssss...",
   "SS.....",
 ], { s: "#d5ecff", S: "#8fc4e8", k: "#1d1428" });
-export const notes = [sprite(["..nn.", "..n.n", "..n..", "nnn..", "nnn.."], { n: "#ffb3d0" }), sprite([".nnnn", ".n..n", ".n..n", "nn.nn", "nn.nn"], { n: "#ffd257" })];
+export const notes = [sprite(["..nn.", "..n.n", "..n..", "nnn..", "nnn.."], { n: "#ffb3d0" }, 0, flat), sprite([".nnnn", ".n..n", ".n..n", "nn.nn", "nn.nn"], { n: "#ffd257" }, 0, flat)];
 
 const LEGS = {
-  apart: ["..bb..bb..", ".bb....bb.", ".kkk...kkk"],
-  together: ["...bbbb...", "...bbbb...", "...kkkkk.."],
+  apart: ["..bB..bB..", ".bB....bB.", ".Kkk...Kkk"],
+  together: ["...bBbB...", "...bBbB...", "...Kkkkk.."],
 };
 const standing = [
-  "...yyyy...",
-  "..yyyyyy..",
-  ".yyyyyyyy.",
-  "..ffkfkf..",
-  "..ffffff..",
-  "..yyyyyy..",
-  "..yyyyyo..",
-  "..yfyyyo..",
-  "...yyyyo..",
-  "...yyyyo..",
-  "...yyyyo..",
+  "...YYyy...",
+  "..Yyyyyo..",
+  ".YyyyyyyO.",
+  "..ffkfke..",
+  "..fffffe..",
+  "..OyyyyO..",
+  "..YyyyyO..",
+  "..yfyOyO..",
+  "...YyyyO..",
+  "...YyOyO..",
+  "...OooOO..",
 ];
 /** Two steps of a walk to the right. */
 const walking = [inCoats([...standing, ...LEGS.apart]), inCoats([...standing, ...LEGS.together])];
 const waving = inCoats([
-  "ff.yyyy.ff",
-  ".yyyyyyyy.",
-  ".yyyyyyyy.",
-  "..ffkfkf..",
-  "..ffffff..",
-  "..yyyyyy..",
-  "...yyyyo..",
-  "...yyyyo..",
-  "...yyyyo..",
-  "...yyyyo..",
-  "...yyyyo..",
-  "...bb.bb..",
-  "...bb.bb..",
-  "..kkk.kkk.",
+  "ff.YYyy.ff",
+  ".YyyyyyyO.",
+  ".YyyyyyyO.",
+  "..ffkfke..",
+  "..fffffe..",
+  "..OyyyyO..",
+  "...YyOyO..",
+  "...YyyyO..",
+  "...YyOyO..",
+  "...YyyyO..",
+  "...OooOO..",
+  "...bB.bB..",
+  "...bB.bB..",
+  "..Kkk.Kkk.",
 ]);
 /** How this keeper looks, with 1 more at the top and the sides for the line around him, where `homes` is how many have sailed home before. */
 export const keeperOf = (homes) => {
@@ -489,7 +505,7 @@ export const keeperOf = (homes) => {
 
 // ===== Killer whales =====
 // Its fin is tall and leans back, and the white by its eye always shows. With less of it out of the water, it looked like one more rock.
-const WHALE = { k: "#262b57", e: "#93a8e2", s: "#7f88ad", w: "#ffffff" }, whale = (rows) => ({ lit: sprite(rows, { ...WHALE, k: "#15172f", e: "#4a5580" }), dark: sprite(rows, WHALE) });
+const WHALE = { k: "#262b57", e: "#93a8e2", s: "#7f88ad", w: "#ffffff" }, whale = (rows) => ({ lit: sprite(rows, { ...WHALE, k: "#15172f", e: "#4a5580" }, 0, flat), dark: sprite(rows, WHALE, 0, flat) });
 /** On the water, to the right. */
 export const whaleSwims = whale([
   "..........ee...............",
@@ -534,23 +550,24 @@ export function rockPicture(rock, icy = false) {
   if (!rocks.has(rock)) rocks.set(rock, newRock(rock.r, rock.berg ? "berg" : icy ? "snow" : "bare"));
   return rocks.get(rock);
 }
-/** Its edge and what's inside it in the dark, and in the light its edge, its bright side, its other side and the lines in that. */
+/** Its edge, what's inside it and its brighter side in the dark, and in the light its edge, its bright side, its other side, the lines in that, and where it's wet. */
 const STONE = {
-  bare: { dark: ["#262a5c", "#1a1d49"], lit: ["#d9cdb0", "#a08d8a", "#6c6380", "#5b5474"], tall: 1.5 },
-  snow: { dark: ["#a9bce4", "#1a1d49"], lit: ["#ffffff", "#a08d8a", "#6c6380", "#5b5474"], tall: 1.5 },
-  berg: { dark: ["#dfeaff", "#8ba4d8"], lit: ["#ffffff", "#e3f6fb", "#a9d8e8", "#86c1d8"], tall: 2.3 },
+  bare: { dark: ["#2b3068", "#1a1d49", "#222655"], lit: ["#d9cdb0", "#a08d8a", "#6c6380", "#5b5474", "#4f7a62"], tall: 1.5 },
+  snow: { dark: ["#a9bce4", "#1a1d49", "#222655"], lit: ["#ffffff", "#a08d8a", "#6c6380", "#5b5474", "#4c4668"], tall: 1.5 },
+  berg: { dark: ["#dfeaff", "#8ba4d8", "#a3b9e6"], lit: ["#ffffff", "#e3f6fb", "#a9d8e8", "#86c1d8", "#6fb0cc"], tall: 2.3 },
 };
 function newRock(r, kind) {
-  const { dark: [darkEdge, inside], lit: [litEdge, bright, side, line], tall } = STONE[kind], high = Math.ceil(r * tall) + (kind === "bare" ? Math.floor(r / 2) : 3);
+  const { dark: [darkEdge, inside, facing], lit: [litEdge, bright, side, line, wet], tall } = STONE[kind], high = Math.ceil(r * tall) + (kind === "bare" ? Math.floor(r / 2) : 3);
   const dark = paper(r * 2 + 3, high), lit = paper(r * 2 + 3, high);
   const [left, right] = [-0.5 + Math.random() * 0.4, 0.2 + Math.random() * 0.4];
   for (let i = -r; i <= r; i++) {
     const t = i / r, peaks = Math.max(0, (1 - Math.abs(t - left) * 1.2) * 0.8, 1 - Math.abs(t - right) * 1.35);
     const height = Math.round(r * tall * peaks + 2 * (1 - t * t));
     for (let j = 0; j < height; j++) {
-      const edge = j >= height - 2;
-      dark.fillStyle = edge ? darkEdge : inside;
-      lit.fillStyle = edge ? litEdge : t > right - 0.05 ? bright : j % 3 ? side : line;
+      // The side toward the lighthouse is brighter, with dots where the two meet. There are cracks in both, and weed where the water gets to it.
+      const edge = j >= height - 2, faces = t - right + 0.05 + j * 0.012, near = faces > 0.1 || (faces > -0.1 && (i + j) % 2 === 0), crack = (i * 5 + j * 3 + ((j * j) >> 2)) % 13 === 0;
+      dark.fillStyle = edge ? darkEdge : near ? facing : inside;
+      lit.fillStyle = edge ? litEdge : j < 2 && (i * 3 + j) % 5 < 3 ? wet : crack ? line : near ? bright : j % 3 ? side : line;
       for (const p of [dark, lit]) p.fillRect(i + r + 1, high - 1 - j, 1, 1);
     }
   }

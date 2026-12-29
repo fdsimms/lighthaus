@@ -1,13 +1,11 @@
 // The small pictures that only the day needs. Each letter is a color.
-import { DANGER_ICONS, ICONS, paper } from "./pictures.js";
+import { DANGER_ICONS, ICONS, sprite } from "./pictures.js";
 
-const INK = { r: "#e0604f", d: "#8a2f3f", t: "#d2a56b", b: "#a87a45", g: "#ffd257", o: "#bd8a2c", c: "#f3e6b8", s: "#8fc4e8", w: "#5d7fb8", m: "#6c6380", n: "#5fc0b0", G: "#6ab85c", k: "#2b1c33", f: "#f0b48a", h: "#8f6044", W: "#ffffff", p: "#ff9db4", i: "#aab4c8", I: "#77819c" };
+const INK = { r: "#e0604f", d: "#8a2f3f", t: "#d2a56b", b: "#a87a45", g: "#ffd257", o: "#bd8a2c", c: "#f3e6b8", s: "#8fc4e8", w: "#5d7fb8", m: "#6c6380", n: "#5fc0b0", G: "#6ab85c", k: "#2b1c33", f: "#f0b48a", h: "#8f6044", W: "#ffffff", p: "#ff9db4", i: "#aab4c8", I: "#77819c",
+  // Darker sides, brighter ones, and what's only on somebody's clothes.
+  e: "#cf8d6c", v: "#3f5a8a", N: "#2f8086", M: "#4c4560", u: "#d3c8dc", R: "#ff8a70" };
 const svg = (rows) => `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" aria-hidden="true">${rows.flatMap((row, y) => [...row].map((k, x) => (INK[k] ? `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${INK[k]}"/>` : ""))).join("")}</svg>`;
-const drawn = (rows) => {
-  const p = paper(rows[0].length, rows.length);
-  rows.forEach((row, y) => [...row].forEach((k, x) => INK[k] && ((p.fillStyle = INK[k]), p.fillRect(x, y, 1, 1))));
-  return p.canvas;
-};
+const drawn = (rows, round) => sprite(rows, INK, 0, round), flat = (color) => color;
 
 const FISH = ["............", "....sss.....", "..ssssss..ss", ".scssssssss.", ".kssssssssw.", "sssssssssss.", "..wwwwww..ww", "....www.....", "............"];
 const PLANK = ["..........tt", "........tttb", "......tttbb.", "....tttbb...", "..tttbb.....", "tttkb.......", "tbb........."];
@@ -29,18 +27,18 @@ export const icons = {
 };
 export const finds = { plank: drawn(["........tt", ".....ttttb", "..tttttbb.", "ttttkbb...", "tbbb......"]), rope: drawn(["..tttt...", ".tbbbbt..", "tb.tt.bt.", "tb.tt.bt.", ".tbbbbttt", "..tttt..."]), iron: drawn(IRON), glass: drawn(GLASS), bottle: drawn(BOTTLE) };
 export const fish = drawn(["...ss..", "..ssss.s", ".kssssss", "..wwww.w"].map((r) => r.padEnd(8, ".")));
-export const heart = drawn([".rr.rr.", "rprrrrr", "rrrrrrr", ".rrrrr.", "..rrr..", "...r..."]);
+export const heart = drawn([".rr.rr.", "rprrrrr", "rrrrrrr", ".rrrrr.", "..rrr..", "...r..."], flat);
 export const flower = [drawn(["..g.g..", ".ggggg.", "gghhhgg", ".ghkhg.", "gghhhgg", ".ggggg.", "..g.g.."]), drawn([".GG.", "GGGG"])];
 export const gull = [drawn(["WW...WW", "..WiW..", "...k..."]), drawn(["...i...", ".WWWWW.", "W..k..W"])];
 export const crab = drawn(["r.....r", "rr...rr", ".rkrkr.", ".rrrrr.", "r.r.r.r"]);
-export const cat = [drawn(["o...o......", "ooooo......", "okoko...oo.", "ooooooooo.o", ".oocoooooo.", ".ooooooooo.", ".oo.oo.oo.."]), drawn(["...........", "...........", "o...o......", "oooooooooo.", "okoko.ooooo", "ooooooooooo", ".ooooooooo."])];
+export const cat = [drawn(["o...o......", "ooooo......", "okoko...oo.", "oopoohoho.o", ".oocoohoho.", ".ooooooooo.", ".oo.oo.oo.."]), drawn(["...........", "...........", "o...o......", "ooooohohoo.", "okoko.hohoh", "oopoooooooo", ".ooooooooo."])];
 /** The people who live here (people.js), from head to foot. The first rows are their face. */
 const FOLK = {
-  cook: ["...WWWWW..", "..WWWWWWW.", "..WWWWWWW.", "...WWWWW..", "...fkfkf..", "...fffff..", "...hhhhh..", "..rrWWWrr.", ".rrWWWWWrr", ".rrWWWWWrr", ".ffWWWWWff", "...WWWWW..", "...mm.mm..", "...mm.mm..", "...kk.kk.."],
-  carpenter: ["..rrrrr...", ".rrrrrrr..", ".hhhhhhhr.", ".hhfkfkf.r", ".hhfffff..", ".hh.fff...", "..cwccwc..", ".ccwwwwcc.", ".ffwwwwff.", "...wwww...", "...wwww...", "...ww.ww..", "...ww.ww..", "...bb.bb.."],
-  pirate: ["...ddddd..", "..ddddddd.", ".ddddddddd", "d..fkfkkk.", "...ffffkk.", "...fffff..", "...WWWWW..", "..rrrrrrr.", ".fWWWWWWWf", ".frrrrrrrf", "...kkkkk..", "...mm.mm..", "...mm.mm..", "..kkk.kkk."],
-  balloonist: ["...hhhhh..", "..hhhhhhh.", "..hsWhsWh.", "..hhfffhh.", "...fkfkf..", "...fffff..", "..rrrrrrr.", "..ooorrooo", ".oooorooo.", ".ffoooooff", "..ooooooo.", "...bb.bb..", "...bb.bb..", "...kk.kk.."],
-  singer: ["...kkkkk..", "..kkkkkpp.", ".kkkkkkpp.", ".kkfkfkkk.", ".kkfffffk.", ".kk.frf.k.", "...nnnnnk.", "..nnnnnnn.", ".f.nnnnn.f", "...nnnnn..", "...nnnnn..", "..nnnnnnn.", "..nnnnnnn.", ".nnnnnnnnn"],
+  cook: ["...WWWWu..", "..WWWWWWu.", "..WuWuWWu.", "...uuuuu..", "...fkfke..", "...pfffe..", "...hhhhh..", "..RrWWWrd.", ".RrWoWWWrd", ".RrWoWWurd", ".ffWWWWuff", "...WWWWu..", "...mM.mM..", "...mM.mM..", "...kk.kk.."],
+  carpenter: ["..Rrrrd...", ".Rrrrrrd..", ".hhhhhhhr.", ".hhfkfke.r", ".hhpfffe..", ".hh.fff...", "..cwccwc..", ".ccgwwgcc.", ".ffwwwvff.", "...bobb...", "...wwwv...", "...wv.wv..", "...wv.wv..", "...bb.bb.."],
+  pirate: ["...ddddd..", "..dWddWdd.", ".ddddddddd", "d..fkfkkk.", "...pfffkk.", "...eeeee..", "...WWWWu..", "..rrrrrrd.", ".fWWWWWWuf", ".frrrrrrdf", "...kkgkk..", "...mM.mM..", "...mM.mM..", "..kkk.kkk."],
+  balloonist: ["...hhhhh..", "..hhhhhhh.", "..hsWhsWh.", "..hhfffhh.", "...fkfke..", "...pfffe..", "..Rrrrrrd.", "..ooorRooo", ".ooooRooo.", ".ffoocooff", "..obbbbbo.", "...bb.bb..", "...bb.bb..", "...kk.kk.."],
+  singer: ["...kkkkk..", "..kkkkkpp.", ".kkkkkkgp.", ".kkfkfkkk.", ".kkpfffpk.", ".kk.frf.k.", "...ngggnk.", "..nnnnnnN.", ".f.nnnnN.f", "...ccccc..", "...nnNnN..", "..nnNnnNN.", "..nnNnnNN.", ".nNnnNnnNN"],
 };
 /** Two of each: standing, and in the middle of a step. */
 export const folk = Object.fromEntries(Object.entries(FOLK).map(([who, rows]) => [who, [drawn(rows), drawn([...rows.slice(0, -2), rows.at(-1).replace(/^(.*)(kkk|kk|bb)(.*)$/, "$1$2$3"), "....kk...."])]]));
@@ -60,5 +58,5 @@ export const balloon = (() => {
   for (const line of ["..........t.....t..........", "..........t.....t..........", ".........bbbbbbbbb.........", ".........tbtbtbtbt.........", ".........btbtbtbtb.........", ".........bbbbbbbbb........."]) rows.push(line);
   return drawn(rows);
 })();
-const SAILOR = ["..wwwww...", ".wwwwwww..", ".kkkkkkk..", "..fkfkf...", "..fffff...", "..hhhhh...", "..chhhcc..", ".cwwwwwwc.", ".fccccccf.", "..wwwwww..", "..cccccc.."];
+const SAILOR = ["..wwwww...", ".wwvwvwv..", ".kkkkkkk..", "..fkfke...", "..pfffe...", "..hhhhh...", "..chhhcc..", ".cwwwwwvc.", ".fccccccf.", "..wwwwwv..", "..cccccc.."];
 export const sailor = { standing: drawn([...SAILOR, "..mm.mm...", "..mm.mm...", "..kk.kk..."]), sitting: drawn([...SAILOR, ".mmmmm....", ".mm.......", "kkk......."]) };

@@ -1,6 +1,6 @@
 // Draws a day on the island: the sun, the sea, and everything on land that moves or changes. What stands still is in dayland.js. It only looks at the
 // game and at `s`, where the keeper is and what he's doing (daypage.js).
-import { box, clamp } from "./brush.js";
+import { box, clamp, DARK } from "./brush.js";
 import { drawFlag, drawGrass, drawLaundry, drawSmoke, grassOn } from "./breeze.js";
 import { atCamp, canDo, grown, isOver, JOBS } from "./day.js";
 import { balloon, cat, crab, finds as FINDS, fish, flower, folk, gull, heart, sailor } from "./dayart.js";
@@ -195,6 +195,9 @@ export function makeDayView(canvas, calm) {
       put(p, FINDS[what], finds[i].x, finds[i].y);
     });
     put(p, crab, sandEnd - 22 + Math.sin(t * 0.7) * 9, Math.min(low - 4, beach + 30));
+    // Everybody's shadow, away from the sea like all the others.
+    for (const who of game.people) if (there[who]) box(p, DARK(0.24), there[who].x - 3, top, 11, 1);
+    if (!scene && !s.inside) { const { x, y } = feet(s); box(p, DARK(0.24), x - 3, y - 1, 11, 1); }
   }
   /** Everybody on it, in front of all that. The keeper is in front of the others. */
   function drawPeople(p, game, s) {
