@@ -14,7 +14,7 @@ const quiet = (held = {}, night = 3) => {
   const g = newGame(placeFor(...WINDOWS.computer), seeded(4));
   Object.assign(g, { night, has: { ...held }, endless: true });
   startNight(g);
-  return Object.assign(g, { due: [99], duePirates: [], nextMonster: Infinity, nextSirens: Infinity, wind: 0, fog: 0, fish: null });
+  return Object.assign(g, { due: [99], duePirates: [], nextMonster: Infinity, nextSirens: Infinity, wind: 0, fog: [], fish: null });
 };
 const run = (g, seconds) => { const all = []; for (let i = 0; i < seconds * 30 && g.mode === "play"; i++) all.push(...step(g, 1 / 30)); return all; };
 /** A boat at x, y, going right. */

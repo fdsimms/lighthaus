@@ -25,7 +25,12 @@ build step: keep it that way unless the owner says otherwise.
   without it. It doesn't work close to the dock, where it brought in one boat after the other.
 - **A new danger gets a forecast** (the owner's pick, 28 December 2026): an entry in `DANGERS` (`src/forecasts.js`) with an icon, and what more and none of it
   means wherever `much` is asked in `sea.js`. Neither of two forecasts may always be the better pick, so compare more and none of it with the others'
-  (`npm run odds -- forecasts`). The simulated player sees through fog, so for a person that one is harder than its numbers say.
+  (`npm run odds -- forecasts`). In the fog the simulated person
+  remembers four out of five rocks, a bit off (`remember`, `test/player.js`), so a real one who forgets more has a harder time than its numbers say.
+- **Fog hides the rocks, and nothing else** (`src/fog.js`; the owner's idea, 29 December 2026, over rocks that stay visible and boats that can't see the light in there), so the player has
+  to remember where they are. It used to be only a picture, and the owner couldn't tell what it was for. So the sea is clear when a night starts, every bank moves on again, and a boat
+  that's about to hit something still says so. Anything new that sits on a rock is drawn over the fog (`drawOnRock`, `src/view.js`). A clean lens leaves the fog there and shows
+  the rocks in the light.
 - **An upgrade that takes leading is measured over whole runs too** (`npm run odds -- runs`). `-- upgrades` starts with a decoy and a lightship already
   in place, so it leaves out what it costs to take them there.
 - **Whatever moves a boat by itself lets go when there's a monster or pirates near it** (`isHunted`; the owner's point, 28 December 2026). The dock lamp

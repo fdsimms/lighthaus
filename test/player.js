@@ -1,6 +1,6 @@
 // A simulated player, for testing how hard a night is. Its aim is perfect, so a person loses more boats than it does.
 import { placeFor } from "../src/place.js";
-import { atSea, DOCK_LAMP, newGame, onRocks, seenFrom, startNight, STAYS, step, useTool, wake } from "../src/sea.js";
+import { atSea, DOCK_LAMP, isHidden, newGame, onRocks, seenFrom, startNight, STAYS, step, useTool, wake } from "../src/sea.js";
 import { goHome, shipIsIn, stay } from "../src/home.js";
 import { iceAt, THIN } from "../src/ice.js";
 import { uses } from "../src/supplies.js";
@@ -20,6 +20,27 @@ export function seeded(seed) {
 }
 
 export const WINDOWS = { "phone upright": [390, 750, 3], "phone sideways": [780, 360, 3], computer: [1280, 720, 1] };
+
+/** What somebody makes of the rocks in the fog. Without a mind of its own in here, a player remembers them all exactly. */
+const minds = new WeakMap();
+const rocksIn = (game) => minds.get(game) ?? game.rocks;
+
+/**
+ * Where a person thinks the rocks are: right for the ones that can be seen, and a bit off for the ones in the fog. One in `forgets` is gone from their mind
+ * until it can be seen again, or until a boat warns about it.
+ */
+function remember(game, forgets, last) {
+  const seen = new Map();
+  for (const rock of game.rocks) {
+    let one = last.get(rock);
+    if (!isHidden(game, rock)) one = { off: null };
+    else if (!one?.off) one = { off: { x: (game.random() - 0.5) * 12, y: (game.random() - 0.5) * 9 }, gone: game.random() < forgets };
+    if (one.gone && forgets < 1 && game.boats.some((b) => atSea(b) && b.warn && Math.hypot(b.x - rock.x, b.y - rock.y) < 26)) one.gone = false;
+    seen.set(rock, one);
+  }
+  minds.set(game, game.rocks.filter((rock) => !seen.get(rock).gone).map((rock) => (seen.get(rock).off ? { ...rock, x: rock.x + seen.get(rock).off.x, y: rock.y + seen.get(rock).off.y } : rock)));
+  return seen;
+}
 
 /**
  * Leads the boat in most trouble, or the closest one, around the rocks. What it bothers with: `dodges` the bubbles, `fights` pirates
@@ -75,7 +96,7 @@ function steerTo(game, boat, to, { dodges = true, spreads = true, looks = true }
     for (let d = 4; d < 24; d += 4) {
       const x = boat.x + Math.cos(a) * d, y = boat.y + Math.sin(a) * d * 0.78;
       // An iceberg will have moved on by then.
-      for (const r of game.rocks) if ((looks || !r.berg) && ((x - r.x - (r.vx ?? 0) * (d / 11)) / (r.r + 6)) ** 2 + ((y - r.y - (r.vy ?? 0) * (d / 11)) / (r.r * 0.55 + 6)) ** 2 < 1) cost += 300;
+      for (const r of rocksIn(game)) if ((looks || !r.berg) && ((x - r.x - (r.vx ?? 0) * (d / 11)) / (r.r + 6)) ** 2 + ((y - r.y - (r.vy ?? 0) * (d / 11)) / (r.r * 0.55 + 6)) ** 2 < 1) cost += 300;
       // What's farther ahead has more time to melt.
       const ice = looks && game.ice ? iceAt(game, x, y) : 0;
       if (ice >= THIN) cost += d < 10 ? 200 : ice * 12;
@@ -91,9 +112,9 @@ function steerTo(game, boat, to, { dodges = true, spreads = true, looks = true }
   game.narrow = spreads && sailing.some((b) => b !== boat && ((b.x - game.aim.x) / seen.x) ** 2 + ((b.y - game.aim.y) / seen.y) ** 2 < 1.2);
 }
 
-/** More like a person: it only looks up once a second, and doesn't hold the light quite where it meant to. */
-export function person(how = {}) {
-  let next = 0, last = 0;
+/** More like a person: it only looks up once a second, doesn't hold the light quite where it meant to, and forgets one in five of the rocks in the fog. */
+export function person({ forgets = 0.2, ...how } = {}) {
+  let next = 0, last = 0, seen = new Map();
   return (game) => {
     if (game.clock < last) next = 0;
     last = game.clock;
@@ -101,6 +122,7 @@ export function person(how = {}) {
     next = game.clock + 0.7 + game.random() * 0.6;
     // It has to let go of the water to do that.
     if (game.doze > 0.6 && how.wakes !== false) return wake(game), void (game.shining = false);
+    seen = remember(game, forgets, seen);
     leads(game, { tools: true, ...how, wakes: false });
     game.aim.x += (game.random() - 0.5) * 14;
     game.aim.y += (game.random() - 0.5) * 9;
@@ -141,7 +163,7 @@ function leadSpecials(game, sailing, meets) {
   // Behind a rock, as pirates see it. They come from the left. One that's out there already is left where it is.
   const decoy = own("decoy"), wanted = game.duePirates.length || game.pirates.some((ship) => !ship.sunk && !ship.loaded);
   if (decoy && wanted && away(decoy, dock) < 60) {
-    const [rock] = game.rocks.filter((r) => away(r, dock) > 62).sort((a, b) => away(a, dock) - away(b, dock));
+    const [rock] = rocksIn(game).filter((r) => away(r, dock) > 62).sort((a, b) => away(a, dock) - away(b, dock));
     if (rock && lead(decoy, { x: rock.x + rock.r + 12, y: rock.y }, 7)) return true;
   }
   const ship = own("lightship");
@@ -162,7 +184,7 @@ function lightshipAt({ rocks, place: { dock, horizon, low } }) {
 function leadDynamite(game, sailing) {
   const special = game.specials.find((s) => s.kind === "dynamite"), away = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   if (!special || sailing.some((b) => b.warn)) return false;
-  const [rock] = game.rocks.filter((r) => !sailing.some((b) => away(b, r) < 34)).sort((a, b) => away(a, special) - away(b, special));
+  const [rock] = rocksIn(game).filter((r) => !sailing.some((b) => away(b, r) < 34)).sort((a, b) => away(a, special) - away(b, special));
   if (!rock) return false;
   const part = Math.min(1, 20 / away(rock, special)), seen = seenFrom(game);
   Object.assign(game.aim, { x: special.x + (rock.x - special.x) * part, y: special.y + (rock.y - special.y) * part });
@@ -202,7 +224,7 @@ function wreckPirates(game) {
   const soon = (b) => !b.down && [1, 2, 3].some((t) => onRocks(game, b.x + (Math.cos(b.a) * b.speed + game.wind) * t, b.y + Math.sin(b.a) * b.speed * 0.78 * t, 4));
   if (!close || sailing.some(soon)) return false;
   // Not a rock with a boat next to it, which would come to the light as well. One that's fishing stays where it is.
-  const [rock] = game.rocks.filter((r) => !sailing.some((b) => !b.down && far(b, r) < 34)).sort((a, b) => far(a, close) - far(b, close));
+  const [rock] = rocksIn(game).filter((r) => !sailing.some((b) => !b.down && far(b, r) < 34)).sort((a, b) => far(a, close) - far(b, close));
   if (!rock || (far(rock, close) > 60 && !sailing.some((b) => b.down && far(b, close) < 60))) return false;
   const part = Math.min(1, 28 / far(rock, close));
   Object.assign(game.aim, { x: close.x + (rock.x - close.x) * part, y: close.y + (rock.y - close.y) * part });

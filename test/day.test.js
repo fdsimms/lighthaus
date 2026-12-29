@@ -68,7 +68,8 @@ test("what's done about a danger takes one off how much of it there is, tonight 
       assert.equal(much(g, danger), before - 1);
     }
     startNight(g);
-    if (danger === "fog") assert.equal(g.fog, 0);
+    // The fog is still there, and the light shows what's in it (fog.test.js).
+    if (danger === "fog") assert.ok(g.fog.length);
     if (danger === "doze") assert.equal(g.nextDoze, Infinity);
     g.mode = "ashore";
     getReady(g);

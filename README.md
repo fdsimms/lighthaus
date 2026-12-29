@@ -19,7 +19,7 @@ changes the night:
 - Pick the sunflowers. The seeds are supplies, and there are more of them if you wait.
 - Feed the sea monster, and it leaves your boats alone that night. After three days in a row it's on your side.
 - Take a nap, so the keeper stays awake.
-- Clean the lens, so the light gets through fog.
+- Clean the lens, so the light shows the rocks in the fog.
 - Have breakfast with a sailor you got out of the water. He helps you, so there's time for one more thing.
 - Ask one of the people who live on the island for help. It takes no time, but nobody helps two days in a row. The cook has 2 more supplies, the carpenter saves
   you a part in the shed, the pirate keeps pirates away for a night, the singer does that with sirens, and the balloonist puts lanterns on two rocks.
@@ -74,6 +74,7 @@ npm run odds -- ice        # the nights on the icy sea
 | `src/people.js` | The people who move in: who there is, which night they can come, and how. What each of them does by day is in `day.js` |
 | `src/peoplewords.js` | What the game says about them, and what they say |
 | `src/upgrades.js` | The upgrades: what there is, what each is made of, what the shed can make today, what a run finds. What each one does is in `sea.js` |
+| `src/fog.js` | The fog that hides the rocks, from night 7 |
 | `src/forecasts.js` | The two forecasts before a night. What more or none of each danger means is in `sea.js` |
 | `src/supplies.js` | The supplies that boats bring and nights use, and when a run is lost |
 | `src/trying.js` | What a night that was set up on `test.html` does to the game |

@@ -1,12 +1,13 @@
 // Draws the game, thirty to sixty times a second. It only looks at the game, and never changes it.
 import { LEAVING, shipIsIn } from "./home.js";
+import { inFog } from "./fog.js";
 import { drawNorthernLights, drawSnow, makeFrost } from "./frost.js";
 import { drawWhale } from "./whales.js";
 import { CLIMB, isAt, onPath } from "./island.js";
 import { adriftOn, blinded, boatPicture, catches, keeperOf, leaping, monster, notes, paper, rockPicture, siren } from "./pictures.js";
 import { shore } from "./place.js";
 import { CLOUD, cloudsAt, drawScenery, MOON, moonAt, sunsetAt } from "./scenery.js";
-import { ADRIFT, BOARDING, DOCK_LAMP, DUSK, GRIP, hasRoom, HOLDS_ON, isAsleep, isCalled, isUp, LIGHTSHIP, NODDING, pool, REACH, seenFrom, singing, SINKING, STAYS, UNDER } from "./sea.js";
+import { ADRIFT, BOARDING, DOCK_LAMP, DUSK, GRIP, hasRoom, HOLDS_ON, isAsleep, isCalled, isHidden, isUp, LIGHTSHIP, NODDING, pool, REACH, seenFrom, singing, SINKING, STAYS, UNDER } from "./sea.js";
 import { has } from "./upgrades.js";
 
 const between = (a, b) => a + Math.random() * (b - a);
@@ -156,7 +157,12 @@ export function makeView(canvas, icy = false) {
     p.fillStyle = isLit ? "#eaf6ff" : "#3f5c9c";
     p.fillRect(x, foot, foam, 1);
     if (isLit) p.fillRect(x + 3, foot + 2, foam - 7, 1);
-    if (rock.lantern) drawLantern(p, game, rock, foot - picture.height);
+    drawOnRock(p, game, rock, isLit);
+  }
+
+  /** What's on a rock is there in the fog, too. */
+  function drawOnRock(p, game, rock, isLit) {
+    if (rock.lantern) drawLantern(p, game, rock, Math.round(rock.y + rock.r * 0.5) - rockPicture(rock, icy).dark.height);
     if (game.sirens?.rock === rock) drawSirens(p, game, isLit);
   }
 
@@ -587,6 +593,7 @@ export function makeView(canvas, icy = false) {
     for (const w of glints) if (Math.sin(clock * w.speed * 1.6 + w.at) > -0.2) lit.fillRect(Math.round(w.x), Math.round(w.y), w.long, 1);
     frost?.draw(lit, true);
     things(lit, game, true);
+    drawFog(lit, game, true);
     for (const [much, strong] of [[1.18, 0.45], [1, 1]]) {
       g.globalAlpha = glow * strong;
       const tall = ry * much;
@@ -598,7 +605,7 @@ export function makeView(canvas, icy = false) {
     }
     // What stands in the light is lit to its top, which sticks up past the edge of it.
     g.globalAlpha = glow;
-    things(g, game, true, [...game.rocks, ...game.boats, ...game.specials, ...game.pirates, ...game.monsters.filter(isUp), ...game.boarding, ...game.drift, ...game.whales].filter((o) => (!o.sunk || o.grabbed) && ((o.x - aim.x) / rx) ** 2 + ((o.y - aim.y) / ry) ** 2 < 1));
+    things(g, game, true, [...game.rocks.filter((rock) => !isHidden(game, rock)), ...game.boats, ...game.specials, ...game.pirates, ...game.monsters.filter(isUp), ...game.boarding, ...game.drift, ...game.whales].filter((o) => (!o.sunk || o.grabbed) && ((o.x - aim.x) / rx) ** 2 + ((o.y - aim.y) / ry) ** 2 < 1));
     g.globalAlpha = 1;
   }
 
@@ -672,14 +679,34 @@ export function makeView(canvas, icy = false) {
     g.globalAlpha = 1;
   }
 
-  function drawFog({ place, clock, wind, fog, dawn }) {
-    const { W, H, horizon, low } = place;
-    g.fillStyle = `rgba(120, 138, 190, ${fog * (1 - dawn) * 0.5})`;
-    for (let i = 0; i < 7; i++) {
-      const round = W + 160, y = horizon + 6 + (i * (low - horizon)) / 6.5;
-      const x = (((clock * (3 + (i % 3)) * Math.sign(wind || 1) + i * 97) % round) + round) % round - 160;
-      for (const [dx, dy, long] of [[0, 0, 150], [18, -3, 90], [-20, 3, 170], [30, 6, 100]]) g.fillRect(Math.round(x + dx), Math.round(y + dy), long, 3);
-    }
+  /**
+   * It covers the rocks, and everything else that's in it is drawn again on top. In the light it's bright, and hides them just as well, unless the lens
+   * is clean. Then there's only a little of it left there.
+   */
+  function drawFog(p, game, isLit = false) {
+    const { fog, clock, dawn, place } = game, t = calm.matches ? 0 : clock, clear = isLit && !!game.eased.fog;
+    if (!fog.length) return;
+    // In strips two pixels high, with ragged ends that hardly move.
+    const strips = (bank, wide, color, some = () => true) => {
+      p.fillStyle = color;
+      const { x, y, rx, ry, seed } = bank;
+      for (let j = -Math.floor((ry * wide) / 2); j <= (ry * wide) / 2; j++) {
+        const at = Math.round(y / 2 + j) * 2, half = rx * wide * Math.sqrt(Math.max(0, 1 - ((j * 2) / (ry * wide)) ** 2));
+        if (at <= place.horizon || half < 3 || !some(j)) continue;
+        const [left, right] = [1.7, 2.3].map((k, i) => half + Math.sin(j * k + seed * (i + 2)) * 3 + Math.sin(t * 0.5 + j + seed) * 1.2);
+        p.fillRect(Math.round(x - left), at, Math.round(left + right), 2);
+      }
+    };
+    const [thin, body, streak] = isLit ? ["#8fa9bd", "#b7c0c4", "#d9dacb"] : ["#46568c", "#5a6a9f", "#6b7bb0"], much = 1 - dawn;
+    p.globalAlpha = 0.5 * much;
+    for (const bank of fog) strips(bank, 1.14, thin);
+    p.globalAlpha = (clear ? 0 : 1) * much;
+    for (const bank of fog) strips(bank, 1, body);
+    for (const bank of fog) strips(bank, 0.72, streak, (j) => (j + Math.floor(bank.seed)) % 4 === 0);
+    p.globalAlpha = 1;
+    const near = ({ x, y }) => [[0, 0], [0, -10], [-9, 0], [9, 0]].some(([dx, dy]) => inFog(game, x + dx, y + dy, 1.14));
+    if (!clear) for (const rock of game.rocks) if (near(rock)) drawOnRock(p, game, rock, isLit);
+    things(p, game, isLit || dawn > 0.5, [...game.boats, ...game.specials, ...game.pirates, ...game.monsters, ...game.adrift, ...game.drift, ...game.under, ...game.boarding].filter((o) => near(o.boat ?? o.grabbed ?? o)));
   }
 
   /** On the balcony by the lamp, behind its rail, once they've climbed up there. */
@@ -919,7 +946,7 @@ export function makeView(canvas, icy = false) {
       drawRising(game, 1 - leaving.leaving / 3, clock, true);
       things(g, game, true, [...game.boats, ...game.specials, ...game.pirates]);
     } else things(g, game, dawn > 0.5);
-    if (game.fog && !dawn && !evening) drawFog(game);
+    if (dawn < 1 && !evening) drawFog(g, game);
     if (glow > 0.02) drawLight(game);
     for (const m of game.monsters) drawBubbles(m, game.tamed);
     if (!evening && !dawn) {

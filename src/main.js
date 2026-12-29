@@ -56,7 +56,7 @@ const NEW = {
   fish: "A fishing boat is out tonight. Lead it to the jumping fish first, then to the dock.",
   wind: "It's windy tonight, and the wind pushes the boats.",
   sirens: "There are sirens tonight. Boats won't follow the light while they sing, so hold it on them.",
-  fog: "It's foggy tonight. The light goes through it.",
+  fog: "Fog will drift in tonight and hide the rocks. Remember where they are.",
 };
 let told = []; // the ones that were explained in this run
 function whatsNew() {

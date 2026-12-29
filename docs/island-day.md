@@ -16,7 +16,7 @@ decides what the night is like.
 | Garden | 2 supplies a day after it was picked, 4 after two days, 6 after three. If tonight takes more than that, it has as much as is missing. |
 | Dock | Feeds the sea monster, and takes one off tonight's sea monsters. After 3 days in a row it's on the keeper's side for the run, and only goes after pirates. |
 | Cottage | A nap takes one off how tired he is. |
-| Lighthouse | A clean lens takes one off the fog. |
+| Lighthouse | With a clean lens, the light shows the rocks in the fog. |
 | Camp | A sailor who was picked up last night has breakfast. It takes no time, and there's time for one more thing that day. |
 
 What was tried and didn't work:
@@ -26,7 +26,8 @@ What was tried and didn't work:
 - A night could start that was already lost. So when there can't be enough for tonight, the last bit of time is kept for the garden (`mustPick`).
 
 What each answer is worth, for a player more like a person on night 7 on a phone held upright: of its boats 53% are lost on a usual night, 48% with the monster fed, 34% with it
-on the keeper's side, and 47% after a nap. A clean lens shows nothing, because the simulated player sees through fog.
+on the keeper's side, and 47% after a nap. Since the fog hides rocks, a clean lens is worth about as much as
+a nap to a simulated person, who forgets one rock in five: 57%, 57% and 46% on night 8, instead of 57%, 57% and 49% (200 nights each).
 
 How whole runs go (upright phone, sideways phone, computer), for a player more like a person. It's 100 runs each for sailing home, and 40 with perfect aim:
 
@@ -91,10 +92,13 @@ How whole runs go, for a player more like a person (upright phone, sideways phon
 
 | Sails home | Before them | A first run | A first run, leaving them out there | Everybody there from the start |
 |---|---|---|---|---|
-| More like a person | 14%, 28%, 53% | 24%, 29%, 46% | 13%, 25%, 39% | 30%, 44%, 66% |
-| Perfect aim | 93%, 80%, 98% | 83%, 93%, 93% | 75%, 95%, 93% | 93%, 93%, 100% |
+| More like a person | 14%, 28%, 53% | 26%, 30%, 46% | 15%, 31%, 37% | 29%, 40%, 71% |
+| Perfect aim | 93%, 80%, 98% | 78%, 93%, 95% | 80%, 95%, 98% | 93%, 100%, 100% |
 
 So a run gets easier with everybody who moves in, from the first nights on, and later runs aren't made harder for it.
+
+That's with fog that hides the rocks, from night 7 on. It got 18%, 23% and 43% of 200 first runs home, instead of 25%, 29% and 49%. Fewer banks of fog didn't help, so those nights
+use 1 supply less instead: 22%, 30% and 49%.
 
 Nights from 6 on use a bit more, because of them. Starting a run with 8 supplies instead got as many runs home, but 28%, 29% and 18% of them were over by night 4, and
 now it's 14%, 16% and 9% (200 runs each, measured while more than one could move in per run).

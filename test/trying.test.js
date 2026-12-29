@@ -21,7 +21,7 @@ function met(choice, nights = 6) {
     startNight(g);
     if (g.fish) all.add("fish");
     if (g.wind) all.add("wind");
-    if (g.fog) all.add("fog");
+    if (g.fog.length) all.add("fog");
     while (g.mode === "play" && g.clock < 120) {
       play(g);
       for (const { what } of step(g, 1 / 30)) if (what === "nodding") all.add("doze");

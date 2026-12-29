@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DANGERS, knownForecasts, offerForecasts, pickForecast } from "../src/forecasts.js";
 import { placeFor } from "../src/place.js";
-import { newGame, seenFrom, startNight, wake } from "../src/sea.js";
+import { newGame, startNight, wake } from "../src/sea.js";
 import { person, playNight, playRun, seeded, WINDOWS } from "./player.js";
 
 const game = (night, seed = 1) => Object.assign(newGame(placeFor(...WINDOWS.computer), seeded(seed)), { night });
@@ -33,15 +33,15 @@ test("the one that's picked comes in force, and the other one stays away", () =>
   assert.equal(pickForecast(g, "fog"), false);
   startNight(g);
   assert.equal(g.duePirates.length, 3);
-  assert.equal(g.fog, 0);
+  assert.deepEqual(g.fog, []);
   assert.equal(start(8, null).duePirates.length, 2);
   assert.equal(start(8, { more: "fog", none: "pirates" }).duePirates.length, 0);
 });
 
 test("each danger is more of what it says, or stays away", () => {
   const usual = start(8, null), more = (id) => start(8, { more: id }), none = (id) => start(8, { none: id });
-  assert.ok(more("fog").fog > usual.fog && seenFrom(more("fog")).x < seenFrom(usual).x);
-  assert.deepEqual([none("fog").fog, seenFrom(none("fog"))], [0, seenFrom(usual)]);
+  assert.ok(more("fog").fog.length > usual.fog.length && usual.fog.length);
+  assert.deepEqual(none("fog").fog, []);
   // A strong one always blows toward the dock, because away from it there's only more time to steer.
   for (let seed = 1; seed < 9; seed++) assert.ok(start(8, { more: "wind" }, seed).wind > Math.abs(usual.wind) * 2);
   assert.equal(none("wind").wind, 0);

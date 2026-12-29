@@ -13,7 +13,7 @@ export const DANGERS = {
   doze: { name: "Tired keeper", from: 4, does: "He keeps nodding off.", none: "The keeper stays awake." },
   wind: { name: "Strong wind", from: 5, does: "It blows the boats in fast.", none: "No wind." },
   sirens: { name: "Sirens", from: 6, does: "They come early and return.", none: "No sirens." },
-  fog: { name: "Thick fog", from: 7, does: "Boats see less of the light.", none: "No fog." },
+  fog: { name: "Thick fog", from: 7, does: "It hides more of the rocks.", none: "No fog." },
 };
 const IDS = Object.keys(DANGERS);
 

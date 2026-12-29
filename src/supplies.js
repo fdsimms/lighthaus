@@ -8,8 +8,8 @@ export const START = 10, BOAT = 4, CREW = 2;
 const BOATS = [1, 2, 3, 3, 4, 4, 5, 5, 6];
 export const boatsOn = (game) => BOATS[Math.min(game.night, BOATS.length) - 1] + has(game, "spare");
 /** What a night uses, in the morning after it. From night 6 on it's a bit more, because people who live on the island help by then. Starting with less
- *  instead got as many runs home, but twice as many of them were over by night 4. */
-export const uses = (night) => 6 + 2 * night + Math.max(0, night - 5);
+ *  instead got as many runs home, but twice as many of them were over by night 4. From night 7 on it's one less than that, to make up for the fog. */
+export const uses = (night) => 6 + 2 * night + Math.max(0, night - 5) - (night > 6 ? 1 : 0);
 
 /** How much is missing for tonight, even when every boat gets in. The garden always has that much (`grown`, day.js), so no night is lost before it starts. */
 export const missing = (game) => (counted(game) ? Math.max(0, uses(game.night) - game.supplies - boatsOn(game) * BOAT) : 0);

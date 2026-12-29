@@ -12,7 +12,7 @@ export const DO = {
     short: "Fish", name: "Feed the monster", go: "Go fishing",
     does: (game) => `${much(game, "monsters") > 1 ? "One that's full leaves your boats alone tonight." : "When it's full, it leaves your boats alone tonight."} ${game.fed ? `Fed ${game.fed} of ${TAMED} days.` : `Feed it ${TAMED} days in a row, and it's on your side.`}`,
   },
-  lighthouse: { short: "Lens", name: "Clean the lens", go: "Clean it", does: (game) => (much(game, "fog") > 1 ? "Boats will see more of your light in tonight's thick fog." : "Tonight your light gets through the fog.") },
+  lighthouse: { short: "Lens", name: "Clean the lens", go: "Clean it", does: () => "Tonight your light will show the rocks that are hidden in the fog." },
   cottage: { short: "Nap", name: "Take a nap", go: "Lie down", does: (game) => (much(game, "doze") > 1 ? "The keeper is very tired today. He'll nod off less tonight." : "The keeper won't nod off tonight.") },
   camp: { short: "Camp" },
   garden: { short: "Garden", name: "Pick the sunflowers", go: "Pick them", does: (game) => `The seeds are worth ${grown(game)} supplies today.${game.ripe < 3 && !isShort(game) ? " If you wait a day, there are 2 more." : ""}` },
@@ -48,7 +48,7 @@ export const talkOn = (night) => TALKS[night % TALKS.length];
 /** What came of it, from what `doJob`, `comb` or `make` answered. */
 export function cameOf(game, did) {
   if (did.what === "dock") return did.tamed ? "It's on your side now. It leaves your boats alone and goes after pirates." : `It ate all three. ${much(game, "monsters") ? "There are others out there tonight." : "It won't touch a boat tonight."}\nFed ${did.fed} of ${TAMED} days.`;
-  if (did.what === "lighthouse") return `You can see your face in it. ${much(game, "fog") ? "More of the light gets through the thick fog." : "Tonight it shines through the fog."}`;
+  if (did.what === "lighthouse") return "You can see your face in it. Tonight your light shows the rocks in the fog.";
   if (did.what === "cottage") return much(game, "doze") ? "That helped. He'll nod off less tonight." : "He slept like a stone. He won't nod off tonight.";
   if (did.what === "camp") return did.who === "sailor" ? "He's helping you today. You have time for one more thing." : FOLK[did.who].did;
   if (did.what === "garden") return `You picked ${did.supplies} sunflowers. That's ${did.supplies} supplies.`;

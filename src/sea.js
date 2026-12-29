@@ -2,6 +2,7 @@
 // Nothing here draws or touches the page, so the tests can play whole nights of it.
 import { comeOut, goIn, moveKeeper, newKeeper } from "./island.js";
 import { shore } from "./place.js";
+import { inFog, moveFog, rollIn } from "./fog.js";
 import { isOn, much } from "./forecasts.js";
 import { breakIce, freeze, freezesAt, iceNight, ICE_NIGHTS, isShut, moveIce, refreeze, sendBerg } from "./ice.js";
 import { NOTHING_YET } from "./day.js";
@@ -23,7 +24,7 @@ const pick = (game, list) => list[Math.floor(game.random() * list.length)];
 /** The same game in a window of another size. */
 export function moveTo(game, place) {
   const was = game.place;
-  for (const thing of [...game.boats, ...game.rocks, ...game.monsters, ...game.pirates, ...game.adrift, ...game.under, ...game.boarding, ...game.drift, ...game.drift.map((one) => one.to), ...game.whales, ...game.specials, ...(game.fish ? [game.fish] : []), ...(game.shoal ? [game.shoal] : []), game.aim]) {
+  for (const thing of [...game.boats, ...game.rocks, ...game.monsters, ...game.pirates, ...game.adrift, ...game.under, ...game.boarding, ...game.drift, ...game.drift.map((one) => one.to), ...game.whales, ...game.specials, ...(game.fish ? [game.fish] : []), ...(game.shoal ? [game.shoal] : []), ...game.fog, game.aim]) {
     thing.x *= place.W / was.W;
     thing.y *= place.H / was.H;
   }
@@ -76,7 +77,7 @@ export function newGame(place, random = Math.random, { best = 0, found = [], let
     fish: null, // where the fishing boat wants to go
     shipAt: null, // when the ship that's here for the keeper comes, on nights that it does
     sirens: null, nextSirens: Infinity,
-    wind: 0, fog: 0, clock: 0, ending: 0, dawn: 0,
+    wind: 0, fog: [], clock: 0, ending: 0, dawn: 0,
     waiting: 0, // how long for the rescue boat, with every other boat in
     ice: null, dueBergs: [], whales: [], dueWhales: [], shoal: null, // only on the icy sea: the ice, the whales, when they and the icebergs come, and where the fish are
   };
@@ -115,8 +116,8 @@ export function startNight(game, dusk = 0) {
   game.wind = isOn(game, "wind") ? pick(game, [-1, 1]) * Math.min(3.4, 1.2 + night * 0.2) * Math.min(1, much(game, "wind")) : 0;
   // Away from the dock it only gave more time to steer.
   if (much(game, "wind") > 1) game.wind = 2.2 * Math.abs(game.wind);
-  game.fog = isOn(game, "fog") ? Math.min(0.62, 0.3 + night * 0.04) * [0, 1, 1.3][much(game, "fog")] : 0;
   game.dueGuests = comingTonight(game, game.due.at(-1));
+  game.fog = rollIn(game);
 }
 
 /** None of the other dangers come here. */
@@ -127,7 +128,7 @@ function startOnIce(game) {
   freeze(game);
   Object.assign(game, {
     due: Array.from({ length: boats }, (_, i) => 0.6 + i * apart), dueBergs: Array.from({ length: bergs }, (_, i) => 5 + i * 8), dueWhales: Array.from({ length: whales }, (_, i) => 7 + i * 9),
-    whales: [], duePirates: [], shipAt: null, fish: null, nextMonster: Infinity, nextSirens: Infinity, doze: 0, nextDoze: Infinity, wind: 0, fog: 0,
+    whales: [], duePirates: [], shipAt: null, fish: null, nextMonster: Infinity, nextSirens: Infinity, doze: 0, nextDoze: Infinity, wind: 0, fog: [],
   });
 }
 
@@ -140,8 +141,7 @@ export function pool(game) {
 const lightSize = (game) => (game.oil > 0 ? 1 : 0.55) * (game.wound > 0 ? 1.65 : 1) * (game.narrow ? 0.5 : 1);
 /** How far away boats see the light. */
 export function seenFrom(game) {
-  // Thick fog is the only one that hides the light itself.
-  const size = lightSize(game) * (much(game, "fog") > 1 ? 0.55 : 1);
+  const size = lightSize(game);
   return { x: 52 * size, y: 34 * size };
 }
 
@@ -150,6 +150,9 @@ function isLit(game, { x, y }) {
   const { aim, lit } = game, size = pool(game);
   return lit && ((x - aim.x) / size.x) ** 2 + ((y - aim.y) / size.y) ** 2 < 1;
 }
+
+/** Whether the fog hides this rock. Through a clean lens the light shows the ones it's on. */
+export const isHidden = (game, rock) => inFog(game, rock.x, rock.y) && !(game.eased.fog && isLit(game, rock));
 
 /** How long everything that sails stands still for the bell. It still turns, so this is the time to point a boat the right way. */
 export const BELL = 5;
@@ -190,6 +193,7 @@ export function step(game, dt) {
     return happened;
   }
   game.clock += dt;
+  moveFog(game, dt);
   if (game.mode === "play") {
     fallAsleep(game, dt, happened);
     const dark = !game.lit;
