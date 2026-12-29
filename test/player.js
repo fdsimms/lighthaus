@@ -270,9 +270,9 @@ export function spendDay(game, first = ["camp", "make", "need", "dock", "cottage
   while (game.day?.left) if (!first.some((what) => (things[what] ?? (() => doJob(game, what)))())) break;
 }
 
-/** Plays a whole run, spending its days as `day` says, and answers which night it ended on. `found` are the upgrades earlier runs added. */
-export function playRun({ size, seed, found = [], day = undefined, forecast = (game) => game.forecasts[0], play = person(), longest = 30, sails = false, watch = () => {} }) {
-  const game = newGame(placeFor(...size), seeded(seed), { found });
+/** Plays a whole run, spending its days as `day` says, and answers which night it ended on. `found` are the upgrades earlier runs added, and `people` who moved in during them. */
+export function playRun({ size, seed, found = [], day = undefined, forecast = (game) => game.forecasts[0], people = [], play = person(), longest = 30, sails = false, watch = () => {} }) {
+  const game = newGame(placeFor(...size), seeded(seed), { found, people });
   while (game.mode !== "over" && game.night < longest) {
     if (shipIsIn(game)) {
       if (sails) {

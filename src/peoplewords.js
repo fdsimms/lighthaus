@@ -59,6 +59,9 @@ const listed = (list) => (list.length > 1 ? `${list.slice(0, -1).join(", ")} and
 /** "The cook and the singer". */
 export const namesOf = (list) => listed(list.map((who, i) => (i ? nameOf(who)[0].toLowerCase() + nameOf(who).slice(1) : nameOf(who))));
 
+/** What's said before the next run about whoever moved in during the ones before it. */
+export const stillHere = (people) => (people.length > 1 ? `${people.length} people still live here.` : `${namesOf(people)} still lives here.`);
+
 /** What's said at sea about whoever was on a boat: once it's in, and once it sank. */
 export const isIn = (guests, bringing) => `${namesOf(guests)} ${guests.length > 1 ? "are" : "is"} in${bringing ? `, with ${bringing}` : ""}.\n${guests.length > 1 ? "They live" : `${PEOPLE[guests[0]].he} lives`} on the island now.`;
 export const isAfloat = (guests) => `\n${namesOf(guests)} ${guests.length > 1 ? "are still afloat. Lead a boat to them." : `is still afloat. Lead a boat to ${PEOPLE[guests[0]].he === "He" ? "him" : "her"}.`}`;

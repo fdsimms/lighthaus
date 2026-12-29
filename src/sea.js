@@ -41,9 +41,10 @@ export function moveTo(game, place) {
 
 /**
  * `random` can be given one that always answers the same, for the tests. `best` is the longest night before this, and `found` the
- * upgrades that earlier runs added. `homes` is how many keepers have sailed home (home.js). `icy` is the test with the ice and the whales (ice.js).
+ * upgrades that earlier runs added. `homes` is how many keepers have sailed home (home.js). `people` moved in during earlier runs, and
+ * `newcomers` are the ones of them who haven't been met by day yet (people.js). `icy` is the test with the ice and the whales (ice.js).
  */
-export function newGame(place, random = Math.random, { best = 0, found = [], letters = 0, homes = 0, icy = false } = {}) {
+export function newGame(place, random = Math.random, { best = 0, found = [], letters = 0, homes = 0, people = [], newcomers = [], icy = false } = {}) {
   const game = {
     place, random, best, found, homes, icy,
     mode: "ashore", // ashore, play, pause, sailing (home) or over
@@ -55,6 +56,7 @@ export function newGame(place, random = Math.random, { best = 0, found = [], let
     supplies: icy ? null : START, // what ends a run once it's gone (supplies.js)
     letters, // how many from the keeper before have been found, in any run
     ...NOTHING_YET(), // what a day leaves behind (day.js)
+    people: [...people], newcomers: [...newcomers],
     looted: 0, // pirate ships wrecked since their treasure was last enough for a tool
     oil: 100, tools: { oil: 1, rope: 1, key: 1 }, wound: 0,
     stopped: 0, // how long the boats still stand still after the bell
@@ -83,7 +85,8 @@ export function newGame(place, random = Math.random, { best = 0, found = [], let
 }
 
 export function startOver(game) {
-  Object.assign(game, { night: 1, saved: 0, lost: 0, looted: 0, has: {}, offer: [], forecasts: [], tonight: null, specials: [], tools: { oil: 1, rope: 1, key: 1 }, ...NOTHING_YET() });
+  // Whoever moved in is still there (people.js).
+  Object.assign(game, { night: 1, saved: 0, lost: 0, looted: 0, has: {}, offer: [], forecasts: [], tonight: null, specials: [], tools: { oil: 1, rope: 1, key: 1 }, ...NOTHING_YET(), people: game.people, newcomers: game.newcomers });
   if (counted(game)) game.supplies = START;
 }
 
@@ -99,7 +102,6 @@ export function startNight(game, dusk = 0) {
   goIn(game);
   if (game.icy) return startOnIce(game);
   placeRocks(game, Math.min(place.wide ? 9 : 8, 2 + Math.floor(night * 0.8)));
-  game.newcomers = [];
   if (game.eased.rocks) hangLanterns(game);
   game.due = Array.from({ length: boatsOn(game) }, (_, i) => 0.6 + i * Math.max(5, 9 - night * 0.4));
   // The ship that's here for the keeper comes last.

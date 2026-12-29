@@ -7,7 +7,7 @@ import { isOn, much } from "../src/forecasts.js";
 import { getReady } from "../src/home.js";
 import { onPath } from "../src/island.js";
 import { comingTonight, knownPeople, moveIn, PEOPLE, whoComes } from "../src/people.js";
-import { FOLK, lineUp, namesOf, offerOf } from "../src/peoplewords.js";
+import { FOLK, lineUp, namesOf, offerOf, stillHere } from "../src/peoplewords.js";
 import { placeFor } from "../src/place.js";
 import { LANTERNS, newGame, onRocks, startNight, startOver, step } from "../src/sea.js";
 import { CREW, isLost, mostYet, uses } from "../src/supplies.js";
@@ -295,7 +295,7 @@ test("their help saves boats, over a whole night", () => {
   for (const danger of ["pirates", "sirens"]) assert.ok(lost({ more: danger }, { [danger]: 2 }) < lost({ more: danger }, {}), danger);
 });
 
-test("everybody who moved in is gone in the next run, and what's kept of them survives another version of the game", () => {
+test("everybody who moved in stays for the runs after it, and what's kept of them survives another version of the game", () => {
   const game = dayWith(["cook", "singer"], { newcomers: ["singer"], helped: "cook" });
   const kept = knownDay(JSON.parse(JSON.stringify(knownDay(game))));
   assert.deepEqual([kept.people, kept.newcomers, kept.helped, kept.visitor], [["cook", "singer"], ["singer"], "cook", game.visitor]);
@@ -303,9 +303,21 @@ test("everybody who moved in is gone in the next run, and what's kept of them su
   assert.equal(knownDay({ people: ["cook", "juggler"], visitor: "juggler" }).visitor, null);
   assert.deepEqual(knownPeople(undefined), []);
   startOver(game);
-  assert.deepEqual([game.people, game.newcomers, game.visitor], [[], [], null]);
-  const boat = { guests: ["cook"] };
-  assert.deepEqual([moveIn(game, boat), game.people, boat.guests], [["cook"], ["cook"], []]);
+  // The singer hasn't been met by day yet, so that's still to come. Nobody has to rest from the run before.
+  assert.deepEqual([game.night, game.people, game.newcomers, game.visitor, game.helped], [1, ["cook", "singer"], ["singer"], null, null]);
+  startNight(game);
+  assert.deepEqual([game.people, game.newcomers], [["cook", "singer"], ["singer"]]);
+  Object.assign(game, { night: 2, mode: "ashore" });
+  getReady(game);
+  assert.ok(isThere(game, "camp") && canHelp(game, "cook"), "from the first day on");
+  const boat = { guests: ["pirate"] };
+  assert.deepEqual([moveIn(game, boat), game.people, boat.guests], [["pirate"], ["cook", "singer", "pirate"], []]);
+  // And after the page was closed.
+  const { people, newcomers } = JSON.parse(JSON.stringify(game)), later = newGame(placeFor(...phone), seeded(1), { people, newcomers });
+  assert.deepEqual([later.people, later.newcomers], [["cook", "singer", "pirate"], ["singer", "pirate"]]);
+  assert.deepEqual(newGame(placeFor(...phone), seeded(1)).people, []);
+  assert.equal(stillHere(["cook"]), "The cook still lives here.");
+  assert.equal(stillHere(people), "3 people still live here.");
 });
 
 test("over whole runs, everybody moves in sooner or later", () => {

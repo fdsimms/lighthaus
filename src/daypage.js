@@ -49,7 +49,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, askForecast, ni
   }
   /** Once tonight's forecast is picked, or when there is none. */
   function ready() {
-    say(mustPick(game) ? PICK_FIRST : isOver(game) ? "The sun is going down." : game.night === 2 ? `You have time for ${game.day.left} things before sunset.\nEach one changes the night.` : game.day.guest && !game.day.done.camp ? "A rescued sailor is at the camp.\nAsk him for help." : `You have time for ${game.day.left} things before sunset.`);
+    say(mustPick(game) ? PICK_FIRST : isOver(game) ? "The sun is going down." : game.night === 2 ? `You have time for ${game.day.left} things today.\nEach one changes the night.` : game.day.guest && !game.day.done.camp ? "A rescued sailor is at the camp.\nAsk him for help." : `You have time for ${game.day.left} things before sunset.`);
     look();
     if (game.newcomers.length) welcome();
   }

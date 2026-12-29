@@ -1,6 +1,7 @@
 // The people who move in (the owner's idea, 28 December 2026): five of them, each with their own way of getting here. Ordinary sailors go home after
 // breakfast. Two of the five come on a boat of their own, and three are in the water, holding on to something that floats. Once a boat has brought one to
-// the dock, they live on the island for the rest of the run, and each day one of them helps. Like sea.js, this never draws or touches the page.
+// the dock, they live on the island for good, in every run after it too (the owner's choice, 29 December 2026, over leaving when the run ends), and each day one
+// of them helps. Like sea.js, this never draws or touches the page.
 //
 // Their boats bring no supplies, and going to get somebody takes the light away from the boats that do. That's the choice. Nobody drowns: whoever is
 // still out there in the morning can come by again on another night.

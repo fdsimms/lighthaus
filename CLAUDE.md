@@ -12,8 +12,8 @@ build step: keep it that way unless the owner says otherwise.
   aim, so it says whether a night can be won and whether a danger matters, not how hard it is for a person. A new danger gets a test like the one for
   bubbles: minding it has to work clearly better than ignoring it. Sea monsters didn't pass that at first, because boats had sailed past before
   anything came up. Look at the time between a danger and the first boat it gets, too: sirens could start to sing with a boat right next to them.
-- **Every run starts with nothing, and losing one adds upgrades that can be offered later** (the owner's choice, 28 December 2026, over permanent
-  boosts). A new upgrade goes in `UPGRADES` (`src/upgrades.js`) with what it's made of (`needs`), an icon and a test that it does what it says, and `npm run odds -- upgrades`
+- **Every run starts with nothing but the people who live on the island, and losing one adds upgrades that can be offered later** (the owner's choice, 28 December 2026, over permanent
+  boosts, and 29 December 2026 for the people). A new upgrade goes in `UPGRADES` (`src/upgrades.js`) with what it's made of (`needs`), an icon and a test that it does what it says, and `npm run odds -- upgrades`
   has to show that it helps. That one uses a player more like a person, because one with perfect aim hardly needs any. Several ideas that sounded
   good lost boats: a wider light that could be seen from farther away drew in boats that nobody was leading.
 - **Special boats are upgrades the player sends out and leads with the light** (the owner's idea, 28 December 2026, over dynamite that only took rocks
@@ -58,8 +58,8 @@ build step: keep it that way unless the owner says otherwise.
   counting `lost`, and it is as soon as the boats that are left can't bring enough for the night, so nobody plays on in a lost run. With the ship home in, too little left
   still gets him home. After a change to what boats bring or nights use, look at `npm run odds -- runs`: 1 less a night was enough to make it much easier. On the icy sea it's
   still three lost boats.
-- **Only a few particular people move in, never every sailor** (`src/people.js`; the owner's choice, 28 December 2026). Each gets here in their own way, helps with one thing, and
-  stays until the run is over. Getting them costs light at night, and one helps a day and nobody two days in a row, so both are choices. A new one goes in `PEOPLE`, `FOLK`
+- **Only a few particular people move in, never every sailor** (`src/people.js`; the owner's choice, 28 December 2026). Each gets here in their own way and helps with one thing.
+  Once in, they stay for good, in every run after it too (the owner's choice, 29 December 2026, over leaving when the run ends), so look at runs that start with everybody there as well. Getting them costs light at night, and one helps a day and nobody two days in a row, so both are choices. A new one goes in `PEOPLE`, `FOLK`
   (`src/peoplewords.js`), `src/pictures.js` and `src/dayart.js`, and leaving them out there has to work worse over whole runs (`npm run odds -- runs`).
 - **Nothing covers what it shouldn't** (the owner's point, 28 December 2026: a lit window was drawn over the keeper's head). People are drawn after everything on the island, lights
   included. Words, boards and buttons stay off the keeper, the lighthouse, the sun and the moon, on a phone 320 wide too: words over the island are in a box, and `place.words`,

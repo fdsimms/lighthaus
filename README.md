@@ -9,7 +9,7 @@ supplies, and every night uses more of them than the one before. A boat that pic
 nobody picks up drown. Run out of supplies and it's over.
 
 Some nights somebody is out there who's looking for a home: a cook, a carpenter, a pirate who's done with it, a balloonist or a singer. Two of them have a boat
-of their own, and the others are holding on to something that floats, so another boat has to get them. Lead them in and they live on the island for the rest of the run.
+of their own, and the others are holding on to something that floats, so another boat has to get them. Lead them in and they live on the island from then on, in later runs too.
 
 Between two nights there's a day on the island, with time for three things before sunset. A board says what's coming tonight, and what you do about it by day
 changes the night:
@@ -25,13 +25,13 @@ changes the night:
   you a part in the shed, the pirate keeps pirates away for a night, the singer does that with sirens, and the balloonist puts lanterns on two rocks.
 
 Some upgrades are boats of your own to send out and lead: one with dynamite, one that gets sailors out of the water, a decoy
-for pirates, and a lightship that two boats a night can wait at until morning. Every run starts without any, but each one adds new upgrades that the shed might make later.
+for pirates, and a lightship that two boats a night can wait at until morning. Every run starts without any upgrades, but each one adds new ones that the shed might make later.
 
 From night 8, the last boat is a ship that has come for you. Lead it in, and in the morning you can walk to the dock and sail home, or stay another
 night. Another keeper takes over after you.
 
 Once you've met a few dangers, each day starts with a pick between two forecasts for the night, such as pirates or fog. The one you pick is worse than usual, and there's none of the other, or less of it.
-The upgrades and letters you've found are kept in the browser, along with your longest night and how many times you've sailed home.
+The upgrades and letters you've found and the people who live on the island are kept in the browser, along with your longest night and how many times you've sailed home.
 
 `test.html` is for trying things out: pick a night, how much of each danger there is, any upgrades and boats, and who lives on the island or is out there, and play that night, or the day before it. Nothing ends it early, or you can go on from there until your supplies run out, as in the game. It doesn't touch what's kept from the game.
 

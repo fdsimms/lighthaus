@@ -83,8 +83,9 @@ sailor still only stays for breakfast.
 - Their boats bring no supplies, and getting them takes the light away from the boats that do. That's the choice at night.
 - They never drown. Whoever isn't picked up drifts away, and can come by again on another night.
 - One of them helps each day. It takes no time, and nobody helps two days in a row. That's the choice by day.
-- They stay until the run is over. To decide: whether they stay from one run to the next. A run starts with nothing (the owner's choice over permanent boosts), and
-  somebody who stays changes that.
+- Once they're in, they stay for good, in every run after it too (the owner's choice, 29 December 2026, over leaving when the run ends). It doesn't matter how that run goes on.
+- To decide: how fast they come. A simulated player who's more like a person has met all five after about 2 runs, and then nobody comes anymore. With one new person a run at
+  most it takes 5 or 6, and 24%, 29% and 46% get home on the first run instead of 29%, 31% and 53%.
 
 How whole runs go, for a player more like a person (upright phone, sideways phone, computer). It's 100 runs each, and 40 with perfect aim:
 
@@ -92,6 +93,15 @@ How whole runs go, for a player more like a person (upright phone, sideways phon
 |---|---|---|---|
 | More like a person | 14%, 28%, 53% | 29%, 31%, 53% | 21%, 27%, 43% |
 | Perfect aim | 93%, 80%, 98% | 93%, 88%, 88% | 73%, 93%, 93% |
+
+That's a first run, with nobody there yet. Later ones start with whoever moved in. In 200 other runs, for a player more like a person:
+
+| Sails home | Nobody there yet | Everybody there from the start |
+|---|---|---|
+| More like a person | 30%, 35%, 61% | 28%, 38%, 69% |
+| Over by night 4 | 17%, 16%, 8% | 11%, 10%, 4% |
+
+So they mostly help with the first nights, and later runs don't have to be made harder.
 
 Nights from 6 on use a bit more, because of them. Starting a run with 8 supplies instead got as many runs home, but 28%, 29% and 18% of them were over by night 4, and
 now it's 14%, 16% and 9% (200 runs each).

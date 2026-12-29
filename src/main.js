@@ -6,7 +6,8 @@ import { DANGER_ICONS, ICONS, UPGRADE_ICONS } from "./pictures.js";
 import { ICE_TITLE, ICE_TONIGHT, iceStart, iceTell } from "./icewords.js";
 import { goHome, LAST_NIGHT, LEAVING, moor, shipIsIn, stay } from "./home.js";
 import { comeOut, isAt, walk, walkTo } from "./island.js";
-import { FOLK, isAboard, isAfloat, isGone, isIn, nameOf } from "./peoplewords.js";
+import { knownPeople } from "./people.js";
+import { FOLK, isAboard, isAfloat, isGone, isIn, nameOf, stillHere } from "./peoplewords.js";
 import { placeFor } from "./place.js";
 import { DUSK, moveTo, newGame, nextSpecial, startNight, startOver, step, TOOLS, useTool, wake } from "./sea.js";
 import { isQuiet, setQuiet, sounds, wakeSound } from "./sound.js";
@@ -25,22 +26,23 @@ const sea = $("sea"), view = makeView(sea, icy), calm = matchMedia("(prefers-red
 const here = () => placeFor(innerWidth, innerHeight, devicePixelRatio || 1);
 const many = (n, what) => `${n} ${what}${n === 1 ? "" : "s"}`;
 
-/** What lasts from one run to the next: the longest night, how many keepers sailed home, and the upgrades and letters that were found. */
+/** What lasts from one run to the next: the longest night, how many keepers sailed home, the upgrades and letters that were found, and the people who moved in. */
 function kept() {
   if (testing) return {};
+  const list = (what) => JSON.parse(localStorage.getItem(key(what)) || "[]");
   try {
-    return { best: Number(localStorage.getItem(key("best"))) || 0, homes: Number(localStorage.getItem(key("homes"))) || 0, letters: Number(localStorage.getItem(key("letters"))) || 0, found: known(JSON.parse(localStorage.getItem(key("found")) || "[]")) };
+    return { best: Number(localStorage.getItem(key("best"))) || 0, homes: Number(localStorage.getItem(key("homes"))) || 0, letters: Number(localStorage.getItem(key("letters"))) || 0, found: known(list("found")), people: knownPeople(list("people")), newcomers: knownPeople(list("newcomers")) };
   } catch {
     return {};
   }
 }
-function keep({ best, homes, letters, found }) {
+function keep({ best, homes, letters, found, people, newcomers }) {
   if (testing) return;
   try {
     localStorage.setItem(key("best"), best);
     localStorage.setItem(key("homes"), homes);
     localStorage.setItem(key("letters"), letters);
-    localStorage.setItem(key("found"), JSON.stringify(found));
+    for (const [what, list] of Object.entries({ found, people, newcomers })) localStorage.setItem(key(what), JSON.stringify(list));
   } catch {}
 }
 const game = newGame(here(), Math.random, { ...kept(), icy });
@@ -242,6 +244,11 @@ function andThen(adrift) {
 /** The same when somebody who could move in was on what sank. That comes first, unless the run is over. */
 const andAfloat = (guests, adrift) => (guests.length && !isLost(game) ? isAfloat(guests) : andThen(adrift));
 const bringing = (boats, crews) => `${boats * BOAT + crews * CREW} supplies`;
+/** Kept right away, for a page that's closed before the night is over: they stay whatever happens to this run. */
+function movedIn(guests, brought) {
+  keep(game);
+  say(isIn(guests, counted(game) && brought));
+}
 const tell = {
   dark: showTop,
   dry: () => say("The oil ran out, so the light is small. A boat will bring more."),
@@ -266,7 +273,7 @@ const tell = {
     view.burst("cheer", game.place.dock.x, game.place.dock.y - 6);
     showTop();
     if (ferry) return say("Your ship home is in. You can sail in the morning.");
-    if (guests.length) return say(isIn(guests, counted(game) && bringing(who ? 0 : 1, crews + guests.length)));
+    if (guests.length) return movedIn(guests, bringing(who ? 0 : 1, crews + guests.length));
     if (counted(game)) return say(`${net ? "The fishing boat" : "A boat"} is in, with ${bringing(1, crews)}.${net >= 1 && has(game, "nets") ? "\nIts catch got your tools back." : net && !crews ? "\nIts fish are worth extra oil." : crews ? "\nThe sailors it picked up saved some of them." : ""}`);
     if (crews) return say(`A boat is in, with the sailors it picked up. ${crews > 1 ? `${crews} lost boats don't count` : "Their boat doesn't count as lost"}.`);
     if (net >= 1 && has(game, "nets")) return say("The fishing boat is in. Its catch got your tools back.");
@@ -294,7 +301,7 @@ const tell = {
     sounds.bell();
     view.burst("cheer", game.place.dock.x, game.place.dock.y - 6);
     showTop();
-    if (guests.length) return say(isIn(guests, counted(game) && bringing(0, crews + guests.length)));
+    if (guests.length) return movedIn(guests, bringing(0, crews + guests.length));
     if (counted(game)) return say(`Your rescue boat brought the sailors in, with ${bringing(0, crews)}.`);
     say(`Your rescue boat brought the sailors in. ${crews > 1 ? `${crews} lost boats don't count` : "Their boat doesn't count as lost"}.`);
   },
@@ -492,7 +499,7 @@ function leavePanel() {
   $("panel").hidden = true;
   $("panel").classList.remove("ended");
   if (setup) return setup.show();
-  tellAshore("Your next run", [icy ? "Night 1 again." : "Night 1 again, with nothing made yet.", ...(found.length ? ["The shed can make new ones now."] : [])]);
+  tellAshore("Your next run", [icy ? "Night 1 again." : "Night 1 again, with nothing made yet.", ...(game.people.length ? [stillHere(game.people)] : []), ...(found.length ? ["The shed can make new ones now."] : [])]);
   showFound(found);
   sea.focus({ preventScroll: true });
 }
