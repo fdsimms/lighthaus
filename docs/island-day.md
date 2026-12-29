@@ -84,24 +84,17 @@ sailor still only stays for breakfast.
 - They never drown. Whoever isn't picked up drifts away, and can come by again on another night.
 - One of them helps each day. It takes no time, and nobody helps two days in a row. That's the choice by day.
 - Once they're in, they stay for good, in every run after it too (the owner's choice, 29 December 2026, over leaving when the run ends). It doesn't matter how that run goes on.
-- To decide: how fast they come. A simulated player who's more like a person has met all five after about 2 runs, and then nobody comes anymore. With one new person a run at
-  most it takes 5 or 6, and 24%, 29% and 46% get home on the first run instead of 29%, 31% and 53%.
+- One moves in per run at most (the owner's choice, 29 December 2026). With as many as came, a simulated player who's more like a person had met all five after about 2 runs, and
+  then nobody new came anymore. Now it takes 5 or 6.
 
 How whole runs go, for a player more like a person (upright phone, sideways phone, computer). It's 100 runs each, and 40 with perfect aim:
 
-| Sails home | Before them | With them | With them, and leaving them out there |
-|---|---|---|---|
-| More like a person | 14%, 28%, 53% | 29%, 31%, 53% | 21%, 27%, 43% |
-| Perfect aim | 93%, 80%, 98% | 93%, 88%, 88% | 73%, 93%, 93% |
+| Sails home | Before them | A first run | A first run, leaving them out there | Everybody there from the start |
+|---|---|---|---|---|
+| More like a person | 14%, 28%, 53% | 24%, 29%, 46% | 13%, 25%, 39% | 30%, 44%, 66% |
+| Perfect aim | 93%, 80%, 98% | 83%, 93%, 93% | 75%, 95%, 93% | 93%, 93%, 100% |
 
-That's a first run, with nobody there yet. Later ones start with whoever moved in. In 200 other runs, for a player more like a person:
-
-| Sails home | Nobody there yet | Everybody there from the start |
-|---|---|---|
-| More like a person | 30%, 35%, 61% | 28%, 38%, 69% |
-| Over by night 4 | 17%, 16%, 8% | 11%, 10%, 4% |
-
-So they mostly help with the first nights, and later runs don't have to be made harder.
+So a run gets easier with everybody who moves in, from the first nights on, and later runs aren't made harder for it.
 
 Nights from 6 on use a bit more, because of them. Starting a run with 8 supplies instead got as many runs home, but 28%, 29% and 18% of them were over by night 4, and
-now it's 14%, 16% and 9% (200 runs each).
+now it's 14%, 16% and 9% (200 runs each, measured while more than one could move in per run).

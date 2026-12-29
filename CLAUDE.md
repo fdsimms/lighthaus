@@ -59,7 +59,8 @@ build step: keep it that way unless the owner says otherwise.
   still gets him home. After a change to what boats bring or nights use, look at `npm run odds -- runs`: 1 less a night was enough to make it much easier. On the icy sea it's
   still three lost boats.
 - **Only a few particular people move in, never every sailor** (`src/people.js`; the owner's choice, 28 December 2026). Each gets here in their own way and helps with one thing.
-  Once in, they stay for good, in every run after it too (the owner's choice, 29 December 2026, over leaving when the run ends), so look at runs that start with everybody there as well. Getting them costs light at night, and one helps a day and nobody two days in a row, so both are choices. A new one goes in `PEOPLE`, `FOLK`
+  Once in, they stay for good, in every run after it too (the owner's choice, 29 December 2026, over leaving when the run ends), so look at runs that start with everybody there as well.
+  One moves in per run at most (`joined`; the owner's choice, the same day, over as many as come), because all five were there after about 2 runs, and then nobody new came. Getting them costs light at night, and one helps a day and nobody two days in a row, so both are choices. A new one goes in `PEOPLE`, `FOLK`
   (`src/peoplewords.js`), `src/pictures.js` and `src/dayart.js`, and leaving them out there has to work worse over whole runs (`npm run odds -- runs`).
 - **Nothing covers what it shouldn't** (the owner's point, 28 December 2026: a lit window was drawn over the keeper's head). People are drawn after everything on the island, lights
   included. Words, boards and buttons stay off the keeper, the lighthouse, the sun and the moon, on a phone 320 wide too: words over the island are in a box, and `place.words`,

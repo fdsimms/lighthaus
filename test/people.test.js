@@ -311,7 +311,15 @@ test("everybody who moved in stays for the runs after it, and what's kept of the
   getReady(game);
   assert.ok(isThere(game, "camp") && canHelp(game, "cook"), "from the first day on");
   const boat = { guests: ["pirate"] };
+  assert.ok(!game.joined);
   assert.deepEqual([moveIn(game, boat), game.people, boat.guests], [["pirate"], ["cook", "singer", "pirate"], []]);
+  // That's all for this run, and the next one can bring somebody else.
+  Object.assign(game, { night: 9, quiet: 5 });
+  assert.equal(whoComes(game), null);
+  assert.ok(knownDay(JSON.parse(JSON.stringify(knownDay(game)))).joined);
+  startOver(game);
+  Object.assign(game, { night: 9, quiet: 5 });
+  assert.ok(["carpenter", "balloonist"].includes(whoComes(game)));
   // And after the page was closed.
   const { people, newcomers } = JSON.parse(JSON.stringify(game)), later = newGame(placeFor(...phone), seeded(1), { people, newcomers });
   assert.deepEqual([later.people, later.newcomers], [["cook", "singer", "pirate"], ["singer", "pirate"]]);
@@ -320,10 +328,15 @@ test("everybody who moved in stays for the runs after it, and what's kept of the
   assert.equal(stillHere(people), "3 people still live here.");
 });
 
-test("over whole runs, everybody moves in sooner or later", () => {
-  const met = new Set();
-  for (let seed = 1; seed <= 14 && met.size < EVERYBODY.length; seed++) for (const id of playRun({ size: WINDOWS.computer, seed, longest: 12, play: (game) => leads(game, { tools: true }) }).people) met.add(id);
-  assert.deepEqual([...met].sort(), [...EVERYBODY].sort());
+test("one moves in per run at most, and after enough runs everybody has", () => {
+  let people = [], runs = 0;
+  while (people.length < EVERYBODY.length && runs < 14) {
+    const before = people;
+    ({ people } = playRun({ size: WINDOWS.computer, seed: ++runs, longest: 12, people, play: (game) => leads(game, { tools: true }) }));
+    assert.deepEqual(people.slice(0, before.length), before, "nobody leaves");
+    assert.ok(people.length <= before.length + 1, `run ${runs}`);
+  }
+  assert.deepEqual([...people].sort(), [...EVERYBODY].sort());
 });
 
 test("there are words and pictures for everybody, wherever they are", () => {

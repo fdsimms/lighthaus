@@ -9,7 +9,7 @@ supplies, and every night uses more of them than the one before. A boat that pic
 nobody picks up drown. Run out of supplies and it's over.
 
 Some nights somebody is out there who's looking for a home: a cook, a carpenter, a pirate who's done with it, a balloonist or a singer. Two of them have a boat
-of their own, and the others are holding on to something that floats, so another boat has to get them. Lead them in and they live on the island from then on, in later runs too.
+of their own, and the others are holding on to something that floats, so another boat has to get them. Lead them in and they live on the island from then on, in later runs too. One can move in per run.
 
 Between two nights there's a day on the island, with time for three things before sunset. A board says what's coming tonight, and what you do about it by day
 changes the night:

@@ -166,7 +166,8 @@ export function knownDay(kept) {
 }
 
 /**
- * What a run starts with, but for the people: `people` live on the island, and stay from one run to the next. `newcomers` are the ones who haven't been met by day yet.
+ * What a run starts with, but for the people: `people` live on the island, and stay from one run to the next. `newcomers` are the ones who haven't been met by day yet,
+ * and `joined` is whether one of them moved in during this run.
  * `visitor` could move in tonight, `helped` was asked today, and `quiet` is how many nights in a row nobody has come (people.js).
  */
-export const NOTHING_YET = () => ({ day: null, bag: { plank: 0, rope: 0, iron: 0, glass: 0 }, ripe: 0, fed: 0, wasFed: false, tamed: false, rescued: 0, wrecks: 0, eased: {}, people: [], newcomers: [], helped: null, visitor: null, quiet: 0 });
+export const NOTHING_YET = () => ({ day: null, bag: { plank: 0, rope: 0, iron: 0, glass: 0 }, ripe: 0, fed: 0, wasFed: false, tamed: false, rescued: 0, wrecks: 0, eased: {}, people: [], newcomers: [], joined: false, helped: null, visitor: null, quiet: 0 });

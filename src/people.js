@@ -21,10 +21,13 @@ const COMES = 0.4;
 /** Only the ones there are, for a list that was kept by another version of the game. */
 export const knownPeople = (ids) => [...new Set(Array.isArray(ids) ? ids : [])].filter((id) => Object.hasOwn(PEOPLE, id));
 
-/** Who comes on the next night, or null. It's known by day, so that a page that's loaded again has the same night. */
+/**
+ * Who comes on the next night, or null. It's known by day, so that a page that's loaded again has the same night. Once somebody has moved in, nobody else comes
+ * until the next run (the owner's choice, 29 December 2026): they stay for good, and it took about 2 runs to have all five, with nobody left to meet after that.
+ */
 export function whoComes(game) {
   const could = Object.keys(PEOPLE).filter((id) => PEOPLE[id].from <= game.night && !game.people.includes(id));
-  if (!could.length || (game.quiet < 2 && game.random() >= COMES)) return null;
+  if (game.joined || !could.length || (game.quiet < 2 && game.random() >= COMES)) return null;
   return could[Math.floor(game.random() * could.length)];
 }
 
@@ -40,6 +43,7 @@ export function moveIn(game, boat) {
   const { guests = [] } = boat;
   game.people.push(...guests);
   game.newcomers.push(...guests);
+  if (guests.length) game.joined = true;
   boat.guests = [];
   return guests;
 }
