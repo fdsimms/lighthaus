@@ -10,11 +10,16 @@ export const NEW = {
   sirens: "There are sirens tonight. Boats won't follow the light while they sing, so hold it on them.",
   fog: "Fog will drift in tonight and hide the rocks. Remember where they are.",
 };
+/** The upgrades that are only on the test page so far (`TRIALS`, upgrades.js), on the first night with one. */
+export const TRIED = {
+  warning: "Boats flee from your light tonight. Push them to the dock from behind.",
+  giant: "A flash is enough tonight. Boats that saw it steer around the rocks for a while.",
+  heavy: "The boats are heavy tonight, and slow to turn. Turn them early.",
+};
 /** The same dangers in the log, for somebody who has met them. */
 export const ABOUT = {
   monsters: "Bubbles show where one is coming up. Steer the boats away from them.",
   pirates: "They go after your boats. Shine the light on a rock, and they'll sail onto it.",
-  doze: "The keeper nods off, and the light goes out. Press him to wake him up.",
   wind: "It pushes the boats to one side.",
   sirens: "Boats won't follow the light while they sing. Hold it on them, and they swim away.",
   fog: "It hides the rocks. Remember where they are.",

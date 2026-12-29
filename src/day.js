@@ -22,10 +22,10 @@ export const LETTERS = 6;
 export const COOKED = 2;
 
 /** What there is less of tonight once these have been done, and once one of these has helped. The balloonist's rocks aren't in a forecast. */
-const EASES = { dock: "monsters", cottage: "doze", lighthouse: "fog" };
+const EASES = { dock: "monsters", lighthouse: "fog" };
 export const HELPS = { pirate: "pirates", singer: "sirens", balloonist: "rocks" };
 /** From left to right on the island. */
-export const JOBS = ["dock", "lighthouse", "cottage", "camp", "garden", "shed", "beach"];
+export const JOBS = ["dock", "lighthouse", "camp", "garden", "shed", "beach"];
 
 export const grown = (game) => Math.max(GROWN[Math.min(GROWN.length, Math.max(1, game.ripe)) - 1], missing(game));
 
@@ -33,7 +33,7 @@ export const grown = (game) => Math.max(GROWN[Math.min(GROWN.length, Math.max(1,
 export function isThere(game, id) {
   if (!game.day) return false;
   if (id === "dock") return isOn(game, "monsters") && (!game.tamed || !!game.day.done.dock);
-  if (id === "cottage" || id === "lighthouse") return isOn(game, EASES[id]) && (much(game, EASES[id]) > 0 || !!game.day.done[id]);
+  if (id === "lighthouse") return isOn(game, EASES[id]) && (much(game, EASES[id]) > 0 || !!game.day.done[id]);
   if (id === "camp") return atCamp(game).length > 0;
   if (id === "garden") return counted(game);
   if (id === "shed") return game.offer.length > 0 || !!game.day.done.shed;
@@ -101,7 +101,7 @@ function spend(game, id) {
   game.day.left--;
 }
 
-/** At the dock, the lighthouse, the cottage or the garden. Answers with what came of it, or null if it can't be done. */
+/** At the dock, the lighthouse or the garden. Answers with what came of it, or null if it can't be done. */
 export function doJob(game, id) {
   if (id === "shed" || id === "beach" || id === "camp" || !canDo(game, id)) return null;
   const did = { what: id };

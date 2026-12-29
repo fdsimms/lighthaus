@@ -48,19 +48,17 @@ test("there's more to do as there are more dangers, and nothing that's no use", 
   assert.deepEqual(there(2), ["dock", "garden", "shed", "beach"]);
   assert.deepEqual(there(3), ["dock", "garden", "shed", "beach"]);
   const none = (id) => ({ night: 9, tonight: { none: id } });
-  for (const [job, danger] of [["cottage", "doze"], ["lighthouse", "fog"]]) {
-    const g = dayBefore(9);
-    g.tonight = { more: "wind", none: "pirates" };
-    assert.ok(isThere(g, job));
-    Object.assign(g, none(danger));
-    assert.ok(!isThere(g, job), `${job} without ${danger}`);
-    assert.ok(!isThere(dayBefore(DANGERS[danger].from - 1), job));
-  }
+  const g = dayBefore(9);
+  g.tonight = { more: "wind", none: "pirates" };
+  assert.ok(isThere(g, "lighthouse"));
+  Object.assign(g, none("fog"));
+  assert.ok(!isThere(g, "lighthouse"), "no fog, nothing to clean the lens for");
+  assert.ok(!isThere(dayBefore(DANGERS.fog.from - 1), "lighthouse"));
   assert.ok(isThere(dayBefore(2, { rescued: 1 }), "camp"));
 });
 
 test("what's done about a danger takes one off how much of it there is, tonight only", () => {
-  for (const [job, danger] of [["dock", "monsters"], ["cottage", "doze"], ["lighthouse", "fog"]]) {
+  for (const [job, danger] of [["dock", "monsters"], ["lighthouse", "fog"]]) {
     const g = dayBefore(9);
     for (const [tonight, before] of [[{ more: danger, none: "wind" }, 2], [{ more: "wind", none: "pirates" }, 1]]) {
       Object.assign(g, { tonight, eased: {}, day: { left: 3, done: {}, beach: [] } });
@@ -71,7 +69,6 @@ test("what's done about a danger takes one off how much of it there is, tonight 
     startNight(g);
     // The fog is still there, and the light shows what's in it (fog.test.js).
     if (danger === "fog") assert.ok(g.fog.length);
-    if (danger === "doze") assert.equal(g.nextDoze, Infinity);
     g.mode = "ashore";
     getReady(g);
     assert.deepEqual(g.eased, {});
@@ -80,7 +77,7 @@ test("what's done about a danger takes one off how much of it there is, tonight 
 
 test("a fed monster takes fewer boats from somebody who ignores the bubbles", () => {
   for (const size of Object.values(WINDOWS)) {
-    const lost = (tonight) => shareLost({ night: 7, size, tonight, play: (g) => leads(g, { dodges: false }) }, 40);
+    const lost = (tonight) => shareLost({ night: 7, size, tonight, play: (g) => leads(g, { dodges: false }) }, 80);
     assert.ok(lost({ none: "monsters", more: "" }) < lost(null) - 0.03);
   }
 });
@@ -133,7 +130,7 @@ test("there's always enough on the beach for one of the three things, and more a
     const all = Object.fromEntries(STUFF.map((what) => [what, beach.filter((thing) => thing === what).length]));
     assert.ok(g.offer.some((id) => parts({ bag: all }, id).every(Boolean)));
   }
-  for (const [id, { needs }] of Object.entries(UPGRADES)) assert.ok(needs.length > 1 && needs.length <= CARRY && needs.every((what) => STUFF.includes(what)), id);
+  for (const [id, { needs, trial }] of Object.entries(UPGRADES)) if (!trial) assert.ok(needs.length > 1 && needs.length <= CARRY && needs.every((what) => STUFF.includes(what)), id);
 });
 
 test("only three things can be carried home, and what's made uses them up", () => {
@@ -228,15 +225,16 @@ test("there are words for each thing to do, for what comes of it, and for each l
   assert.deepEqual(Object.keys(THINGS), [...STUFF, "bottle"]);
   const g = dayBefore(9, { rescued: 1, bag: { plank: 3, rope: 3, iron: 3, glass: 3 } });
   g.day.left = 9;
+  g.tonight = { more: "wind", none: "pirates" };
   assert.ok(!cameOf(g, askFor(g, "sailor")).includes("undefined"));
-  for (const id of ["dock", "lighthouse", "cottage", "garden"]) {
+  for (const id of ["dock", "lighthouse", "garden"]) {
     assert.ok(DO[id].does(g).length > 10 && !DO[id].does(g).includes("undefined"), id);
     assert.ok(!cameOf(g, doJob(g, id)).includes("undefined"), id);
   }
   g.day.beach = ["plank", "bottle", "plank", "iron"];
   assert.match(cameOf(g, comb(g, [0, 1, 2])), /^You brought back 2 planks\./);
   assert.match(cameOf(g, make(g, g.offer[0])), / finished\. /);
-  assert.deepEqual(boardOf(g).filter(({ sorted }) => sorted).map(({ id }) => id).sort(), ["doze", "fog", "monsters"]);
+  assert.deepEqual(boardOf(g).filter(({ sorted }) => sorted).map(({ id }) => id).sort(), ["fog", "monsters"]);
 });
 
 test("a page that's loaded again goes on with the same day", () => {

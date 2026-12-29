@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { placeFor, shore } from "../src/place.js";
-import { ADRIFT, BOARDING, atSea, BLINDED, DUSK, farOut, FISHING, isAsleep, isUp, newGame, NODDING, onRocks, PIRATES_ROOM, pool, reaches, seenFrom, startNight, step, useTool, wake } from "../src/sea.js";
+import { ADRIFT, BOARDING, atSea, BLINDED, DUSK, farOut, FISHING, isUp, newGame, onRocks, PIRATES_ROOM, pool, reaches, seenFrom, startNight, step, useTool } from "../src/sea.js";
 import { leads, playNight, seeded, WINDOWS } from "./player.js";
 
 const game = (night = 1, seed = 1) => {
@@ -246,35 +246,6 @@ test("a boat that sails off the side comes back", () => {
     for (let i = 0; i < 300; i++) step(g, 1 / 30), (out += g.boats[0].x < -4 ? 1 / 30 : 0);
     assert.ok(g.boats[0].x > 6 && out < 3, `${out} seconds out of sight`);
   }
-});
-
-// ===== Staying awake =====
-
-test("the keeper nods, falls asleep with the light on, and has to be woken", () => {
-  const g = newGame(placeFor(...WINDOWS.computer), seeded(5));
-  g.night = 4;
-  startNight(g);
-  Object.assign(g, { nextDoze: 1, nextMonster: Infinity, duePirates: [], rocks: [], shining: true, due: [0], supplies: 30 });
-  assert.ok(run(g, 1.2).some((e) => e.what === "nodding"));
-  run(g, NODDING - 1);
-  assert.ok(g.lit && !isAsleep(g), "there's time to stop it");
-  assert.ok(run(g, 1.2).some((e) => e.what === "asleep"));
-  assert.equal(g.lit, false);
-  const oil = g.oil;
-  run(g, 2);
-  assert.deepEqual([g.lit, g.oil], [false, oil]);
-  assert.equal(wake(g), true);
-  assert.equal(wake(g), false);
-  run(g, 0.1);
-  assert.equal(g.lit, true);
-  assert.equal(g.nextDoze, Infinity, "once a night at first");
-});
-
-test("nobody gets sleepy before night 4, or while sirens are out", () => {
-  for (const night of [1, 2, 3]) for (let seed = 1; seed <= 10; seed++) playNight({ night, size: WINDOWS.computer, seed, watch: (g, all) => assert.ok(!all.some((e) => e.what === "nodding")) });
-  for (let seed = 1; seed <= 25; seed++) playNight({ night: 7, size: WINDOWS.computer, seed, play: (g) => leads(g, { chases: false, wakes: false }), watch: (g, all) => {
-    assert.ok(!(g.sirens && g.doze && all.some((e) => e.what === "nodding" || e.what === "singing")));
-  } });
 });
 
 // ===== The fishing boat =====

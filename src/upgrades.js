@@ -8,6 +8,8 @@
  * `from` is the first night it's any use on.
  * `needs` is what it's made of in the shed (day.js).
  * `hidden` ones have to be found.
+ * `trial` ones are only on the test page so far (29 December 2026). Each gives something and takes something away, so that a whole run is played another way,
+ * where the others mostly make it safer. The shed never makes them, no run finds them, and the log doesn't know them.
  */
 export const UPGRADES = {
   rudder: { name: "New rudders", does: "Boats turn to the light faster.", needs: ["plank", "iron"] },
@@ -27,8 +29,12 @@ export const UPGRADES = {
   rescue: { name: "Rescue boat", does: "Once a night, lead it to sailors in the water and back.", needs: ["plank", "rope", "iron"], from: 2, hidden: true },
   decoy: { name: "Decoy boat", does: "Pirates chase it into rocks, or take it and leave. It stays out.", needs: ["plank", "plank", "rope"], from: 3, hidden: true },
   lightship: { name: "Lightship", does: "Send it out, and it stays. Two boats a night can wait at it.", needs: ["plank", "plank", "glass"], from: 2, hidden: true },
+  warning: { name: "Warning light", does: "Boats, pirates and sea monsters flee from it. Your own boats don't.", trial: true },
+  giant: { name: "Giant lamp", does: "Twice as wide, and it shows boats the rocks. It uses 3 times the oil.", trial: true },
+  heavy: { name: "Full holds", does: "Boats bring 8 supplies instead of 4, but they're slow to turn.", trial: true },
 };
 const IDS = Object.keys(UPGRADES);
+export const TRIALS = IDS.filter((id) => UPGRADES[id].trial);
 
 /** 1 if the player has it in this run, and 0 if not. */
 export const has = (game, id) => game.has[id] ?? 0;
@@ -48,7 +54,7 @@ function some(game, ids, count) {
 
 /** The three that the shed can make today. Fewer once there aren't three left. */
 export function offerThree(game) {
-  return some(game, IDS.filter((id) => (!UPGRADES[id].hidden || game.found.includes(id)) && (UPGRADES[id].from ?? 1) <= game.night && canHave(game, id)), 3);
+  return some(game, IDS.filter((id) => !UPGRADES[id].trial && (!UPGRADES[id].hidden || game.found.includes(id)) && (UPGRADES[id].from ?? 1) <= game.night && canHave(game, id)), 3);
 }
 
 /** Takes one of the ones on offer. Answers whether it was one of them. */

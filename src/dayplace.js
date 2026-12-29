@@ -45,7 +45,6 @@ export function ground({ top, slope, sand, beach }, x) {
 const SPOTS = {
   dock: (p) => [p.dock.x + 6, p.dock.y],
   lighthouse: (p) => [p.doors.lighthouse, p.top],
-  cottage: (p) => [p.cottage + 15, p.top],
   camp: (p) => [p.camp - 7, p.top],
   garden: (p) => [p.garden - 24, p.top],
   shed: (p) => [p.shed - 4, p.top],
@@ -61,6 +60,6 @@ export function homeOf(isle, who, there, gathered) {
   return HOMES[who](isle) + (who === "cook" && there.includes("sailor") ? 11 : 0);
 }
 /** Where the arrow over each of them points: the middle of it, and how high it is there. */
-export const signOf = ({ dock, tower, top, cottage, camp, garden, shed, sand, beach }, id) => ({
-  dock: [dock.x + 6, dock.y - 20], lighthouse: [tower, top - 21], cottage: [cottage + 15, top - 46], camp: [camp + 1, top - 26], garden: [garden, top - 31], shed: [shed, top - 42], beach: [sand + 40, beach - 21],
+export const signOf = ({ dock, tower, top, camp, garden, shed, sand, beach }, id) => ({
+  dock: [dock.x + 6, dock.y - 20], lighthouse: [tower, top - 21], camp: [camp + 1, top - 26], garden: [garden, top - 31], shed: [shed, top - 42], beach: [sand + 40, beach - 21],
 })[id];

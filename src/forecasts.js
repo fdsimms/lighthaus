@@ -10,7 +10,6 @@
 export const DANGERS = {
   monsters: { name: "Sea monsters", from: 2, does: "More of them come up.", none: "Fewer sea monsters." },
   pirates: { name: "Pirates", from: 3, does: "More of their ships come.", none: "No pirates." },
-  doze: { name: "Tired keeper", from: 4, does: "He keeps nodding off.", none: "The keeper stays awake." },
   wind: { name: "Strong wind", from: 5, does: "It blows the boats in fast.", none: "No wind." },
   sirens: { name: "Sirens", from: 6, does: "They come early and return.", none: "No sirens." },
   fog: { name: "Thick fog", from: 7, does: "It hides more of the rocks.", none: "No fog." },

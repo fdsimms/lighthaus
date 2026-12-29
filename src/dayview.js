@@ -271,7 +271,6 @@ export function makeDayView(canvas, calm) {
       p.restore();
       return box(p, "#8a78a8", tower - 14, lamp + 6, 29, 1);
     }
-    if (scene?.id === "cottage" && scene.t > 0.4) return;
     if (scene?.id === "camp") {
       // On his crate.
       p.save();
@@ -339,7 +338,7 @@ export function makeDayView(canvas, calm) {
 
   // ===== Over everything, in its own colors =====
   function drawOver(game, s) {
-    const { cottage, top, dock, finds } = place, { scene } = s, still = calm.matches;
+    const { dock, finds } = place, { scene } = s, still = calm.matches;
     if (!scene && !s.leaving && !game.forecasts.length) {
       // An arrow over everything there's still time for, and then over the way in.
       const bob = still ? 0 : Math.round(Math.sin(clock * 3.2)), over = isOver(game);
@@ -358,14 +357,6 @@ export function makeDayView(canvas, calm) {
       const { x, y } = finds[i], up = still ? 0 : Math.round(Math.sin(clock * 4 + i));
       box(g, "#ffffff", x + 4, y - 9 + up, 1, 3);
       box(g, "#ffffff", x + 3, y - 8 + up, 3, 1);
-    }
-    // Asleep in the cottage.
-    if (scene?.id === "cottage" && scene.t > 0.8) for (let i = 0; i < 3; i++) {
-      const up = ((scene.t - 0.8) * 0.45 + i / 3) % 1, x = Math.round(cottage + 16 + up * 9 + Math.sin(up * 7) * 2), y = Math.round(top - 24 - up * 24);
-      g.globalAlpha = clamp((1 - up) * 1.6, 0, 1);
-      for (const [dx, dy, w, h] of [[0, 0, 5, 1], [3, 1, 1, 1], [2, 2, 1, 1], [1, 3, 1, 1], [0, 4, 5, 1]]) box(g, "#2b1c33", x + dx - 1, y + dy - 1, w + 2, h + 2);
-      for (const [dx, dy, w, h] of [[0, 0, 5, 1], [3, 1, 1, 1], [2, 2, 1, 1], [1, 3, 1, 1], [0, 4, 5, 1]]) box(g, "#ffffff", x + dx, y + dy, w, h);
-      g.globalAlpha = 1;
     }
     for (const h of hearts) if (h.t > 0) {
       g.globalAlpha = clamp(2 - h.t, 0, 1);

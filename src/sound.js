@@ -167,13 +167,6 @@ export const sounds = {
     tone(pitch, last ? 3.4 : 1.1, "triangle", 0.13, 0, { late: i * 0.42, attack: 0.03, far: 0.7 });
     if (last) tone(73.42, 3.6, "sine", 0.16, 0, { late: i * 0.42, attack: 0.05, far: 0.4 });
   }),
-  /** A slow yawn. */
-  yawn() {
-    tone(330, 1, "sine", 0.09, -150, { attack: 0.2 });
-    tone(495, 0.8, "sine", 0.03, -220, { attack: 0.2 });
-    hiss(0.9, 900, 400, 0.035, { attack: 0.25 });
-  },
-  awake: () => [440, 659.26].forEach((pitch, i) => tone(pitch, 0.18, "triangle", 0.09, 0, { late: i * 0.08 })),
   blast() {
     thud(110, 1.2, 0.45);
     hiss(1.3, 2200, 90, 0.42, { attack: 0.002, far: 0.6, kind: "lowpass" });

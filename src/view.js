@@ -5,10 +5,10 @@ import { inFog } from "./fog.js";
 import { drawNorthernLights, drawSnow, makeFrost } from "./frost.js";
 import { drawWhale } from "./whales.js";
 import { CLIMB, isAt, onPath } from "./island.js";
-import { adriftOn, blinded, boatPicture, catches, keeperOf, leaping, monster, notes, paper, rockPicture, siren } from "./pictures.js";
+import { adriftOn, blinded, boatPicture, cargoes, catches, keeperOf, leaping, monster, notes, paper, rockPicture, siren } from "./pictures.js";
 import { shore } from "./place.js";
 import { drawScenery, MOON, moonAt, sunsetAt } from "./scenery.js";
-import { ADRIFT, BOARDING, DOCK_LAMP, DUSK, GRIP, hasRoom, HOLDS_ON, isAsleep, isCalled, isHidden, isUp, LIGHTSHIP, NODDING, pool, REACH, seenFrom, singing, SINKING, STAYS, UNDER } from "./sea.js";
+import { ADRIFT, BOARDING, DOCK_LAMP, DUSK, GRIP, hasRoom, HOLDS_ON, isCalled, isGiant, isHidden, isUp, LIGHTSHIP, pool, REACH, seenFrom, singing, SINKING, STAYS, UNDER } from "./sea.js";
 import { calm } from "./settings.js";
 import { cloudsOf, coastOf, drawClouds, glow as shine, milkyWay } from "./sky.js";
 import { makeTraces } from "./traces.js";
@@ -74,9 +74,7 @@ export function makeView(canvas, icy = false) {
 
   /** What moves without being part of the rules: the light coming on, what flies about, the keeper's arms. */
   function move(game, dt) {
-    // It flickers while the keeper nods, faster and faster. With reduced motion it just gets dimmer.
-    const nods = isAsleep(game) ? 1 : game.doze / NODDING, dips = calm.matches ? nods * 0.5 : Math.sin(game.doze * (5 + nods * 9)) > 0.75 - nods * 0.5 ? 0.35 + nods * 0.35 : 0;
-    glow += ((game.lit ? 1 - (game.doze ? dips : 0) : 0) - glow) * Math.min(1, dt * 14);
+    glow += (game.lit - glow) * Math.min(1, dt * 14);
     wave = Math.max(0, wave - dt);
     // The light gets narrower and wider instead of jumping.
     const now = { pool: pool(game), seen: seenFrom(game) }, part = Math.min(1, dt * 12);
@@ -423,11 +421,13 @@ export function makeView(canvas, icy = false) {
     }
   }
 
+  /** Where its crates stand: how far from its back, and how far down in its picture the deck is. */
+  const cargoOn = (boat, how) => (boat.fishing ? [8, 4] : boat.steam ? [2, 4] : how === "near" ? [1, 11] : [1, 6]);
   /** Its picture, where that goes, and how much of it is under water. */
   function standing(game, boat, isLit) {
     const picture = boatPicture(boat, sizeOf(game.place, boat.y))[isLit ? "lit" : "dark"], { width: w, height: h } = picture;
-    // One that a whale rammed is low in the water.
-    const under = boat.sunk ? Math.min(h, Math.round(boat.sunk * 9)) : boat.leaks && !boat.docked ? 2 : 0;
+    // One that a whale rammed is low in the water, and so is one with full holds.
+    const under = boat.sunk ? Math.min(h, Math.round(boat.sunk * 9)) : (boat.leaks || boat.heavy) && !boat.docked ? 2 : 0;
     return { picture, w, h, under, x: Math.round(boat.x - w / 2), y: Math.round(boat.y - h + 3) + Math.round(Math.sin(game.clock * 2 + boat.rocking) * 0.9) + under };
   }
 
@@ -443,6 +443,10 @@ export function makeView(canvas, icy = false) {
       p.drawImage(picture, 0, 0, w, h - under, 0, y, w, h - under);
       const pile = !boat.sunk && boat.net > 0.08 && catches[Math.min(catches.length, Math.ceil(boat.net * catches.length)) - 1][isLit ? "lit" : "dark"];
       if (pile) p.drawImage(pile, 0, y + 8 - pile.height);
+      if (boat.heavy && !boat.docked && boat.sunk < 0.2) {
+        const [from, floor] = cargoOn(boat, sizeOf(game.place, boat.y)), crates = cargoes[w > 15 && !boat.fishing ? "near" : "far"][isLit ? "lit" : "dark"];
+        p.drawImage(crates, from, y + floor - crates.height);
+      }
       p.restore();
     }
     if (boat.sunk) return;
@@ -456,7 +460,7 @@ export function makeView(canvas, icy = false) {
         p.fillRect(Math.round(boat.x + (boat.left ? far : -far - long)), y + h - under + (i % 2), long, 1);
       }
     }
-    if (under) {
+    if (under && boat.leaks) {
       // The crew throws the water back out.
       p.fillStyle = "#8fe0ff";
       for (let i = 0; i < 6; i++) {
@@ -617,11 +621,12 @@ export function makeView(canvas, icy = false) {
   // ===== The light =====
   function drawLight(game) {
     const { aim, clock, place } = game, { tower, lamp, W, horizon } = place, { pool: { x: rx, y: ry }, seen } = size;
+    const pushes = has(game, "warning"), beam = pushes ? "#a9dcff" : isGiant(game) ? "#fff6d8" : "#ffe896", bright = isGiant(game) ? 1.5 : 1;
     const far = Math.hypot(aim.x - tower, aim.y - lamp) || 1, px = -(aim.y - lamp) / far, py = (aim.x - tower) / far;
-    g.fillStyle = "#ffe896";
+    g.fillStyle = beam;
     for (const wide of [1, 0.55]) {
       const r = wide / Math.sqrt((px / rx) ** 2 + (py / ry) ** 2);
-      g.globalAlpha = glow * 0.15;
+      g.globalAlpha = glow * 0.15 * bright;
       g.beginPath();
       g.moveTo(tower + px * 3, lamp + py * 3);
       g.lineTo(aim.x + px * r, aim.y + py * r);
@@ -630,21 +635,29 @@ export function makeView(canvas, icy = false) {
       g.fill();
     }
     // How far away boats see it.
-    g.fillStyle = "#ffe896";
-    g.globalAlpha = glow * 0.35;
+    g.fillStyle = beam;
     const dots = Math.round((seen.x + seen.y) / 1.7);
-    for (let i = 0; i < dots; i++) {
-      const a = (i / dots) * Math.PI * 2 + clock * 0.06, x = Math.round(aim.x + Math.cos(a) * seen.x), y = Math.round(aim.y + Math.sin(a) * seen.y);
-      if (y > horizon + 1) g.fillRect(x, y, 1, 1);
+    const ring = (part, much) => {
+      g.globalAlpha = glow * much;
+      for (let i = 0; i < dots; i++) {
+        const a = (i / dots) * Math.PI * 2 + clock * 0.06, x = Math.round(aim.x + Math.cos(a) * seen.x * part), y = Math.round(aim.y + Math.sin(a) * seen.y * part);
+        if (y > horizon + 1) g.fillRect(x, y, 1, 1);
+      }
+    };
+    ring(1, 0.35);
+    // A warning light sends rings out, because it pushes.
+    if (pushes) for (const late of [0, 0.5]) {
+      const t = calm.matches ? 0.3 + late * 0.7 : (clock * 0.55 + late) % 1;
+      ring(0.42 + t * 0.56, 0.85 * Math.sin(Math.PI * t));
     }
     // The whole sea as it is in the light, of which only what's in the pool is shown.
     lit.drawImage(scenery.lit, 0, 0);
     drawWaves(lit, waves, seaLook("lit"), time, aim.x - rx * 1.2, aim.x + rx * 1.2);
     drawPath(lit, place, seaLook("lit"), moonAt(place).x, time);
     drawSurf(lit, place, seaLook("lit"), time);
-    if (has(game, "red")) {
-      lit.globalAlpha = 0.34;
-      lit.fillStyle = "#ff3048";
+    if (has(game, "red") || pushes) {
+      lit.globalAlpha = has(game, "red") ? 0.34 : 0.22;
+      lit.fillStyle = has(game, "red") ? "#ff3048" : "#7cc8ff";
       lit.fillRect(0, 0, W, place.H);
       lit.globalAlpha = 1;
     }
@@ -779,26 +792,6 @@ export function makeView(canvas, icy = false) {
     things(p, game, isLit || dawn > 0.5, [...game.boats, ...game.specials, ...game.pirates, ...game.monsters, ...game.adrift, ...game.drift, ...game.under, ...game.boarding].filter((o) => near(o.boat ?? o.grabbed ?? o)));
   }
 
-  /** The bubble says where to tap, and it's wide enough to find on a phone. */
-  function drawAsleep(tower, lamp, clock, { sleepy }) {
-    const nod = Math.sin(clock * 3) > 0 ? 1 : 0;
-    g.drawImage(sleepy, tower - 15, lamp - 5 + nod);
-    railing(tower, lamp);
-    const x = tower - 31, y = lamp - 20 - (calm.matches ? 0 : nod);
-    g.fillStyle = "#1d1428";
-    g.fillRect(x, y + 1, 19, 12);
-    g.fillRect(x + 1, y, 17, 14);
-    g.fillStyle = "#fff4d6";
-    g.fillRect(x + 1, y + 1, 17, 12);
-    g.fillRect(x + 14, y + 13, 3, 2);
-    g.fillRect(x + 15, y + 15, 2, 1);
-    g.fillStyle = "#34507e";
-    for (const [zx, zy, size] of [[3, 6, 4], [8, 4, 3], [12, 3, 3]]) {
-      g.fillRect(x + zx, y + zy, size, 1);
-      g.fillRect(x + zx, y + zy + size, size, 1);
-      for (let i = 1; i < size; i++) g.fillRect(x + zx + size - 1 - i, y + zy + i, 1, 1);
-    }
-  }
   function railing(tower, lamp) {
     g.fillStyle = "#3a2c4e";
     g.fillRect(tower - 14, lamp + 10, 11, 1);
@@ -811,8 +804,7 @@ export function makeView(canvas, icy = false) {
    * idea, 29 December 2026: he used to be up there all at once), and in the morning the same way back.
    */
   function drawUpThere(game, who) {
-    const { place: { tower, lamp, top }, keeper: { inside }, doze, clock, ending } = game;
-    if (doze) return drawAsleep(tower, lamp, clock, who);
+    const { place: { tower, lamp, top }, keeper: { inside }, ending } = game;
     // How far out of the hatch he is, from 0 to 1.
     const out = calm.matches ? 1 : inside < CLIMB + RISE ? ease(inside, CLIMB, CLIMB + RISE) : 1 - ease(ending, 1, 1 + RISE);
     if (out < 1 && inside < STEPS_IN) return drawInDoor(tower, top, who, 1 - inside / STEPS_IN);
@@ -1016,12 +1008,13 @@ export function makeView(canvas, icy = false) {
     shine(g, place.dock.x + 1, place.dock.y - 4, 9, "#ff9d3d", 0.4 * (1 - dawn));
   }
 
-  function drawLamp({ mode, place: { tower, lamp } }) {
+  function drawLamp(game) {
+    const { mode, place: { tower, lamp } } = game, pushes = has(game, "warning"), giant = isGiant(game);
     if (mode === "over") return;
-    g.fillStyle = glow > 0.4 ? "#fffbe0" : "#c98f4a";
+    g.fillStyle = glow > 0.4 ? pushes ? "#e6f6ff" : "#fffbe0" : "#c98f4a";
     g.fillRect(tower - 3, lamp - 3, 7, 8);
     if (glow <= 0.1) return;
-    shine(g, tower, lamp, 21, "#ffb84d", 0.75 * glow);
+    shine(g, tower, lamp, giant ? 34 : 21, pushes ? "#6fbcff" : giant ? "#ffd98a" : "#ffb84d", 0.75 * glow);
   }
 
   function draw(game, hint = null) {

@@ -93,7 +93,7 @@ test("no night starts with too little to get through it", () => {
       if (shipIsIn(game) && !stay(game)) break;
       if (game.forecasts.length) pickForecast(game, game.forecasts[0]);
       // Someone who makes things first, and picks the garden only when they have to.
-      if (game.day) spendDay(game, ["make", "dock", "cottage", "garden"]);
+      if (game.day) spendDay(game, ["make", "dock", "garden"]);
       assert.ok(!mustPick(game));
       startNight(game);
       assert.ok(!isLost(game), `night ${game.night}, ${seed}`);

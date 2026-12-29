@@ -3,9 +3,8 @@
 A small pixel art game for a phone or a computer. You keep the light: hold on the water to shine it there, and boats sail toward
 it. Lead them past the rocks to the dock before the oil runs out. Boats that follow the light don't look out for each other, and two that hit each
 other both sink, so make the light narrow to lead one at a time. Bubbles mean a sea monster is coming up. Pirates steer around the rocks, unless
-you shine the light on one. Boats only listen to sirens until the light chases those off. The fishing boat goes to the fish first. The keeper
-gets sleepy on later nights, and the light goes out until you wake him. Boats bring your
-supplies, and every night uses more of them than the one before. A boat that picks up sailors in the water, and gets in, brings some of what they had with it. Sailors
+you shine the light on one. Boats only listen to sirens until the light chases those off. The fishing boat goes to the fish first.
+Boats bring your supplies, and every night uses more of them than the one before. A boat that picks up sailors in the water, and gets in, brings some of what they had with it. Sailors
 nobody picks up drown. Run out of supplies and it's over.
 
 Some nights somebody is out there who's looking for a home: a cook, a carpenter, a pirate who's done with it, a balloonist or a singer. Two of them have a boat
@@ -18,7 +17,6 @@ changes the night:
 - Build one of three upgrades out of them in the shed. It lasts until the run is over.
 - Pick the sunflowers. The seeds are supplies, and there are more of them if you wait.
 - Feed the sea monster, and it leaves your boats alone that night. After three days in a row it's on your side.
-- Take a nap, so the keeper stays awake.
 - Clean the lens, so the light shows the rocks in the fog.
 - Have breakfast with a sailor you got out of the water. He helps you, so there's time for one more thing.
 - Ask one of the people who live on the island for help. It takes no time, but nobody helps two days in a row. The cook has 2 more supplies, the carpenter saves
@@ -37,7 +35,8 @@ found, the people who live on the island, your longest run and how many times yo
 The keeper's log counts what you've done in every run, and has 23 feats to go for. Some of them are worth another coat for the keeper or another color for the lighthouse. None of them makes a
 night any easier.
 
-`test.html` is for trying things out: pick a night, how much of each danger there is, any upgrades and boats, and who lives on the island or is out there, and play that night, or the day before it. Nothing ends it early, or you can go on from there until your supplies run out, as in the game. It doesn't touch what's kept from the game.
+`test.html` is for trying things out: pick a night, how much of each danger there is, any upgrades and boats, and who lives on the island or is out there, and play that night, or the day before it. Nothing ends it early, or you can go on from there until your supplies run out, as in the game. Three upgrades are only there so far, to find out whether
+they make a night play another way: a light that boats flee from, a giant lamp that eats oil, and boats that bring twice as much and are slow to turn. It doesn't touch what's kept from the game.
 
 `ice.html` is a test on its own: five nights on an icy sea. Boats sink on ice, which the light melts. Icebergs drift past, and killer whales hunt the boats until you lead them to the fish.
 
@@ -53,10 +52,10 @@ Then open http://localhost:5173, http://localhost:5173/test.html to try things o
 opening `index.html` by itself doesn't: browsers don't load a page's modules from a file.)
 
 Hold the mouse or a finger on the water to shine the light. The arrow keys and Space do the same. N or the mouse wheel makes the light narrow or
-wide. 1, 2 and 3 use the oil, the rope and the key, 4 rings the bell and 5 sends out your next boat, if you have them. Click the keeper or press
-Enter to wake him up. P or Esc pauses, and M mutes everything.
+wide. 1, 2 and 3 use the oil, the rope and the key, 4 rings the bell and 5 sends out your next boat, if you have them. P or Esc
+pauses, and M mutes everything.
 
-Between nights, click or tap where the keeper should go, or use the left and right arrow keys. Up makes him look out at the sea, and down turns him back around. The buttons at the bottom take him straight to what there is to do, and so do the keys 1 to 7.
+Between nights, click or tap where the keeper should go, or use the left and right arrow keys. Up makes him look out at the sea, and down turns him back around. The buttons at the bottom take him straight to what there is to do, and so do the keys 1 to 6.
 Enter or Space presses the yellow button, and Esc is Not now. On the title and on panels, the arrow keys move from one button to the next.
 
 Settings has the volume of the music and of the sounds, less motion, full screen, and a button that erases everything that's kept.

@@ -24,7 +24,7 @@ function met(choice, nights = 6) {
     if (g.fog.length) all.add("fog");
     while (g.mode === "play" && g.clock < 120) {
       play(g);
-      for (const { what } of step(g, 1 / 30)) if (what === "nodding") all.add("doze");
+      step(g, 1 / 30);
       for (const kind of ["monsters", "pirates"]) if (g[kind].length) all.add(kind);
       if (g.sirens) all.add("sirens");
       if (g.boats.some((b) => b.ferry)) all.add("ship");
@@ -36,8 +36,6 @@ function met(choice, nights = 6) {
 
 test("a danger that's picked comes on any night, and one that isn't never does", () => {
   for (const id of Object.keys(none)) for (const night of [1, 9]) {
-    // The keeper doesn't fall asleep before the first night's only boat is in.
-    if (id === "doze" && night === 1) continue;
     const came = met({ night, dangers: { ...none, [id]: 2 } });
     assert.deepEqual([...came].filter((other) => other !== id), [], `${id}, night ${night}`);
     if (night === 9 || ["fish", "wind", "fog", "ship"].includes(id)) assert.ok(came.has(id), `${id}, night ${night}`);
@@ -74,9 +72,9 @@ test("a choice from another version of the game is made into one that works", ()
 test("the day before any night can be tried, with everything a day can have", () => {
   for (const [night, ends] of [[1, "never"], [7, "never"], [9, "supplies"]]) {
     const g = newGame(placeFor(...WINDOWS.computer), seeded(night));
-    setUp(g, { night, ends, from: "day", dangers: { ...none, monsters: 1, doze: 2, fog: 1 } });
+    setUp(g, { night, ends, from: "day", dangers: { ...none, monsters: 1, fog: 1 } });
     assert.deepEqual(JOBS.filter((id) => isThere(g, id)), JOBS.filter((id) => id !== "garden" || ends === "supplies"));
-    assert.ok(askFor(g, "sailor") && doJob(g, "cottage"));
+    assert.ok(askFor(g, "sailor") && doJob(g, "lighthouse"));
     assert.equal(doJob(g, "dock").tamed, true);
     startNight(g);
     assert.equal(g.mode, "play");

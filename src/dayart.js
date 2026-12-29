@@ -17,7 +17,6 @@ export const icons = {
   sun: svg(["....g....", ".g..g..g.", "..ggggg..", "..gcggg..", "ggggggggg", "..ggggg..", "..ggggg..", ".g..g..g.", "....g...."]),
   dock: svg(FISH),
   lighthouse: svg(["....k.......", "...rrr......", "..rrrrr.....", "..cgggc..W..", "..cgggc.WWW.", "..cgggc..W..", ".mmmmmmm....", "..ccccc.....", "..rrrrr..W..", "..ccccc.WWW.", ".rrrrrrr.W..", ".ccccccc...."]),
-  cottage: DANGER_ICONS.doze,
   rocks: svg(["....kkkk....", "...k....k...", "...rrrrrr...", "..rrrrrrrr..", "...gggggg...", "...ggcCgg...", "...gcccgg...", "...gggggg...", "..rrrrrrrr..", "...rrrrrr...", "............", "............"]),
   camp: svg(["......r.....", ".....rr.....", ".....rgr....", "....rggr.r..", "...rrggrrr..", "...rgggggr..", "..rrgccggr..", "..rggcccgr..", "...rgcccr...", ".bb.gccg.bb.", "..ttbbbbtt..", ".bbtt..ttbb."]),
   garden: svg(["...g.g.g..", "..gggggg..", ".gghhhhgg.", "..ghhhhg..", ".gghhhhgg.", "..gggggg..", "...gGGg...", "..G.GG....", ".GGGGG.GG.", "....GGGG..", "....GG...."]),

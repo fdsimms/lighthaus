@@ -37,7 +37,7 @@ else if (what === "upgrades") {
     const list = Array.from({ length: 50 }, (_, i) => playRun({ size: WINDOWS[name], seed: i + 1, ...options }).night).sort((a, b) => a - b);
     return `night ${list[25]} (8 in 10 between ${list[5]} and ${list[44]})`;
   };
-  console.log(`\nWhere a run ends, for a player more like a person, ${name}\nDoes nothing by day: ${middle({ day: () => {} })}\nMakes nothing: ${middle({ day: ["camp", "need", "dock", "cottage", "lighthouse", "garden"] })}\nThe first eight: ${middle({})}\nThe first eight, and leaves whoever could move in: ${middle({ play: person({ meets: false }) })}\nAll of them: ${middle({ found: hidden })}\nSails home with all of them: ${gets({})}, and ${gets({ play: (game) => leads(game, { tools: true }) }, 40)} with perfect aim\nThe same, and leaves whoever could move in: ${gets({ play: person({ meets: false }) })}, and ${gets({ play: (game) => leads(game, { tools: true, meets: false }) }, 40)}\nThe same, with everybody living there since an earlier run: ${gets({ people })}, and ${gets({ people, play: (game) => leads(game, { tools: true }) }, 40)}`);
+  console.log(`\nWhere a run ends, for a player more like a person, ${name}\nDoes nothing by day: ${middle({ day: () => {} })}\nMakes nothing: ${middle({ day: ["camp", "need", "dock", "lighthouse", "garden"] })}\nThe first eight: ${middle({})}\nThe first eight, and leaves whoever could move in: ${middle({ play: person({ meets: false }) })}\nAll of them: ${middle({ found: hidden })}\nSails home with all of them: ${gets({})}, and ${gets({ play: (game) => leads(game, { tools: true }) }, 40)} with perfect aim\nThe same, and leaves whoever could move in: ${gets({ play: person({ meets: false }) })}, and ${gets({ play: (game) => leads(game, { tools: true, meets: false }) }, 40)}\nThe same, with everybody living there since an earlier run: ${gets({ people })}, and ${gets({ people, play: (game) => leads(game, { tools: true }) }, 40)}`);
 } else {
   const percent = (night, how) => `${Math.round(shareLost({ night, size: WINDOWS[name], play: (game) => leads(game, how) }, 60) * 100)}%`;
   const table = Object.fromEntries([1, 2, 3, 4, 5, 6, 8, 10].map((night) => [`Night ${night}`, {
@@ -48,7 +48,6 @@ else if (what === "upgrades") {
     "leaves sailors": percent(night, { rescues: false }),
     "doesn't fish": percent(night, { fishes: false }),
     "bunches boats": percent(night, { gathers: true }),
-    "lets them sleep": percent(night, { wakes: false }),
   }]));
   console.log(`\nBoats lost, ${name}`);
   console.table(table);

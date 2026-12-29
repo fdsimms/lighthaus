@@ -14,21 +14,21 @@ import { openLetter, openLog } from "./logpage.js";
 import { makeMenu } from "./menu.js";
 import { dangerOf, sceneOf } from "./mood.js";
 import { playMusic } from "./music.js";
-import { GIFTS, NEW, OWN_BOATS, SIRENS, TOOL_WORDS, WELCOME } from "./nightwords.js";
+import { GIFTS, NEW, OWN_BOATS, SIRENS, TOOL_WORDS, TRIED, WELCOME } from "./nightwords.js";
 import { FOLK, isAboard, isAfloat, isGone, isIn, nameOf } from "./peoplewords.js";
 import { placeFor } from "./place.js";
 import { nightTally, runTally } from "./results.js";
 import { cleanRun, makeSaves, runOf, takeUp } from "./saves.js";
-import { DUSK, moveTo, newGame, nextSpecial, startNight, step, TOOLS, useTool, wake } from "./sea.js";
+import { DUSK, moveTo, newGame, nextSpecial, startNight, step, TOOLS, useTool } from "./sea.js";
 import { calm } from "./settings.js";
 import { openSettings } from "./settingspage.js";
 import { makeSheets } from "./sheets.js";
 import { duck, isQuiet, setQuiet, sounds, wakeSound } from "./sound.js";
-import { BOAT, canStay, counted, CREW, isLost, MOST_LOST, mostYet, uses } from "./supplies.js";
+import { canStay, counted, CREW, isLost, MOST_LOST, mostYet, perBoat, uses } from "./supplies.js";
 import { showTally } from "./tally.js";
 import { setUp } from "./trying.js";
 import { tryPage } from "./trypage.js";
-import { has, UPGRADES } from "./upgrades.js";
+import { has, TRIALS, UPGRADES } from "./upgrades.js";
 import { makeView } from "./view.js";
 
 const $ = (id) => document.getElementById(id);
@@ -73,6 +73,12 @@ function jot(one) {
 
 // ===== Words =====
 let told = []; // the ones that were explained in this run
+/** What's different with an upgrade that's only there to try. Said before anything else, because it changes what to do. */
+function whatsTried() {
+  const id = TRIALS.find((one) => has(game, one) && !told.includes(one));
+  if (id) told.push(id);
+  return TRIED[id];
+}
 function whatsNew() {
   const comes = { boats: true, monsters: isOn(game, "monsters") && much(game, "monsters") && !game.tamed, fish: !!game.fish };
   const id = Object.keys(NEW).find((one) => !told.includes(one) && (comes[one] ?? (isOn(game, one) && much(game, one) > 0)));
@@ -80,7 +86,6 @@ function whatsNew() {
   told.push(id);
   return id === "sirens" ? sirens().tonight : NEW[id];
 }
-const howToWake = (him) => (matchMedia("(pointer: coarse)").matches ? `Tap ${him} to wake him up.` : `Click ${him} or press Enter to wake him up.`);
 const sirens = () => SIRENS[!has(game, "wax")];
 
 let said = "";
@@ -223,11 +228,11 @@ function andThen(adrift) {
   if (!counted(game)) return left > 0 ? ` ${left} more and it's over.${sailors}` : " The run is over.";
   if (isLost(game)) return " There can't be enough supplies for tonight anymore.";
   if (mostYet(game) < need) return ` There can't be enough supplies to stay.${game.boats.some((b) => b.ferry && b.docked) ? "" : " Lead your ship home in."}`;
-  return `${game.supplies < need ? ` You still need ${many(Math.ceil((need - game.supplies) / BOAT), "boat")} tonight.` : ""}${sailors}`;
+  return `${game.supplies < need ? ` You still need ${many(Math.ceil((need - game.supplies) / perBoat(game)), "boat")} tonight.` : ""}${sailors}`;
 }
 /** The same when somebody who could move in was on what sank. That comes first, unless the run is over. */
 const andAfloat = (guests, adrift) => (guests.length && !isLost(game) ? isAfloat(guests) : andThen(adrift));
-const bringing = (boats, crews) => `${boats * BOAT + crews * CREW} supplies`;
+const bringing = (boats, crews) => `${boats * perBoat(game) + crews * CREW} supplies`;
 /** Kept right away, for a page that's closed before the night is over: they stay whatever happens to this run. */
 function movedIn(guests, brought) {
   keep();
@@ -362,11 +367,6 @@ const tell = {
     view.burst("blast", x, y);
     say(sirens ? "You blew up the sirens' rock." : rock ? "You blew up a rock." : monsters ? "You blew up a sea monster." : pirates ? "You blew up the pirates." : "The dynamite went off.");
   },
-  nodding() {
-    sounds.yawn();
-    say(`The keeper is falling asleep. ${howToWake("him")}`);
-  },
-  asleep: () => say(`The light is out. ${howToWake("the keeper")}`),
   collided({ ferry, x, y, adrift, guests }) {
     sounds.crash();
     feel.hit(3.5, true);
@@ -574,7 +574,7 @@ function goDark(dusk) {
   $("offer").hidden = true;
   showHeld();
   const { night, tonight } = game;
-  say(oneNight() ? "Guide the boats in." : tonight?.set && night > 1 ? `Tonight uses ${uses(night)} supplies.\nA boat that gets in brings ${BOAT}.` : icy ? ICE_TONIGHT[night - 1] : night === LAST_NIGHT ? "The last boat tonight is your ship home. Lead it to the dock." : whatsNew() ?? "Guide the boats in.");
+  say(whatsTried() ?? (oneNight() ? "Guide the boats in." : tonight?.set && night > 1 ? `Tonight uses ${uses(night)} supplies.\nA boat that gets in brings ${perBoat(game)}.` : icy ? ICE_TONIGHT[night - 1] : night === LAST_NIGHT ? "The last boat tonight is your ship home. Lead it to the dock." : whatsNew() ?? "Guide the boats in."));
   if (dusk) feel.nightCard(`Night ${night}`, icy ? [] : Object.keys(DANGERS).filter((id) => isOn(game, id) && much(game, id) > 0).map((id) => DANGER_ICONS[id]), game);
   showTop();
   sea.focus({ preventScroll: true });
@@ -657,16 +657,6 @@ function press(button, act) {
   // From the keyboard.
   button.addEventListener("click", (e) => e.detail || act());
 }
-function wakeUp() {
-  if (!wake(game)) return;
-  sounds.awake();
-  say("The keeper is awake again.");
-}
-/** Whether that's the keeper up at the lamp. A finger isn't as exact as the drawing is small, so it's a wide spot around the lamp. */
-const isKeeper = (e) => {
-  const { tower, lamp, size } = game.place;
-  return Math.abs(e.clientX - (tower - 12) * size) < Math.max(26 * size, 44) && Math.abs(e.clientY - (lamp - 4) * size) < Math.max(22 * size, 44);
-};
 let held = false, holder = null; // the finger that holds the light
 const keys = new Set();
 function letGo() {
@@ -683,8 +673,6 @@ sea.addEventListener("pointerdown", (e) => {
   if (paused || menu.isOpen || sheets.isOpen || setup?.open) return;
   e.preventDefault();
   if (day.isOpen) return sea.focus({ preventScroll: true }), day.tap(e);
-  // Another finger can be holding the light, and that one goes on.
-  if (game.doze && game.mode === "play" && isKeeper(e)) return wakeUp();
   held = true;
   holder = e.pointerId;
   if (canWalk()) walkTo(game, e.clientX / game.place.size, e.clientY / game.place.size);
@@ -740,10 +728,6 @@ addEventListener("keydown", (e) => {
     e.preventDefault();
     if (!e.repeat) begin();
     return;
-  }
-  if (key === "Enter" && game.doze) {
-    e.preventDefault();
-    return wakeUp();
   }
   if (TOOLS[key - 1]) return use(TOOLS[key - 1]);
   if (key === "n" && !e.repeat) return setNarrow(!game.narrow);

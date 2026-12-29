@@ -7,7 +7,7 @@ decides what the night is like.
 
 - There's time for 3 things a day. The sun only moves when something is done, so nobody has to hurry.
 - A board says what's coming tonight, so most things are an answer to one of the dangers.
-- Things show up as the dangers do: 4 on the first day, and up to 7.
+- Things show up as the dangers do: 4 on the first day, and up to 6.
 
 | What | What it does |
 |---|---|
@@ -15,7 +15,6 @@ decides what the night is like.
 | Shed | Makes one of three upgrades, for 2 or 3 parts. This took the place of three free cards every morning. |
 | Garden | 2 supplies a day after it was picked, 4 after two days, 6 after three. If tonight takes more than that, it has as much as is missing. |
 | Dock | Feeds the sea monster, and takes one off tonight's sea monsters. After 3 days in a row it's on the keeper's side for the run, and only goes after pirates. |
-| Cottage | A nap takes one off how tired he is. |
 | Lighthouse | With a clean lens, the light shows the rocks in the fog. |
 | Camp | A sailor who was picked up last night has breakfast. It takes no time, and there's time for one more thing that day. |
 
@@ -25,9 +24,11 @@ What was tried and didn't work:
 - Nights that used 4 supplies and 2 more every night: 55 to 90% got home. Now it's 6 and 2 more.
 - A night could start that was already lost. So when there can't be enough for tonight, the last bit of time is kept for the garden (`mustPick`).
 
-What each answer is worth, for a player more like a person on night 7 on a phone held upright: of its boats 53% are lost on a usual night, 48% with the monster fed, 34% with it
-on the keeper's side, and 47% after a nap. Since the fog hides rocks, a clean lens is worth about as much as
-a nap to a simulated person, who forgets one rock in five: 57%, 57% and 46% on night 8, instead of 57%, 57% and 49% (200 nights each).
+What each answer is worth, for a player more like a person on night 7 on a phone held upright: of its boats 53% are lost on a usual night, 48% with the monster fed, and 34% with it
+on the keeper's side. A simulated person forgets one rock in five in the fog. With a clean lens it loses 57%, 57% and 46% of its boats on night 8, instead of 57%, 57% and
+49% (200 nights each).
+
+There was a nap in the cottage too, until 29 December 2026, for a keeper who nodded off at night. That danger is gone (the owner's choice), so the cottage has nothing to do for now.
 
 How whole runs go (upright phone, sideways phone, computer), for a player more like a person. It's 100 runs each for sailing home, and 40 with perfect aim:
 

@@ -155,6 +155,24 @@ const FISH = { s: "#9fd0ee", c: "#eef8ff", w: "#5d7fb8", o: "#ff9a5c", k: "#2b1c
 const PILE = ["...s.s..", "..scsw..", ".wcsoos.", ".sscwsc.", "socsswcs", "wsswocsw"];
 export const catches = PILE.map((_, i) => both(PILE.slice(PILE.length - 1 - i), FISH, 0.15));
 
+/** What's on deck when boats come with full holds (upgrades.js). */
+const CARGO = { t: "#e0b67c", b: "#7d4a35", r: "#5f9fc0", d: "#2f5f86" };
+export const cargoes = {
+  near: both([
+    ".tttt.....",
+    ".tbbt.....",
+    ".tttt.rrr.",
+    "tttttttddd",
+    "tbbttbbrrr",
+    "tttttttddd",
+  ], CARGO, 0.6),
+  far: both([
+    ".tt...",
+    "ttttrr",
+    "tbtbdd",
+  ], CARGO, 0.6),
+};
+
 /** The player's own boats (`SPECIALS`, sea.js). */
 const specials = {
   // A raft with a bundle of dynamite on it. The spark on its fuse is drawn by view.js.
@@ -418,23 +436,6 @@ const away = inCoats([
   "...bB.bB..",
   "...KK.KK..",
 ]);
-/** Nodding off: the head hangs, and the eyes are shut. */
-const sleepy = inCoats([
-  "..........",
-  "..YYyy....",
-  ".Yyyyyo...",
-  "YyyyyyyO..",
-  ".fefeee...",
-  ".ffffyyO..",
-  ".YyyyyyyO.",
-  ".ffyyOyOO.",
-  "...YyyyO..",
-  "...YyOyO..",
-  "...OooOO..",
-  "...bB.bB..",
-  "...bB.bB..",
-  "..Kkk.Kkk.",
-]);
 export const siren = both([
   "...hppp.....",
   "..hppppP....",
@@ -516,7 +517,7 @@ const waving = inCoats([
 /** How the keeper looks, with 1 more at the top and the sides for the line around him. `ago` is 1 for the one who's on his way home, once the next one is there. */
 export const keeperOf = (game, ago = 0) => {
   const coat = coatOf(game, ago);
-  return { still: keeper[coat], away: away[coat], sleepy: sleepy[coat], waving: waving[coat], walking: walking.map((step) => step[coat]) };
+  return { still: keeper[coat], away: away[coat], waving: waving[coat], walking: walking.map((step) => step[coat]) };
 };
 
 // ===== Killer whales =====
@@ -613,7 +614,6 @@ export const ICONS = {
 export const DANGER_ICONS = {
   monsters: icon(["...nnn......", "..nn.nn.....", "..n...n..nn.", ".....nn.nn.n", "....nn..n...", "...nn..nn...", "...nn..nn...", "...nnn.nnn..", "ss.nnn.nnn.s", "..ss..ss..ss"]),
   pirates: icon(["..cccccc..", ".cccccccc.", ".c..cc..c.", ".c..cc..c.", ".ccc..ccc.", "..cccccc..", "..c.cc.c..", "tt......tt", "..tt..tt..", "....tt....", "..tt..tt..", "tt......tt"]),
-  doze: icon(["......ccccc", ".........c.", "........c..", ".......c...", "......ccccc", ".cccc......", "...c.......", "..c........", ".cccc......"]),
   wind: icon(["......sss...", ".....s...s..", ".........s..", "sssssssss...", "............", "ssssssssssss", "...........s", "..ssssss...s", "........s.s.", "......ss...."]),
   sirens: icon(["......gggg", "...ggggggg", "...ggg...g", "...g.....g", "...g.....g", "...g...ggg", ".ggg..gggg", "gggg..ggg.", "ggg......."]),
   fog: icon(["...cccccc...", ".cccccccccc.", "............", "ssssssssss..", "..ssssssssss", "............", "cccccccc....", "...ccccccccc", "............", ".ssssssss..."]),
@@ -636,5 +636,9 @@ export const UPGRADE_ICONS = {
   spare: icon([".....c......", ".....cc.....", ".....ccc....", ".....cccc...", ".....c......", "rrrrrrrrrrrr", ".cccccccccc.", "..rrrrrrrr.."]),
   rescue: icon(["....rrcc....", "...rr..cc...", "...cc..rr...", "....ccrr....", "rrrrrrrrrrrr", ".cccccccccc.", "..rrrrrrrr..", "ss..ss..ss.."]),
   decoy: icon([".....crr....", ".....c......", "..gg.c.gg...", ".gggggggggg.", "tttttttttttt", ".tgtgtgtgtt.", "..bbbbbbbb..", "ss..ss..ss.."]),
+  // The three that are only on the test page so far.
+  warning: icon(["c..........c", ".c..rrrr..c.", "...rccccr...", "..rccccccr..", "..rccsscccr.", "..rccsscccr.", "..rccccccr..", "...rccccr...", ".c..rrrr..c.", "c..........c"]),
+  giant: icon(["..g..gg..g..", "...g....g...", "g...cccc...g", "..gccccccg..", "..cccccccc..", "gccccccccccg", "gccccccccccg", "..cccccccc..", "..gccccccg..", "g...cccc...g", "...g....g...", "..g..gg..g.."]),
+  heavy: icon(["....tttt....", "....tbbt.gg.", ".tttttttt.oo", ".tbbttbbtggg", ".tbbttbbtooo", ".ttttttttggg", "rrrrrrrrrrrr", ".rccccccccr.", "..rrrrrrrr..", "ss..ss..ss.."]),
   lightship: icon(["....gggg....", "....gccg....", "....gggg....", ".....cc.....", "...cccccc...", ".....cc.....", "rrrrrrrrrrrr", ".rccrccrccr.", "..rrrrrrrr..", "ss..ss..ss.."]),
 };

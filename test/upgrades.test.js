@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { placeFor } from "../src/place.js";
-import { ADRIFT, areCalled, BELL, DOCK_LAMP, hasRoom, newGame, nextSpecial, pool, startNight, startOver, step, useTool } from "../src/sea.js";
+import { ADRIFT, areCalled, BELL, DOCK_LAMP, hasRoom, newGame, nextSpecial, pool, seenFrom, startNight, startOver, step, useTool } from "../src/sea.js";
 import { make } from "../src/day.js";
-import { boatsOn } from "../src/supplies.js";
-import { choose, findNew, has, known, offerThree, UPGRADES } from "../src/upgrades.js";
-import { person, playRun, seeded, spendDay, WINDOWS } from "./player.js";
+import { TRIED } from "../src/nightwords.js";
+import { BOAT, boatsOn, mostYet, START } from "../src/supplies.js";
+import { choose, findNew, has, known, offerThree, TRIALS, UPGRADES } from "../src/upgrades.js";
+import { leads, person, playRun, seeded, shareLost, spendDay, WINDOWS } from "./player.js";
 
 const ids = Object.keys(UPGRADES), hidden = ids.filter((id) => UPGRADES[id].hidden);
 /** A night with nothing in it, for putting things where a test wants them. */
@@ -455,13 +456,13 @@ test("with life rings sailors wait all night, and a boat reaches them from farth
   }
 });
 
-test("a red lens scares a monster away while there are only bubbles", () => {
-  for (const red of [0, 1]) {
-    const g = quiet({ red });
+test("a red lens scares a monster away while there are only bubbles, and so does a warning light", () => {
+  for (const [has, scares] of [[{}, false], [{ red: 1 }, true], [{ warning: 1 }, true]]) {
+    const g = quiet(has);
     Object.assign(g, { monsters: [{ x: 80, y: 120, rise: 3, stay: 3, t: 0, nextBubble: 9 }], shining: true, aim: { x: 80, y: 120 } });
     const all = run(g, 3.2);
-    assert.equal(all.some((e) => e.what === "scared"), !!red);
-    assert.equal(all.some((e) => e.what === "surfaced"), !red);
+    assert.equal(all.some((e) => e.what === "scared"), scares);
+    assert.equal(all.some((e) => e.what === "surfaced"), !scares);
   }
 });
 
@@ -521,7 +522,96 @@ test("with the spare boat, one more comes every night", () => {
   assert.equal(due({ spare: 1 }), due({}) + 1);
 });
 
+// ===== Only on the test page so far =====
+
+test("the ones to try are never offered or found in a run, and say what they do on the first night", () => {
+  assert.deepEqual(Object.keys(TRIED).sort(), [...TRIALS].sort());
+  assert.ok(TRIALS.length && !hidden.some((id) => TRIALS.includes(id)));
+  for (let seed = 1; seed <= 30; seed++) {
+    const g = Object.assign(newGame(placeFor(...WINDOWS.computer), seeded(seed)), { night: 9, found: [...ids] });
+    assert.ok(!offerThree(g).some((id) => TRIALS.includes(id)));
+    g.found = [];
+    for (let i = 0; i < hidden.length; i++) findNew(g, true);
+    assert.ok(!g.found.some((id) => TRIALS.includes(id)));
+  }
+});
+
+test("boats and pirates sail away from a warning light, and the player's own boats still follow it", () => {
+  const g = quiet({ warning: 1, rescue: 1 }), y = g.place.horizon + 45, rock = { x: 128, y, r: 6 };
+  Object.assign(g, { rocks: [rock], shining: true, aim: { x: 80, y } });
+  const boat = boatAt(g, 60, y), ship = Object.assign(piratesAt(g, 105, y), { a: 0 });
+  g.specials.push({ kind: "rescue", x: 80, y: y + 25, a: 0, left: false, speed: 12, age: 9, seen: 0, sunk: 0, aboard: 0, guests: [], rocking: 0, gone: false });
+  const [own] = g.specials, all = run(g, 5);
+  assert.ok(boat.x < 45, `${boat.x}`);
+  assert.ok(own.y < y + 14, `${own.y}`);
+  assert.ok(ship.sunk && all.some((e) => e.what === "piratesWrecked"), "they flee onto the rock behind them");
+});
+
+test("a warning light on a rock keeps a boat off it", () => {
+  const sunk = (has) => {
+    const g = quiet(has), y = g.place.horizon + 45;
+    Object.assign(g, { rocks: [{ x: 90, y, r: 6 }], shining: true, aim: { x: 90, y } });
+    const boat = boatAt(g, 45, y + 3);
+    run(g, 6);
+    return boat.sunk > 0;
+  };
+  assert.deepEqual([sunk({}), sunk({ warning: 1 })], [true, false]);
+});
+
+test("the night can be won by pushing the boats, about as well as by leading them", () => {
+  for (const size of Object.values(WINDOWS)) {
+    const lost = (has) => shareLost({ night: 5, size, has, play: (g) => leads(g) }, 25);
+    assert.ok(lost({ warning: 1 }) < lost({}) + 0.12);
+  }
+});
+
+test("a giant lamp is twice as wide and burns 3 times the oil, and without any it's a weak light like any other", () => {
+  const [usual, giant] = [{}, { giant: 1 }].map((has) => Object.assign(quiet(has), { shining: true, aim: { x: 40, y: 150 } }));
+  for (const of of [pool, seenFrom]) assert.ok(Math.abs(of(giant).x / of(usual).x - 2) < 0.001);
+  for (const g of [usual, giant]) run(g, 2);
+  assert.ok(Math.abs((100 - giant.oil) / (100 - usual.oil) - 3) < 0.05);
+  usual.oil = giant.oil = 0;
+  assert.deepEqual(pool(giant), pool(usual));
+});
+
+test("boats that saw a giant lamp steer around a rock, for a while after it goes off too, and not once the oil is gone", () => {
+  const hits = (has, { lit = 9, oil = 100 } = {}) => {
+    const g = quiet(has), y = g.place.horizon + 45;
+    Object.assign(g, { rocks: [{ x: 85, y, r: 6 }], shining: true, aim: { x: 120, y }, oil });
+    const boat = boatAt(g, 40, y + 1);
+    run(g, lit);
+    g.shining = false;
+    run(g, 5 - lit);
+    return boat.sunk > 0;
+  };
+  assert.equal(hits({}), true);
+  assert.equal(hits({ giant: 1 }), false);
+  assert.equal(hits({ giant: 1 }, { lit: 0.5 }), false);
+  assert.equal(hits({ giant: 1 }, { oil: 0, lit: 9 }), true);
+});
+
+test("with full holds a boat brings twice the supplies and turns slowly", () => {
+  const turned = (has) => {
+    const g = quiet(has), boat = boatAt(g, 60, g.place.horizon + 40);
+    Object.assign(g, { rocks: [], shining: true, aim: { x: 60, y: g.place.horizon + 65 } });
+    run(g, 0.4);
+    return boat.a;
+  };
+  assert.ok(turned({ heavy: 1 }) > 0 && turned({ heavy: 1 }) < turned({}) * 0.4);
+  for (const has of [{}, { heavy: 1 }]) {
+    const g = quiet(has), { dock } = g.place, each = BOAT * (has.heavy ? 2 : 1);
+    Object.assign(g, { rocks: [], supplies: START, due: [99, 99] });
+    boatAt(g, dock.x - 8, dock.y + 2, { age: 20, seen: 1 });
+    // Whoever has a boat of their own brings nothing.
+    boatAt(g, 40, dock.y, { who: "cook", guests: [], heavy: false });
+    assert.equal(mostYet(g), START + 3 * each);
+    for (let i = 0; i < 90 && g.supplies === START; i++) step(g, 1 / 30);
+    assert.equal(g.supplies, START + each);
+    assert.equal(mostYet(g), START + 3 * each);
+  }
+});
+
 test("runs with every upgrade found get at least as far as runs without any", () => {
   const far = (options) => Array.from({ length: 12 }, (_, i) => playRun({ size: WINDOWS.computer, seed: i + 1, play: person(), ...options }).night).reduce((a, b) => a + b) / 12;
-  assert.ok(far({ found: hidden }) > far({ day: ["dock", "cottage", "lighthouse", "garden"] }) + 0.2);
+  assert.ok(far({ found: hidden }) > far({ day: ["dock", "lighthouse", "garden"] }) + 0.2);
 });

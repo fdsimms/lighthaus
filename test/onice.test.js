@@ -120,7 +120,7 @@ test("there are only so many nights on the ice, and nothing from open water come
   }
   assert.ok(seen.has("kept") && seen.has("whale") && seen.has("berg"));
   assert.equal(game.mode, "over");
-  for (const what of ["bubble", "singing", "netsDown", "nodding", "ship"]) assert.ok(!seen.has(what), what);
+  for (const what of ["bubble", "singing", "netsDown", "ship"]) assert.ok(!seen.has(what), what);
   startOver(game);
   assert.equal(game.night, 1);
 });

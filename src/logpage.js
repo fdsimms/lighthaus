@@ -11,7 +11,7 @@ import { PAINTS, paintOf } from "./paint.js";
 import { PEOPLE } from "./people.js";
 import { FOLK } from "./peoplewords.js";
 import { DANGER_ICONS, ICONS, keeperOf, paper, UPGRADE_ICONS } from "./pictures.js";
-import { UPGRADES } from "./upgrades.js";
+import { TRIALS, UPGRADES } from "./upgrades.js";
 
 const name = (id) => id[0].toUpperCase() + id.slice(1);
 const row = (icon, title, words, has) => `<li class="${has ? "" : "not"}">${icon}<span><b>${title}</b>${words}</span></li>`;
@@ -20,7 +20,7 @@ const gift = ({ gives }) => (gives ? `<em>${gives.coat ? `${name(gives.coat)} co
 
 /** `looks` is called when another coat or paint was picked. */
 export function openLog(sheets, { log, kept, sounds, looks }) {
-  const { found, people, letters, homes, best } = kept, feats = Object.entries(FEATS), upgrades = Object.entries(UPGRADES);
+  const { found, people, letters, homes, best } = kept, feats = Object.entries(FEATS), upgrades = Object.entries(UPGRADES).filter(([id]) => !TRIALS.includes(id));
   const pages = {
     Feats: () => part("Feats", log.feats.length, feats.length, feats.map(([id, feat]) => row(ICONS.medal, feat.name, `${feat.how}${gift(feat)}`, log.feats.includes(id))).join("")),
     Found: () => {

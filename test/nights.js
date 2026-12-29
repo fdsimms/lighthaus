@@ -72,11 +72,6 @@ export function testNights(name) {
     assert.ok(bunched > careful + 0.04, `lost ${bunched} in a bunch, and ${careful} one at a time`);
   });
 
-  test(`${name}: the keeper is worth waking`, () => {
-    const over = (how) => [4, 6].reduce((sum, night) => sum + shareLost({ night, size, play: (g) => leads(g, how) }, 30), 0) / 2;
-    assert.ok(over({ wakes: false }) > over({}) + 0.2);
-  });
-
   test(`${name}: sirens are worth chasing off, and sailors worth picking up`, () => {
     const over = (how) => [6, 7, 8].reduce((sum, night) => sum + shareLost({ night, size, play: (g) => leads(g, how) }, 60), 0) / 3, careful = over({});
     assert.ok(careful < 0.3, `lost ${careful} doing both`);

@@ -280,8 +280,6 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     if (scene.id === "lighthouse") {
       every(0.45, 1, 3.6, () => { sounds.narrow(); view.spark(place.tower, place.lamp); });
       if (scene.t > 4) finish(() => doJob(game, "lighthouse"));
-    } else if (scene.id === "cottage") {
-      if (scene.t > 4.4) finish(() => doJob(game, "cottage"));
     } else if (scene.id === "garden") {
       every(0.55, 0.5, 3.6, () => { s.picked++; sounds.oil(); });
       s.far = s.to = spotOf(place, "garden") + clamp(scene.t * 14, 0, 48);

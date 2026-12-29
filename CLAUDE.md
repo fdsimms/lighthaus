@@ -40,7 +40,8 @@ build step: keep it that way unless the owner says otherwise.
 - **A fishing boat stays where it is until its nets are full** (the owner's choice, 28 December 2026, over a light that comes back calling it away early).
   So it has to be guarded from pirates. No sea monster comes up near it, because it can't get away.
 - **Sirens only sing on a rock far from the dock** (`farOut`; the owner's point, 28 December 2026), or their song brings the boats in for you.
-- **The keeper never falls asleep while sirens are out**, because only the light stops them.
+- **The keeper doesn't fall asleep** (the owner's choice, 29 December 2026, over one who nodded off until he was pressed). It caught them off guard, and it stopped what they were
+  doing instead of adding to it. A new danger is something to deal with out on the water, with the light.
 - **By day there's time for 3 things, and each one changes the night** (`src/day.js`; the owner's idea, 28 December 2026: a cozy island by day, the job at night). The
   sun only moves when something is done, so nothing by day is ever a race. A new thing to do goes in `JOBS` with a place (`src/dayplace.js`), words (`DO`,
   `src/daywords.js`) and a picture (`src/dayart.js`), and it only shows up on days when it's any use. It has to be worth one of three: compare it with the
@@ -67,7 +68,10 @@ build step: keep it that way unless the owner says otherwise.
 - **The keeper climbs the lighthouse in the evening and comes back down in the morning** (`drawUpThere`, `src/view.js`; the owner's idea, 29 December 2026, over being at the top all at once). With less motion he's
   just there.
 - **Up and down turn the keeper around** (the owner's idea, 29 December 2026): up looks at the sea, down looks at us. Only left and right walk, the ladder included. At night the arrow keys move the light.
-- **Oil hardly ever runs out** (1 or 2% of the time), so more of it isn't a reward.
+- **Oil hardly ever runs out** (1 or 2% of the time), so more of it isn't a reward. With a giant lamp it does most nights.
+- **Three upgrades are only on the test page** (`TRIALS`, `src/upgrades.js`; 29 December 2026), to find out whether a run that plays another way stays fun for longer than one that's only
+  safer. The owner tries them before anything else is built on them. For a player more like a person, as many runs get home with the giant lamp as without it, and a few less
+  with the warning light. Full holds are too good as they are: 81 to 100% get home instead of 24 to 56%, and one or two more pirate ships a night didn't change that.
 - **A danger gives a warning that can be seen in the dark**, for long enough to act on. The player loses a boat by choosing wrong, never by surprise.
 - **Anything new can be tried on `test.html`** (the owner's idea, 28 December 2026), the day before a night included. Upgrades and dangers show up there by themselves, from `UPGRADES` and `DANGERS`. Anything
   else that only comes on some nights goes in `usual` (`src/trying.js`), and whether it comes is asked with `isOn` (`src/forecasts.js`), not with the night's number.
@@ -83,7 +87,7 @@ build step: keep it that way unless the owner says otherwise.
   included. Words, boards and buttons stay off the keeper, the lighthouse, the sun and the moon, on a phone 320 wide too: words over the island are in a box, and `place.words`,
   `boardAt` and `moonAt` keep the sky clear. A list that needs the room is the exception, while it's open.
 - **`ice.html` is a test on its own** (28 December 2026), to find out whether a second lighthouse can be as much fun as the first, before a trip along the coast is
-  built. Nothing in it changes the first game, and `icy` is what turns it on. The keeper doesn't get sleepy there.
+  built. Nothing in it changes the first game, and `icy` is what turns it on.
 - **Things have to move on the ice.** In the first version the light melted a way and the boats waited for it. The owner wasn't sold: it was "way less kinetic", and they
   couldn't tell how they'd lose (28 December 2026). Now boats sail as in the first game and sink on ice, and killer whales hunt them (the owner's idea, the
   same day) until they're led to the fish. Whales ram a boat first and only sink it the second time, because most of the boats they sank at once had just come in.

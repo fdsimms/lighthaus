@@ -605,6 +605,21 @@ button:is(.card, .make):not(:disabled):active {
 .picks.all {
   margin-top: 8px;
 }
+.setup .why {
+  margin: 0 0 10px;
+}
+.picks.trials {
+  grid-template-columns: repeat(auto-fill,minmax(210px,1fr));
+}
+.trials .pick {
+  align-items: flex-start;
+  padding: 10px 12px;
+}
+.trials b {
+  display: block;
+  font-weight: 400;
+  color: var(--gold);
+}
 .pick {
   display: flex;
   align-items: center;

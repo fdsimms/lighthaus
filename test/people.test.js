@@ -20,7 +20,7 @@ const phone = WINDOWS["phone upright"];
 /** A night with nothing on it but what's put there. */
 function quietNight(who, { night = 6, seed = 3, size = phone, has = {}, dangers = {} } = {}) {
   const game = newGame(placeFor(...size), seeded(seed));
-  Object.assign(game, { night, has, endless: true, tonight: { set: { monsters: 0, pirates: 0, doze: 0, wind: 0, sirens: 0, fog: 0, fish: 0, ship: 0, ...dangers, guests: [who].flat() } } });
+  Object.assign(game, { night, has, endless: true, tonight: { set: { monsters: 0, pirates: 0, wind: 0, sirens: 0, fog: 0, fish: 0, ship: 0, ...dangers, guests: [who].flat() } } });
   startNight(game);
   return game;
 }
@@ -192,7 +192,7 @@ test("a simulated player who goes for them brings in far more of them than one w
   for (const [name, size] of Object.entries(WINDOWS)) {
     const met = (meets) => {
       let sum = 0;
-      for (let seed = 1; seed <= 40; seed++) sum += playNight({ night: 4, size, seed, tonight: { set: { monsters: 1, pirates: 1, doze: 0, wind: 0, sirens: 0, fog: 0, fish: 1, ship: 0, guests: [FLOAT[seed % 3]] } }, play: person({ meets }) }).game.people.length;
+      for (let seed = 1; seed <= 40; seed++) sum += playNight({ night: 4, size, seed, tonight: { set: { monsters: 1, pirates: 1, wind: 0, sirens: 0, fog: 0, fish: 1, ship: 0, guests: [FLOAT[seed % 3]] } }, play: person({ meets }) }).game.people.length;
       return sum / 40;
     };
     const goes = met(true), leaves = met(false);
@@ -266,7 +266,7 @@ test("boats steer clear of the balloonist's lanterns, with the light and without
       let sum = 0;
       for (let seed = 1; seed <= 24; seed++) {
         const game = newGame(placeFor(...size), seeded(seed));
-        Object.assign(game, { night: 6, endless: true, eased, tonight: { set: { monsters: 0, pirates: 0, doze: 0, wind: 0, sirens: 0, fog: 0, fish: 0, ship: 0 } } });
+        Object.assign(game, { night: 6, endless: true, eased, tonight: { set: { monsters: 0, pirates: 0, wind: 0, sirens: 0, fog: 0, fish: 0, ship: 0 } } });
         startNight(game);
         assert.equal(game.rocks.filter((r) => r.lantern).length, eased.rocks ? LANTERNS : 0);
         const lit = [...game.rocks].sort((b, a) => Math.hypot(a.x - game.place.dock.x, a.y - game.place.dock.y) - Math.hypot(b.x - game.place.dock.x, b.y - game.place.dock.y)).slice(0, LANTERNS);

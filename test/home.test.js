@@ -9,7 +9,7 @@ import { leads, playNight, playRun, seeded, WINDOWS } from "./player.js";
 function morning(size = WINDOWS.computer, night = LAST_NIGHT) {
   const g = Object.assign(newGame(placeFor(...size), seeded(2)), { night, supplies: 40 });
   startNight(g);
-  Object.assign(g, { due: [g.shipAt = 0.1], duePirates: [], nextMonster: Infinity, nextSirens: Infinity, nextDoze: Infinity, rocks: [] });
+  Object.assign(g, { due: [g.shipAt = 0.1], duePirates: [], nextMonster: Infinity, nextSirens: Infinity, rocks: [] });
   const all = [];
   for (let i = 0; i < 3000 && g.mode === "play"; i++) {
     if (g.boats[0]?.x > 0) useTool(g, "rope");
