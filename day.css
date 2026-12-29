@@ -22,8 +22,6 @@
   right: 0;
   top: 58px;
   padding: 8px 11px 9px 9px;
-  background: var(--panel);
-  border: 3px solid var(--cream);
 }
 #tonight h2 {
   margin: 0 0 5px;
@@ -72,8 +70,8 @@
   max-width: min(30em,100vw - var(--l) - var(--r));
   margin: 0 auto;
   padding: 8px 13px 9px;
-  border: 3px solid var(--cream);
-  background: var(--panel);
+  border: 3px solid transparent;
+  border-image: var(--frame) 9 fill / 9px;
   font-size: 20px;
   line-height: 1.05;
   text-align: center;
@@ -92,6 +90,9 @@
 }
 #bar > * {
   pointer-events: auto;
+}
+#bar > :is(.job, .makes) {
+  animation: rise .16s backwards;
 }
 #bar .kit {
   --gap: clamp(4px,1.6vw,16px);
@@ -115,20 +116,19 @@
   height: 68%;
 }
 #bar .kit button:not(:disabled):is(:hover, :focus-visible) .sq {
-  background: #4a3a72;
+  border-image-source: var(--frame-over);
 }
 #bar .kit .ready {
   color: var(--gold);
 }
 #bar .kit .ready .sq {
-  border-color: var(--gold);
+  border-image-source: var(--frame-over);
 }
 #bar .kit .did:disabled {
   color: #7fe0c8;
 }
 #bar .kit .did:disabled .sq {
-  background: #234b52;
-  border-color: #7fe0c8;
+  border-image-source: var(--frame-done);
 }
 #bar .kit .did:disabled svg {
   opacity: 1;
@@ -141,8 +141,6 @@
   gap: 6px 14px;
   width: min(660px,100%);
   padding: 11px 14px;
-  border: 3px solid var(--cream);
-  background: var(--panel);
   font-size: 20px;
   line-height: 1.02;
 }
@@ -206,10 +204,6 @@
   gap: 8px;
   white-space: nowrap;
 }
-.last .plain {
-  background: var(--cream);
-  box-shadow: 0 4px 0 #a99c78;
-}
 .last svg {
   width: 30px;
   height: 30px;
@@ -221,8 +215,6 @@
   align-items: center;
   gap: 0 12px;
   padding: 0 12px;
-  border: 3px solid var(--cream);
-  background: var(--panel);
 }
 .makes .head p {
   grid-column: 1/-1;
@@ -243,8 +235,6 @@
   align-items: center;
   gap: 4px 12px;
   padding: 9px 12px;
-  border: 3px solid var(--cream);
-  background: var(--panel);
   text-align: left;
   font-size: 19px;
   line-height: 1;
@@ -256,11 +246,7 @@
 }
 .make:disabled {
   cursor: default;
-  border-color: #5d5a80;
-}
-.make:not(:disabled):is(:hover, :focus-visible) {
-  background: #2a2358;
-  border-color: var(--gold);
+  border-image-source: var(--frame-off);
 }
 .needs {
   display: flex;
@@ -324,8 +310,8 @@
   .top.day > div:first-child {
     align-self: flex-start;
     padding: 8px 12px 10px;
-    border: 3px solid var(--cream);
-    background: var(--panel);
+    border: 3px solid transparent;
+    border-image: var(--frame) 9 fill / 9px;
   }
   .top.day :is(h1, p) {
     text-shadow: none;
@@ -381,6 +367,13 @@
   }
 }
 @media (max-width:340px) {
+  /* The lighthouse stays in sight above it. */
+  .job {
+    padding: 8px 12px;
+    gap: 2px 12px;
+    font-size: 19px;
+    line-height: .96;
+  }
   #tonight {
     margin-top: 14px;
     padding: 9px 9px 5px;
@@ -525,10 +518,5 @@
   .makes .needs svg {
     width: 18px;
     height: 18px;
-  }
-}
-@media (prefers-reduced-motion:reduce) {
-  #tonight .new {
-    animation: none;
   }
 }

@@ -54,7 +54,19 @@ build step: keep it that way unless the owner says otherwise.
   two hit each other: when only one did, the other came back for its sailors, and bunching was as good as before. A player who bunches is `gathers` in
   `test/player.js`. In the dark boats steer clear of each other, so a crash is always the player's doing.
 - **A run ends on a panel of its own, won or lost** (`finish`, `src/main.js`; the owner's point, 28 December 2026). The keeper could walk right away, so the next press
-  at a boat walked him off, and that was how the owner found out that it was over. The light goes out as soon as the run is lost.
+  at a boat walked him off, and that was how the owner found out that it was over. The light goes out as soon as the run is lost. A night ends on one too (`showTally`), and it
+  counts up what came of it. Its numbers come from `src/results.js`, which has tests.
+- **Something that covers the game is a sheet** (`src/sheets.js`), so that nothing under it can be pressed and Esc works. Its frame is a picture in `:root` of `style.css`.
+- **A run is kept each morning and by day, never in the middle of a night** (`checkpoint`, `src/main.js`). So a night that's left starts over, and the pause
+  panel says so. It also means that leaving is a way to try a bad night again, until it's lost. Something new about a run that has to be there the next day goes in `runOf` and `cleanRun` (`src/saves.js`). `ice.html` keeps its run under a name of its own, and `test.html` keeps nothing.
+- **Feats and what they unlock never make a night easier** (`src/feats.js`): they're coats, paint and a line in the log. That follows from every run starting with nothing.
+- **All the music is in D**, and so are the bells and the sirens' song, so that anything can sound over anything (`src/tunes.js`).
+- **The music is played on Tinpan's Keys sounds** (the owner's idea, 29 December 2026, over the simple tones it had). `src/keys.js` is a copy, so a voice that changes in
+  Tinpan has to be changed here too.
+- **Ask `calm.matches` (`src/settings.js`) and `body.calm` before something moves by itself, shakes or flashes**, not `prefers-reduced-motion`: Settings can turn it on or off.
+- **The keeper climbs the lighthouse in the evening and comes back down in the morning** (`drawUpThere`, `src/view.js`; the owner's idea, 29 December 2026, over being at the top all at once). With less motion he's
+  just there.
+- **Up and down turn the keeper around** (the owner's idea, 29 December 2026): up looks at the sea, down looks at us. Only left and right walk, the ladder included. At night the arrow keys move the light.
 - **Oil hardly ever runs out** (1 or 2% of the time), so more of it isn't a reward.
 - **A danger gives a warning that can be seen in the dark**, for long enough to act on. The player loses a boat by choosing wrong, never by surprise.
 - **Anything new can be tried on `test.html`** (the owner's idea, 28 December 2026), the day before a night included. Upgrades and dangers show up there by themselves, from `UPGRADES` and `DANGERS`. Anything
@@ -93,4 +105,4 @@ build step: keep it that way unless the owner says otherwise.
 ## Words
 
 Plain and literal, American English, no em dashes, one fact per line. Say what happened, then what it means ("A boat hit the rocks. 2 more and it's
-over."). Each new thing is explained in one line at the top on the first night there really is any (`NEW`, `src/main.js`): one that was dealt with by day waits for a later night.
+over."). Each new thing is explained in one line at the top on the first night there really is any (`NEW`, `src/nightwords.js`): one that was dealt with by day waits for a later night.

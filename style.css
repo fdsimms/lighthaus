@@ -15,6 +15,20 @@
   --r: max(16px,env(safe-area-inset-right,0px));
   --t: max(14px,env(safe-area-inset-top,0px));
   --b: max(14px,env(safe-area-inset-bottom,0px));
+  /* Frames and buttons in the game's own big pixels: a nine-part picture each, with the light from the top left. */
+  --frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27' height='27' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23161236' d='M1 1h7v7h-7z'/%3E%3Cpath fill='%2329225a' d='M2 1h5v1h-5z'/%3E%3Cpath fill='%230d0a26' d='M2 7h5v1h-5z'/%3E%3Cpath fill='%23f3e6b8' d='M1 0h7v1h-7zM0 1h1v7h-1zM8 1h1v7h-1zM1 8h7v1h-7zM1 1h1v1h-1zM7 1h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1z'/%3E%3C/svg%3E");
+  --frame-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27' height='27' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%2333285f' d='M1 1h7v7h-7z'/%3E%3Cpath fill='%234a3c82' d='M2 1h5v1h-5z'/%3E%3Cpath fill='%23241b48' d='M2 7h5v1h-5z'/%3E%3Cpath fill='%23ffd257' d='M1 0h7v1h-7zM0 1h1v7h-1zM8 1h1v7h-1zM1 8h7v1h-7zM1 1h1v1h-1zM7 1h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1z'/%3E%3C/svg%3E");
+  --frame-over: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27' height='27' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%232a2358' d='M1 1h7v7h-7z'/%3E%3Cpath fill='%233f3678' d='M2 1h5v1h-5z'/%3E%3Cpath fill='%231b1640' d='M2 7h5v1h-5z'/%3E%3Cpath fill='%23ffd257' d='M1 0h7v1h-7zM0 1h1v7h-1zM8 1h1v7h-1zM1 8h7v1h-7zM1 1h1v1h-1zM7 1h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1z'/%3E%3C/svg%3E");
+  --frame-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27' height='27' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23161236' d='M1 1h7v7h-7z'/%3E%3Cpath fill='%231d1844' d='M2 1h5v1h-5z'/%3E%3Cpath fill='%23110d2c' d='M2 7h5v1h-5z'/%3E%3Cpath fill='%235d5a80' d='M1 0h7v1h-7zM0 1h1v7h-1zM8 1h1v7h-1zM1 8h7v1h-7zM1 1h1v1h-1zM7 1h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1z'/%3E%3C/svg%3E");
+  --frame-done: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27' height='27' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23234b52' d='M1 1h7v7h-7z'/%3E%3Cpath fill='%232f6169' d='M2 1h5v1h-5z'/%3E%3Cpath fill='%231a3a40' d='M2 7h5v1h-5z'/%3E%3Cpath fill='%237fe0c8' d='M1 0h7v1h-7zM0 1h1v7h-1zM8 1h1v7h-1zM1 8h7v1h-7zM1 1h1v1h-1zM7 1h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1z'/%3E%3C/svg%3E");
+  --frame-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27' height='27' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23161236' d='M1 1h7v7h-7z'/%3E%3Cpath fill='%231d1844' d='M2 1h5v1h-5z'/%3E%3Cpath fill='%23110d2c' d='M2 7h5v1h-5z'/%3E%3Cpath fill='%234a4378' d='M1 0h7v1h-7zM0 1h1v7h-1zM8 1h1v7h-1zM1 8h7v1h-7zM1 1h1v1h-1zM7 1h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1z'/%3E%3C/svg%3E");
+  --frame-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27' height='27' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23f6e9bd' d='M1 1h7v7h-7z'/%3E%3Cpath fill='%23fff8dc' d='M2 1h5v1h-5z'/%3E%3Cpath fill='%23e0cd96' d='M2 7h5v1h-5z'/%3E%3Cpath fill='%23a9834a' d='M1 0h7v1h-7zM0 1h1v7h-1zM8 1h1v7h-1zM1 8h7v1h-7zM1 1h1v1h-1zM7 1h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1z'/%3E%3C/svg%3E");
+  --key: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27' height='27' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffd257' d='M0 1h9v6h-9zM1 0h7v1h-7z'/%3E%3Cpath fill='%23fff0ad' d='M1 0h7v1h-7zM0 1h1v5h-1z'/%3E%3Cpath fill='%23e0a63a' d='M1 6h8v1h-8zM8 1h1v6h-1z'/%3E%3Cpath fill='%2394601f' d='M0 7h9v1h-9zM1 8h7v1h-7z'/%3E%3C/svg%3E");
+  --key-over: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27' height='27' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffe07f' d='M0 1h9v6h-9zM1 0h7v1h-7z'/%3E%3Cpath fill='%23fffbe0' d='M1 0h7v1h-7zM0 1h1v5h-1z'/%3E%3Cpath fill='%23ecb64a' d='M1 6h8v1h-8zM8 1h1v6h-1z'/%3E%3Cpath fill='%2394601f' d='M0 7h9v1h-9zM1 8h7v1h-7z'/%3E%3C/svg%3E");
+  --key-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27' height='27' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23f0bd45' d='M1 1h7v7h-7zM0 2h9v5h-9z'/%3E%3Cpath fill='%23b9812a' d='M1 1h7v1h-7z'/%3E%3Cpath fill='%2394601f' d='M1 8h7v1h-7z'/%3E%3C/svg%3E");
+  --plain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27' height='27' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23f3e6b8' d='M0 1h9v6h-9zM1 0h7v1h-7z'/%3E%3Cpath fill='%23fffbe9' d='M1 0h7v1h-7zM0 1h1v5h-1z'/%3E%3Cpath fill='%23cfbf8a' d='M1 6h8v1h-8zM8 1h1v6h-1z'/%3E%3Cpath fill='%23857650' d='M0 7h9v1h-9zM1 8h7v1h-7z'/%3E%3C/svg%3E");
+  --plain-over: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27' height='27' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff4d0' d='M0 1h9v6h-9zM1 0h7v1h-7z'/%3E%3Cpath fill='%23ffffff' d='M1 0h7v1h-7zM0 1h1v5h-1z'/%3E%3Cpath fill='%23dccb95' d='M1 6h8v1h-8zM8 1h1v6h-1z'/%3E%3Cpath fill='%23857650' d='M0 7h9v1h-9zM1 8h7v1h-7z'/%3E%3C/svg%3E");
+  --plain-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27' height='27' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23e2d3a0' d='M1 1h7v7h-7zM0 2h9v5h-9z'/%3E%3Cpath fill='%23a99c78' d='M1 1h7v1h-7z'/%3E%3Cpath fill='%23857650' d='M1 8h7v1h-7z'/%3E%3C/svg%3E");
 }
 * {
   box-sizing: border-box;
@@ -54,7 +68,7 @@ button {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
-button:focus-visible {
+:is(button, input):focus-visible {
   outline: 3px solid #fff;
   outline-offset: 3px;
 }
@@ -138,8 +152,12 @@ button:focus-visible {
 @keyframes stocked {
   from { background: #fff; transform: translateY(-5px); }
 }
-@media (prefers-reduced-motion: reduce) {
-  #stock s.new { animation: none; }
+/* While it gets dark it's in big letters over the water (src/feel.js). */
+.top h1 {
+  transition: opacity .5s;
+}
+.top.dusk h1 {
+  opacity: 0;
 }
 .top.ashore p {
   max-width: 19em;
@@ -147,21 +165,23 @@ button:focus-visible {
 .top.ashore h1 {
   font-size: clamp(28px,8.7vw,34px);
 }
-.top.title h1 {
-  font-size: clamp(34px,11.2vw,64px);
-}
 .top > div:last-child {
   display: flex;
   gap: 8px;
   flex: none;
   pointer-events: auto;
 }
+/* Everything in a frame. */
+.sq, .card, .job, .make, .makes .head, #tonight, .sheet {
+  border: 3px solid transparent;
+  border-image: var(--frame) 9 fill / 9px;
+  background: none;
+  image-rendering: pixelated;
+}
 .sq {
   width: 48px;
   height: 48px;
   padding: 0;
-  border: 3px solid var(--cream);
-  background: var(--panel);
   display: grid;
   place-items: center;
 }
@@ -232,14 +252,20 @@ button:focus-visible {
   color: var(--gold);
 }
 .kit button[aria-pressed=true] .sq {
-  border-color: var(--gold);
-  background: #4a3a72;
+  border-image-source: var(--frame-on);
+}
+:is(button.sq, .kit button:not(:disabled) .sq):hover {
+  border-image-source: var(--frame-over);
+}
+button.sq:active, .kit button:not(:disabled):active .sq {
+  border-image-source: var(--frame-on);
+  translate: 0 2px;
 }
 .kit button:disabled {
   cursor: default;
 }
 .kit button:disabled .sq {
-  border-color: #5d5a80;
+  border-image-source: var(--frame-off);
 }
 .kit button:disabled svg {
   opacity: .18;
@@ -247,80 +273,64 @@ button:focus-visible {
 .kit button:disabled {
   color: #b9b5d2;
 }
-#panel {
-  position: absolute;
-  left: var(--l);
-  right: var(--r);
-  top: 50%;
-  transform: translateY(-50%);
-  width: min(400px,100% - var(--l) - var(--r));
-  max-height: calc(100% - var(--t) - var(--b));
-  overflow-y: auto;
-  padding: 22px 24px 24px;
-  background: var(--panel);
-  border: 3px solid var(--cream);
-  box-shadow: 0 0 0 3px var(--panel);
-}
-/* How a run went. Everything around it goes dark. */
-#panel.ended {
-  box-shadow: 0 0 0 3px var(--panel), 0 0 0 200vmax rgb(10 7 28 / .62);
-  animation: ended .5s both;
-}
-@keyframes ended {
-  from {
-    opacity: 0;
-  }
-}
-#panel.ended p {
-  white-space: pre-line;
-}
-.ended .big:disabled {
-  opacity: .45;
-}
-@media (prefers-reduced-motion:reduce) {
-  #panel.ended {
-    animation: none;
-  }
-}
-#panel h2 {
-  margin: 0;
-  font-size: clamp(44px,12vw,58px);
-  line-height: .95;
-  font-weight: 400;
-  color: var(--gold);
-  text-wrap: balance;
-}
-#panel p {
-  margin: 12px 0 0;
-  text-wrap: pretty;
-}
 .big {
-  min-height: 52px;
-  padding: 8px 24px;
-  border: 0;
-  background: var(--gold);
+  min-height: 54px;
+  padding: 4px 20px 10px;
+  border: 3px solid transparent;
+  border-image: var(--key) 9 fill / 9px;
+  background: none;
+  image-rendering: pixelated;
   color: #2b1c33;
   font-size: 28px;
   font-weight: 400;
-  box-shadow: 0 4px 0 #b9812a;
+  line-height: 1;
 }
-#panel .big {
-  margin-top: 20px;
+.big:hover {
+  border-image-source: var(--key-over);
+}
+.big:active {
+  border-image-source: var(--key-down);
+  padding-block: 8px 6px;
+}
+.big:disabled {
+  cursor: default;
+  opacity: .45;
+}
+.big.plain {
+  border-image-source: var(--plain);
+}
+.big.plain:hover {
+  border-image-source: var(--plain-over);
+}
+.big.plain:active {
+  border-image-source: var(--plain-down);
+}
+.big.ghost {
+  min-height: 48px;
+  padding: 6px 14px;
+  border-image-source: var(--frame);
+  color: var(--cream);
+  font-size: 24px;
+}
+.big.ghost:is(:hover, :active) {
+  border-image-source: var(--frame-over);
+  color: var(--gold);
 }
 #start {
   position: absolute;
   translate: -50% 0;
   white-space: nowrap;
 }
-/* The upgrades: three cards to pick from, on the rock under the island. */
+/* The forecast: two cards to pick from, on the rock under the island. */
 #offer {
   position: absolute;
   left: var(--l);
   right: var(--r);
   bottom: var(--b);
-  max-width: 1040px;
+  max-width: 720px;
   margin-inline: auto;
   pointer-events: none;
+  animation: rise .3s backwards;
 }
 .offertop {
   display: flex;
@@ -341,16 +351,10 @@ button:focus-visible {
 }
 #cards {
   display: grid;
-  grid-template-columns: repeat(3,minmax(0,1fr));
+  grid-template-columns: repeat(2,minmax(0,1fr));
   gap: 10px;
 }
-/* A forecast has two. What the player holds is over them, because it says which danger is worth picking. */
-#offer.forecast {
-  max-width: 720px;
-}
-.forecast #cards {
-  grid-template-columns: repeat(2,minmax(0,1fr));
-}
+/* What the player holds is over them, because it says which danger is worth picking. */
 #offerheld {
   display: flex;
   flex-wrap: wrap;
@@ -366,8 +370,6 @@ button:focus-visible {
   gap: 12px;
   padding: 8px 12px;
   min-height: 60px;
-  border: 3px solid var(--cream);
-  background: var(--panel);
   text-align: left;
   font-size: 20px;
   line-height: 1;
@@ -375,11 +377,12 @@ button:focus-visible {
 button.card {
   pointer-events: auto;
 }
-button.card:is(:hover, :focus-visible) {
-  background: #2a2358;
+button:is(.card, .make):not(:disabled):is(:hover, :focus-visible) {
+  border-image-source: var(--frame-over);
 }
-button.card:active {
-  background: #3a2c6e;
+button:is(.card, .make):not(:disabled):active {
+  border-image-source: var(--frame-on);
+  translate: 0 2px;
 }
 .card b {
   display: block;
@@ -415,42 +418,29 @@ button.card:active {
   height: 26px;
   padding: 2px;
 }
-#held svg, #offerheld svg, #heldnames svg {
+#held svg, #offerheld svg {
   display: block;
   width: 100%;
   height: 100%;
   shape-rendering: crispEdges;
 }
-#heldnames {
-  display: grid;
-  grid-template-columns: repeat(auto-fill,minmax(130px,1fr));
-  gap: 6px 12px;
-  margin-top: 14px;
-  font-size: 20px;
-}
-#heldnames span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-#heldnames svg {
-  flex: none;
-  width: 22px;
-  height: 22px;
-}
-.big:active {
-  transform: translateY(4px);
-  box-shadow: none;
-}
 [hidden] {
   display: none!important;
 }
-@media (orientation:portrait) {
-  /* The words are as wide as the window, under the buttons: two of them at night, and one by day. */
-  #say {
-    margin-right: -116px;
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 10px;
   }
-  .top.ashore #say {
+}
+/* For anyone who has asked for less that moves, on their phone or in the settings (src/settings.js). */
+.calm *, .calm *::before {
+  animation: none!important;
+  transition: none!important;
+}
+@media (orientation:portrait) {
+  /* The words are as wide as the window, under the button. */
+  #say {
     margin-right: -60px;
   }
   /* The oil gets a thin line of its own over the buttons. */
@@ -485,7 +475,7 @@ button.card:active {
   .low .kit button {
     font-size: clamp(16px,5.1vw,20px);
   }
-  #cards, .forecast #cards {
+  #cards {
     grid-template-columns: minmax(0,1fr);
     gap: 8px;
   }
@@ -496,15 +486,6 @@ button.card:active {
   }
   #offerheld {
     justify-content: start;
-  }
-  #panel {
-    top: auto;
-    bottom: var(--b);
-    transform: none;
-    margin-inline: auto;
-  }
-  #panel h2 {
-    font-size: 46px;
   }
 }
 @media (orientation:portrait) and (max-height:720px) {
@@ -517,20 +498,13 @@ button.card:active {
     margin-bottom: 1px;
     font-size: 22px;
   }
-  /* There's only room for the names of these under the button. */
-  .found .card span {
-    font-size: 0;
-  }
 }
 @media (max-width:340px) {
   .top {
     top: max(9px,env(safe-area-inset-top,0px));
   }
-  .top h1, .top.ashore:not(.title) h1 {
+  .top h1, .top.ashore h1 {
     font-size: 28px;
-  }
-  .top.title h1 {
-    font-size: 34px;
   }
   #stock[hidden] ~ #say {
     margin-top: 14px;
@@ -547,23 +521,8 @@ button.card:active {
     padding-block: 5px;
     font-size: 24px;
   }
-  .forecast #offerheld {
+  #offerheld {
     display: none;
-  }
-}
-@media (max-height:430px) {
-  #panel {
-    padding: 16px 20px 20px;
-  }
-  #panel h2 {
-    font-size: 42px;
-  }
-  #panel p {
-    margin-top: 8px;
-  }
-  #panel .big {
-    margin-top: 14px;
-    min-height: 46px;
   }
 }
 /* The test page (test.html): everything there is to pick before a night. */
@@ -672,10 +631,4 @@ button.card:active {
 .setupgo .big {
   width: min(100%,420px);
   margin-bottom: 4px;
-}
-.big.ghost {
-  background: none;
-  color: var(--cream);
-  box-shadow: none;
-  border: 2px solid var(--cream);
 }

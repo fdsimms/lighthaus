@@ -9,6 +9,7 @@ import { adriftOn, blinded, boatPicture, catches, keeperOf, leaping, monster, no
 import { shore } from "./place.js";
 import { drawScenery, MOON, moonAt, sunsetAt } from "./scenery.js";
 import { ADRIFT, BOARDING, DOCK_LAMP, DUSK, GRIP, hasRoom, HOLDS_ON, isAsleep, isCalled, isHidden, isUp, LIGHTSHIP, NODDING, pool, REACH, seenFrom, singing, SINKING, STAYS, UNDER } from "./sea.js";
+import { calm } from "./settings.js";
 import { cloudsOf, coastOf, drawClouds, glow as shine, milkyWay } from "./sky.js";
 import { makeTraces } from "./traces.js";
 import { has } from "./upgrades.js";
@@ -26,6 +27,7 @@ const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const SPLASHES = {
   wreck: { count: 14, colors: ["#7a4630", "#c98a55", "#dfe8ff"], wide: 0, x: 16, up: [4, 24], long: [0.6, 1.3] },
   cheer: { count: 12, colors: ["#ffd257", "#fff7d0", "#ff8a3d"], wide: 0, x: 14, up: [8, 30], long: [0.6, 1.2] },
+  spots: { count: 5, colors: ["#fff7d0", "#ffd257"], wide: 5, x: 7, up: [8, 20], long: [0.3, 0.6] },
   blast: { count: 60, colors: ["#fff7d0", "#ffd257", "#ff8a3d", "#e0604f", "#8d86a8"], wide: 8, x: 42, up: [12, 62], long: [0.5, 1.3] },
   boarded: { count: 8, colors: ["#ffd257", "#fff7d0", "#ffffff"], wide: 6, x: 9, up: [10, 26], long: [0.4, 0.8] },
   splash: { count: 18, colors: ["#dff1ff", "#8fc4e8", "#ffffff"], wide: 10, x: 20, up: [10, 38], long: [0.5, 1] },
@@ -33,21 +35,25 @@ const SPLASHES = {
 
 /** How much of the moon's path on the water is bright. The rest is where the boats are, and nothing should get lost in it. */
 const MOON_PATH = 0.2;
+/** How long the keeper takes to go in or out at the bottom of the lighthouse, and to come up through the hatch at the top. */
+const STEPS_IN = 0.45, RISE = 1;
+/** How long one scene takes to go into the next, in seconds. */
+const FADE = 0.7;
 
 /** `icy` is the icy sea (ice.js), which frost.js and whales.js draw. */
 export function makeView(canvas, icy = false) {
   const g = canvas.getContext("2d");
-  const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  let scenery, lit, frost = null, before, waves, clouds, coasts, milky, blades = [], stars = [], bits = [], glow = 0, wave = 0, size = null, falling = null, flash = null, drift = 0, time = 0, way = 1, nextFalling = between(8, 25);
+  let scenery, lit, frost = null, before, fading = null, wasInside = 0, stepsOut = 0, waves, clouds, coasts, milky, blades = [], stars = [], bits = [], glow = 0, wave = 0, size = null, falling = null, flash = null, drift = 0, time = 0, way = 1, nextFalling = between(8, 25);
   const traces = makeTraces();
 
-  function fit(place) {
+  /** `paint` is what the lighthouse is painted in (paint.js). */
+  function fit(place, paint) {
     const { W, H, size, horizon } = place;
     canvas.width = W;
     canvas.height = H;
     canvas.style.width = `${W * size}px`;
     canvas.style.height = `${H * size}px`;
-    scenery = drawScenery(place, icy);
+    scenery = drawScenery(place, icy, paint);
     if (icy) frost = makeFrost(place);
     lit = paper(W, H);
     before = null;
@@ -82,6 +88,10 @@ export function makeView(canvas, icy = false) {
     traces.move(game, dt, game.mode === "play" || !!game.dawn);
     moveFalling(game, dt);
     if (flash && (flash.t += dt) > 0.4) flash = null;
+    if (fading && (fading.t += dt) > FADE) fading = null;
+    // Out of the door in the morning. A run that's started all over isn't that.
+    stepsOut = wasInside && !game.keeper.inside && isAt(game) === "lighthouse" && !calm.matches ? STEPS_IN : Math.max(0, stepsOut - dt);
+    wasInside = game.keeper.inside;
     for (const bit of bits) {
       bit.left -= dt;
       bit.x += bit.vx * dt;
@@ -501,8 +511,8 @@ export function makeView(canvas, icy = false) {
   }
 
   /** The smoke of the ship that's here for the keeper, and on the way home the keeper himself, waving at the back of it. */
-  function drawOnShip(p, { mode, clock, homes }, { left, y: at, leaving }, isLit, { x, y, w }) {
-    const near = w > 20, back = (n, long) => (left ? x + w - n - long : x + n);
+  function drawOnShip(p, game, { left, y: at, leaving }, isLit, { x, y, w }) {
+    const { mode, clock } = game, near = w > 20, back = (n, long) => (left ? x + w - n - long : x + n);
     p.fillStyle = isLit ? "#fff3e0" : "#5b6ba6";
     for (let i = 0; i < 3 && !calm.matches; i++) {
       const t = (clock * 0.45 + i / 3) % 1, big = near ? 1 + Math.round(t * 2) : 1, high = near ? 14 : w > 9 ? 7 : 4;
@@ -511,7 +521,7 @@ export function makeView(canvas, icy = false) {
     }
     p.globalAlpha = leavingAlpha(leaving);
     if (mode !== "sailing" || !leaving || w < 9) return;
-    const { still, waving } = keeperOf(homes - 1), waves = Math.floor(clock * 4) % 2 === 0;
+    const { still, waving } = keeperOf(game, 1), waves = Math.floor(clock * 4) % 2 === 0;
     if (near) return p.drawImage(waves ? waving : still, 0, 0, 12, 11, back(-1, 12), y - 1, 12, 11);
     p.drawImage(waving, 5, 2, 1, 1, back(1, 2), y + 2, 2, 1);
     p.fillStyle = "#f0b48a";
@@ -769,7 +779,6 @@ export function makeView(canvas, icy = false) {
     things(p, game, isLit || dawn > 0.5, [...game.boats, ...game.specials, ...game.pirates, ...game.monsters, ...game.adrift, ...game.drift, ...game.under, ...game.boarding].filter((o) => near(o.boat ?? o.grabbed ?? o)));
   }
 
-  /** On the balcony by the lamp, behind its rail, once they've climbed up there. */
   /** The bubble says where to tap, and it's wide enough to find on a phone. */
   function drawAsleep(tower, lamp, clock, { sleepy }) {
     const nod = Math.sin(clock * 3) > 0 ? 1 : 0;
@@ -797,28 +806,69 @@ export function makeView(canvas, icy = false) {
     g.fillRect(tower - 14, lamp + 6, 11, 1);
     for (const x of [-14, -10, -6]) g.fillRect(tower + x, lamp + 6, 1, 4);
   }
-  function drawUpThere({ tower, lamp }, { inside, doze, clock }, who) {
-    if (inside < CLIMB) return;
+  /**
+   * On the balcony by the lamp, behind its rail. He goes in through the door, past the windows and up through a hatch in the balcony's floor (the owner's
+   * idea, 29 December 2026: he used to be up there all at once), and in the morning the same way back.
+   */
+  function drawUpThere(game, who) {
+    const { place: { tower, lamp, top }, keeper: { inside }, doze, clock, ending } = game;
     if (doze) return drawAsleep(tower, lamp, clock, who);
-    const picture = wave > 0 && Math.floor(wave * 5) % 2 ? who.waving : who.still;
-    // He looks out at the sea.
+    // How far out of the hatch he is, from 0 to 1.
+    const out = calm.matches ? 1 : inside < CLIMB + RISE ? ease(inside, CLIMB, CLIMB + RISE) : 1 - ease(ending, 1, 1 + RISE);
+    if (out < 1 && inside < STEPS_IN) return drawInDoor(tower, top, who, 1 - inside / STEPS_IN);
+    if (out < 1 && inside < CLIMB) return passWindows(tower, lamp, top, (inside - STEPS_IN) / (CLIMB - STEPS_IN));
+    if (!out) return;
+    // One stair at a time. He looks out at the sea.
+    const down = Math.ceil((1 - out) * 6) * 3, picture = down ? who.walking[(down / 3) % 2] : wave > 0 && Math.floor(wave * 5) % 2 ? who.waving : who.still;
     g.save();
-    g.translate(tower - 15 + picture.width, lamp - 5);
+    g.beginPath();
+    g.rect(0, 0, tower, lamp + 10);
+    g.clip();
+    if (down) {
+      // The hatch is open, against the lamp's room.
+      g.fillStyle = "#24152e";
+      g.fillRect(tower - 14, lamp + 9, 11, 1);
+      g.fillStyle = "#8a5a35";
+      g.fillRect(tower - 4, lamp + 3, 2, 7);
+      g.fillStyle = "#b07a45";
+      g.fillRect(tower - 4, lamp + 3, 1, 7);
+    }
+    g.translate(tower - 15 + picture.width, lamp - 5 + down);
     g.scale(-1, 1);
     g.drawImage(picture, 0, 0);
     g.restore();
     railing(tower, lamp);
   }
+  /** In the door at the bottom, from in front of it (1) to inside (0). */
+  function drawInDoor(tower, top, who, out) {
+    const h = 15, there = Math.max(0, Math.round(out * 4) / 4), picture = who.walking[Math.round(out * 4) % 2];
+    g.fillStyle = "#ffc46b";
+    g.fillRect(tower - 2, top - 10, 5, 9);
+    g.globalAlpha = there;
+    // Every step in takes him a little farther back.
+    g.drawImage(picture, tower - 6, Math.round(top - h - (1 - there) * 2));
+    g.globalAlpha = 1;
+  }
+  /** His shadow goes by in the windows on the way up. */
+  function passWindows(tower, lamp, top, up) {
+    const y = top - up * (top - lamp);
+    g.fillStyle = "#4a2a20";
+    for (const at of [32, 58]) if (lamp + at - 10 < top - 12) for (let j = 0; j < 6; j++) {
+      const row = lamp + at + j - Math.round(y);
+      if (row >= 0 && row < 12) g.fillRect(tower - (row < 1 ? 1 : 2), lamp + at + j, row < 1 ? 2 : 4, 1);
+    }
+  }
 
-  function drawKeeper({ place, keeper: { far, to, left, walked, inside }, doze, clock, homes }) {
-    const who = keeperOf(homes);
-    if (inside) return drawUpThere(place, { inside, doze, clock }, who);
+  function drawKeeper(game) {
+    const { place, keeper: { far, to, left, walked, inside, away } } = game, who = keeperOf(game);
+    if (inside) return drawUpThere(game, who);
+    if (stepsOut > 0) return drawInDoor(place.tower, place.top, who, 1 - stepsOut / STEPS_IN);
     if (walked && Math.abs(to - far) > 6) {
       const end = onPath(place, to);
       g.fillStyle = "#ffd257";
       for (const [x, wide] of [[0, 5], [1, 3], [2, 1]]) g.fillRect(Math.round(end.x) - 2 + x, Math.round(end.y) - 7 + x, wide, 1);
     }
-    const { x, y } = onPath(place, far), picture = walked ? who.walking[Math.floor(walked / 4) % 2] : wave > 0 && Math.floor(wave * 5) % 2 ? who.waving : who.still;
+    const { x, y } = onPath(place, far), picture = walked ? who.walking[Math.floor(walked / 4) % 2] : away ? who.away : wave > 0 && Math.floor(wave * 5) % 2 ? who.waving : who.still;
     g.save();
     g.translate(Math.round(x), Math.round(y) - 15);
     if (left) g.scale(-1, 1);
@@ -974,14 +1024,14 @@ export function makeView(canvas, icy = false) {
     shine(g, tower, lamp, 21, "#ffb84d", 0.75 * glow);
   }
 
-  function draw(game) {
+  function draw(game, hint = null) {
     const { place, dawn } = game, start = game.mode === "ashore" && !dawn, evening = start || game.dusk > 0, passed = start ? 0 : 1 - game.dusk / DUSK, clock = game.clock + (evening ? passed * DUSK : 0);
-    if (evening && !before) {
+    if (game.dusk > 0 && !before) {
       // What was there until now, to fade from.
       before = paper(place.W, place.H);
       before.drawImage(canvas, 0, 0);
     }
-    if (!evening) before = null;
+    if (!game.dusk) before = null;
     g.globalAlpha = 1;
     if (frost) frost.move(game, evening ? passed : 1, dawn);
     if (evening) drawEvening(place, passed);
@@ -1059,11 +1109,46 @@ export function makeView(canvas, icy = false) {
       g.globalAlpha = 0.2 * (1 - ease(passed, 0.2, 0.7));
       g.fillStyle = "#ff8a4a";
       g.fillRect(0, 0, place.W, place.H);
-      g.globalAlpha = 1 - ease(passed, 0, 0.1);
-      g.drawImage(before.canvas, 0, 0);
+      if (before) g.globalAlpha = 1 - ease(passed, 0, 0.1), g.drawImage(before.canvas, 0, 0);
+      g.globalAlpha = 1;
+    }
+    if (hint) drawHint(game, hint);
+    if (fading) {
+      g.globalAlpha = 1 - fading.t / FADE;
+      g.drawImage(fading.canvas, 0, 0);
       g.globalAlpha = 1;
     }
   }
+  /** Whatever is there now fades into what comes next. */
+  function fade() {
+    const was = paper(canvas.width, canvas.height);
+    was.drawImage(canvas, 0, 0);
+    fading = { canvas: was.canvas, t: 0 };
+  }
 
-  return { fit, move, draw, burst, cheer: (long = 2.4) => (wave = long) };
+  /** On somebody's very first night: a ring around where to hold the light, or an arrow over the dock (hint.js). */
+  function drawHint({ clock, place: { dock } }, { hold, dock: toDock }) {
+    const beat = calm.matches ? 0.5 : 0.5 + 0.5 * Math.sin(clock * 4);
+    if (hold) {
+      const rx = 13 + beat * 3, ry = rx * 0.62, turn = calm.matches ? 0 : clock * 0.5;
+      for (const [color, off] of [["#141a45", 1], ["#ffd257", 0]]) {
+        g.fillStyle = color;
+        // In six dashes that go around.
+        for (let i = 0; i < 72; i++) {
+          if (i % 12 > 6) continue;
+          const a = (i / 72) * Math.PI * 2 + turn;
+          g.fillRect(Math.round(hold.x + Math.cos(a) * rx) - 1 - off, Math.round(hold.y + Math.sin(a) * ry) - 1 - off, 2 + off * 2, 2 + off * 2);
+        }
+      }
+    }
+    if (!toDock) return;
+    const x = dock.x - 4, y = Math.round(dock.y - 26 + beat * 3);
+    for (const [color, off] of [["#24152e", 1], ["#ffd257", 0]]) {
+      g.fillStyle = color;
+      g.fillRect(x - 1 - off, y - 6 - off, 3 + off * 2, 7 + off);
+      for (let i = 0; i < 5; i++) g.fillRect(x - 4 + i - off, y + 1 + i, 9 - i * 2 + off * 2, 1 + off);
+    }
+  }
+
+  return { fit, move, draw, fade, burst, cheer: (long = 2.4) => (wave = long) };
 }

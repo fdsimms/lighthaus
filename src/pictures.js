@@ -1,5 +1,6 @@
 // Every picture that doesn't change with the size of the window, drawn as letters: each one is a color.
 
+import { COATS, coatOf } from "./coats.js";
 import { mix } from "./brush.js";
 
 export function paper(w, h) {
@@ -376,15 +377,13 @@ const MONSTER = [
 export const monster = both(MONSTER, { p: "#9a63c9", s: "#6a429c", h: "#d3a8f2", q: "#59358c", y: "#ffd257", k: "#2b1c33", w: "#f6efdc" }, 0.35);
 
 // ===== The keeper =====
-/** One for each keeper there has been, in turn: the next one has another coat. Red is hard to see in front of the tower, so it isn't the second. */
-const COATS = [["#ffcf3f", "#d99b22"], ["#5fc0b0", "#2f8086"], ["#e79ab8", "#ab5f8c"], ["#9d86e0", "#67509f"], ["#e0604f", "#a83a44"], ["#f3e6b8", "#bda77a"]];
 /** The light comes from the left, so there's a brighter line down his coat (Y), and a darker one under the brim, at the buttons and at the hem (O). */
 const FACE = { f: "#f0b48a", e: "#c98765", k: "#2b1c33", b: "#34507e", B: "#263a60", K: "#5a4668" };
 /** With a dark line around him, but not under his feet: the first coat is as yellow as the windows, and he got lost in front of them (the owner's point, 28 December 2026). */
 function inCoats(rows) {
   const wide = ["", ...rows].map((row) => `.${row.padEnd(rows[0].length, ".")}.`), has = (x, y) => (wide[y]?.[x] ?? ".") !== ".";
   const lined = wide.map((row, y) => [...row].map((k, x) => (k === "." && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => has(x + dx, y + dy)) ? "#" : k)).join(""));
-  return COATS.map(([y, o]) => sprite(lined, { ...FACE, y, o, Y: mix(y, "#ffffff", 0.45), O: mix(o, "#2b1440", 0.35), "#": "#24152e" }, 0, flat));
+  return Object.fromEntries(Object.entries(COATS).map(([name, [y, o]]) => [name, sprite(lined, { ...FACE, y, o, Y: mix(y, "#ffffff", 0.45), O: mix(o, "#2b1440", 0.35), "#": "#24152e" }, 0, flat)]));
 }
 const keeper = inCoats([
   "...YYyy...",
@@ -401,6 +400,23 @@ const keeper = inCoats([
   "...bB.bB..",
   "...bB.bB..",
   "..Kkk.Kkk.",
+]);
+/** Looking out at the sea, with his hands behind his back. */
+const away = inCoats([
+  "...YYyy...",
+  "..Yyyyyo..",
+  ".YyyyyyyO.",
+  ".YyyyyyyO.",
+  "..OOOOOO..",
+  "..OyyyyO..",
+  ".YyyyyyyO.",
+  ".YyyyyyOO.",
+  "...YffyO..",
+  "...YyyyO..",
+  "...OooOO..",
+  "...bB.bB..",
+  "...bB.bB..",
+  "...KK.KK..",
 ]);
 /** Nodding off: the head hangs, and the eyes are shut. */
 const sleepy = inCoats([
@@ -497,10 +513,10 @@ const waving = inCoats([
   "...bB.bB..",
   "..Kkk.Kkk.",
 ]);
-/** How this keeper looks, with 1 more at the top and the sides for the line around him, where `homes` is how many have sailed home before. */
-export const keeperOf = (homes) => {
-  const coat = homes % COATS.length;
-  return { still: keeper[coat], sleepy: sleepy[coat], waving: waving[coat], walking: walking.map((step) => step[coat]) };
+/** How the keeper looks, with 1 more at the top and the sides for the line around him. `ago` is 1 for the one who's on his way home, once the next one is there. */
+export const keeperOf = (game, ago = 0) => {
+  const coat = coatOf(game, ago);
+  return { still: keeper[coat], away: away[coat], sleepy: sleepy[coat], waving: waving[coat], walking: walking.map((step) => step[coat]) };
 };
 
 // ===== Killer whales =====
@@ -589,8 +605,8 @@ export const ICONS = {
   bell: icon(["....gg....", "...gggg...", "..gcgggg..", "..gcgggg..", "..gcgggg..", "..gcgggo..", ".gcggggoo.", "gggggggggg", "oooooooooo", "....oo...."]),
   crate: icon(["tttttttttt", "tbbbbbbbbt", "tbtbbbbtbt", "tbbtbbtbbt", "tbbbttbbbt", "tbbbttbbbt", "tbbtbbtbbt", "tbtbbbbtbt", "tbbbbbbbbt", "tttttttttt"]),
   narrow: icon(["............", "..........gg", "rr....gggggg", "rrgggggggccg", "rrgggggccccc", "rrgggggggccg", "rr....gggggg", "..........gg", "............"]),
-  sound: icon(["...c...c...", "..cc....c..", "cccc..c..c.", "cccc...c.c.", "cccc...c.c.", "cccc..c..c.", "..cc....c..", "...c...c..."]),
-  quiet: icon(["...c.......", "..cc.r...r.", "cccc..r.r..", "cccc...r...", "cccc..r.r..", "cccc.r...r.", "..cc.......", "...c......."]),
+  sail: icon([".....c......", ".....cc.....", ".....ccc....", ".....cccc...", ".....c......", "rrrrrrrrrrrr", ".rccccccccr.", "..rrrrrrrr.."]),
+  medal: icon(["rr......rr", ".rr....rr.", "..rr..rr..", "...gggg...", "..gccggg..", ".gcggggog.", ".gcggggog.", ".gggggoog.", "..ggooog..", "...gggg..."]),
   pause: icon(["ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc"]),
 };
 /** One for each danger in a forecast (forecasts.js). */

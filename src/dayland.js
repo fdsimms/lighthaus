@@ -1,4 +1,5 @@
 // The island by day: the sky, the sea and the land in the colors of each hour, and everything that stands on it. Drawn once for each size of window.
+import { paintOf } from "./paint.js";
 import { drawCoast } from "./coast.js";
 import { ground } from "./dayplace.js";
 import { same } from "./brush.js";
@@ -28,16 +29,17 @@ function sky(place, colors) {
   }
   return p.canvas;
 }
-export function drawDay(place) {
+/** `paint` is what the lighthouse is painted in (paint.js). */
+export function drawDay(place, paint) {
   const seas = HOURS.map((name) => {
     const p = paper(place.world, place.H);
     drawWater(p, place, place.world, name);
     return p.canvas;
   });
-  return { skies: SKIES.map((colors) => sky(place, colors)), seas, land: land(place) };
+  return { skies: SKIES.map((colors) => sky(place, colors)), seas, land: land(place, paintOf(paint, "day")) };
 }
 
-function land(isle) {
+function land(isle, paint) {
   const { H, topX, dock, world, slope, sand } = isle, p = paper(world, H), any = same(31), high = (x) => ground(isle, x);
   const fill = (color, x, y, w, h) => {
     p.fillStyle = color;
@@ -67,7 +69,7 @@ function land(isle) {
   garden(isle, fill);
   shed(isle, fill);
   tree(isle, fill, any);
-  lighthouse(isle, fill);
+  lighthouse(isle, fill, paint);
   addDetails(p, isle, "day");
   return p.canvas;
 }
@@ -144,25 +146,27 @@ function tree({ tree: x, top }, fill, any) {
   for (let i = 0; i < 9; i++) fill("#ff8a6a", x - 14 + any() * 28, top - 40 + any() * 20, 2, 2);
 }
 
-function lighthouse({ tower, lamp, top }, fill) {
+function lighthouse({ tower, lamp, top }, fill, paint) {
   const foot = lamp + 14;
   for (let y = foot; y < top; y++) {
     const half = 6 + ((y - foot) * 5) / 68, red = Math.floor((y - foot) / 14) % 2;
     for (let x = Math.round(tower - half); x <= Math.round(tower + half); x++) {
       const t = (x - tower) / half;
-      fill((red ? ["#f0705a", "#d64f48", "#a83a48"] : ["#fffaf0", "#eee5d6", "#c2b8c8"])[t < -0.25 ? 0 : t < 0.45 ? 1 : 2], x, y, 1, 1);
+      fill((red ? paint : ["#fffaf0", "#eee5d6", "#c2b8c8"])[t < -0.25 ? 0 : t < 0.45 ? 1 : 2], x, y, 1, 1);
     }
   }
-  fill("#4d3d66", tower - 10, lamp + 10, 21, 4);
-  fill("#8a78a8", tower - 10, lamp + 6, 21, 1);
-  for (let x = -10; x <= 10; x += 4) fill("#8a78a8", tower + x, lamp + 6, 1, 4);
+  // The balcony reaches out as far as the keeper stands on it.
+  fill("#4d3d66", tower - 14, lamp + 10, 29, 1);
+  fill("#4d3d66", tower - 10, lamp + 11, 21, 3);
+  fill("#8a78a8", tower - 14, lamp + 6, 29, 1);
+  for (let x = -14; x <= 14; x += 4) fill("#8a78a8", tower + x, lamp + 6, 1, 4);
   fill("#a8d8e6", tower - 6, lamp - 5, 13, 11);
   fill("#dff4f8", tower - 5, lamp - 5, 3, 11);
   fill("#ffd98a", tower - 1, lamp - 2, 4, 6);
   for (const x of [-6, 6]) fill("#4d3d66", tower + x, lamp - 5, 1, 11);
   for (let i = 0; i < 10; i++) {
-    fill("#d64f48", tower - i, lamp - 15 + i, i * 2 + 1, 1);
-    fill("#f0705a", tower - i, lamp - 15 + i, 1 + i / 2, 1);
+    fill(paint[1], tower - i, lamp - 15 + i, i * 2 + 1, 1);
+    fill(paint[0], tower - i, lamp - 15 + i, 1 + i / 2, 1);
   }
   fill("#4d3d66", tower, lamp - 19, 1, 4);
   for (const y of [22, 48]) if (lamp + y < top - 12) fill("#7fc4e0", tower - 2, lamp + y + 10, 4, 6), fill("#d8f1f8", tower - 2, lamp + y + 10, 2, 2);

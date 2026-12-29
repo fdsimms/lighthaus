@@ -38,6 +38,15 @@ for (const [name, size] of Object.entries({ ...WINDOWS, "small phone": [320, 568
     }
   });
 
+  test(`${name}: he turns back around when he walks on`, () => {
+    const g = game();
+    g.keeper.away = true;
+    walkFor(g, 1, 0);
+    assert.equal(g.keeper.away, true);
+    walkFor(g, 0.1, -1);
+    assert.equal(g.keeper.away, false);
+  });
+
   test(`${name}: the keeper stays on the path and in the window`, () => {
     const g = game(), { W, H } = g.place;
     for (const way of [1, -1]) {

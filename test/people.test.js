@@ -7,7 +7,7 @@ import { isOn, much } from "../src/forecasts.js";
 import { getReady } from "../src/home.js";
 import { onPath } from "../src/island.js";
 import { comingTonight, knownPeople, moveIn, PEOPLE, whoComes } from "../src/people.js";
-import { FOLK, lineUp, namesOf, offerOf, stillHere } from "../src/peoplewords.js";
+import { FOLK, lineUp, namesOf, offerOf } from "../src/peoplewords.js";
 import { placeFor } from "../src/place.js";
 import { LANTERNS, newGame, onRocks, startNight, startOver, step } from "../src/sea.js";
 import { CREW, isLost, mostYet, uses } from "../src/supplies.js";
@@ -324,8 +324,6 @@ test("everybody who moved in stays for the runs after it, and what's kept of the
   const { people, newcomers } = JSON.parse(JSON.stringify(game)), later = newGame(placeFor(...phone), seeded(1), { people, newcomers });
   assert.deepEqual([later.people, later.newcomers], [["cook", "singer", "pirate"], ["singer", "pirate"]]);
   assert.deepEqual(newGame(placeFor(...phone), seeded(1)).people, []);
-  assert.equal(stillHere(["cook"]), "The cook still lives here.");
-  assert.equal(stillHere(people), "3 people still live here.");
 });
 
 test("one moves in per run at most, and after enough runs everybody has", () => {

@@ -73,7 +73,10 @@ export function walkTo(game, x, y) {
   game.keeper.to = closestOnPath(game.place, x, y);
 }
 
-/** Walks on by `dt` seconds. `way` is from the keys: 1 is up and to the right, -1 is down and to the left, and 0 is where they were told to go. */
+/**
+ * Walks on by `dt` seconds. `way` is from the keys: 1 is to the right, also up the ladder, -1 is to the left, and 0 is where they were told to go. Up and
+ * down turn him around instead (the owner's idea, 29 December 2026): `away` is whether he looks at the sea, with his back to us, until he walks on.
+ */
 export function walk(game, dt, way = 0) {
   const { keeper, place } = game, was = keeper.far;
   if (keeper.inside) return void (keeper.inside += dt);
@@ -82,6 +85,7 @@ export function walk(game, dt, way = 0) {
   keeper.far = was + Math.sign(by) * Math.min(Math.abs(by), SPEED * dt);
   if (Math.abs(by) < 0.01) return void (keeper.walked = 0);
   keeper.walked += Math.abs(keeper.far - was);
+  keeper.away = false;
   // It stays that way when he stops, and on a part that goes straight up or down.
   const right = onPath(place, keeper.far).x - onPath(place, was).x;
   if (right) keeper.left = right < 0;

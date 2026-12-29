@@ -29,10 +29,10 @@ export function makeDayView(canvas, calm) {
   let place, art, stage, board = {}, cam = 0, clock = 0, hearts = [], sparks = [], before = null, there = {};
   const traces = makeTraces();
 
-  function fit(night) {
+  function fit(night, paint) {
     place = islandFor(night);
     const { W, H, world } = place;
-    art = drawDay(place);
+    art = drawDay(place, paint);
     stage = {
       layer: paper(W, H), shape: paper(W, H), waves: wavesOn(place, world), blades: grassOn(place),
       clouds: HOURS.map(cloudsOf), coasts: HOURS.map((name) => coastOf(place, world, name)),
@@ -259,7 +259,7 @@ export function makeDayView(canvas, calm) {
   }
 
   function drawKeeper(p, game, s) {
-    const who = keeperOf(game.homes), { scene } = s, { tower, lamp, top, camp } = place, { x, y } = feet(s);
+    const who = keeperOf(game), { scene } = s, { tower, lamp, top, camp } = place, { x, y } = feet(s);
     if (s.inside || (scene?.id === "lighthouse" && scene.t > 0.5)) {
       // Up at the lamp, with a cloth in his hand.
       if (!s.inside && scene.t < 0.9) return;
@@ -269,7 +269,7 @@ export function makeDayView(canvas, calm) {
       p.clip();
       put(p, who.still, tower + (s.inside ? -5 : 5 + Math.round(Math.sin(clock * 9))), lamp + 14, true);
       p.restore();
-      return box(p, "#8a78a8", tower - 10, lamp + 6, 21, 1);
+      return box(p, "#8a78a8", tower - 14, lamp + 6, 29, 1);
     }
     if (scene?.id === "cottage" && scene.t > 0.4) return;
     if (scene?.id === "camp") {
@@ -283,7 +283,7 @@ export function makeDayView(canvas, calm) {
       return box(p, "#34507e", camp - 7, top - 6, 5, 2), box(p, "#2b1c33", camp - 3, top - 4, 2, 2);
     }
     if (scene?.id === "dock") return drawFishing(p, who, s);
-    put(p, s.walked ? who.walking[Math.floor(s.walked / 7) % 2] : who.still, x, y, s.left);
+    put(p, s.walked ? who.walking[Math.floor(s.walked / 7) % 2] : s.away && !scene ? who.away : who.still, x, y, s.left);
     if (scene?.id === "shed") {
       const down = (Math.floor(clock * 5) % 2) * 3;
       box(p, "#d2a56b", x + 5, y - 9 + down, 4, 1);

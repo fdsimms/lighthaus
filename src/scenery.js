@@ -2,6 +2,7 @@
 import { same } from "./brush.js";
 import { drawCoast } from "./coast.js";
 import { addDetails } from "./details.js";
+import { paintOf } from "./paint.js";
 import { paper } from "./pictures.js";
 import { drawWater } from "./water.js";
 
@@ -11,12 +12,12 @@ const SUNSET = { sky: ["#4a4a8f", "#7d5a9c", "#b9638f", "#e8796f", "#ff9f5e", "#
 const TWILIGHT = { sky: ["#141742", "#262560", "#443579", "#6e4788", "#a35d8c", "#d8808a"], moon: "#ffdca0", spots: "#eebd80" };
 const DAWN = { sky: ["#5a68ab", "#8678b4", "#bd84ab", "#ea9b90", "#ffbd83", "#ffdf9f"], moon: "#ffe9c4", spots: "#f6cfa6" };
 
-/** `icy` is the frozen place, with snow on it and a blue tower. */
-export function drawScenery(place, icy = false) {
+/** `icy` is the frozen place, with snow on it and a blue tower. Anywhere else the tower is in `paint` (paint.js). */
+export function drawScenery(place, icy = false, paint = undefined) {
   const lit = paper(place.W, place.H);
   drawWater(lit, place, place.W, "lit");
   const evening = [[SUNSET, "sunset"], [TWILIGHT, "twilight"], [NIGHT, "night"]].map(([colors, name]) => heavens(place, colors, name, false));
-  return { night: heavens(place, NIGHT, "night"), dawn: heavens(place, DAWN, "dawn", place.wide), evening, moons: [SUNSET, NIGHT].map(moonPicture), lit: lit.canvas, land: land(place, icy) };
+  return { night: heavens(place, NIGHT, "night"), dawn: heavens(place, DAWN, "dawn", place.wide), evening, moons: [SUNSET, NIGHT].map(moonPicture), lit: lit.canvas, land: land(place, icy, paintOf(icy ? "blue" : paint, "night")) };
 }
 
 /** Where the moon is, once it's up. */
@@ -53,7 +54,7 @@ function heavens(place, colors, name, moon = true) {
 }
 
 const GRASS = ["#6fae6a", "#3f7a55"], SNOW = ["#e6eefc", "#a9bce4"];
-function land(place, icy) {
+function land(place, icy, paint) {
   const { W, H, top, topX, dock } = place, p = paper(W, H), any = same(31);
   const fill = (color, x, y, w, h) => {
     p.fillStyle = color;
@@ -88,12 +89,11 @@ function land(place, icy) {
     fill("#8b5b52", left + x + 3, top - 16, 1, 7);
   }
   fill("#3a2430", left + 12, top - 14, 6, 13);
-  lighthouse(place, fill, icy ? BLUE : RED);
+  lighthouse(place, fill, paint);
   addDetails(p, place, icy ? "icy" : "night");
   return p.canvas;
 }
 
-const RED = ["#e0604f", "#c2443f", "#8a2f3f"], BLUE = ["#4f9cc9", "#3579ad", "#28527f"];
 function lighthouse({ tower, lamp, top }, fill, paint) {
   const foot = lamp + 14;
   for (let y = foot; y < top; y++) {
@@ -103,9 +103,11 @@ function lighthouse({ tower, lamp, top }, fill, paint) {
       fill((red ? paint : ["#f6efdc", "#ddd3bd", "#a99fae"])[t < -0.25 ? 0 : t < 0.45 ? 1 : 2], x, y, 1, 1);
     }
   }
-  fill("#3a2c4e", tower - 10, lamp + 10, 21, 4);
-  fill("#6b5a86", tower - 10, lamp + 6, 21, 1);
-  for (let x = -10; x <= 10; x += 4) fill("#6b5a86", tower + x, lamp + 6, 1, 4);
+  // The balcony reaches out as far as the keeper stands on it.
+  fill("#3a2c4e", tower - 14, lamp + 10, 29, 1);
+  fill("#3a2c4e", tower - 10, lamp + 11, 21, 3);
+  fill("#6b5a86", tower - 14, lamp + 6, 29, 1);
+  for (let x = -14; x <= 14; x += 4) fill("#6b5a86", tower + x, lamp + 6, 1, 4);
   fill("#5f4a5e", tower - 6, lamp - 5, 13, 11);
   for (const x of [-6, 6]) fill("#3a2c4e", tower + x, lamp - 5, 1, 11);
   for (let i = 0; i < 10; i++) {

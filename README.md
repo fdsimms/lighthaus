@@ -31,7 +31,11 @@ From night 8, the last boat is a ship that has come for you. Lead it in, and in 
 night. Another keeper takes over after you.
 
 Once you've met a few dangers, each day starts with a pick between two forecasts for the night, such as pirates or fog. The one you pick is worse than usual, and there's none of the other, or less of it.
-The upgrades and letters you've found and the people who live on the island are kept in the browser, along with your longest night and how many times you've sailed home.
+Your run is kept in the browser every morning and all through the day, so you can close the page and go on later. A night you leave starts over. So are the upgrades and letters you've
+found, the people who live on the island, your longest run and how many times you've sailed home.
+
+The keeper's log counts what you've done in every run, and has 23 feats to go for. Some of them are worth another coat for the keeper or another color for the lighthouse. None of them makes a
+night any easier.
 
 `test.html` is for trying things out: pick a night, how much of each danger there is, any upgrades and boats, and who lives on the island or is out there, and play that night, or the day before it. Nothing ends it early, or you can go on from there until your supplies run out, as in the game. It doesn't touch what's kept from the game.
 
@@ -50,10 +54,12 @@ opening `index.html` by itself doesn't: browsers don't load a page's modules fro
 
 Hold the mouse or a finger on the water to shine the light. The arrow keys and Space do the same. N or the mouse wheel makes the light narrow or
 wide. 1, 2 and 3 use the oil, the rope and the key, 4 rings the bell and 5 sends out your next boat, if you have them. Click the keeper or press
-Enter to wake him up. P or Esc pauses.
+Enter to wake him up. P or Esc pauses, and M mutes everything.
 
-Between nights, click or tap where the keeper should go, or use the arrow keys. The buttons at the bottom take him straight to what there is to do, and so do the keys 1 to 7.
-Enter or Space presses the yellow button, and Esc is Not now.
+Between nights, click or tap where the keeper should go, or use the left and right arrow keys. Up makes him look out at the sea, and down turns him back around. The buttons at the bottom take him straight to what there is to do, and so do the keys 1 to 7.
+Enter or Space presses the yellow button, and Esc is Not now. On the title and on panels, the arrow keys move from one button to the next.
+
+Settings has the volume of the music and of the sounds, less motion, full screen, and a button that erases everything that's kept.
 
 ## Change it
 
@@ -103,8 +109,24 @@ npm run odds -- ice        # the nights on the icy sea
 | `src/traces.js` | Draws what the run leaves on the island: a crate for every 2 supplies, a chalk mark for every night, and a wreck |
 | `src/brush.js` | Small tools for drawing that all of these use |
 | `src/pictures.js` | The boats, the pirates, the monster, the sirens, the keeper and the buttons, as rows of letters |
-| `src/main.js` | Touch, mouse and keys, what the game says, and the clock |
-| `src/sound.js` | Every sound |
+| `src/main.js` | Touch, mouse and keys, what happens when, and the clock |
+| `src/nightwords.js` | What the game says about each new thing, the tools and your own boats, and the first letter |
+| `src/hint.js` | Where to hold the light for the very first boat |
+| `src/menu.js`, `src/logo.js` | The title |
+| `src/sheets.js` | The panels that cover the game: one on top of another, and nothing under the top one can be pressed |
+| `src/tally.js`, `src/results.js` | How a night or a run went, counted out, and the numbers in it |
+| `src/logpage.js`, `src/settingspage.js` | The keeper's log and the letters, and the settings |
+| `src/log.js`, `src/feats.js` | What the log counts, and the feats |
+| `src/coats.js`, `src/paint.js` | The keeper's coats and the lighthouse's colors |
+| `src/saves.js`, `src/settings.js` | What the browser keeps: the run, the log, what lasts, and what was set |
+| `src/feel.js` | What makes a hit land: the picture shakes, time stops for a moment, and supplies fly to where they're counted |
+| `src/sound.js` | Every sound. All of them are made by the page, so there are no sound files |
+| `src/tunes.js`, `src/music.js` | The music, written out as notes, and what plays it |
+| `src/keys.js` | The instruments it's played on, which are the Keys sounds of [Tinpan](https://github.com/fdsimms/songbook) |
+| `src/ambience.js` | The waves, the wind, the gulls, the crickets and the fire |
+| `src/mood.js` | Which tune fits, and how much danger there is |
+| `style.css`, `sheets.css` | How the night's buttons look, and how the title and the panels do |
+| `manifest.json`, `icons/` | What it's called and looks like on a Home Screen |
 | `test/player.js` | The simulated players: one with perfect aim, and one more like a person |
 | `test/onice.js` | Whole nights on the icy sea |
 | `test/nights.js` | Whole nights with it, in three sizes of window, each in a test file of its own so that they run side by side |

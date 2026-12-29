@@ -1,6 +1,6 @@
 // The page by day: what's tapped, what it says, and what the keeper is doing right now. The rules of a day are in day.js, and what's drawn in dayview.js.
 // main.js opens it in the morning and gets the page back when he goes up to the lamp.
-import { askFor, canDo, canHelp, canMake, CARRY, comb, doJob, isOver, isThere, JOBS, make, mustPick, parts } from "./day.js";
+import { askFor, atCamp, canDo, canHelp, canMake, CARRY, comb, doJob, isOver, isThere, JOBS, make, mustPick, parts } from "./day.js";
 import { faces, icons } from "./dayart.js";
 import { spotOf } from "./dayplace.js";
 import { BITES, makeDayView } from "./dayview.js";
@@ -15,9 +15,10 @@ const SPEED = 76;
 const between = (a, b) => a + Math.random() * (b - a), clamp = (v, low, high) => Math.max(low, Math.min(high, v));
 
 /**
- * `say` puts words on the page, `changed` shows the supplies and keeps what there is to keep, `askForecast` puts up the two forecasts and `night` starts it.
+ * `say` puts words on the page, `changed` shows the supplies and keeps what there is to keep, `noted` is told what was done, and answers with the feats that
+ * were, `paint` is what the lighthouse is painted in, `askForecast` puts up the two forecasts and `night` starts it.
  */
-export function makeDay({ game, sea, sounds, calm, say, changed, askForecast, night }) {
+export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, askForecast, night }) {
   const view = makeDayView(sea, calm), $ = (id) => document.getElementById(id);
   const bar = Object.assign(document.createElement("div"), { id: "bar", hidden: true });
   sea.parentElement.append(bar);
@@ -31,7 +32,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, askForecast, ni
 
   // ===== Beginning and ending =====
   function open() {
-    place = view.fit(game.place);
+    place = view.fit(game.place, paint());
     const far = game.keeper.far;
     s = { far, to: far, dip: 0, dipTo: 0, left: true, walked: 0, stopped: true, hour: 0, scene: null, going: null, taken: [], room: CARRY, picked: 0, fetching: null, leaving: false, inside: false };
     s.hour = hourNow();
@@ -262,12 +263,13 @@ export function makeDay({ game, sea, sounds, calm, say, changed, askForecast, ni
     if (!did) return choices();
     sounds.cheer();
     const words = `${cameOf(game, did)}${isOver(game) ? (was ? "" : "\nThe sun is going down.") : mustPick(game) && game.day.left === 1 ? `\n${PICK_FIRST}` : ""}`;
-    say(words);
+    const feats = noted(did);
+    say(words, feats);
     look();
     if (did.letter == null) return;
     sounds.ding();
     say(""); // The letter comes first.
-    showCard(card(icons.bottle, "A letter from the keeper before you", `"${FOUND_LETTERS[did.letter]}"`, `<button class="big" data-do="not">Keep it</button>`), { not: () => (say(words), choices()) });
+    showCard(card(icons.bottle, "A letter from the keeper before you", `"${FOUND_LETTERS[did.letter]}"`, `<button class="big" data-do="not">Keep it</button>`), { not: () => (say(words, feats), choices()) });
   }
 
   /** Goes on with whatever he's doing. */
@@ -336,7 +338,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, askForecast, ni
     s.dip += Math.sign(dip) * Math.min(Math.abs(dip), SPEED * 0.7 * dt);
     if (Math.abs(by) > 0.01 || Math.abs(dip) > 0.5) {
       s.walked += SPEED * dt;
-      s.stopped = false;
+      s.stopped = s.away = false;
       const right = onPath(place, s.far).x - onPath(place, was).x;
       if (Math.abs(right) > 0.01) s.left = right < 0;
       return;
@@ -352,7 +354,13 @@ export function makeDay({ game, sea, sounds, calm, say, changed, askForecast, ni
 
   return {
     get isOpen() { return !!s; },
+    /** Whether he's down on the sand or on the dock, and from 0 to 1 how close he is to the fire. */
+    get shore() { return !!s && view.feet(s).y > place.top + 6; },
+    get fire() { return s && atCamp(game).length ? Math.max(0, 1 - Math.abs(s.far - spotOf(place, "camp")) / 90) : 0; },
+    quit: close,
     open, ready,
+    /** Turns him around: with his back to us he looks at the sea, until he walks on. */
+    look(away) { if (canWalk() && s.stopped) s.away = away; },
     /** `way` is from the arrow keys. */
     move(dt, way) {
       walk(dt, way);
@@ -375,7 +383,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, askForecast, ni
       }
       if (!canWalk()) return;
       const { tree, top } = place;
-      if (Math.abs(x - tree + 14) < 9 && Math.abs(y - top + 5) < 9) return sounds.bubble(), say("The cat purrs."), view.heart(tree - 14, top - 10);
+      if (Math.abs(x - tree + 14) < 9 && Math.abs(y - top + 5) < 9) return sounds.bubble(), say("The cat purrs.", noted({ what: "cat" })), view.heart(tree - 14, top - 10);
       const who = !canDo(game, "camp") && view.whoIsAt(game, x, y);
       if (who) return walkTo(closestOnPath(place, view.folkAt(who) + (view.folkAt(who) < s.far ? 11 : -11), top), `chat ${who}`);
       // Close to something, he goes right up to it.
@@ -385,14 +393,18 @@ export function makeDay({ game, sea, sounds, calm, say, changed, askForecast, ni
     /** Answers whether that key was for the day. */
     key(key) {
       byKey = true;
-      if (key === "Escape") return bar.querySelector("[data-do=not]")?.click(), true;
+      if (key === "Escape") {
+        const not = bar.querySelector("[data-do=not]");
+        not?.click();
+        return !!not;
+      }
       if (key === " " || key === "Enter") return bar.querySelector(".big")?.click(), true;
       if (/^[1-9]$/.test(key)) return bar.querySelectorAll(".kit button, .make")[key - 1]?.click(), true;
       return false;
     },
     fit() {
       const was = place;
-      place = view.fit(game.place);
+      place = view.fit(game.place, paint());
       Object.assign(s, { far: (s.far * pathLength(place)) / pathLength(was), dip: 0, dipTo: 0, fetching: null, stopped: true });
       if (s.scene && s.scene.id !== "garden") s.far = spotOf(place, s.scene.id);
       s.to = s.far;

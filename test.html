@@ -5,31 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lighthaus: test page</title>
 <meta name="claude:search" content="The test page of the pixel art game Lighthaus. Pick a night, how much of each danger there is, and any of the upgrades and special boats, and play that night right away, or start with the day before it. Nothing ends the night, or you keep going night after night until your supplies run out, as in the game, and nothing here changes the game's own saved progress.">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="theme-color" content="#0a0e2b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="day.css">
+<link rel="stylesheet" href="sheets.css">
 </head>
 <body data-place="test">
 <main>
-<canvas id="sea" tabindex="0" aria-label="The lighthouse and the sea. Between nights, arrow keys walk the keeper, and Space at the lighthouse starts the night. When your ship home is in, Space at the dock sails home. At night, arrow keys move the light, and Space shines it."></canvas>
-<div class="top" id="top">
+<canvas id="sea" tabindex="0" aria-label="The lighthouse and the sea. Between nights, the left and right arrow keys walk the keeper, up makes him look at the sea, and Space at the lighthouse starts the night. When your ship home is in, Space at the dock sails home. At night, arrow keys move the light, and Space shines it."></canvas>
+<div class="top" id="top" hidden>
   <div><h1 id="night">Lighthaus</h1><div id="stock" role="img" hidden></div><section id="tonight" hidden><h2>Tonight</h2><ul id="dangers"></ul></section><p id="say" role="status"></p></div>
-  <div><button class="sq" id="sound" aria-label="Turn the sound off"></button><button class="sq" id="pause" aria-label="Pause" hidden></button></div>
+  <div><button class="sq" id="pause" aria-label="Menu" hidden></button></div>
 </div>
 <button class="big" id="start" hidden></button>
-<section id="offer" hidden><div class="offertop"><h2 id="offerword"></h2><div id="offerheld"></div></div><div id="cards"></div></section>
+<section id="offer" class="forecast" hidden><div class="offertop"><h2 id="offerword"></h2><div id="offerheld"></div></div><div id="cards"></div></section>
 <div id="held" hidden></div>
 <div class="low" id="low" hidden>
   <div class="kit"><button id="narrow" aria-label="Narrow light" title="Make the light narrow, to lead one boat (N)" hidden></button></div>
   <div class="oil" id="oil"><span id="oilword">Oil</span><i><b id="oilbar"></b></i></div>
   <div class="kit" id="kit"></div>
 </div>
-<section id="panel" aria-live="polite" hidden>
-  <h2 id="ptitle">Paused</h2>
-  <p id="pwords"></p>
-  <div id="heldnames" hidden></div>
-  <button class="big" id="go">Keep going</button>
-  <button class="big ghost" id="change" hidden>Change the night</button>
-</section>
 <section id="setup" aria-label="Test a night" hidden></section>
 </main>
 <script type="module" src="src/main.js"></script>
