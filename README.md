@@ -1,6 +1,6 @@
-# lighthaus
+# Lighthaus
 
-Tiny Lighthouse, a small pixel art game for a phone or a computer. You keep the light: hold on the water to shine it there, and boats sail toward
+A small pixel art game for a phone or a computer. You keep the light: hold on the water to shine it there, and boats sail toward
 it. Lead them past the rocks to the dock before the oil runs out. Boats that follow the light don't look out for each other, and two that hit each
 other both sink, so make the light narrow to lead one at a time. Bubbles mean a sea monster is coming up. Pirates steer around the rocks, unless
 you shine the light on one. Boats only listen to sirens until the light chases those off. The fishing boat goes to the fish first. The keeper

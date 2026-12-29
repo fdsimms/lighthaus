@@ -18,6 +18,7 @@ import { has, known, UPGRADES } from "./upgrades.js";
 import { makeView } from "./view.js";
 
 const $ = (id) => document.getElementById(id);
+// The game was called Tiny Lighthouse until 29 December 2026. What the browser keeps still goes by that name, or everybody would lose it.
 /** On ice.html it's the icy sea (ice.js). */
 const icy = document.body.dataset.place === "ice", key = (what) => `tiny-lighthouse-${icy ? "ice-" : ""}${what}`;
 /** On test.html any night can be set up (trying.js), and nothing is kept from it. */
@@ -712,7 +713,7 @@ function start(was) {
     if (game.day && !ship) openDay();
   } else {
     const touch = matchMedia("(hover: none)").matches;
-    tellAshore(icy ? ICE_TITLE : "Tiny Lighthouse", icy ? iceStart(touch) : [`Keep the light for ${LAST_NIGHT} nights to sail home.`, "Walk to the lighthouse to start the night.", touch ? "Tap where you want to go." : "Click where you want to go, or use the arrow keys.", ...(game.homes ? [`You've sailed home ${game.homes > 1 ? `${game.homes} times` : "once"}.`] : game.best > 1 ? [`Your longest is night ${game.best}.`] : [])]);
+    tellAshore(icy ? ICE_TITLE : "Lighthaus", icy ? iceStart(touch) : [`Keep the light for ${LAST_NIGHT} nights to sail home.`, "Walk to the lighthouse to start the night.", touch ? "Tap where you want to go." : "Click where you want to go, or use the arrow keys.", ...(game.homes ? [`You've sailed home ${game.homes > 1 ? `${game.homes} times` : "once"}.`] : game.best > 1 ? [`Your longest is night ${game.best}.`] : [])]);
     $("top").classList.add("title");
   }
   addEventListener("resize", () => {
