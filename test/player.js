@@ -166,7 +166,7 @@ export function person({ forgets = 0.2, ...how } = {}) {
   };
 }
 
-/** The bell when a boat that isn't in the light is about to hit something, the rope when the closest one is, the oil and the key when they help. */
+/** The bell when a boat that isn't in the light is about to hit something, the rope when the closest one is, the oil when it helps. */
 function useTools(game) {
   const { dock } = game.place, far = (b) => Math.hypot(b.x - dock.x, b.y - dock.y), sailing = game.boats.filter((b) => atSea(b) && !b.towed && b.x > 6);
   const inTrouble = sailing.filter((b) => b.warn && !b.down), [closest] = [...sailing].sort((a, b) => far(a) - far(b));
@@ -175,7 +175,6 @@ function useTools(game) {
   if (game.oil < 45) useTool(game, "oil");
   // One dynamite boat at a time, or they set each other off.
   if (!inTrouble.length && game.clock > 1 && !(nextSpecial(game) === "dynamite" && game.specials.some((s) => s.kind === "dynamite"))) useTool(game, "boat");
-  if (sailing.length > 2) useTool(game, "key");
 }
 
 /** The light has to come on right at it, and then it can go straight to where it should be. */

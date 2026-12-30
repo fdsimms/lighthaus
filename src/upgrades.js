@@ -21,7 +21,7 @@ export const UPGRADES = {
   dock: { name: "Dock lamp", does: "Boats near the dock come in by themselves.", needs: ["iron", "glass"] },
   watch: { name: "Lookouts", does: "Boats slow down when there's a rock ahead.", needs: ["plank", "glass"] },
   dynamite: { name: "Dynamite boat", does: "Once a night, send it out and lead it into a rock to blow it up.", needs: ["plank", "plank", "iron"], from: 3 },
-  box: { name: "Toolbox", does: "The oil, rope and key are back every morning.", needs: ["plank", "plank"] },
+  box: { name: "Toolbox", does: "The oil and the rope are back every morning.", needs: ["plank", "plank"] },
   rings: { name: "Life rings", does: "Sailors wait all night, and boats reach them from farther away.", needs: ["plank", "rope"], from: 2 },
   red: { name: "Red lens", does: "Light on bubbles scares the monster away.", needs: ["glass", "glass"], from: 2, hidden: true },
   loot: { name: "Treasure", does: "Every second pirate ship you wreck gets you back a used tool.", needs: ["rope", "rope", "iron"], from: 3, hidden: true },

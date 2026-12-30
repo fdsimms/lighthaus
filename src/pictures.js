@@ -616,7 +616,6 @@ const DYNAMITE = icon([".......gg...", "......c..g..", ".....c......", "..rrrrrr
 export const ICONS = {
   oil: icon(["...dddd.....", "...d..d....r", ".rrrrrrr..rr", ".rrrrrrr.rr.", ".rrrrrrrrr..", ".rcrrrrrr...", ".rcrrrrr....", ".rcrrrrd....", ".rrrrrdd....", ".ddddddd...."]),
   rope: icon(["...tttttt...", "..tbbbbbbt..", ".tb......bt.", ".tb.tttt.bt.", ".tb.t..t.bt.", ".tb.tttt.bt.", ".tb......bt.", "..tbbbbbbt..", "...ttttttt..", ".........tt."]),
-  key: icon(["..gggg......", ".gg..gg.....", ".g....g.....", ".gg..ggggggg", "..gggg..o.oo", "........o..o", "............"]),
   bell: icon(["....gg....", "...gggg...", "..gcgggg..", "..gcgggg..", "..gcgggg..", "..gcgggo..", ".gcggggoo.", "gggggggggg", "oooooooooo", "....oo...."]),
   crate: icon(["tttttttttt", "tbbbbbbbbt", "tbtbbbbtbt", "tbbtbbtbbt", "tbbbttbbbt", "tbbbttbbbt", "tbbtbbtbbt", "tbtbbbbtbt", "tbbbbbbbbt", "tttttttttt"]),
   sail: icon([".....c......", ".....cc.....", ".....ccc....", ".....cccc...", ".....c......", "rrrrrrrrrrrr", ".rccccccccr.", "..rrrrrrrr.."]),

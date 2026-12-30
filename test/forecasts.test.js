@@ -57,14 +57,19 @@ test("each danger is more of what it says, or stays away", () => {
 });
 
 test("a forecast is for one night, and a new run starts without one", () => {
-  const picked = [];
-  playRun({ size: WINDOWS.computer, seed: 3, forecast: (g) => {
-    assert.equal(g.tonight, null);
-    picked.push(g.night);
-    return g.forecasts[1];
-  } });
-  // Once the sea monster is on his side there can be a night without two to pick from.
-  assert.ok(picked.length > 1 && picked[0] === 4 && picked.every((night, i) => !i || night > picked[i - 1]));
+  let most = 0;
+  for (const seed of [1, 2, 3]) {
+    const picked = [];
+    playRun({ size: WINDOWS.computer, seed, forecast: (g) => {
+      assert.equal(g.tonight, null);
+      picked.push(g.night);
+      return g.forecasts[1];
+    } });
+    // Once the sea monster is on his side there can be a night without two to pick from.
+    assert.ok(picked.every((night, i) => (i ? night > picked[i - 1] : night === 4)), `${picked}`);
+    most = Math.max(most, picked.length);
+  }
+  assert.ok(most > 1);
 });
 
 test("only a whole pair of forecasts is taken from another version of the game", () => {

@@ -56,7 +56,7 @@ Then open http://localhost:5173, http://localhost:5173/test.html to try things o
 opening `index.html` by itself doesn't: browsers don't load a page's modules from a file.)
 
 Hold the mouse or a finger on the water to shine the light. The arrow keys and Space do the same.
-1, 2 and 3 use the oil, the rope and the key, 4 rings the bell and 5 sends out your next boat, if you have them. P or Esc
+1 and 2 use the oil and the rope, 3 rings the bell and 4 sends out your next boat, if you have them. P or Esc
 pauses, and M mutes everything.
 
 Between nights, click or tap where the keeper should go, hold the mouse or a finger down to have him follow it, or use the left and right arrow keys. Up makes him look out at the sea, and down turns him back around. The buttons at the bottom take him straight to what there is to do, and so do the keys 1 to 6.
@@ -130,6 +130,7 @@ npm run odds -- ruin       # what each broken thing does in the ruined lighthous
 | `src/log.js`, `src/feats.js` | What the log counts, and the feats |
 | `src/coats.js`, `src/paint.js` | The keeper's coats and the lighthouse's colors |
 | `src/saves.js`, `src/settings.js` | What the browser keeps: the run, the log, what lasts, and what was set |
+| `src/older.js` | What phones from before 2022 don't have yet, so that the game starts there too |
 | `src/feel.js` | What makes a hit land: the picture shakes, time stops for a moment, and supplies fly to where they're counted |
 | `src/sound.js` | Every sound. All of them are made by the page, so there are no sound files |
 | `src/tunes.js`, `src/music.js` | The music, written out as notes, and what plays it |

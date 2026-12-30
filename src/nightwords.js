@@ -26,11 +26,10 @@ export const ABOUT = {
   sirens: "While they sing, boats won't follow your light. Shine it on the sirens until they leave.",
   fog: "It hides the rocks. Remember where they are.",
 };
-export const GIFTS = { oil: "a can of oil", rope: "a rope", key: "a key" };
+export const GIFTS = { oil: "a can of oil", rope: "a rope" };
 export const TOOL_WORDS = {
   oil: { name: "Oil", does: "Pour in the spare oil", did: "You poured in the spare can of oil." },
   rope: { name: "Rope", does: "Throw a rope to the closest boat, and pull it in", did: "You're pulling the closest boat in.", couldnt: "There's no boat to throw the rope to." },
-  key: { name: "Key", does: "Wind the lamp, for a wider light for 10 seconds", did: "You wound the lamp. The light is wider for 10 seconds." },
   bell: { name: "Bell", does: "Ring the bell, and every ship stops for 5 seconds", did: "Every ship stops for 5 seconds. Boats still turn to the light.", couldnt: "There's no boat to hear the bell." },
   boat: { name: "Boat", does: "Sends out your next boat." }, // which one that is, OWN_BOATS says
 };

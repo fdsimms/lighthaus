@@ -73,8 +73,8 @@ build step: keep it that way unless the owner says otherwise.
   just there.
 - **Up and down turn the keeper around** (the owner's idea, 29 December 2026): up looks at the sea, down looks at us. Only left and right walk, the ladder included. At night the arrow keys move the light.
 - **There's one light, and no button makes it narrower** (the owner's choice, 30 December 2026, over a Narrow button that was there from night 2). A narrow light leads one boat out of a few, so with a button for it anyone could "upgrade
-  your light at will". The one there is (`USUAL`, `src/sea.js`) is much smaller than the wide one was, because leading one boat is what the game is about. A wider light isn't a reward either: with the giant lamp and the key a simulated
-  person now loses more boats than without. The icy sea still has the wide one, to melt the ice with.
+  your light at will". The one there is (`USUAL`, `src/sea.js`) is much smaller than the wide one was, because leading one boat is what the game is about. A wider light isn't a reward either: with the giant lamp a simulated
+  person now loses more boats than without. So the key, which made it wider for 10 seconds, is gone too (the owner's choice, the same day, over a key that makes one boat faster). The icy sea still has the wide one, to melt the ice with.
 - **Without oil the light goes out, again and again** (`GUTTERS`, `src/sea.js`; the owner's point, 30 December 2026). It used to get small instead, and that was "almost advantageous": no oil all night lost no more boats than a full tank. Oil
   hardly ever runs out (1 or 2% of the time) unless the tank leaks, so more of it isn't a reward. With a giant lamp it does most nights.
 - **Sailors who are picked up bring 3 supplies, and a boat 4** (`CREW`, `src/supplies.js`; it was 2 until 30 December 2026). With the smaller light, going to get them cost as much as they brought.

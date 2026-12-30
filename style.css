@@ -52,6 +52,22 @@ main {
   inset: 0;
   overflow: hidden;
 }
+/* It's only there until the game starts, and it's hidden at first, so nobody sees it when all goes well. */
+#waiting {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+  animation: waited 6s steps(1);
+}
+@keyframes waited {
+  from {
+    visibility: hidden;
+  }
+}
 canvas {
   position: absolute;
   left: 0;
@@ -464,16 +480,6 @@ button:is(.card, .make):not(:disabled):active {
   }
   .kit:last-child {
     margin-left: auto;
-  }
-  /* All five have to fit on the narrowest phones. */
-  .low .kit {
-    gap: clamp(6px,2.2vw,10px);
-  }
-  .low .sq {
-    width: clamp(38px,12.3vw,48px);
-  }
-  .low .kit button {
-    font-size: clamp(16px,5.1vw,20px);
   }
   #cards {
     grid-template-columns: minmax(0,1fr);

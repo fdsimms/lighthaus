@@ -81,7 +81,8 @@ test("a run finds one more for the runs after it, two when it was the longest, a
 });
 
 test("losing tells what was found, and whether it was the longest run", () => {
-  const game = playRun({ size: WINDOWS.computer, seed: 3 });
+  let game, seed = 1;
+  while ((game = playRun({ size: WINDOWS.computer, seed })).homes) seed++;
   assert.equal(game.best, game.night);
   assert.equal(game.found.length, 2);
 });
@@ -568,9 +569,9 @@ test("sirens call boats away from the lightship, and without it they're on their
 test("a toolbox brings every tool back in the morning", () => {
   const g = quiet({ box: 1 });
   Object.assign(g, { due: [], boats: [] });
-  Object.assign(g.tools, { oil: 0, rope: 0, key: 0 });
-  assert.deepEqual(run(g, 4).at(-1).gifts, ["oil", "rope", "key"]);
-  assert.deepEqual(g.tools, { oil: 1, rope: 1, key: 1, bell: 0, boat: 0 });
+  Object.assign(g.tools, { oil: 0, rope: 0 });
+  assert.deepEqual(run(g, 4).at(-1).gifts, ["oil", "rope"]);
+  assert.deepEqual(g.tools, { oil: 1, rope: 1, bell: 0, boat: 0 });
 });
 
 test("with life rings sailors wait all night, and a boat reaches them from farther away", () => {
@@ -597,11 +598,11 @@ test("treasure gets back a used tool from every second pirate ship wrecked on a 
   for (const [loot, looted, gets] of [[0, 0, 0], [1, 0, 0], [1, 1, 1]]) {
     const g = Object.assign(quiet({ loot }), { looted });
     Object.assign(g, { rocks: [{ x: 90, y: 110, r: 6 }], shining: true });
-    g.tools.key = 0;
+    g.tools.rope = 0;
     piratesAt(g, 60, 112);
     Object.assign(g.aim, { x: 90, y: 110 });
-    assert.equal(run(g, 5).find((e) => e.what === "piratesWrecked").loot, gets ? "key" : null);
-    assert.equal(g.tools.key, gets);
+    assert.equal(run(g, 5).find((e) => e.what === "piratesWrecked").loot, gets ? "rope" : null);
+    assert.equal(g.tools.rope, gets);
     assert.equal(g.looted, loot && !gets ? 1 : 0);
   }
 });

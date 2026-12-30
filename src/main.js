@@ -1,4 +1,5 @@
 // The page: what the player touches, what it says, and the clock that keeps it all going.
+import "./older.js";
 import { playAmbience } from "./ambience.js";
 import { makeDay } from "./daypage.js";
 import { FEATS } from "./feats.js";
@@ -849,6 +850,7 @@ function frame(now) {
 }
 
 function start(was) {
+  $("waiting").remove();
   fitView();
   // What a new version of the page was given by the one before it, on claude.ai.
   const from = cleanRun(was?.run ?? was, icy);

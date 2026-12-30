@@ -12,9 +12,9 @@ import { beside, DRIPS, isBroken, knownBroken, swingOn, TURNED, UNLOADS } from "
 import { boatsOn, bring, cargo, counted, drop, isLost, needs, startsWith } from "./supplies.js";
 import { findNew, has } from "./upgrades.js";
 
-/** The first three are found again in the morning. The bell and the special boats come back by themselves every night, for whoever has them. */
-export const TOOLS = ["oil", "rope", "key", "bell", "boat"];
-const FOUND_AGAIN = ["oil", "rope", "key"];
+/** The first two are found again in the morning. The bell and the special boats come back by themselves every night, for whoever has them. */
+export const TOOLS = ["oil", "rope", "bell", "boat"];
+const FOUND_AGAIN = ["oil", "rope"];
 /** How far a sea monster reaches from its middle. */
 export const REACH = { x: 16, y: 9 };
 
@@ -62,7 +62,7 @@ export function newGame(place, random = Math.random, { best = 0, found = [], let
     ...NOTHING_YET(), // what a day leaves behind (day.js)
     people: [...people], newcomers: [...newcomers],
     looted: 0, // pirate ships wrecked since their treasure was last enough for a tool
-    oil: 100, tools: { oil: 1, rope: 1, key: 1 }, wound: 0,
+    oil: 100, tools: { oil: 1, rope: 1 },
     stopped: 0, // how long the boats still stand still after the bell
     aim: { x: place.W * 0.45, y: place.horizon + (place.H - place.horizon) * 0.35 },
     broken: knownBroken(broken), // what's still to be repaired (ruin.js). It lasts from one run to the next
@@ -93,7 +93,7 @@ export function newGame(place, random = Math.random, { best = 0, found = [], let
 
 export function startOver(game) {
   // Whoever moved in is still there (people.js).
-  Object.assign(game, { night: 1, saved: 0, lost: 0, looted: 0, cleared: 0, has: {}, offer: [], forecasts: [], tonight: null, specials: [], tools: { oil: 1, rope: 1, key: 1 }, ...NOTHING_YET(), people: game.people, newcomers: game.newcomers });
+  Object.assign(game, { night: 1, saved: 0, lost: 0, looted: 0, cleared: 0, has: {}, offer: [], forecasts: [], tonight: null, specials: [], tools: { oil: 1, rope: 1 }, ...NOTHING_YET(), people: game.people, newcomers: game.newcomers });
   if (counted(game)) game.supplies = startsWith(game.broken);
 }
 
@@ -103,7 +103,7 @@ export const DUSK = 5;
 /** `dusk` is how long until it's dark, and nothing comes before that. */
 export function startNight(game, dusk = 0) {
   const { night, place } = game;
-  Object.assign(game, { mode: "play", dusk, boats: [], monsters: [], pirates: [], adrift: [], under: [], boarding: [], drift: [], dueGuests: [], drowned: 0, sirens: null, nextMonster: night === 3 ? 14 : 5, oil: 100, dry: 0, fresh: true, wound: 0, stopped: 0, swing: null, unloading: 0, unloads: null, offer: [], forecasts: [], day: null, rescued: 0, brought: 0, clock: 0, ending: 0, waiting: 0, dawn: 0, letGo: false });
+  Object.assign(game, { mode: "play", dusk, boats: [], monsters: [], pirates: [], adrift: [], under: [], boarding: [], drift: [], dueGuests: [], drowned: 0, sirens: null, nextMonster: night === 3 ? 14 : 5, oil: 100, dry: 0, fresh: true, stopped: 0, swing: null, unloading: 0, unloads: null, offer: [], forecasts: [], day: null, rescued: 0, brought: 0, clock: 0, ending: 0, waiting: 0, dawn: 0, letGo: false });
   game.tools.bell = has(game, "bell");
   readySpecials(game);
   goIn(game);
@@ -155,7 +155,7 @@ export function pool(game) {
  * owner liked better: with a wide one only, a lot fewer runs got home. On the icy sea it stays wide, because it has to melt the ice.
  */
 const USUAL = 0.6;
-const lightSize = (game) => (game.icy ? 1 : USUAL) * (isGiant(game) ? GIANT.wide : 1) * (game.wound > 0 ? 1.65 : 1);
+const lightSize = (game) => (game.icy ? 1 : USUAL) * (isGiant(game) ? GIANT.wide : 1);
 /**
  * Without oil the light goes out again and again: how many seconds it's on, and then off. It used to get small instead, and a small light is one the player
  * may want (the owner's point, 30 December 2026): with no oil all night, no more boats were lost than with a full tank.
@@ -197,7 +197,6 @@ export const BELL = 5;
 export function useTool(game, tool) {
   if (game.mode !== "play" || game.dusk || !game.tools[tool]) return false;
   if (tool === "oil") game.oil = Math.min(100, game.oil + 50);
-  if (tool === "key") game.wound = 10;
   if (tool === "rope") {
     const far = (b) => Math.hypot(b.x - game.place.dock.x, b.y - game.place.dock.y);
     const closest = game.boats.filter((b) => atSea(b) && !b.towed && !b.tied && !b.down && b.x > 4).sort((a, b) => far(a) - far(b)).slice(0, 1 + has(game, "rope"));
@@ -238,7 +237,6 @@ export function step(game, dt) {
     game.fresh = !game.shining || (game.fresh && !game.lit);
     if (isBroken(game, "gears")) swingOn(game, dt);
     game.unloading = Math.max(0, game.unloading - dt);
-    game.wound = Math.max(0, game.wound - dt);
     game.stopped = Math.max(0, game.stopped - dt);
     if ((game.lit || isBroken(game, "tank")) && game.oil > 0) {
       game.oil = Math.max(0, game.oil - ((game.lit ? 4.1 * (isGiant(game) ? GIANT.burns : 1) : 0) + (isBroken(game, "tank") ? DRIPS : 0)) * dt);

@@ -102,9 +102,6 @@ test("each tool works once, and the rope isn't used up when there's no boat", ()
   assert.equal(useTool(g, "oil"), true);
   assert.equal(g.oil, 70);
   assert.equal(useTool(g, "oil"), false);
-  const usual = pool(g).x;
-  assert.equal(useTool(g, "key"), true);
-  assert.ok(pool(g).x > usual);
 });
 
 test("losing too many boats ends the run", () => {

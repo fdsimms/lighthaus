@@ -160,7 +160,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     const early = id === "lighthouse" && !isOver(game) && !mustPick(game) ? `<button class="quiet" data-do="night">Start night ${game.night}</button>` : "";
     if (!canDo(game, id)) return early && (say(""), showCard(card(icons.sun, `Start night ${game.night} now?`, `You can still do ${game.day.left > 1 ? `${game.day.left} more things` : "1 more thing"} before dark.`, `<button class="big" data-do="night">Start it</button>${NOT_NOW}`), { night: leave, not: choices }));
     if (brokenAt(game, id).length) return openRepairs(id, early);
-    sounds.key();
+    sounds.latch();
     say("");
     const { name, does, go } = DO[id];
     showCard(card(icons[id], name, does(game), `<button class="big" data-do="start">${go}</button>${early || NOT_NOW}`), { start: () => begin(id), not: choices, night: leave });
@@ -168,7 +168,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
 
   /** Everybody at the camp, and what each of them would do today. Only one of them can be asked. */
   function openCamp() {
-    sounds.key();
+    sounds.latch();
     say("");
     const any = canDo(game, "camp");
     show(`<div class="makes few"><div class="head"><h2>${any ? "Who helps you today?" : "Nobody can help today"}</h2>${NOT_NOW}</div>${lineUp(game).map((who) => choice("ask", who, faces[who], nameOf(who), offerOf(game, who), canHelp(game, who) && "Ask")).join("")}</div>`, {
@@ -200,7 +200,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
    */
   const choice = (tap, what, icon, name, words, go, more = "") => `<button class="make" data-do="${tap}" data-what="${what}" ${go ? "" : "disabled"}>${icon}<span><b>${name}</b>${words}</span><span class="side">${go ? `<span class="go">${go}</span>` : ""}${more}</span></button>`;
   function openShed() {
-    sounds.key();
+    sounds.latch();
     const can = game.offer.filter((id) => canMake(game, id)), all = [...can, ...game.offer.filter((id) => !can.includes(id))];
     const lacks = (id) => { const got = parts(game, id); return UPGRADES[id].needs.filter((_, i) => !got[i]); };
     show(`<div class="makes"><div class="head"><h2>${can.length ? "Build one of these" : "You can't build these yet"}</h2>${NOT_NOW}${!can.length && canDo(game, "beach") ? "<p>The missing parts wash up on the beach.</p>" : ""}</div>${all.map((id) => choice("make", id, UPGRADE_ICONS[id], UPGRADES[id].name, can.includes(id) ? UPGRADES[id].does : `${UPGRADES[id].does}<em>${stillNeeds(lacks(id))}</em>`, can.includes(id) && "Build", needs(id, game.bag))).join("")}</div>`, { not: choices, make: (id) => { s.making = id; begin("shed"); } });
@@ -209,7 +209,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
 
   /** Where something is broken: that, with what it costs, and whatever else can be done there. */
   function openRepairs(id, early) {
-    sounds.key();
+    sounds.latch();
     say("");
     const all = brokenAt(game, id), can = all.filter((one) => canRepair(game, one)), ease = canEase(game, id), cost = price(game);
     const costs = `<span class="cost" role="img" aria-label="${cost} supplies">${ICONS.crate}${cost}</span>`;
@@ -331,10 +331,10 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
       s.left = false;
       if (scene.t > 4) finish(() => doJob(game, "garden"));
     } else if (scene.id === "shed") {
-      every(0.4, 0.3, 3.2, () => { sounds.key(); view.spark(place.shed + 6, place.top - 12); });
+      every(0.4, 0.3, 3.2, () => { sounds.latch(); view.spark(place.shed + 6, place.top - 12); });
       if (scene.t > 3.5) finish(() => make(game, s.making));
     } else if (scene.id === "repair") {
-      every(0.4, 0.9, 3.4, () => { scene.up ? sounds.polish() : sounds.key(); view.spark(scene.up ? place.tower : view.feet(s).x + 7, scene.up ? place.lamp : view.feet(s).y - 7); });
+      every(0.4, 0.9, 3.4, () => { scene.up ? sounds.polish() : sounds.latch(); view.spark(scene.up ? place.tower : view.feet(s).x + 7, scene.up ? place.lamp : view.feet(s).y - 7); });
       if (scene.t > 4) finish(() => mend(scene.fixes));
     } else if (scene.id === "dock") fishOn(scene, dt);
   }
