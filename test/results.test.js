@@ -25,7 +25,7 @@ test("one boat that got in isn't all of them yet, on a night with one", () => {
 });
 
 test("the end of a run only counts what there was", () => {
-  const game = { saved: 7 }, words = (run) => runTally(game, { title: "Game over", lines: [], nights: 4, word: "You got to night", longest: false, run }).rows.map((row) => row.word);
+  const game = { saved: 7, broken: [] }, words = (run) => runTally(game, { title: "Game over", lines: [], nights: 4, word: "You got to night", longest: false, run }).rows.map((row) => row.word);
   assert.deepEqual(words({ pirates: 0, sailors: 0 }), ["You got to night", "Boats brought in"]);
   assert.deepEqual(words({ pirates: 2, sailors: 1 }), ["You got to night", "Boats brought in", "Pirate ships wrecked", "People picked up"]);
   assert.deepEqual(words(null), ["You got to night", "Boats brought in"]);

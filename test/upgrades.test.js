@@ -103,7 +103,7 @@ test("every upgrade has a picture, and says what it does in a line", () => {
 
 test("new rudders turn a boat to the light faster", () => {
   const [old, better] = [0, 1].map((rudder) => {
-    const g = Object.assign(quiet({ rudder }), { rocks: [], shining: true, aim: { x: 80, y: 85 } }), boat = boatAt(g, 80, 115, { a: Math.PI / 2 });
+    const g = Object.assign(quiet({ rudder }), { rocks: [], shining: true, aim: { x: 80, y: 100 } }), boat = boatAt(g, 80, 115, { a: Math.PI / 2 });
     run(g, 1);
     return boat.y;
   });
@@ -128,7 +128,7 @@ test("the bell stops boats and pirates for a while, once a night, and only for w
   boat.x = 60;
   assert.ok(useTool(g, "bell"));
   // It still turns to the light.
-  Object.assign(g, { shining: true, aim: { x: 60, y: 130 } });
+  Object.assign(g, { shining: true, aim: { x: 60, y: 126 } });
   run(g, BELL - 0.2);
   assert.deepEqual([boat.x, boat.y, ship.x, ship.y], [60, 110, 100, 150]);
   assert.ok(boat.a > 1);
@@ -510,6 +510,19 @@ test("pirates that reach a decoy leave with it, and leave one at the dock alone"
   assert.ok(!whats(run(home, 25)).includes("decoyTaken"));
 });
 
+test("the lightship is still held when the light goes out by itself, with no oil", () => {
+  const g = withOwn("lightship", 60, 110, { shining: true, oil: 0, aim: { x: 60, y: 110 } }), [ship] = g.specials;
+  g.tools.oil = 0;
+  run(g, 0.3);
+  assert.ok(ship.led);
+  g.aim = { x: 110, y: 110 };
+  run(g, 5);
+  assert.ok(ship.led && ship.x > 70);
+  g.shining = false;
+  run(g, 0.1);
+  assert.ok(!ship.led);
+});
+
 test("two boats tie up at the lightship by themselves, wait there until morning, and then come in", () => {
   const g = withOwn("lightship", 110, 110, { rocks: [{ x: 150, y: 110, r: 7 }] });
   for (const y of [100, 112]) boatAt(g, 80, y, { age: 9 });
@@ -621,12 +634,12 @@ test("bigger nets bring a fishing boat every night, and a full catch brings the 
 
 test("with beeswax boats follow the light while sirens sing, and pirates sail to them", () => {
   const g = quiet({ wax: 1 }), rock = { x: 120, y: 110, r: 6 };
-  Object.assign(g, { rocks: [rock], sirens: { rock, t: 5, lit: 0, gone: 0, nextNote: 0 }, shining: true, aim: { x: 40, y: 135 } });
-  const boat = boatAt(g, 50, 110);
+  Object.assign(g, { rocks: [rock], sirens: { rock, t: 5, lit: 0, gone: 0, nextNote: 0 }, shining: true, aim: { x: 42, y: 127 } });
+  const boat = boatAt(g, 50, 114);
   piratesAt(g, 80, 110);
   const all = run(g, 5);
   assert.equal(areCalled(g), false);
-  assert.ok(boat.y > 125 && !boat.sunk);
+  assert.ok(boat.y > 121 && !boat.sunk);
   assert.ok(all.some((e) => e.what === "piratesWrecked"));
 });
 
@@ -651,10 +664,10 @@ test("the ones to try are never offered or found in a run, and say what they do 
 });
 
 test("boats and pirates sail away from a warning light, and the player's own boats still follow it", () => {
-  const g = quiet({ warning: 1, rescue: 1 }), y = g.place.horizon + 45, rock = { x: 128, y, r: 6 };
+  const g = quiet({ warning: 1, rescue: 1 }), y = g.place.horizon + 45, rock = { x: 122, y, r: 6 };
   Object.assign(g, { rocks: [rock], shining: true, aim: { x: 80, y } });
-  const boat = boatAt(g, 60, y), ship = Object.assign(piratesAt(g, 105, y), { a: 0 });
-  g.specials.push({ kind: "rescue", x: 80, y: y + 25, a: 0, left: false, speed: 12, age: 9, seen: 0, sunk: 0, aboard: 0, guests: [], rocking: 0, gone: false });
+  const boat = boatAt(g, 60, y), ship = Object.assign(piratesAt(g, 103, y), { a: 0 });
+  g.specials.push({ kind: "rescue", x: 80, y: y + 17, a: 0, left: false, speed: 12, age: 9, seen: 0, sunk: 0, aboard: 0, guests: [], rocking: 0, gone: false });
   const [own] = g.specials, all = run(g, 5);
   assert.ok(boat.x < 45, `${boat.x}`);
   assert.ok(own.y < y + 14, `${own.y}`);
@@ -679,7 +692,7 @@ test("the night can be won by pushing the boats, about as well as by leading the
   }
 });
 
-test("a giant lamp is twice as wide and burns 3 times the oil, and without any it's a weak light like any other", () => {
+test("a giant lamp is twice as wide and burns 3 times the oil, and without any it's a light like any other", () => {
   const [usual, giant] = [{}, { giant: 1 }].map((has) => Object.assign(quiet(has), { shining: true, aim: { x: 40, y: 150 } }));
   for (const of of [pool, seenFrom]) assert.ok(Math.abs(of(giant).x / of(usual).x - 2) < 0.001);
   for (const g of [usual, giant]) run(g, 2);
@@ -691,7 +704,7 @@ test("a giant lamp is twice as wide and burns 3 times the oil, and without any i
 test("boats that saw a giant lamp steer around a rock, for a while after it goes off too, and not once the oil is gone", () => {
   const hits = (has, { lit = 9, oil = 100 } = {}) => {
     const g = quiet(has), y = g.place.horizon + 45;
-    Object.assign(g, { rocks: [{ x: 85, y, r: 6 }], shining: true, aim: { x: 120, y }, oil });
+    Object.assign(g, { rocks: [{ x: 85, y, r: 6 }], shining: true, aim: { x: 98, y }, oil });
     const boat = boatAt(g, 40, y + 1);
     run(g, lit);
     g.shining = false;
@@ -701,13 +714,13 @@ test("boats that saw a giant lamp steer around a rock, for a while after it goes
   assert.equal(hits({}), true);
   assert.equal(hits({ giant: 1 }), false);
   assert.equal(hits({ giant: 1 }, { lit: 0.5 }), false);
-  assert.equal(hits({ giant: 1 }, { oil: 0, lit: 9 }), true);
+  assert.equal(hits({ giant: 1 }, { oil: 0 }), hits({}, { oil: 0 }));
 });
 
 test("with full holds a boat brings twice the supplies and turns slowly", () => {
   const turned = (has) => {
     const g = quiet(has), boat = boatAt(g, 60, g.place.horizon + 40);
-    Object.assign(g, { rocks: [], shining: true, aim: { x: 60, y: g.place.horizon + 65 } });
+    Object.assign(g, { rocks: [], shining: true, aim: { x: 60, y: g.place.horizon + 57 } });
     run(g, 0.4);
     return boat.a;
   };

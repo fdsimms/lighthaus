@@ -55,6 +55,7 @@ export const SIRENS = {
 /** Before somebody's very first night. The one who wrote it also left the letters on the beach (daywords.js). */
 export const WELCOME = [
   "To whoever comes next,",
+  "I couldn't keep up with the repairs. I'm sorry.",
   "The boats don't know these rocks. Shine the light on the water, and they'll follow it to the dock.",
   "They bring everything you live on, so bring in as many as you can.",
   "On the eighth night, a ship will come for you.",

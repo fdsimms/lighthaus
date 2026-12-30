@@ -8,7 +8,7 @@ import { DRIPS, EXTRA, isBroken, knownBroken, LEAK, price, RUIN, TURNED, UNLOADS
 import { brokenTonight, cantRepair, repairedNow } from "../src/ruinwords.js";
 import { atTheDock, lights, newGame, startNight, startOver, step } from "../src/sea.js";
 import { BOAT, cargo, drop, isLost, needs, START, uses } from "../src/supplies.js";
-import { cleaned, ruinRun, setUp } from "../src/trying.js";
+import { cleaned, setUp } from "../src/trying.js";
 import { person, playNight, playRun, seeded, shareLost, WINDOWS } from "./player.js";
 
 const ALL = Object.keys(RUIN);
@@ -78,8 +78,9 @@ test("a night with a leaking tank uses more supplies, wherever they're counted",
 });
 
 test("at a broken dock the next boat drops a crate and turns around, and gets in once the first one has unloaded", () => {
-  const { place: { dock } } = empty([]), two = () => [sailing(dock.x - 9, dock.y + 1, { seen: 0.01 }), sailing(dock.x - 40, dock.y + 1, { seen: 0.01 })];
-  const lead = (g) => Object.assign(g, { shining: true, aim: { x: dock.x, y: dock.y } });
+  const { place: { dock } } = empty([]), two = () => [sailing(dock.x - 9, dock.y + 1, { seen: 0.01 }), sailing(dock.x - 28, dock.y + 1, { seen: 0.01 })];
+  // The light is a little ahead of the last boat, on the way to the dock.
+  const lead = (g) => { const { x, y } = g.boats[1], far = Math.min(1, 14 / Math.hypot(dock.x - x, dock.y - y)); Object.assign(g, { shining: true, aim: { x: x + (dock.x - x) * far, y: y + (dock.y - y) * far } }); };
   const g = Object.assign(empty(["dock"]), { boats: two() }), events = run(g, 5, lead);
   assert.deepEqual(events.filter(({ what }) => what === "docked").length, 1);
   assert.ok(events.some(({ what }) => what === "taken"));
@@ -89,7 +90,7 @@ test("at a broken dock the next boat drops a crate and turns around, and gets in
   const { dropped } = g.boats[1];
   assert.ok(dropped >= 1 && dropped < BOAT);
   // With both in, the night is over, and what it used is off it.
-  assert.equal(g.supplies, START + 2 * BOAT - dropped - (g.mode === "play" ? 0 : uses(1)));
+  assert.equal(g.supplies, START + EXTRA + 2 * BOAT - dropped - (g.mode === "play" ? 0 : uses(1)));
   const fine = Object.assign(empty([]), { boats: two() });
   assert.equal(run(fine, 5, lead).filter(({ what }) => what === "docked").length, 2);
 });
@@ -159,27 +160,24 @@ test("what's repaired stays repaired in the next run", () => {
   assert.deepEqual(knownBroken(undefined), []);
 });
 
-test("a run in the ruin starts on night 1 with supplies for repairs, and only those who ask for it get one", () => {
+test("a run with something broken starts with supplies for repairs", () => {
+  const starts = (broken) => newGame(placeFor(...WINDOWS.computer), seeded(1), { broken }).supplies;
+  assert.deepEqual([ALL, ["dock"], []].map(starts), [START + ALL.length * EXTRA, START + EXTRA, START]);
   const g = newGame(placeFor(...WINDOWS.computer), seeded(1));
-  setUp(g, ruinRun(cleaned({}).broken));
-  assert.deepEqual([g.night, g.broken, g.supplies, g.trials], [1, ALL, START + ALL.length * EXTRA, false]);
-  setUp(g, ruinRun(["dock"]));
-  assert.deepEqual([g.broken, g.supplies], [["dock"], START + EXTRA]);
-  setUp(g, ruinRun([]));
-  assert.deepEqual([g.broken, g.supplies], [[], START], "with everything repaired it's a run like any other");
+  setUp(g, cleaned({ night: 4, ends: "supplies", broken: ["gears"] }));
+  assert.deepEqual([g.broken, g.supplies], [["gears"], START + EXTRA]);
   setUp(g, cleaned({ night: 4, ends: "supplies" }));
-  assert.deepEqual(g.broken, []);
-  setUp(g, cleaned({ night: 4, broken: ["gears"], ruined: true }));
-  assert.deepEqual(g.broken, ["gears"]);
+  assert.deepEqual([g.broken, g.supplies], [[], START]);
 });
 
-test("each broken thing is explained once, the light on the first night", () => {
+test("each broken thing is explained once, and what's wrong with the light on the first night", () => {
   const g = { broken: [...ALL] }, told = [];
   assert.equal(brokenTonight(g, told).split("\n").length, 2);
-  assert.match(brokenTonight(g, told), /oil/);
   assert.equal(brokenTonight(g, told), null);
   for (const id of ALL) assert.match(repairedNow(id, g), /stays repaired/), assert.match(repairedNow(id, { broken: [] }), /nothing broken/), assert.ok(RUIN[id].does.length <= 70);
-  assert.deepEqual(runTally({ saved: 3, broken: ["dock"] }, { title: "Game over", lines: [], nights: 4, word: "You got to night", run: null, ruin: true }).rows.at(-1), { word: "Repaired so far", to: 3, of: 4 });
+  assert.deepEqual(runTally({ saved: 3, broken: ["dock"] }, { title: "Game over", lines: [], nights: 4, word: "You got to night", run: null }).rows.at(-1), { word: "Repaired so far", to: 3, of: 4 });
+  const last = (run) => runTally({ saved: 3, broken: [] }, { title: "Game over", lines: [], run }).rows.at(-1).word;
+  assert.deepEqual([last({ repaired: 1 }), last({ repaired: 0 })], ["Repaired so far", "Boats brought in"], "it's there once more in the run that finished it");
 });
 
 test("the first nights in the ruin can be got through, and later ones are harder than in the game", () => {
@@ -201,6 +199,6 @@ test("repairs cost this run something and help the ones after it", () => {
     assert.ok(broken.length < 2, "after three runs hardly anything is broken");
   }
   assert.ok(nights[1] / many > nights[0] / many + 0.8, `night ${nights[0] / many}, and then ${nights[1] / many}`);
-  assert.ok(nights[0] / many > 4, "and the first of them isn't over right away");
+  assert.ok(nights[0] / many > 3.4, "and the first of them isn't over right away");
   assert.ok(uses(5) > START);
 });

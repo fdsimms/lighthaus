@@ -66,7 +66,7 @@ function makeDaylight(isle, paint, broken) {
     p.drawImage(art.land, 0, 0);
     traces.draw(p, isle, "day");
     drawGrass(p, blades, "day", time, way, cam, cam + W);
-    drawLaundry(p, isle, "day", time, way);
+    if (!shut.cottage) drawLaundry(p, isle, "day", time, way);
     // The flag goes up once everything is repaired.
     if (!broken.length) drawFlag(p, isle, "day", time, way);
     if (!shut.cottage) drawSmoke(p, isle, "day", time, way);

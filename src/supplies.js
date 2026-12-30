@@ -1,10 +1,12 @@
 // Supplies: what ends a run. Losing boats doesn't, and running out of what they bring does (the owner's idea and choice, 28 December 2026, over three
 // lost boats). On the icy sea `game.supplies` is null, and three lost boats still end it. Like sea.js, this never draws or touches the page.
-import { isBroken, LEAK } from "./ruin.js";
+import { EXTRA, isBroken, LEAK } from "./ruin.js";
 import { has } from "./upgrades.js";
 
 /** What a run starts with, and what each boat and each crew that was picked up brings. */
-export const START = 10, BOAT = 4, CREW = 2;
+export const START = 10, BOAT = 4, CREW = 3;
+/** With something still broken there's more to start with (ruin.js). */
+export const startsWith = (broken = []) => START + broken.length * EXTRA;
 /** What this boat brings, and what each one that's still to come does. With full holds (upgrades.js) it's twice as much. Some of it can have gone overboard (`drop`). */
 export const cargo = (boat) => (boat.who ? 0 : BOAT * (boat.heavy ? 2 : 1) - (boat.dropped ?? 0));
 export const perBoat = (game) => cargo({ heavy: has(game, "heavy") });

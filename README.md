@@ -1,11 +1,14 @@
 # Lighthaus
 
 A small pixel art game for a phone or a computer. You keep the light: hold on the water to shine it there, and boats sail toward
-it. Lead them past the rocks to the dock before the oil runs out. Boats that follow the light don't look out for each other, and two that hit each
-other both sink, so make the light narrow to lead one at a time. Bubbles mean a sea monster is coming up. Pirates steer around the rocks, unless
+it. Lead them past the rocks to the dock. Without oil the light keeps going out. Boats that follow the light don't look out for each other, and two that hit each
+other both sink, so lead one at a time. Bubbles mean a sea monster is coming up. Pirates steer around the rocks, unless
 you shine the light on one. Boats only listen to sirens until the light chases those off. The fishing boat goes to the fish first.
 Boats bring your supplies, and every night uses more of them than the one before. A boat that picks up sailors in the water, and gets in, brings some of what they had with it. Sailors
 nobody picks up drown. Run out of supplies and it's over.
+
+The lighthouse is falling apart when you get there. The cracked lens throws two lights, the rusty gears let the light swing past where you point, the oil tank leaks, and only one
+boat at a time can unload at the broken dock. By day you can repair one thing for supplies, and it stays repaired in your next runs.
 
 Some nights somebody is out there who's looking for a home: a cook, a carpenter, a pirate who's done with it, a balloonist or a singer. Two of them have a boat
 of their own, and the others are holding on to something that floats, so another boat has to get them. Lead them in and they live on the island from then on, in later runs too. One can move in per run.
@@ -38,8 +41,6 @@ night any easier.
 they make a night play another way: a light that boats flee from, a giant lamp that eats oil, and boats that bring twice as much and are slow to turn. So are two parts for the dynamite boat. One gets you a powder keg from every pirate ship you wreck, and the other makes a blast so big that it
 takes everything around it along, but with fewer rocks more pirates come. "Start a dynamite run" gives you the boat and lets the shed offer both. It doesn't touch what's kept from the game.
 
-"Start a run in the ruin" is a test of a lighthouse that's falling apart when you get there: the cracked lens throws two lights, the rusty gears let the light swing past where you point, the oil tank leaks, and only one
-boat at a time can unload at the broken dock. By day you can repair one thing for supplies, and it stays repaired in your next runs there.
 
 `ice.html` is a test on its own: five nights on an icy sea. Boats sink on ice, which the light melts. Icebergs drift past, and killer whales hunt the boats until you lead them to the fish.
 
@@ -54,8 +55,8 @@ npm start
 Then open http://localhost:5173, http://localhost:5173/test.html to try things out, or http://localhost:5173/ice.html for the icy sea. (It uses the Python that comes with Xcode's command line tools. Any other way of serving the folder works too, but
 opening `index.html` by itself doesn't: browsers don't load a page's modules from a file.)
 
-Hold the mouse or a finger on the water to shine the light. The arrow keys and Space do the same. N or the mouse wheel makes the light narrow or
-wide. 1, 2 and 3 use the oil, the rope and the key, 4 rings the bell and 5 sends out your next boat, if you have them. P or Esc
+Hold the mouse or a finger on the water to shine the light. The arrow keys and Space do the same.
+1, 2 and 3 use the oil, the rope and the key, 4 rings the bell and 5 sends out your next boat, if you have them. P or Esc
 pauses, and M mutes everything.
 
 Between nights, click or tap where the keeper should go, hold the mouse or a finger down to have him follow it, or use the left and right arrow keys. Up makes him look out at the sea, and down turns him back around. The buttons at the bottom take him straight to what there is to do, and so do the keys 1 to 6.
@@ -88,9 +89,9 @@ npm run odds -- ruin       # what each broken thing does in the ruined lighthous
 | `src/supplies.js` | The supplies that boats bring and nights use, and when a run is lost |
 | `src/trying.js` | What a night that was set up on `test.html` does to the game |
 | `src/trypage.js` | What there is to pick there |
-| `src/ruin.js` | The rules of the ruined lighthouse: what's broken, what it does, and what a repair costs. Only on `test.html` so far |
+| `src/ruin.js` | The rules of the ruined lighthouse: what's broken, what it does, and what a repair costs |
 | `src/ruinwords.js` | What the game says about it |
-| `src/ruinpage.js` | The panel before a run there, and its part of `test.html` |
+| `src/ruinpage.js` | The panel before a run with something broken, and its part of `test.html` |
 | `src/decay.js` | Draws what's broken: bare bricks, ivy, boards, rust, the crack in the glass |
 | `src/ice.js` | The rules of the ice: where it is, how it melts and freezes, the icebergs. The killer whales are in `sea.js` |
 | `src/frost.js` | Draws the ice, the northern lights and the snow |

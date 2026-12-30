@@ -6,7 +6,7 @@ import { nameOf } from "./peoplewords.js";
 import { DANGER_ICONS, UPGRADE_ICONS } from "./pictures.js";
 import { ruinPicks } from "./ruinpage.js";
 import { cargo, CREW, uses } from "./supplies.js";
-import { cleaned, MOST_CLEARED, ruinRun, startsWith, TRY_NIGHTS, usual, WHERE } from "./trying.js";
+import { cleaned, MOST_CLEARED, startsWith, TRY_NIGHTS, usual, WHERE } from "./trying.js";
 import { TRIALS, UPGRADES } from "./upgrades.js";
 
 const OTHERS = Object.keys(UPGRADES).filter((id) => !TRIALS.includes(id));
@@ -18,10 +18,7 @@ const DYNAMITE_RUN = { night: 3, from: "day", ends: "supplies", has: ["dynamite"
 
 const KEPT = "tiny-lighthouse-test-night", MUCH = ["None", "Some", "More"], WHERE_WORDS = { away: "Not there", comes: "At sea", here: "Lives here" };
 
-/**
- * `start` is given the choice, and whether it's a run in the ruined lighthouse. Answers with how to show the page again, whether it's there, and how the
- * next of those runs starts. What was repaired in one (`repaired`) is still repaired in the next.
- */
+/** `start` is given the choice. Answers with how to show the page again, and whether it's there. */
 export function tryPage(root, start) {
   let choice = cleaned({ night: 4 });
   try { choice = cleaned(JSON.parse(localStorage.getItem(KEPT)) ?? choice); } catch {}
@@ -53,9 +50,8 @@ ${trials(SET)}
   function show() {
     root.querySelector("#trynight").textContent = choice.night;
     for (const el of root.querySelectorAll("button")) {
-      const { danger, much, person, where, yes, has, ends, from, by, cleared, broken, ruined } = el.dataset;
+      const { danger, much, person, where, yes, has, ends, from, by, cleared, broken } = el.dataset;
       if (broken) press(el, choice.broken.includes(broken));
-      if (ruined) press(el, choice.ruined);
       if (danger) press(el, choice.dangers[danger] === Number(much));
       if (person) press(el, choice.people[person] === where);
       if (yes) press(el, choice.dangers[yes]);
@@ -73,16 +69,10 @@ ${trials(SET)}
     }[choice.ends];
     root.querySelector("#trygo").textContent = `Start ${choice.from} ${choice.night}`;
   }
-  const save = () => { try { localStorage.setItem(KEPT, JSON.stringify(choice)); } catch {} };
-  /** What was picked for one night stays as it was. */
-  function inRuin() {
-    root.hidden = true;
-    start(ruinRun(choice.broken), true);
-  }
   root.addEventListener("click", (e) => {
     const el = e.target.closest("button");
     if (!el) return;
-    const { danger, much, person, where, yes, has, ends, from, by, all, cleared, broken, ruined } = el.dataset;
+    const { danger, much, person, where, yes, has, ends, from, by, all, cleared, broken } = el.dataset;
     // Another night has its own dangers.
     if (by) choice = cleaned({ ...choice, night: choice.night + Number(by), dangers: usual(choice.night + Number(by)) });
     if (danger) choice.dangers[danger] = Number(much);
@@ -94,15 +84,13 @@ ${trials(SET)}
     if (from) choice.from = from;
     if (cleared) choice.cleared = Number(cleared);
     if (broken) choice.broken = choice.broken.includes(broken) ? choice.broken.filter((id) => id !== broken) : [...choice.broken, broken];
-    if (ruined) choice.ruined = !choice.ruined;
-    if (el.id === "tryruin") return save(), inRuin();
     const run = el.id === "tryrun";
-    choice = cleaned(run ? { ...DYNAMITE_RUN, broken: choice.broken } : choice);
+    choice = cleaned(run ? DYNAMITE_RUN : choice);
     show();
     if (!run && el.id !== "trygo") return;
-    save();
+    try { localStorage.setItem(KEPT, JSON.stringify(choice)); } catch {}
     root.hidden = true;
-    start(structuredClone(choice), false);
+    start(structuredClone(choice));
   });
   show();
   return {
@@ -110,11 +98,6 @@ ${trials(SET)}
     show() {
       root.hidden = false;
       show();
-    },
-    inRuin,
-    repaired(broken) {
-      choice = cleaned({ ...choice, broken });
-      save();
     },
   };
 }

@@ -13,7 +13,7 @@ import { goBy, pace } from "./pace.js";
 import { adriftOn, blinded, boatPicture, cargoes, catches, isFarOut, keeperOf, leaping, monster, notes, paper, rockPicture, siren, sizeOf } from "./pictures.js";
 import { shore } from "./place.js";
 import { drawScenery } from "./scenery.js";
-import { ADRIFT, blastOf, BOARDING, DOCK_LAMP, DUSK, GRIP, hasRoom, HOLDS_ON, isCalled, isDragged, isGiant, isHidden, isUp, LIGHTSHIP, lights, pool, REACH, seenFrom, singing, SINKING, UNDER } from "./sea.js";
+import { ADRIFT, blastOf, BOARDING, brightness, DOCK_LAMP, DUSK, GRIP, hasRoom, HOLDS_ON, isCalled, isDragged, isGiant, isHidden, isUp, LIGHTSHIP, lights, pool, REACH, seenFrom, singing, SINKING, UNDER } from "./sea.js";
 import { isBroken, UNLOADS } from "./ruin.js";
 import { calm } from "./settings.js";
 import { cloudsOf, coastOf, drawClouds, drawSun, glow as shine, milkyWay, MOON, moonAt, sunsetAt } from "./sky.js";
@@ -46,7 +46,7 @@ const SPLASHES = {
 const MOON_PATH = 0.2;
 /** How long the keeper takes to go in or out at the bottom of the lighthouse, and to come up through the hatch at the top. */
 const STEPS_IN = 0.45, RISE = 1;
-/** How tall half of the light is on the water (`pool`, sea.js), before anything makes it wider or narrower. */
+/** How tall half of the light is on the water (`pool`, sea.js), before `USUAL` there. */
 const POOL = 12.5;
 /** How many seconds the night's rocks take to go under in the morning. */
 const GO_UNDER = 1.8;
@@ -85,9 +85,9 @@ export function makeView(canvas, icy = false) {
 
   /** What moves without being part of the rules: the light coming on, what flies about, the keeper's arms. */
   function move(game, dt) {
-    glow += (game.lit - glow) * Math.min(1, dt * 14);
+    glow += (brightness(game) - glow) * Math.min(1, dt * 14);
     wave = Math.max(0, wave - dt);
-    // The light gets narrower and wider instead of jumping.
+    // The light gets wider and goes back instead of jumping.
     const now = { pool: pool(game), seen: seenFrom(game) }, part = Math.min(1, dt * 12);
     size ??= now;
     for (const which of ["pool", "seen"]) for (const of of ["x", "y"]) size[which][of] += (now[which][of] - size[which][of]) * part;
@@ -1057,8 +1057,8 @@ export function makeView(canvas, icy = false) {
       g.drawImage(scenery.land, 0, 0);
       traces.draw(g, daylight?.isle ?? place, icy ? "icy" : "night");
       drawGrass(g, blades, "night", time, way, 0, place.W);
-      if (!icy) drawLaundry(g, place, "night", time, way);
       const { broken } = game, shut = boarded(broken).cottage;
+      if (!icy && !shut) drawLaundry(g, place, "night", time, way);
       if (!broken.length) drawFlag(g, place, "night", time, way);
       if (!shut) drawSmoke(g, place, "night", time, way);
       if (broken.includes("tank")) drips(g, place, "night", time);

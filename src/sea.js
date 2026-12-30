@@ -9,7 +9,7 @@ import { NOTHING_YET } from "./day.js";
 import { getReady, LAST_NIGHT, moveShip, shipBerth } from "./home.js";
 import { comingTonight, moveIn, PEOPLE } from "./people.js";
 import { beside, DRIPS, isBroken, knownBroken, swingOn, TURNED, UNLOADS } from "./ruin.js";
-import { boatsOn, bring, cargo, counted, drop, isLost, needs, START } from "./supplies.js";
+import { boatsOn, bring, cargo, counted, drop, isLost, needs, startsWith } from "./supplies.js";
 import { findNew, has } from "./upgrades.js";
 
 /** The first three are found again in the morning. The bell and the special boats come back by themselves every night, for whoever has them. */
@@ -57,7 +57,7 @@ export function newGame(place, random = Math.random, { best = 0, found = [], let
     trials: false, // whether the shed can make the ones that are only on the test page (upgrades.js)
     cleared: 0, // how many rocks big blasts took out of this run's sea
     forecasts: [], tonight: null, // the two to pick from, and which danger there is more of and which there is none of
-    supplies: icy ? null : START, // what ends a run once it's gone (supplies.js)
+    supplies: icy ? null : startsWith(broken), // what ends a run once it's gone (supplies.js)
     letters, // how many from the keeper before have been found, in any run
     ...NOTHING_YET(), // what a day leaves behind (day.js)
     people: [...people], newcomers: [...newcomers],
@@ -71,7 +71,8 @@ export function newGame(place, random = Math.random, { best = 0, found = [], let
     shining: false, // the player is holding the light on
     pressed: null, // where a finger or the mouse just did that
     lit: false, // it's on, whoever is holding it
-    narrow: false,
+    fresh: true, // nobody has held it on since it was off
+    dry: 0, // how long there has been no oil
     boats: [], rocks: [], monsters: [], pirates: [], due: [], duePirates: [],
     adrift: [], // sailors in the water
     under: [], // and the ones going down
@@ -93,7 +94,7 @@ export function newGame(place, random = Math.random, { best = 0, found = [], let
 export function startOver(game) {
   // Whoever moved in is still there (people.js).
   Object.assign(game, { night: 1, saved: 0, lost: 0, looted: 0, cleared: 0, has: {}, offer: [], forecasts: [], tonight: null, specials: [], tools: { oil: 1, rope: 1, key: 1 }, ...NOTHING_YET(), people: game.people, newcomers: game.newcomers });
-  if (counted(game)) game.supplies = START;
+  if (counted(game)) game.supplies = startsWith(game.broken);
 }
 
 /** How long it takes to get dark, in seconds. */
@@ -102,7 +103,7 @@ export const DUSK = 5;
 /** `dusk` is how long until it's dark, and nothing comes before that. */
 export function startNight(game, dusk = 0) {
   const { night, place } = game;
-  Object.assign(game, { mode: "play", dusk, boats: [], monsters: [], pirates: [], adrift: [], under: [], boarding: [], drift: [], dueGuests: [], drowned: 0, sirens: null, nextMonster: night === 3 ? 14 : 5, oil: 100, narrow: false, wound: 0, stopped: 0, swing: null, unloading: 0, unloads: null, offer: [], forecasts: [], day: null, rescued: 0, brought: 0, clock: 0, ending: 0, waiting: 0, dawn: 0, letGo: false });
+  Object.assign(game, { mode: "play", dusk, boats: [], monsters: [], pirates: [], adrift: [], under: [], boarding: [], drift: [], dueGuests: [], drowned: 0, sirens: null, nextMonster: night === 3 ? 14 : 5, oil: 100, dry: 0, fresh: true, wound: 0, stopped: 0, swing: null, unloading: 0, unloads: null, offer: [], forecasts: [], day: null, rescued: 0, brought: 0, clock: 0, ending: 0, waiting: 0, dawn: 0, letGo: false });
   game.tools.bell = has(game, "bell");
   readySpecials(game);
   goIn(game);
@@ -139,7 +140,7 @@ function startOnIce(game) {
 /**
  * How much wider the giant lamp is, and how much faster it burns oil. It's so bright that boats that see it go around rocks and each other, as long as they
  * hold their course after it goes off too. So a flash is enough, and it's about when there's oil for one. Without that, a light this wide pulled boats onto
- * rocks that nobody was looking at, and it was worse than none. Once the oil is gone, it's as weak as any other light.
+ * rocks that nobody was looking at, and it was worse than none. Once the oil is gone, it's a light like any other.
  */
 const GIANT = { wide: 2, burns: 3 };
 export const isGiant = (game) => has(game, "giant") && game.oil > 0;
@@ -148,8 +149,21 @@ export function pool(game) {
   const size = lightSize(game);
   return { x: 21 * size, y: 12.5 * size };
 }
-/** A narrow light is seen from half as far, which leads one boat out of a few. */
-const lightSize = (game) => (isGiant(game) ? GIANT.wide : game.oil > 0 ? 1 : 0.55) * (game.wound > 0 ? 1.65 : 1) * (game.narrow ? 0.5 : 1);
+/**
+ * There's one light, and nothing on a button makes it narrower: a narrow one leads one boat out of a few, so being able to have it any time was an upgrade for
+ * nothing (the owner's point, 30 December 2026). It's nearly as small as it used to be without oil, which the
+ * owner liked better: with a wide one only, a lot fewer runs got home. On the icy sea it stays wide, because it has to melt the ice.
+ */
+const USUAL = 0.6;
+const lightSize = (game) => (game.icy ? 1 : USUAL) * (isGiant(game) ? GIANT.wide : 1) * (game.wound > 0 ? 1.65 : 1);
+/**
+ * Without oil the light goes out again and again: how many seconds it's on, and then off. It used to get small instead, and a small light is one the player
+ * may want (the owner's point, 30 December 2026): with no oil all night, no more boats were lost than with a full tank.
+ */
+export const GUTTERS = { on: 1.5, off: 1.5 };
+const guttersOut = ({ oil, dry }) => oil <= 0 && dry % (GUTTERS.on + GUTTERS.off) >= GUTTERS.on;
+/** How bright the light is. Without oil it gets darker right before it goes out. */
+export const brightness = (game) => (game.lit ? (game.oil <= 0 && guttersOut({ oil: 0, dry: game.dry + 0.45 }) ? 0.5 : 1) : 0);
 /** How far away boats see the light. */
 export function seenFrom(game) {
   const size = lightSize(game);
@@ -160,7 +174,7 @@ export function seenFrom(game) {
 const onWater = (place, { x, y }) => ({ x: clamp(x, 4, y > place.top ? shore(place, y) + 6 : place.edge + 4), y: clamp(y, place.horizon + 4, place.H - 4) });
 /**
  * Where the light is: where it's pointed, unless the gears are rusty, and a second one with a cracked lens (ruin.js). The one that's pointed comes first.
- * The view gives a `size` of its own, because there the light gets wider and narrower slowly.
+ * The view gives a `size` of its own, because there the light gets wider slowly.
  */
 export function lights(game, size = lightSize(game)) {
   const { place, aim, swing } = game, one = isBroken(game, "gears") && swing ? onWater(place, swing) : aim;
@@ -217,10 +231,11 @@ export function step(game, dt) {
   game.clock += dt;
   moveFog(game, dt);
   if (game.mode === "play") {
-    const dark = !game.lit;
+    game.dry = game.oil > 0 ? 0 : game.dry + dt;
     // It goes out when the run is lost.
-    game.lit = game.shining && !isLost(game);
-    if (dark && game.lit) takeAlong(game);
+    game.lit = game.shining && !isLost(game) && !guttersOut(game);
+    if (game.lit && game.fresh) takeAlong(game);
+    game.fresh = !game.shining || (game.fresh && !game.lit);
     if (isBroken(game, "gears")) swingOn(game, dt);
     game.unloading = Math.max(0, game.unloading - dt);
     game.wound = Math.max(0, game.wound - dt);
@@ -601,7 +616,7 @@ function sailSpecial(game, boat, dt, happened) {
   if (boat.clear) return floatClear(boat, dt);
   // It stops in the middle of the light, so it can be put down right where it should stay.
   const stays = STAYS.includes(boat.kind), dragged = isDragged(game, boat), at = dragged ? lights(game)[0] : closestLight(game, boat), led = (dragged ? boat.led && game.lit : seesLight(game, boat)) && Math.hypot(boat.x - at.x, boat.y - at.y) > 2.5;
-  if (!game.lit) boat.led = false;
+  if (!game.shining) boat.led = false;
   // Slower at the end, or it goes around and around the light.
   const slowly = Math.min(1, Math.hypot(boat.x - at.x, boat.y - at.y) / 12 + 0.15);
   if (led && stays) {

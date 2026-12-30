@@ -465,7 +465,7 @@ button:is(.card, .make):not(:disabled):active {
   .kit:last-child {
     margin-left: auto;
   }
-  /* Six of them have to fit on the narrowest phones. */
+  /* All five have to fit on the narrowest phones. */
   .low .kit {
     gap: clamp(6px,2.2vw,10px);
   }

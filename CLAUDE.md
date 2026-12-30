@@ -12,7 +12,7 @@ build step: keep it that way unless the owner says otherwise.
   aim, so it says whether a night can be won and whether a danger matters, not how hard it is for a person. A new danger gets a test like the one for
   bubbles: minding it has to work clearly better than ignoring it. Sea monsters didn't pass that at first, because boats had sailed past before
   anything came up. Look at the time between a danger and the first boat it gets, too: sirens could start to sing with a boat right next to them.
-- **In the game a run starts with nothing but the people who live on the island, and losing one adds upgrades that can be offered later** (the owner's choice, 28 December 2026, over permanent
+- **In the game a run starts with nothing but the people who live on the island and what's been repaired, and losing one adds upgrades that can be offered later** (the owner's choice, 28 December 2026, over permanent
   boosts, and 29 December 2026 for the people). It doesn't have to stay that way: "I don't think every run needs to start with nothing" (30 December 2026). So a run may keep more, when the owner has tried it. A new upgrade goes in `UPGRADES` (`src/upgrades.js`) with what it's made of (`needs`), an icon and a test that it does what it says, and `npm run odds -- upgrades`
   has to show that it helps. That one uses a player more like a person, because one with perfect aim hardly needs any. Several ideas that sounded
   good lost boats: a wider light that could be seen from farther away drew in boats that nobody was leading.
@@ -72,19 +72,27 @@ build step: keep it that way unless the owner says otherwise.
 - **The keeper climbs the lighthouse in the evening and comes back down in the morning** (`drawUpThere`, `src/view.js`; the owner's idea, 29 December 2026, over being at the top all at once). With less motion he's
   just there.
 - **Up and down turn the keeper around** (the owner's idea, 29 December 2026): up looks at the sea, down looks at us. Only left and right walk, the ladder included. At night the arrow keys move the light.
-- **Oil hardly ever runs out** (1 or 2% of the time), so more of it isn't a reward. With a giant lamp it does most nights.
+- **There's one light, and no button makes it narrower** (the owner's choice, 30 December 2026, over a Narrow button that was there from night 2). A narrow light leads one boat out of a few, so with a button for it anyone could "upgrade
+  your light at will". The one there is (`USUAL`, `src/sea.js`) is much smaller than the wide one was, because leading one boat is what the game is about. A wider light isn't a reward either: with the giant lamp and the key a simulated
+  person now loses more boats than without. The icy sea still has the wide one, to melt the ice with.
+- **Without oil the light goes out, again and again** (`GUTTERS`, `src/sea.js`; the owner's point, 30 December 2026). It used to get small instead, and that was "almost advantageous": no oil all night lost no more boats than a full tank. Oil
+  hardly ever runs out (1 or 2% of the time) unless the tank leaks, so more of it isn't a reward. With a giant lamp it does most nights.
+- **Sailors who are picked up bring 3 supplies, and a boat 4** (`CREW`, `src/supplies.js`; it was 2 until 30 December 2026). With the smaller light, going to get them cost as much as they brought.
 - **Five upgrades are only on the test page** (`TRIALS`, `src/upgrades.js`; 29 December 2026), to find out whether a run that plays another way stays fun for longer than one that's only
-  safer. The owner tries them before anything else is built on them. For a player more like a person, as many runs get home with the giant lamp as without it, and a few less
-  with the warning light. Full holds are too good as they are: 81 to 100% get home instead of 24 to 56%, and one or two more pirate ships a night didn't change that.
+  safer. The owner tries them before anything else is built on them. For a player more like a person, only half as many runs get home with the giant lamp, since the light that it doubles got smaller
+  (30 December 2026), and a few less with the warning light. Full holds are too good as they are: 81 to 100% get home instead of 24 to 56%, and one or two more pirate ships a night didn't change that.
 - **Dynamite has a set of its own there** (`blast` and `kegs`, both `with: "dynamite"`; the owner's pick, 29 December 2026): a big blast takes everything around it, and each pirate ship that's wrecked
   leaves a keg. The catch is that rocks which are blown up stay gone for the run, that they're also where pirates get wrecked, and that one more pirate ship a night comes for every 4 of them (`morePirates`, `src/forecasts.js`).
   Without that catch dynamite made the game "hazardless" once already. If it moves into the game, `cleared` has to go in `runOf` and `cleanRun` (`src/saves.js`). With the set, dynamite only goes when it's pressed and dragged,
   because it blew up the boats it followed the light with.
   About as many runs get home with the whole set as without dynamite: 13, 43 and 43% on a phone upright, sideways and on a computer, against 20, 32 and 54%. One more ship for every 6 rocks made it 25, 51 and 47%.
-- **The ruined lighthouse is a test** (`src/ruin.js`; the owner's idea, 30 December 2026), only on `test.html`, to find out whether repairing it is fun before the game starts that way. What's repaired stays repaired in later runs, and with
-  all of it repaired it's the lighthouse of the game and never better, or runs would get easier and easier. So a repair costs this run supplies and a third of a day, for the ones after it. Two of the four are about leading (lens, gears) and two
-  about supplies (tank, dock). When the tank only ran dry and the dock only turned boats around, they cost hardly any boats, and making both worse was tedious: 20 turns a night. For a player more like a person, a first run there gets to about
-  night 5, and by the third or fourth it's like in the game (`npm run odds -- ruin`). If it moves into the game, `broken` has to be kept outside the run, like the people are (`src/saves.js`), and the title and the first night have to work with it.
+- **The lighthouse is a ruin when the first keeper gets there** (`src/ruin.js`; the owner's idea, 30 December 2026, tried on `test.html` first). What's repaired stays repaired in later runs, and with
+  all of it repaired it's a lighthouse like any other and never better, or runs would get easier and easier. So a repair costs this run supplies and a third of a day, for the ones after it. Two of the four are about leading (lens, gears) and two
+  about supplies (tank, dock). When the tank only ran dry and the dock only turned boats around, they cost hardly any boats, and making both worse was tedious: 20 turns a night. For a player more like a person, a first run gets to about
+  night 4, and by the third or fourth it's like any other run (`npm run odds -- ruin`).
+- **What's still broken is kept outside the run** (`broken`, `src/saves.js`), like the people are, and only a repair changes it. A run also keeps what's broken in it, because one from before the ruin has nothing broken.
+- **The ruin has to look like one from far away** (`src/decay.js`; the owner's point, 30 December 2026: "even a little more dilapidated"). So its outline is broken, not only its paint: half the lamp's roof, bites out of the tower, a roof that sags. Each repair
+  takes some of that away.
 - **Help that takes no time never takes a whole danger away** (the owner's point, 30 December 2026: "no pirates coming is HUGE"). With the pirate's help there were none all night, so picking "more pirates" got rid of the other danger and then of
   the pirates too, and a run was won that way. Now pirates let one boat go (`letGo`, `src/sea.js`), only boats close to the sirens hear them (`HEARS`), and the cook has 1 supply and not 2. Helpers go in `eased`, which only
   lowers `much` for what's in `LESS` (`src/forecasts.js`).

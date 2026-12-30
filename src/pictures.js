@@ -619,7 +619,6 @@ export const ICONS = {
   key: icon(["..gggg......", ".gg..gg.....", ".g....g.....", ".gg..ggggggg", "..gggg..o.oo", "........o..o", "............"]),
   bell: icon(["....gg....", "...gggg...", "..gcgggg..", "..gcgggg..", "..gcgggg..", "..gcgggo..", ".gcggggoo.", "gggggggggg", "oooooooooo", "....oo...."]),
   crate: icon(["tttttttttt", "tbbbbbbbbt", "tbtbbbbtbt", "tbbtbbtbbt", "tbbbttbbbt", "tbbbttbbbt", "tbbtbbtbbt", "tbtbbbbtbt", "tbbbbbbbbt", "tttttttttt"]),
-  narrow: icon(["............", "..........gg", "rr....gggggg", "rrgggggggccg", "rrgggggccccc", "rrgggggggccg", "rr....gggggg", "..........gg", "............"]),
   sail: icon([".....c......", ".....cc.....", ".....ccc....", ".....cccc...", ".....c......", "rrrrrrrrrrrr", ".rccccccccr.", "..rrrrrrrr.."]),
   medal: icon(["rr......rr", ".rr....rr.", "..rr..rr..", "...gggg...", "..gccggg..", ".gcggggog.", ".gcggggog.", ".gggggoog.", "..ggooog..", "...gggg..."]),
   pause: icon(["ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc"]),

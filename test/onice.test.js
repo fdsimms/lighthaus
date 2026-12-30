@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { BERG_ROOM, freezesAt, iceAt, ICE_NIGHTS, isShut } from "../src/ice.js";
 import { placeFor } from "../src/place.js";
-import { atSea, EATING, newGame, PIRATES_ROOM, startNight, startOver, step } from "../src/sea.js";
+import { atSea, EATING, GUTTERS, newGame, PIRATES_ROOM, startNight, startOver, step } from "../src/sea.js";
 import { playIceNight, shareLostOnIce } from "./onice.js";
 import { person, seeded, WINDOWS } from "./player.js";
 
@@ -59,9 +59,10 @@ test("the light melts ice, and it only freezes again where there was some", () =
   assert.ok(open.length > 20 && open.every(([x, y]) => !iceAt(game, x, y)));
 });
 
-test("a dry lamp melts less", () => {
+test("without oil the light keeps going out, and melts less", () => {
   const left = (oil) => {
     const game = quiet(), spot = onIce(game);
+    game.dry = GUTTERS.on - 0.2;
     run(game, 0.8, () => Object.assign(game, { oil, aim: { ...spot }, shining: true }));
     return iceAt(game, spot.x, spot.y);
   };

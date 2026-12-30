@@ -63,7 +63,8 @@ test("a forecast is for one night, and a new run starts without one", () => {
     picked.push(g.night);
     return g.forecasts[1];
   } });
-  assert.ok(picked.length && picked.every((night, i) => night === 4 + i));
+  // Once the sea monster is on his side there can be a night without two to pick from.
+  assert.ok(picked.length > 1 && picked[0] === 4 && picked.every((night, i) => !i || night > picked[i - 1]));
 });
 
 test("only a whole pair of forecasts is taken from another version of the game", () => {

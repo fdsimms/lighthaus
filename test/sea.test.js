@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { placeFor, shore } from "../src/place.js";
-import { ADRIFT, BOARDING, atSea, BLINDED, DUSK, farOut, FISHING, isUp, newGame, onRocks, PIRATES_ROOM, pool, reaches, seenFrom, startNight, step, useTool } from "../src/sea.js";
-import { leads, playNight, seeded, WINDOWS } from "./player.js";
+import { ADRIFT, BOARDING, atSea, BLINDED, DUSK, farOut, FISHING, GUTTERS, isUp, newGame, onRocks, PIRATES_ROOM, pool, reaches, seenFrom, startNight, step, useTool } from "../src/sea.js";
+import { leads, person, playNight, seeded, shareLost, WINDOWS } from "./player.js";
 
 const game = (night = 1, seed = 1) => {
   const g = newGame(placeFor(...WINDOWS.computer), seeded(seed));
@@ -11,7 +11,7 @@ const game = (night = 1, seed = 1) => {
   startNight(g);
   return g;
 };
-const run = (g, seconds) => { const all = []; for (let i = 0; i < seconds * 30 && g.mode === "play"; i++) all.push(...step(g, 1 / 30)); return all; };
+const run = (g, seconds, watch = () => {}) => { const all = []; for (let i = 0; i < seconds * 30 && g.mode === "play"; i++) all.push(...step(g, 1 / 30)), watch(); return all; };
 
 test("there are no monsters on night 1", () => {
   playNight({ night: 1, size: WINDOWS.computer, seed: 3, watch: (g) => assert.equal(g.monsters.length, 0) });
@@ -77,11 +77,21 @@ test("the light burns oil only while it's on, and a boat brings some back", () =
   assert.equal(g.oil, 35);
 });
 
-test("with no oil the light is small, and it says so once", () => {
-  const g = game(), full = pool(g).x;
+test("with no oil the light goes out again and again, and it says so once", () => {
+  const g = game(), full = pool(g).x, lit = [];
   Object.assign(g, { oil: 1, shining: true });
-  assert.equal(run(g, 2).filter((e) => e.what === "dry").length, 1);
-  assert.ok(pool(g).x < full);
+  assert.equal(run(g, 1).filter((e) => e.what === "dry").length, 1);
+  assert.equal(run(g, GUTTERS.on + GUTTERS.off, () => lit.push(g.lit)).filter((e) => e.what === "dry").length, 0);
+  assert.ok(Math.abs(lit.filter(Boolean).length / lit.length - GUTTERS.on / (GUTTERS.on + GUTTERS.off)) < 0.05);
+  assert.equal(pool(g).x, full, "a small light would be a help");
+  // A little is enough for it to stay on.
+  g.oil = 10;
+  run(g, GUTTERS.on + 0.5, () => assert.ok(g.lit));
+});
+
+test("running out of oil costs boats", () => {
+  const lost = (oil) => shareLost({ night: 5, size: WINDOWS["phone upright"], play: ((play) => (g) => { if (!oil) g.oil = g.tools.oil = 0; play(g); })(person()) }, 40);
+  assert.ok(lost(false) > lost(true) + 0.08);
 });
 
 test("each tool works once, and the rope isn't used up when there's no boat", () => {
@@ -92,9 +102,9 @@ test("each tool works once, and the rope isn't used up when there's no boat", ()
   assert.equal(useTool(g, "oil"), true);
   assert.equal(g.oil, 70);
   assert.equal(useTool(g, "oil"), false);
-  const narrow = pool(g).x;
+  const usual = pool(g).x;
   assert.equal(useTool(g, "key"), true);
-  assert.ok(pool(g).x > narrow);
+  assert.ok(pool(g).x > usual);
 });
 
 test("losing too many boats ends the run", () => {
@@ -222,20 +232,12 @@ test("boats don't hit each other by the dock, on the rope, or when sirens have t
   assert.equal(hits(meeting({ apart: 24, rocks: [rock], sirens: { rock, t: 5, lit: 0, gone: 0, nextNote: 0 }, light: false }), 2).length, 0);
 });
 
-test("a narrow light leads one boat and leaves the other alone", () => {
-  const [wide, narrow] = [false, true].map((narrow) => {
-    const g = meeting({ narrow });
-    // Right in front of the first one. The second is 40 away from there.
-    Object.assign(g.aim, { x: 70, y: 115 });
-    run(g, 0.1);
-    return g;
-  });
-  assert.equal(seenFrom(narrow).x, seenFrom(wide).x / 2);
-  assert.ok(pool(narrow).x < pool(wide).x);
-  assert.deepEqual(wide.boats.map((b) => b.seen > 0), [true, true]);
-  assert.deepEqual(narrow.boats.map((b) => b.seen > 0), [true, false]);
-  startNight(narrow);
-  assert.equal(narrow.narrow, false);
+test("the light leads a boat close to it, and leaves one farther off alone", () => {
+  const g = meeting({ apart: 60 });
+  // Right in front of the first one.
+  Object.assign(g.aim, { x: g.boats[0].x + 8, y: g.boats[0].y });
+  run(g, 0.1);
+  assert.deepEqual(g.boats.map((b) => b.seen > 0), [true, false]);
 });
 
 test("a boat that sails off the side comes back", () => {
@@ -292,7 +294,7 @@ test("no sea monster comes up where it reaches a boat that's fishing", () => {
   for (const size of Object.values(WINDOWS)) for (const night of [4, 6, 8]) for (let seed = 1; seed <= 25; seed++) {
     const met = new Set();
     playNight({ night, size, seed, play: (g) => leads(g), watch: (g, all) => {
-      const boat = g.boats.find((b) => b.down);
+      const boat = g.boats.find((b) => b.down && !b.sunk);
       fished += all.some((e) => e.what === "netsDown");
       for (const m of g.monsters) if (boat && !met.has(m) && met.add(m)) monsters++, assert.ok(!reaches(m, boat.x, boat.y, 6));
       assert.ok(!g.boats.some((b) => b.net && b.net < 1 && b.grabbed));

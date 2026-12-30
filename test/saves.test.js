@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getReady } from "../src/home.js";
 import { placeFor } from "../src/place.js";
-import { cleanRun, runOf, takeUp } from "../src/saves.js";
+import { cleanRun, makeSaves, runOf, takeUp } from "../src/saves.js";
 import { newGame, startNight, step } from "../src/sea.js";
 
 const place = placeFor(1280, 720, 1);
@@ -45,4 +45,30 @@ test("what isn't a run is nothing", () => {
   startNight(game);
   for (let i = 0; i < 30; i++) step(game, 1 / 30);
   assert.equal(game.night, 3);
+});
+
+test("what's broken goes on with the run, and one from before the lighthouse was a ruin has nothing broken", () => {
+  const was = Object.assign(morning(), { broken: ["dock", "lens"] }), run = JSON.parse(JSON.stringify(runOf(was, [])));
+  const goesOn = (one) => { const now = newGame(place, Math.random, { broken: ["lens", "gears", "tank", "dock"] }); takeUp(now, cleanRun(one)); return now.broken; };
+  assert.deepEqual(goesOn(run), ["lens", "dock"]);
+  delete run.broken;
+  assert.deepEqual(goesOn(run), []);
+});
+
+test("everything is broken for somebody new, what's repaired lasts, and starting over breaks it again", () => {
+  const kept = new Map();
+  globalThis.localStorage = { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: (key) => kept.delete(key) };
+  try {
+    const saves = makeSaves({});
+    assert.deepEqual(saves.kept().broken, ["lens", "gears", "tank", "dock"]);
+    saves.keep({ ...saves.kept(), broken: ["dock"] });
+    assert.deepEqual(saves.kept().broken, ["dock"]);
+    saves.keep({ ...saves.kept(), broken: [] });
+    assert.deepEqual(saves.kept().broken, []);
+    saves.erase();
+    assert.equal(saves.kept().broken.length, 4);
+    assert.deepEqual([makeSaves({ kind: "ice-" }), makeSaves({ nothing: true })].map((one) => one.kept().broken), [[], []], "not on the icy sea, and not on the test page");
+  } finally {
+    delete globalThis.localStorage;
+  }
 });

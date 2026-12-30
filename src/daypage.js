@@ -227,7 +227,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
   function mend(what) {
     const did = repair(game, what);
     if (!did) return null;
-    repaired();
+    repaired(what);
     place = view.look(game.place, paint(), game.broken);
     const { tower, lamp, top, dock } = place, onDock = what === "dock";
     for (let i = 0; i < 14; i++) view.spark(onDock ? dock.x + (i * (dock.to - dock.x)) / 13 : tower, onDock ? dock.y - 3 : lamp + (i * (top - lamp)) / 13);
@@ -322,7 +322,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     scene.t += dt;
     const every = (gap, from, to, act) => { for (let t = from; t < to; t += gap) if (was < t && scene.t >= t) act(); };
     if (scene.id === "lighthouse") {
-      every(0.45, 1, 3.6, () => { sounds.narrow(); view.spark(place.tower, place.lamp); });
+      every(0.45, 1, 3.6, () => { sounds.polish(); view.spark(place.tower, place.lamp); });
       if (scene.t > 4) finish(() => doJob(game, "lighthouse"));
     } else if (scene.id === "garden") {
       every(0.55, 0.5, 3.6, () => { s.picked++; sounds.oil(); });
@@ -334,7 +334,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
       every(0.4, 0.3, 3.2, () => { sounds.key(); view.spark(place.shed + 6, place.top - 12); });
       if (scene.t > 3.5) finish(() => make(game, s.making));
     } else if (scene.id === "repair") {
-      every(0.4, 0.9, 3.4, () => { scene.up ? sounds.narrow() : sounds.key(); view.spark(scene.up ? place.tower : view.feet(s).x + 7, scene.up ? place.lamp : view.feet(s).y - 7); });
+      every(0.4, 0.9, 3.4, () => { scene.up ? sounds.polish() : sounds.key(); view.spark(scene.up ? place.tower : view.feet(s).x + 7, scene.up ? place.lamp : view.feet(s).y - 7); });
       if (scene.t > 4) finish(() => mend(scene.fixes));
     } else if (scene.id === "dock") fishOn(scene, dt);
   }

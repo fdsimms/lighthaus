@@ -5,7 +5,7 @@ import { DANGERS, isOn } from "./forecasts.js";
 import { FIRST_PAINT, PAINTS } from "./paint.js";
 import { COAT_NAMES, FEAT_COATS } from "./coats.js";
 
-const NONE = () => ({ nights: 0, boats: 0, sent: 0, pirates: 0, sailors: 0, made: 0 });
+const NONE = () => ({ nights: 0, boats: 0, sent: 0, pirates: 0, sailors: 0, made: 0, repaired: 0 });
 /** `run` is this run's part of it, and `tonight` what the feats of one night ask for. `welcomed` is whether the first letter has been read. */
 export const newLog = () => ({ runs: 0, ...NONE(), feats: [], met: [], coat: null, paint: FIRST_PAINT, welcomed: false, run: NONE(), tonight: { used: 0, pirates: 0, fog: false } });
 
@@ -35,6 +35,7 @@ export function note(log, game, one) {
   if (one.what === "docked" || one.what === "rescued") add("sailors", one.crews + one.guests.length);
   if (one.what === "piratesWrecked") add("pirates"), log.tonight.pirates++;
   if (one.what === "shed") add("made");
+  if (one.what === "repair") add("repaired");
   if (one.what === "morning") add("nights"), add("boats", one.waited), add("sent", one.of);
   const done = Object.keys(FEATS).filter((id) => !log.feats.includes(id) && FEATS[id].on.includes(one.what) && FEATS[id].is(one, game, log));
   log.feats.push(...done);

@@ -13,8 +13,8 @@ const between = (game, a, b) => a + game.random() * (b - a);
 export const CELL = 4;
 /** 1 is new ice, and what has been there for longer is up to `OLD`. A boat sinks on what's thicker than `THIN`, and breaks through the rest. */
 export const OLD = 3, THIN = 0.35;
-/** How much of it the middle of the light melts in a second, and without oil. New ice is gone in time with the light ahead of a boat, and old ice isn't. */
-const MELTS = 0.75, MELTS_DRY = 0.4;
+/** How much of it the middle of the light melts in a second. New ice is gone in time with the light ahead of a boat, and old ice isn't. */
+const MELTS = 0.75;
 /** For how many seconds the water stays open once the light has gone, and how much ice there is a second after that. It only freezes where there was ice. */
 const OPEN = 8;
 const FREEZES = 1 / 16;
@@ -120,7 +120,7 @@ export function moveIce(game, dt, light) {
     else if (thick[i] < usual[i]) thick[i] = Math.min(usual[i], thick[i] + FREEZES * dt);
   }
   if (light) around(ice, aim.x, aim.y, light.x, light.y, (i, far) => {
-    thick[i] = Math.max(0, thick[i] - (game.oil > 0 ? MELTS : MELTS_DRY) * Math.min(1, 1.25 * (1 - far)) * dt);
+    thick[i] = Math.max(0, thick[i] - MELTS * Math.min(1, 1.25 * (1 - far)) * dt);
     if (thick[i] < THIN) open[i] = OPEN;
   });
   for (const berg of game.rocks) if (berg.berg) {

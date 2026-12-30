@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { onRocks, reaches } from "../src/sea.js";
+import { BOAT, CREW } from "../src/supplies.js";
 import { leads, playNight, shareLost, WINDOWS } from "./player.js";
 
 export function testNights(name) {
@@ -76,6 +77,12 @@ export function testNights(name) {
     const over = (how) => [6, 7, 8].reduce((sum, night) => sum + shareLost({ night, size, play: (g) => leads(g, how) }, 60), 0) / 3, careful = over({});
     assert.ok(careful < 0.3, `lost ${careful} doing both`);
     assert.ok(over({ chases: false }) > careful + 0.25);
-    assert.ok(over({ rescues: false }) > careful + 0.02);
+    // Going to get them doesn't save a boat, but what they bring is worth more than what's lost on the way.
+    const supplies = (how) => [6, 7, 8].reduce((sum, night) => {
+      for (let seed = 1; seed <= 60; seed++) playNight({ night, size, seed, play: (g) => leads(g, how), watch: (g, all) => { for (const e of all) sum += (e.what === "docked" && !e.ferry && !e.who ? BOAT : 0) + (e.what === "docked" || e.what === "rescued" ? e.crews * CREW : 0); } });
+      return sum;
+    }, 0) / 180;
+    const [picks, leaves] = [supplies({}), supplies({ rescues: false })];
+    assert.ok(picks > leaves + 0.15, `${picks} supplies a night, and ${leaves} when they're left there`);
   });
 }
