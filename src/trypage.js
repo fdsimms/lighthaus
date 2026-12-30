@@ -4,7 +4,7 @@ import { DANGERS } from "./forecasts.js";
 import { lensPicks } from "./lenspage.js";
 import { PEOPLE } from "./people.js";
 import { nameOf } from "./peoplewords.js";
-import { DANGER_ICONS, UPGRADE_ICONS } from "./pictures.js";
+import { DANGER_ICONS, ICONS, UPGRADE_ICONS } from "./pictures.js";
 import { ruinPicks } from "./ruinpage.js";
 import { cargo, CREW, uses } from "./supplies.js";
 import { cleaned, MOST_CLEARED, startsWith, TRY_NIGHTS, usual, WHERE } from "./trying.js";
@@ -21,8 +21,9 @@ const KEPT = "tiny-lighthouse-test-night", MUCH = ["None", "Some", "More"], WHER
 
 /** `start` is given the choice. Answers with how to show the page again, and whether it's there. */
 export function tryPage(root, start) {
-  let choice = cleaned({ night: 4 });
-  try { choice = cleaned(JSON.parse(localStorage.getItem(KEPT)) ?? choice); } catch {}
+  // What's newest is on, also with a choice that was kept before there was any.
+  let choice = cleaned({ night: 4, hauls: true });
+  try { choice = cleaned({ hauls: true, ...(JSON.parse(localStorage.getItem(KEPT)) ?? choice) }); } catch {}
 
   const danger = (id) => `<div class="line"><span>${DANGER_ICONS[id]}${DANGERS[id].name}</span><div class="seg" role="group" aria-label="${DANGERS[id].name}">${MUCH.map((word, i) => `<button data-danger="${id}" data-much="${i}">${word}</button>`).join("")}</div></div>`;
   const person = (who) => `<div class="line"><span>${faces[who]}${nameOf(who)}</span><div class="seg" role="group" aria-label="${nameOf(who)}">${WHERE.map((where) => `<button data-person="${who}" data-where="${where}">${WHERE_WORDS[where]}</button>`).join("")}</div></div>`;
@@ -34,6 +35,7 @@ export function tryPage(root, start) {
 ${lensPicks()}
 ${ruinPicks()}
 <h3>New to try</h3><p class="why">Each one gives you something and takes something away. They aren't in the game yet.</p>
+<div class="picks trials"><button class="pick" data-hauls="1">${ICONS.crate}<span><b>A boat with an upgrade</b>One more boat comes on the night you pick, and on nights 3, 5 and 7. It has a green lamp, and brings an upgrade instead of supplies.</span></button></div>
 ${trials(TRIALS.filter((id) => !UPGRADES[id].with))}
 <h3>A dynamite run</h3><p class="why">These go together. You can pick them for one night, or play a whole run with them.</p>
 ${trials(SET)}
@@ -53,8 +55,9 @@ ${trials(SET)}
   function show() {
     root.querySelector("#trynight").textContent = choice.night;
     for (const el of root.querySelectorAll("button")) {
-      const { danger, much, person, where, yes, has, ends, from, by, cleared, broken, lens } = el.dataset;
+      const { danger, much, person, where, yes, has, ends, from, by, cleared, broken, lens, hauls } = el.dataset;
       if (lens) press(el, choice.lens === lens && !choice.broken.includes("lens"));
+      if (hauls) press(el, choice.hauls);
       if (broken) press(el, choice.broken.includes(broken));
       if (danger) press(el, choice.dangers[danger] === Number(much));
       if (person) press(el, choice.people[person] === where);
@@ -76,7 +79,7 @@ ${trials(SET)}
   root.addEventListener("click", (e) => {
     const el = e.target.closest("button");
     if (!el) return;
-    const { danger, much, person, where, yes, has, ends, from, by, all, cleared, broken, lens } = el.dataset;
+    const { danger, much, person, where, yes, has, ends, from, by, all, cleared, broken, lens, hauls } = el.dataset;
     // Another night has its own dangers.
     if (by) choice = cleaned({ ...choice, night: choice.night + Number(by), dangers: usual(choice.night + Number(by)) });
     if (danger) choice.dangers[danger] = Number(much);
@@ -86,11 +89,12 @@ ${trials(SET)}
     if (all) choice.has = [...choice.has.filter((id) => TRIALS.includes(id)), ...(all === "1" ? OTHERS : [])];
     if (ends) choice.ends = ends;
     if (from) choice.from = from;
+    if (hauls) choice.hauls = !choice.hauls;
     if (cleared) choice.cleared = Number(cleared);
     if (broken) choice.broken = choice.broken.includes(broken) ? choice.broken.filter((id) => id !== broken) : [...choice.broken, broken];
     if (lens) Object.assign(choice, { lens, broken: choice.broken.filter((id) => id !== "lens") });
     const run = el.id === "tryrun";
-    choice = cleaned(run ? DYNAMITE_RUN : choice);
+    choice = cleaned(run ? { ...DYNAMITE_RUN, hauls: choice.hauls } : choice);
     show();
     if (!run && el.id !== "trygo") return;
     try { localStorage.setItem(KEPT, JSON.stringify(choice)); } catch {}

@@ -7,8 +7,8 @@ import { has } from "./upgrades.js";
 export const START = 10, BOAT = 4, CREW = 3;
 /** With something still broken there's more to start with (ruin.js). */
 export const startsWith = (broken = []) => START + broken.length * EXTRA;
-/** What this boat brings, and what each one that's still to come does. With full holds (upgrades.js) it's twice as much. Some of it can have gone overboard (`drop`). */
-export const cargo = (boat) => (boat.who ? 0 : BOAT * (boat.heavy ? 2 : 1) - (boat.dropped ?? 0));
+/** What this boat brings, and what each one that's still to come does. With full holds (upgrades.js) it's twice as much. Some of it can have gone overboard (`drop`). A guest's own boat has none, and neither does the one with an upgrade. */
+export const cargo = (boat) => (boat.who || boat.load ? 0 : BOAT * (boat.heavy ? 2 : 1) - (boat.dropped ?? 0));
 export const perBoat = (game) => cargo({ heavy: has(game, "heavy") });
 /** How many boats come each night. The last is for every night after it. */
 const BOATS = [1, 2, 3, 3, 4, 4, 5, 5, 6];
@@ -41,9 +41,9 @@ export function bring(game, supplies, crews) {
 
 /** The most there can still be in the morning, with every boat that's left, and every crew and everybody who could move in that's in the water or on a boat. */
 export function mostYet(game) {
-  const { supplies, due, dueGuests = [], boats, adrift, drift = [], specials } = game, out = boats.filter((b) => !b.docked && !b.sunk);
+  const { supplies, due, loadAt, dueGuests = [], boats, adrift, drift = [], specials } = game, out = boats.filter((b) => !b.docked && !b.sunk);
   const crews = [...out, ...specials].reduce((sum, b) => sum + (b.aboard ?? 0) + (b.guests?.length ?? 0), 0) + adrift.reduce((sum, crew) => sum + crew.crews, 0) + drift.filter((one) => !one.missed).length + dueGuests.length;
-  return supplies + due.length * perBoat(game) + out.reduce((sum, b) => sum + cargo(b), 0) + crews * CREW;
+  return supplies + due.filter((at) => at !== loadAt).length * perBoat(game) + out.reduce((sum, b) => sum + cargo(b), 0) + crews * CREW;
 }
 
 /** Whether the keeper's ship is in tonight, or can still come. With too little to stay, he can sail home on it. */

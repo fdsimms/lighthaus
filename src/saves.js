@@ -15,7 +15,7 @@ import { known } from "./upgrades.js";
 /** Everything it takes to go on with this run from here, by day or right before a night. `told` is what has been explained in it. */
 export const runOf = (game, told) => structuredClone({
   night: game.night, saved: game.saved, lost: game.lost, supplies: game.supplies, tools: game.tools, looted: game.looted, has: game.has, offer: game.offer,
-  forecasts: game.forecasts, tonight: game.tonight, ship: shipIsIn(game), broken: game.broken, lens: game.lens, island: knownDay(game), told,
+  forecasts: game.forecasts, tonight: game.tonight, ship: shipIsIn(game), broken: game.broken, lens: game.lens, hauls: game.hauls, island: knownDay(game), told,
 });
 /** The same, but only what there is and what can be, or null if that's no run. */
 export function cleanRun(was, icy = false) {
@@ -24,7 +24,7 @@ export function cleanRun(was, icy = false) {
   return {
     night: was.night, saved: count(was.saved), lost: count(was.lost), supplies: icy ? null : Number.isInteger(was.supplies) ? was.supplies : START, looted: count(was.looted), told: Array.isArray(was.told) ? was.told : [],
     tools: Object.fromEntries(TOOLS.filter((tool) => tool in (was.tools ?? {})).map((tool) => [tool, count(was.tools[tool])])),
-    has: Object.fromEntries(known(Object.keys(was.has ?? {})).map((id) => [id, 1])), offer: known(was.offer), forecasts: knownForecasts(was.forecasts), tonight: was.tonight ?? null, ship: !!was.ship, broken: knownBroken(was.broken), lens: knownLens(was.lens), island: knownDay(was.island),
+    has: Object.fromEntries(known(Object.keys(was.has ?? {})).map((id) => [id, 1])), offer: known(was.offer), forecasts: knownForecasts(was.forecasts), tonight: was.tonight ?? null, ship: !!was.ship, broken: knownBroken(was.broken), lens: knownLens(was.lens), hauls: !!was.hauls, island: knownDay(was.island),
   };
 }
 /** Goes on with one. Whoever lives on the island, and the letters, are the ones there are now. A run from before the lighthouse was a ruin has nothing broken in it. */

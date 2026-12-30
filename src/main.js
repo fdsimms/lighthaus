@@ -18,7 +18,7 @@ import { openLetter, openLog } from "./logpage.js";
 import { makeMenu } from "./menu.js";
 import { dangerOf, sceneOf } from "./mood.js";
 import { playMusic } from "./music.js";
-import { DYNAMITE, GIFTS, NEW, OWN_BOATS, PUSHED, sirenWords, STILL_LED, TOOL_WORDS, TRIED, VEILED, WELCOME } from "./nightwords.js";
+import { DYNAMITE, GIFTS, LOADED, NEW, OWN_BOATS, PUSHED, sirenWords, STILL_LED, TOOL_WORDS, TRIED, VEILED, WELCOME } from "./nightwords.js";
 import { FOLK, isAboard, isAfloat, isGone, isIn, nameOf } from "./peoplewords.js";
 import { placeFor } from "./place.js";
 import { nightTally, runTally } from "./results.js";
@@ -305,20 +305,29 @@ const tell = {
     sounds.horn();
     say("Your ship home is out there. Get it to the dock.");
   },
+  load({ load }) {
+    sounds.ding();
+    say(LOADED.out(UPGRADES[load]));
+  },
   guest({ who }) {
     sounds.ding();
     // The pirate was on a ship that was just wrecked, if there was one.
     say(game.pirates.some((ship) => ship.sunk) && FOLK[who].again ? FOLK[who].again : FOLK[who].seen);
   },
   driftedOff: ({ who }) => say(isGone(who)),
-  docked({ net, crews, ferry, who, guests, dropped }) {
+  docked({ load, net, crews, ferry, who, guests, dropped }) {
     view.cheer();
     sounds.bell(++nth);
     view.burst("cheer", game.place.dock.x, game.place.dock.y - 6);
     bringOver();
     showTop();
     if (ferry) return say("Your ship home is in. You can sail in the morning.");
-    if (guests.length) return movedIn(guests, bringing(who ? 0 : 1, crews + guests.length, dropped));
+    if (guests.length) return movedIn(guests, bringing(who || load ? 0 : 1, crews + guests.length, dropped));
+    if (load) {
+      const { dock, size } = game.place;
+      feel.fly({ x: dock.x * size, y: (dock.y - 18) * size, html: UPGRADE_ICONS[load], to: $("say"), then() {} });
+      return say(LOADED.isIn(UPGRADES[load]));
+    }
     if (counted(game)) return say(`${net ? "The fishing boat" : "A boat"} is in, with ${bringing(1, crews, dropped)}.${net >= 1 && has(game, "nets") ? "\nIts catch got your tools back." : net && !crews ? "\nIts fish are worth extra oil." : crews ? "\nThe sailors it picked up saved some of them." : ""}`);
     if (crews) return say(`A boat is in, with the sailors it picked up. ${crews > 1 ? `${crews} lost boats don't count` : "Their boat doesn't count as lost"}.`);
     if (net >= 1 && has(game, "nets")) return say("The fishing boat is in. Its catch got your tools back.");

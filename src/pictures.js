@@ -155,6 +155,29 @@ const trawler = both([
   "...JJJJJJJJJJJJ...",
 ], { ...HULL, g: "#58b98f", G: "#2b6f5c", J: "#1f5048", n: "#dfe8ff" }, 0.55);
 
+// The boat with an upgrade on it: a flat one with one big box under a green cloth, and a green lamp at the front.
+const LOADED = { ...HULL, l: "#8dff4a", p: "#e0b67c", P: "#8a5a3c", c: "#69c07a", C: "#3c8a63", e: "#f6efdc", g: "#d0644a", G: "#8a3440", J: "#5a2438" };
+const loaded = { near: both([
+  "............kk...",
+  "............rd...",
+  "..eeeeee..bbbbbb.",
+  ".cccccccc..wyywv.",
+  ".cCccCccC..wyywv.",
+  ".pPpppPpp.wwwwvl.",
+  ".pppPpppP.wwwwvl.",
+  "ggggggggggggggggg",
+  ".GGoGGGGoGGGGoGG.",
+  "..JJJJJJJJJJJJJ..",
+], LOADED, 0.4), far: both([
+  "........k..",
+  ".eeee.bbbb.",
+  "ccccc.wyyv.",
+  "pPppP.wwwvl",
+  "ggggggggggg",
+  ".GGoGGGoGG.",
+  "..JJJJJJJ..",
+], LOADED, 0.4) };
+
 /** The fish on the fishing boat, behind its cabin: a bigger pile the fuller its net got, from nothing to all of it. */
 const FISH = { s: "#9fd0ee", c: "#eef8ff", w: "#5d7fb8", o: "#ff9a5c", k: "#2b1c33" };
 const PILE = ["...s.s..", "..scsw..", ".wcsoos.", ".sscwsc.", "socsswcs", "wsswocsw"];
@@ -388,6 +411,7 @@ export function boatPicture(boat, size) {
   if (boat.pirates) return pirates;
   if (boat.kind) return specials[boat.keg ? "keg" : boat.kind];
   if (boat.who) return guests[boat.who][size === "near" ? "near" : "far"];
+  if (boat.load) return loaded[size === "near" ? "near" : "far"];
   if (boat.fishing) return trawler;
   if (boat.steam) return steamer;
   return sailboats[Math.floor(boat.color * sailboats.length)][size === "near" ? "near" : "far"];
