@@ -10,8 +10,7 @@ nobody picks up drown. Run out of supplies and it's over.
 Some nights somebody is out there who's looking for a home: a cook, a carpenter, a pirate who's done with it, a balloonist or a singer. Two of them have a boat
 of their own, and the others are holding on to something that floats, so another boat has to get them. Lead them in and they live on the island from then on, in later runs too. One can move in per run.
 
-Between two nights there's a day on the island, with time for three things before sunset. A board says what's coming tonight, and what you do about it by day
-changes the night:
+Between two nights there's a day on the island, with time for three things before sunset. A board says what's coming tonight, so you can get ready for it:
 
 - Comb the beach for planks, rope, iron and glass, which wash up overnight.
 - Build one of three upgrades out of them in the shed. It lasts until the run is over.
@@ -19,8 +18,8 @@ changes the night:
 - Feed the sea monster, and it leaves your boats alone that night. After three days in a row it's on your side.
 - Clean the lens, so the light shows the rocks in the fog.
 - Have breakfast with a sailor you got out of the water. He helps you, so there's time for one more thing.
-- Ask one of the people who live on the island for help. It takes no time, but nobody helps two days in a row. The cook has 2 more supplies, the carpenter saves
-  you a part in the shed, the pirate keeps pirates away for a night, the singer does that with sirens, and the balloonist puts lanterns on two rocks.
+- Ask one of the people who live on the island for help. It takes no time, but nobody helps two days in a row. The cook finds 1 more supply, the carpenter saves
+  you a part in the shed, the pirate gets pirates to let the first boat they catch go, the singer makes the sirens too quiet to be heard from far away, and the balloonist puts lanterns on two rocks.
 
 Some upgrades are boats of your own to send out and lead: one with dynamite, one that gets sailors out of the water, a decoy
 for pirates, and a lightship that two boats a night can wait at until morning. Every run starts without any upgrades, but each one adds new ones that the shed might make later.
@@ -36,7 +35,8 @@ The keeper's log counts what you've done in every run, and has 23 feats to go fo
 night any easier.
 
 `test.html` is for trying things out: pick a night, how much of each danger there is, any upgrades and boats, and who lives on the island or is out there, and play that night, or the day before it. Nothing ends it early, or you can go on from there until your supplies run out, as in the game. Three upgrades are only there so far, to find out whether
-they make a night play another way: a light that boats flee from, a giant lamp that eats oil, and boats that bring twice as much and are slow to turn. It doesn't touch what's kept from the game.
+they make a night play another way: a light that boats flee from, a giant lamp that eats oil, and boats that bring twice as much and are slow to turn. So are two parts for the dynamite boat. One gets you a powder keg from every pirate ship you wreck, and the other makes a blast so big that it
+takes everything around it along, but with fewer rocks more pirates come. "Start a dynamite run" gives you the boat and lets the shed offer both. It doesn't touch what's kept from the game.
 
 `ice.html` is a test on its own: five nights on an icy sea. Boats sink on ice, which the light melts. Icebergs drift past, and killer whales hunt the boats until you lead them to the fish.
 
@@ -55,7 +55,7 @@ Hold the mouse or a finger on the water to shine the light. The arrow keys and S
 wide. 1, 2 and 3 use the oil, the rope and the key, 4 rings the bell and 5 sends out your next boat, if you have them. P or Esc
 pauses, and M mutes everything.
 
-Between nights, click or tap where the keeper should go, or use the left and right arrow keys. Up makes him look out at the sea, and down turns him back around. The buttons at the bottom take him straight to what there is to do, and so do the keys 1 to 6.
+Between nights, click or tap where the keeper should go, hold the mouse or a finger down to have him follow it, or use the left and right arrow keys. Up makes him look out at the sea, and down turns him back around. The buttons at the bottom take him straight to what there is to do, and so do the keys 1 to 6.
 Enter or Space presses the yellow button, and Esc is Not now. On the title and on panels, the arrow keys move from one button to the next.
 
 Settings has the volume of the music and of the sounds, less motion, full screen, and a button that erases everything that's kept.
@@ -97,6 +97,8 @@ npm run odds -- ice        # the nights on the icy sea
 | `src/dayview.js` | Draws everything that moves by day |
 | `src/dayland.js` | Draws the island, the sky and the sea by day, once for each size of window |
 | `src/dayart.js` | The small pictures only the day needs |
+| `src/daylight.js` | What the evening and the morning share with the day: the whole island and everything on it, in the light of any hour |
+| `src/pace.js` | The clock for the waves, the clouds and the wind, which runs on from day to night and back |
 | `day.css` | How the day's buttons and cards look |
 | `src/view.js` | Draws everything that moves |
 | `src/scenery.js` | Draws the sky, the water, the land and the lighthouse, once for each size of window |
@@ -107,6 +109,7 @@ npm run odds -- ice        # the nights on the icy sea
 | `src/breeze.js` | Draws what the wind moves on land: the grass, the flag, the laundry and the smoke |
 | `src/traces.js` | Draws what the run leaves on the island: a crate for every 2 supplies, a chalk mark for every night, and a wreck |
 | `src/brush.js` | Small tools for drawing that all of these use |
+| `src/fine.js` | Lets what floats or walks move by less than one of the game's pixels, so it doesn't shake |
 | `src/pictures.js` | The boats, the pirates, the monster, the sirens, the keeper and the buttons, as rows of letters |
 | `src/main.js` | Touch, mouse and keys, what happens when, and the clock |
 | `src/nightwords.js` | What the game says about each new thing, the tools and your own boats, and the first letter |
@@ -123,6 +126,7 @@ npm run odds -- ice        # the nights on the icy sea
 | `src/tunes.js`, `src/music.js` | The music, written out as notes, and what plays it |
 | `src/keys.js` | The instruments it's played on, which are the Keys sounds of [Tinpan](https://github.com/fdsimms/songbook) |
 | `src/ambience.js` | The waves, the wind, the gulls, the crickets and the fire |
+| `src/campfire.js` | What the fire sounds like, worked out as numbers |
 | `src/mood.js` | Which tune fits, and how much danger there is |
 | `style.css`, `sheets.css` | How the night's buttons look, and how the title and the panels do |
 | `manifest.json`, `icons/` | What it's called and looks like on a Home Screen |

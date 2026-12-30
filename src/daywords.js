@@ -18,23 +18,29 @@ export const DO = {
   shed: { short: "Shed" },
   beach: { short: "Beach", name: "Comb the beach", go: "Look around", does: (game) => `${game.wrecks ? "More than usual washed up after last night." : "Some things washed up last night."} You can carry 3 of them to the shed.` },
 };
-/** What he says while he's at it. */
-export const DOING = { lighthouse: "There's a week of salt on it.", garden: "The heads are full of seeds.", shed: "A few hours of sawing." };
+/** What he says while he's at it. These come up on many days, so they can't say anything about how long it's been (the owner's point, 30 December 2026) or how much there is. */
+export const DOING = { lighthouse: "Every night leaves it white with salt.", garden: "A gull is waiting for you to drop some.", shed: "It takes a few hours to get it right." };
 
 export const THINGS = { plank: "a plank", rope: "a rope", iron: "scrap iron", glass: "red glass", bottle: "a bottle with a letter in it" };
 export const SHORT = { plank: "Plank", rope: "Rope", iron: "Iron", glass: "Glass", bottle: "Bottle" };
 const COUNTED = { plank: "planks", rope: "ropes", iron: "pieces of iron", glass: "pieces of red glass" };
 /** "2 planks and a rope". */
 const found = (things) => listed([...new Set(things)].filter((one) => one !== "bottle").map((one) => { const n = things.filter((other) => other === one).length; return n > 1 ? `${n} ${COUNTED[one]}` : THINGS[one]; }));
+/** Said of what can't be made yet, from what's missing. */
+export const stillNeeds = (missing) => `You still need ${found(missing)}.`;
 const listed = (list) => (list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list.at(-1)}` : list[0]);
 
-/** From the keeper before this one, in the order they're found. As many as LETTERS (day.js). */
+/**
+ * From the keeper before this one, in the order they're found. As many as LETTERS (day.js).
+ * They're what that keeper remembers, and never something to do: one that said to feed the monster was found after it had been fed for three days (the owner's
+ * point, 30 December 2026). A memory is still a hint before that, and still true after it.
+ */
 export const FOUND_LETTERS = [
-  "The big one likes mackerel. Feed it for three days, and it's yours for life.",
-  "Don't pick the sunflowers too soon. They get better for three days.",
-  "Pirates can't read a chart. Show them a rock, and they'll sail right onto it.",
-  "One boat at a time. I brought in two together once, and they sank each other.",
-  "Iron is worth picking up. I built half of this place out of ships.",
+  "The big one ate my mackerel three days in a row. After that it swam next to my boats like a dog.",
+  "I always picked the sunflowers too soon. I should have left them for three days.",
+  "I never met a pirate who could read a chart. I sent them onto the rocks with nothing but the light.",
+  "I brought in two boats together once, and they sank each other. After that it was one at a time.",
+  "I built half of this place out of iron from the beach. It was all ships once.",
   "A ship came for me on the eighth night. I let it go. I still think about that.",
 ];
 const TALKS = [
@@ -56,8 +62,8 @@ export function cameOf(game, did) {
 
 /** What each danger is called on the board: as on any night, when there's more of it, and once he has done something about the one or the other. */
 const TONIGHT = {
-  monsters: ["Sea monster", "More monsters", "It's been fed", "One is fed"], pirates: ["Pirates", "More pirates", "No pirates"],
-  wind: ["Wind", "Strong wind"], sirens: ["Sirens", "More sirens", "No sirens"], fog: ["Fog", "Thick fog", "Clean lens", "Clean lens"],
+  monsters: ["Sea monster", "More monsters", "It's been fed", "One is fed"], pirates: ["Pirates", "More pirates", "They let one go", "They let one go"],
+  wind: ["Wind", "Strong wind"], sirens: ["Sirens", "More sirens", "Quieter sirens", "Quieter sirens"], fog: ["Fog", "Thick fog", "Clean lens", "Clean lens"],
 };
 /** What's coming tonight, one line for each danger. */
 export function boardOf(game) {

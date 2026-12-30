@@ -42,6 +42,9 @@ export function makeTraces() {
   };
 }
 
+/** What there is now, day and night. */
+export const traces = makeTraces();
+
 function drawPile(p, place, dim, crates) {
   const { spots, left, ground, wide } = pileFor(place, place.slope), full = Math.min(spots.length, Math.floor(crates));
   if (crates > 0) box(p, DARK(0.28), left - 1, ground, Math.min(wide, Math.ceil(crates) * WIDE) + 1, 1);

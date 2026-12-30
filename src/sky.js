@@ -1,7 +1,48 @@
 // What's in the sky and at the end of the sea: heaps of clouds, the Milky Way, and a coast with a village a long way off.
 import { box, clamp, dots, mix, same } from "./brush.js";
+import { fine } from "./fine.js";
 import { paper } from "./pictures.js";
-import { MOON, moonAt } from "./scenery.js";
+
+/** Every sky there is, from the top down. */
+const SKIES = {
+  dawn: ["#5a68ab", "#8678b4", "#bd84ab", "#ea9b90", "#ffbd83", "#ffdf9f"],
+  morning: ["#6c93d6", "#8cabe0", "#b0c3e8", "#d8d3e4", "#f7d6c4", "#ffe6b4"],
+  noon: ["#3c8edb", "#55a1e4", "#74b7ec", "#98ccf2", "#bce0f6", "#dcf1fa"],
+  afternoon: ["#5d8ecb", "#83a4d2", "#b3b6ce", "#e6c6b2", "#ffd097", "#ffe3a0"],
+  sunset: ["#4a4a8f", "#7d5a9c", "#b9638f", "#e8796f", "#ff9f5e", "#ffd27a"],
+  twilight: ["#141742", "#262560", "#443579", "#6e4788", "#a35d8c", "#d8808a"],
+  night: ["#0a0e2b", "#10163d", "#182252", "#233168", "#35447d", "#4d5c93"],
+};
+/** One color runs into the next in a pattern of dots. */
+export function skyOf({ W, horizon }, name) {
+  const p = paper(W, horizon), colors = SKIES[name], bands = colors.length;
+  for (let y = 0; y < horizon; y++) for (let x = 0; x < W; x++) {
+    const at = (y / horizon) ** 1.15 * bands, band = Math.min(bands - 1, Math.floor(at)), part = at - band;
+    const dot = band < bands - 1 && part > 0.72 && (x + y) % 2 === 0 && (part > 0.88 || x % 4 < 2);
+    box(p, colors[dot ? band + 1 : band], x, y, 1, 1);
+  }
+  return p.canvas;
+}
+
+/** Where the moon is, once it's up. */
+export const MOON = 12;
+export const moonAt = ({ W, horizon, wide, words, tower }) => (wide ? { x: Math.min(tower - 26, Math.max(Math.round(W * 0.43), words + 40)), y: Math.round(horizon * 0.42) } : { x: Math.round(W * 0.3), y: horizon - MOON - 2 });
+/** Where the sun is at the end of the day. */
+export const sunsetAt = ({ W, horizon, wide, words }) => ({ x: Math.max(Math.round(W * 0.17), wide ? words + 16 : 0), y: horizon - 12 });
+
+/** Only what's over the horizon. `red` is how low it is, from 0 to 1: it gets redder and wider. */
+export function drawSun(p, { horizon }, x, y, red) {
+  const r = 10 + red * 3, [edge, middle] = [mix("#ffe07a", "#ff9a52", red), mix("#fff6cf", "#ffd98a", red)];
+  for (const [far, color, much] of [[r + 9, edge, 0.16], [r + 4, edge, 0.24], [r, edge, 1], [r - 2, middle, 1]]) {
+    const off = color === middle ? 1 : 0;
+    p.globalAlpha = much;
+    for (let j = -Math.floor(far); j <= far; j++) {
+      const half = Math.round(Math.sqrt(Math.max(0, far * far - j * j + far * 0.6)) * (1 + red * 0.12)), at = Math.round(y - off + j);
+      if (at < horizon) box(p, color, Math.round(x - off) - half, at, half * 2 + 1, 1);
+    }
+  }
+  p.globalAlpha = 1;
+}
 
 /** Of a cloud: where the light gets to it, its side, and its underside. */
 const CLOUDS = {
@@ -35,13 +76,14 @@ function heap(wide, high, seed, [bright, side, under]) {
   }
   return p.canvas;
 }
+const made = {};
 /** The clouds of one time of day. */
-export const cloudsOf = (name) => HEAPS.map(([wide, high], i) => heap(wide, high, 5 + i * 12, CLOUDS[name]));
+export const cloudsOf = (name) => (made[name] ??= HEAPS.map(([wide, high], i) => heap(wide, high, 5 + i * 12, CLOUDS[name])));
 /** Moves them along, and around to the other side. `drift` is how far the wind has taken them, and `cam` how far to the right the window looks. */
 export function drawClouds(p, clouds, { W, horizon }, drift, cam = 0) {
   clouds.forEach((picture, i) => {
     const [, , x, y, speed] = HEAPS[i], around = W + picture.width + 20, at = x * W + drift * speed - cam * 0.12;
-    p.drawImage(picture, Math.round((((at % around) + around) % around) - picture.width), Math.round(y * horizon));
+    p.drawImage(picture, fine((((at % around) + around) % around) - picture.width), Math.round(y * horizon));
   });
 }
 

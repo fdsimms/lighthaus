@@ -14,12 +14,12 @@ import { openLetter, openLog } from "./logpage.js";
 import { makeMenu } from "./menu.js";
 import { dangerOf, sceneOf } from "./mood.js";
 import { playMusic } from "./music.js";
-import { GIFTS, NEW, OWN_BOATS, SIRENS, TOOL_WORDS, TRIED, WELCOME } from "./nightwords.js";
+import { DYNAMITE, GIFTS, NEW, OWN_BOATS, SIRENS, TOOL_WORDS, TRIED, WELCOME } from "./nightwords.js";
 import { FOLK, isAboard, isAfloat, isGone, isIn, nameOf } from "./peoplewords.js";
 import { placeFor } from "./place.js";
 import { nightTally, runTally } from "./results.js";
 import { cleanRun, makeSaves, runOf, takeUp } from "./saves.js";
-import { DUSK, moveTo, newGame, nextSpecial, startNight, step, TOOLS, useTool } from "./sea.js";
+import { DUSK, isDragged, moveTo, newGame, nextSpecial, startNight, step, TOOLS, useTool } from "./sea.js";
 import { calm } from "./settings.js";
 import { openSettings } from "./settingspage.js";
 import { makeSheets } from "./sheets.js";
@@ -87,6 +87,12 @@ function whatsNew() {
   return id === "sirens" ? sirens().tonight : NEW[id];
 }
 const sirens = () => SIRENS[!has(game, "wax")];
+/** What to do with it is only said the first time. */
+function leftKeg() {
+  if (told.includes("keg")) return DYNAMITE.another;
+  told.push("keg");
+  return DYNAMITE.keg;
+}
 
 let said = "";
 /** `feats` were just done, and each gets a line of its own. */
@@ -345,7 +351,12 @@ const tell = {
     view.burst("splash", x, y);
     say("You scared the sea monster away.");
   },
-  singing: () => say(sirens().singing),
+  singing: () => say((game.eased.sirens && sirens().quiet) || sirens().singing),
+  letGo({ x, y }) {
+    sounds.horn();
+    view.burst("boarded", x, y - 6);
+    say("The pirates caught a boat, and let it go. They won't do that again tonight.");
+  },
   note: () => sounds.note(),
   sirensGone({ x, y }) {
     sounds.splash();
@@ -361,11 +372,13 @@ const tell = {
     const how = { rocks: `${hit} hit the rocks.`, monster: `A sea monster sank ${boat}.`, pirates: `Pirates sank ${boat}.`, sirens: `The sirens drew ${boat} onto the rocks.`, dynamite: `The dynamite sank ${boat}.`, ice: "A boat hit the ice.", berg: "A boat hit an iceberg.", whale: "A killer whale sank a boat." }[by];
     say(how + andAfloat(guests, adrift));
   },
-  blast({ x, y, rock, sirens, monsters, pirates }) {
-    sounds.blast();
-    feel.hit(5);
-    view.burst("blast", x, y);
-    say(sirens ? "You blew up the sirens' rock." : rock ? "You blew up a rock." : monsters ? "You blew up a sea monster." : pirates ? "You blew up the pirates." : "The dynamite went off.");
+  blast({ big, x, y, rocks, sirens, monsters, pirates, kegs, more }) {
+    sounds.blast(big);
+    feel.hit(big ? 7 : 5);
+    view.burst(big ? "bigblast" : "blast", x, y);
+    if (big) for (const rock of rocks) view.burst("rubble", rock.x, rock.y);
+    const what = rocks.length > 1 ? `You blew up ${rocks.length} rocks.` : sirens ? "You blew up the sirens' rock." : rocks.length ? "You blew up a rock." : monsters ? "You blew up a sea monster." : pirates > 1 ? `You blew up ${pirates} pirate ships.` : pirates ? "You blew up the pirates." : "The dynamite went off.";
+    say(what + (more && !oneNight() ? " With so few left, more pirates come from tomorrow on." : "") + (kegs ? ` ${leftKeg()}` : ""));
   },
   collided({ ferry, x, y, adrift, guests }) {
     sounds.crash();
@@ -375,13 +388,14 @@ const tell = {
     say(`${ferry ? "Your ship home hit another boat, and both sank." : "Two boats hit each other and sank."}${andAfloat(guests, adrift)}`);
   },
   second: () => game.night === 2 && say("If two boats hit each other, both sink.\nA narrow light leads one at a time."),
-  piratesWrecked({ by, x, y, loot }) {
+  piratesWrecked({ by, x, y, loot, keg }) {
     sounds.crash();
     sounds.cheer();
     feel.hit(2);
     view.burst(by === "monster" ? "splash" : "wreck", x, y);
     showTop();
-    say(by === "monster" ? "A sea monster sank the pirates." : `You wrecked the pirates.${loot ? ` Their treasure got you ${GIFTS[loot]}.` : has(game, "loot") && game.looted === 1 ? " One more, and you get their treasure." : ""}`);
+    const got = by === "monster" ? "" : loot ? ` Their treasure got you ${GIFTS[loot]}.` : has(game, "loot") && game.looted === 1 && !keg ? " One more, and you get their treasure." : "";
+    say((by === "monster" ? "A sea monster sank the pirates." : "You wrecked the pirates.") + got + (keg ? ` ${leftKeg()}` : ""));
   },
   morning(one) {
     const { waited, pirates, drowned, gifts, ship, adrift } = one, lines = [];
@@ -426,7 +440,6 @@ const paint = () => (logs ? log.paint : undefined);
 function clear() {
   waits++;
   letGo();
-  view.fade();
   if (day.isOpen) day.quit();
   sheets.closeAll();
   menu.hide();
@@ -634,7 +647,7 @@ function use(tool) {
   if (!useTool(game, tool)) return say(words.couldnt);
   jot({ what: "used" });
   sounds[{ bell: "toll", boat: "rope" }[tool] ?? tool]();
-  say(own ? OWN_BOATS[own] : words.did);
+  say(own ? (own === "dynamite" && isDragged(game, { kind: own }) ? DYNAMITE.out : OWN_BOATS[own]) : words.did);
   showTop();
 }
 
@@ -657,7 +670,7 @@ function press(button, act) {
   // From the keyboard.
   button.addEventListener("click", (e) => e.detail || act());
 }
-let held = false, holder = null; // the finger that holds the light
+let held = false, holder = null, finger = null; // the finger that holds the light, or that the keeper walks to, and where it is
 const keys = new Set();
 function letGo() {
   held = false;
@@ -672,10 +685,11 @@ const aimAt = (e) => {
 sea.addEventListener("pointerdown", (e) => {
   if (paused || menu.isOpen || sheets.isOpen || setup?.open) return;
   e.preventDefault();
-  if (day.isOpen) return sea.focus({ preventScroll: true }), day.tap(e);
   held = true;
   holder = e.pointerId;
-  if (canWalk()) walkTo(game, e.clientX / game.place.size, e.clientY / game.place.size);
+  finger = { x: e.clientX, y: e.clientY };
+  if (day.isOpen) day.tap(e);
+  else if (canWalk()) walkTo(game, e.clientX / game.place.size, e.clientY / game.place.size);
   else if (game.mode === "play") {
     aimAt(e);
     game.pressed = { x: e.clientX / game.place.size, y: e.clientY / game.place.size };
@@ -684,10 +698,15 @@ sea.addEventListener("pointerdown", (e) => {
   try { sea.setPointerCapture(e.pointerId); } catch {}
 });
 sea.addEventListener("pointermove", (e) => {
+  if (held && e.pointerId === holder) finger = { x: e.clientX, y: e.clientY };
   if (game.mode === "play" && (held ? e.pointerId === holder : e.pointerType === "mouse")) aimAt(e);
   if (canWalk() && held) walkTo(game, e.clientX / game.place.size, e.clientY / game.place.size);
 });
-for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) sea.addEventListener(end, (e) => e.pointerId === holder && (held = false));
+for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) sea.addEventListener(end, (e) => {
+  if (e.pointerId !== holder || !held) return;
+  held = false;
+  if (day.isOpen) day.letGo();
+});
 sea.addEventListener("contextmenu", (e) => e.preventDefault());
 sea.addEventListener("wheel", (e) => {
   e.preventDefault();
@@ -785,7 +804,10 @@ function frame(now) {
   requestAnimationFrame(frame);
   const way = () => (paused ? 0 : Math.sign([...keys].reduce((sum, key) => sum + MOVES[key][0], 0)));
   hear(dt);
-  if (day.isOpen) return day.move(goes, way());
+  if (day.isOpen) {
+    if (held && !paused && !sheets.isOpen) day.follow(finger.x, finger.y, dt);
+    return day.move(goes, way());
+  }
   if (!paused) {
     walk(game, goes, canWalk() ? way() : 0);
     if (going && Math.abs(game.keeper.to - game.keeper.far) < 0.5) goDark(DUSK);

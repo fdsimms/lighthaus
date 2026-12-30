@@ -1,6 +1,6 @@
 // A simulated player, for testing how hard a night is. Its aim is perfect, so a person loses more boats than it does.
 import { placeFor } from "../src/place.js";
-import { atSea, DOCK_LAMP, isHidden, newGame, onRocks, seenFrom, startNight, STAYS, step, useTool } from "../src/sea.js";
+import { atSea, blastOf, DOCK_LAMP, isDragged, isHidden, newGame, nextSpecial, onRocks, seenFrom, startNight, STAYS, step, useTool } from "../src/sea.js";
 import { goHome, shipIsIn, stay } from "../src/home.js";
 import { iceAt, THIN } from "../src/ice.js";
 import { uses } from "../src/supplies.js";
@@ -53,7 +53,7 @@ export function leads(game, how) {
   const own = game.specials.find((s) => s.led);
   decide(game, how);
   // It lets go of the light before it does anything else, or its own boat would come along.
-  if (own && !(game.aim.x === own.to?.x && game.aim.y === own.to?.y)) game.shining = false;
+  if (own && !(game.aim.x === own.goal?.x && game.aim.y === own.goal?.y)) game.shining = false;
 }
 function decide(game, { dodges = true, fights = true, chases = true, rescues = true, fishes = true, meets = true, gathers = false, spreads = !gathers, tools = false, feeds = true, looks = true } = {}) {
   game.narrow = false;
@@ -113,6 +113,8 @@ function wayTo(game, boat, to, { dodges = true, spreads = true, looks = true } =
       if (ice >= THIN) cost += d < 10 ? 200 : ice * 12;
       if (looks) for (const w of game.whales) if (!w.fed && ((x - w.x) / 16) ** 2 + ((y - w.y) / 11) ** 2 < 1) cost += 60;
       if (spreads) for (const b of sailing) if (b !== boat && (d + 4 < 20 || !b.down) && ((x - b.x) / 15) ** 2 + ((y - b.y) / 9) ** 2 < 1) cost += 160;
+      // Dynamite that's floating about.
+      for (const s of game.specials) if (s.kind === "dynamite" && isDragged(game, s) && s !== boat && ((x - s.x) / 17) ** 2 + ((y - s.y) / 10) ** 2 < 1) cost += 200;
       if (dodges) for (const m of game.monsters) if (m.t < m.rise + m.stay && ((x - m.x) / 20) ** 2 + ((y - m.y) / 13) ** 2 < 1) cost += 60 + d * 4;
     }
     if (cost < least) [least, best] = [cost, a];
@@ -151,8 +153,16 @@ function useTools(game) {
   if (inTrouble.length > 1 && !game.stopped) useTool(game, "bell");
   else if (inTrouble.includes(closest) && !game.stopped) useTool(game, "rope");
   if (game.oil < 45) useTool(game, "oil");
-  if (!inTrouble.length && game.clock > 1) useTool(game, "boat");
+  // One dynamite boat at a time, or they set each other off.
+  if (!inTrouble.length && game.clock > 1 && !(nextSpecial(game) === "dynamite" && game.specials.some((s) => s.kind === "dynamite"))) useTool(game, "boat");
   if (sailing.length > 2) useTool(game, "key");
+}
+
+/** The light has to come on right at it, and then it can go straight to where it should be. */
+function drag(game, boat, { x, y }) {
+  boat.goal = { x, y };
+  Object.assign(game.aim, boat.led ? boat.goal : { x: boat.x, y: boat.y });
+  return (game.shining = boat.led || !game.lit), true;
 }
 
 /** The player's own boats, one after the other, while no other boat is in trouble. Answers whether the light is on one. */
@@ -160,13 +170,7 @@ function leadSpecials(game, sailing, meets) {
   const own = (kind) => game.specials.find((s) => s.kind === kind && !s.sunk), { dock } = game.place, away = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.3);
   const lead = (boat, to, near) => {
     if (away(boat, to) < near) return false;
-    if (STAYS.includes(boat.kind)) {
-      // The light has to come on right at it, and then it can go straight to where it should be.
-      boat.to = { x: to.x, y: to.y };
-      Object.assign(game.aim, boat.led ? boat.to : { x: boat.x, y: boat.y });
-      game.shining = boat.led || !game.lit;
-      return true;
-    }
+    if (isDragged(game, boat)) return drag(game, boat, to);
     steerTo(game, boat, to);
     return (game.shining = true);
   };
@@ -195,12 +199,20 @@ function lightshipAt({ rocks, place: { dock, horizon, low } }) {
   return spots.filter((at) => at.x > 14 && at.y > horizon + 14 && at.y < low - 6).sort((a, b) => room(b) - room(a))[0];
 }
 
-/** With the dynamite boat out: into the closest rock with no boat near it, unless a boat is in trouble. */
+/**
+ * With dynamite out: the one that's closest to a rock into that one, with no boat near either, unless a boat would be in trouble soon. With a big blast every
+ * rock brings pirates, so it isn't worth it while there are some.
+ */
 function leadDynamite(game, sailing) {
-  const special = game.specials.find((s) => s.kind === "dynamite"), away = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-  if (!special || sailing.some((b) => b.warn)) return false;
-  const [rock] = rocksIn(game).filter((r) => !sailing.some((b) => away(b, r) < 34)).sort((a, b) => away(a, special) - away(b, special));
-  if (!rock) return false;
+  const away = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), room = blastOf(game) + 17, far = (at) => sailing.every((b) => away(b, at) > room);
+  const all = game.specials.filter((s) => s.kind === "dynamite" && !s.clear), soon = (b) => [1, 2, 3, 4].some((t) => onRocks(game, b.x + (Math.cos(b.a) * b.speed + game.wind) * t, b.y + Math.sin(b.a) * b.speed * 0.78 * t, 5));
+  // The last one is for pirates, once there are hardly any rocks left to wreck them on.
+  if (has(game, "blast") && game.rocks.length < 5 && all.length + game.unsent.filter((kind) => kind === "dynamite").length < 2 && (game.duePirates.length || game.pirates.some((ship) => !ship.sunk && !ship.loaded))) return false;
+  if (!all.length || sailing.some((b) => b.warn || (has(game, "blast") && !b.down && soon(b)))) return false;
+  const pairs = all.flatMap((special) => rocksIn(game).filter(far).map((rock) => ({ special, rock, far: away(rock, special) }))).sort((a, b) => a.far - b.far);
+  if (!pairs.length) return false;
+  const [{ special, rock }] = pairs;
+  if (isDragged(game, special)) return drag(game, special, rock);
   const part = Math.min(1, 20 / away(rock, special)), seen = seenFrom(game);
   Object.assign(game.aim, { x: special.x + (rock.x - special.x) * part, y: special.y + (rock.y - special.y) * part });
   game.narrow = sailing.some((b) => ((b.x - game.aim.x) / seen.x) ** 2 + ((b.y - game.aim.y) / seen.y) ** 2 < 1.2);
@@ -232,15 +244,31 @@ function feedWhales(game) {
   return (game.shining = true);
 }
 
+/** With no rock to wreck them on, and dynamite for it: brings the two together, away from the boats. */
+function blowUpPirates(game, ship, sailing) {
+  const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  if (!game.specials.some((s) => s.kind === "dynamite") && nextSpecial(game) === "dynamite") useTool(game, "boat");
+  const [boat] = game.specials.filter((s) => s.kind === "dynamite" && !s.clear).sort((a, b) => far(a, ship) - far(b, ship));
+  if (!boat || sailing.some((b) => far(b, ship) < blastOf(game) + 4)) return false;
+  if (isDragged(game, boat)) return drag(game, boat, ship);
+  const part = Math.min(0.6, 20 / (far(ship, boat) || 1));
+  Object.assign(game.aim, { x: boat.x + (ship.x - boat.x) * part, y: boat.y + (ship.y - boat.y) * part });
+  const seen = seenFrom(game);
+  game.narrow = sailing.some((b) => ((b.x - game.aim.x) / seen.x) ** 2 + ((b.y - game.aim.y) / seen.y) ** 2 < 1.2);
+  return (game.shining = true);
+}
+
 function wreckPirates(game) {
   const sailing = game.boats.filter((b) => atSea(b) && !b.towed && b.x > 0), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-  const close = game.pirates.find((ship) => !ship.sunk && !ship.loaded && ship.x > 4 && sailing.some((b) => far(b, ship) < 70));
+  // With hardly any rocks left it goes after them with dynamite as soon as they're there, because they have to be far from the boats for it.
+  const early = has(game, "blast") && game.rocks.length < 5;
+  const [close] = game.pirates.filter((ship) => !ship.sunk && !ship.loaded && ship.x > 4 && sailing.some((b) => far(b, ship) < (early ? 160 : 70))).sort((a, b) => Math.min(...sailing.map((s) => far(a, s))) - Math.min(...sailing.map((s) => far(b, s))));
   // A boat about to hit a rock comes first.
   const soon = (b) => !b.down && [1, 2, 3].some((t) => onRocks(game, b.x + (Math.cos(b.a) * b.speed + game.wind) * t, b.y + Math.sin(b.a) * b.speed * 0.78 * t, 4));
   if (!close || sailing.some(soon)) return false;
   // Not a rock with a boat next to it, which would come to the light as well. One that's fishing stays where it is.
   const [rock] = rocksIn(game).filter((r) => !sailing.some((b) => !b.down && far(b, r) < 34)).sort((a, b) => far(a, close) - far(b, close));
-  if (!rock || (far(rock, close) > 60 && !sailing.some((b) => b.down && far(b, close) < 60))) return false;
+  if (!rock || (far(rock, close) > 60 && !sailing.some((b) => b.down && far(b, close) < 60))) return blowUpPirates(game, close, sailing);
   // Behind them, if they flee from it.
   const part = has(game, "warning") ? -14 / far(rock, close) : Math.min(1, 28 / far(rock, close));
   Object.assign(game.aim, { x: close.x + (rock.x - close.x) * part, y: close.y + (rock.y - close.y) * part });
@@ -276,7 +304,7 @@ export function shareLost(options, nights = 40) {
 /** Who it asks at the camp: the one who does the most for what's coming. */
 function asks(game) {
   const missing = (id) => parts(game, id).filter((there) => !there).length, low = game.supplies < uses(game.night) + 2;
-  const best = [low && "cook", game.offer.length && !game.offer.some((id) => !missing(id)) && game.offer.some((id) => missing(id) === 1) && "carpenter", "sailor", "singer", "pirate", "balloonist", "cook", "carpenter"];
+  const best = [low && "cook", game.offer.length && !game.offer.some((id) => !missing(id)) && game.offer.some((id) => missing(id) === 1) && "carpenter", "sailor", "balloonist", "cook", "pirate", "singer", "carpenter"];
   return askFor(game, best.find((who) => who && canHelp(game, who) && (who === "sailor" ? game.day.guest : game.people.includes(who))));
 }
 

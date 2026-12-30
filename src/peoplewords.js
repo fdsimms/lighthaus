@@ -10,36 +10,36 @@ import { has } from "./upgrades.js";
  */
 export const FOLK = {
   sailor: {
-    name: "The sailor", does: "You can do one more thing today.",
+    name: "The sailor", does: "You can do one more thing.",
   },
   cook: {
     seen: "A cook is out there, looking for a home.\nLead his houseboat in.",
     first: "He was up before the sun, and he has found all of your pans.",
-    does: `You get ${COOKED} more supplies.`, did: `The soup is enough for days.\nThat's ${COOKED} more supplies.`, useless: "Nobody is counting supplies.",
+    does: `You get ${COOKED} more supply.`, did: `The soup will last until tomorrow.\nThat's ${COOKED} more supply.`, useless: "Nobody is counting supplies.",
     chat: ["\"Everything tastes better with smoke in it,\" the cook says.", "\"My boat was too small for the big pot,\" the cook says.", "\"Seaweed is a vegetable,\" the cook says."],
   },
   carpenter: {
     seen: "A carpenter is holding on to what's left of her boat.\nLead another one to her.",
     first: "She has looked at your shed for a long time. She has a few ideas.",
-    does: "You need one part less today.", did: "She has a part put aside for you.\nWhatever you make in the shed today needs one less.", useless: "There's nothing to make today.",
+    does: "You need one part less.", did: "She has a part put aside for you.\nWhatever you make in the shed today needs one less.", useless: "There's nothing to make today.",
     chat: ["\"I built that boat myself,\" the carpenter says. \"I'd rather not talk about it.\"", "\"Who hung this door?\" the carpenter asks.", "\"Measure twice,\" the carpenter says. \"Then do what the wood wants.\""],
   },
   pirate: {
     seen: "A pirate is out there on a barrel. She's done with it all.\nLead a boat to her.", again: "One of them is on a barrel, and done with being a pirate.\nLead a boat to her.",
     first: "She slept with her boots on, next to the door. She says that it's a habit.",
-    does: "No pirates come tonight.", did: "She has sent them the wrong way.\nNo pirates come tonight.", useless: "There are no pirates tonight.",
+    does: "The first boat pirates catch gets away.", did: "She has had a word with them.\nThe first boat they catch tonight gets away.", useless: "There are no pirates tonight.",
     chat: ["\"I never got the hang of the parrot,\" the pirate says.", "\"They're not bad people,\" the pirate says. \"They're just very bad at their job.\"", "The pirate shows you how to tie a knot that you'll never get open again."],
   },
   balloonist: {
     seen: "Somebody's balloon came down in the sea.\nLead a boat to him.",
     first: "He has started to patch his balloon. It has a lot of holes in it.",
     does: `Boats avoid the ${LANTERNS} farthest rocks.`, did: `There's a lantern on each of the ${LANTERNS} rocks farthest out.\nBoats steer around those tonight.`,
-    chat: ["\"I was aiming for the mountains,\" the balloonist says.", "\"From up there, your light looks like a star that fell in,\" the balloonist says.", "\"It only needs a few more patches,\" the balloonist says. He said that yesterday."],
+    chat: ["\"I was aiming for the mountains,\" the balloonist says.", "\"From up there, your light looks like a star that fell in,\" the balloonist says.", "\"It only needs a few more patches,\" the balloonist says. He says that every day."],
   },
   singer: {
     seen: "A singer is out there, and she's louder than any siren.\nLead her boat in.",
     first: "She sang at breakfast. Even the gulls were quiet.",
-    does: "No sirens come tonight.", did: "She sang out over the water, and somebody out there gave up.\nNo sirens come tonight.", useless: "There are no sirens tonight.",
+    does: "Only boats close to the sirens hear them tonight.", did: "She'll sing from the rocks tonight.\nOnly boats close to the sirens will hear them.", useless: "There are no sirens tonight.",
     chat: ["\"They only know one song,\" the singer says about the sirens.", "The singer hums something. You'll have it in your head all night.", "\"The tower has a lovely echo,\" the singer says."],
   },
 };

@@ -65,13 +65,25 @@ build step: keep it that way unless the owner says otherwise.
 - **The music is played on Tinpan's Keys sounds** (the owner's idea, 29 December 2026, over the simple tones it had). `src/keys.js` is a copy, so a voice that changes in
   Tinpan has to be changed here too.
 - **Ask `calm.matches` (`src/settings.js`) and `body.calm` before something moves by itself, shakes or flashes**, not `prefers-reduced-motion`: Settings can turn it on or off.
+- **Day and night are one scene that changes, never two pictures that fade into each other** (the owner's point, 30 December 2026). A fade showed everything twice while the window moved under it. Now the sun goes down and comes up out of the sea, the light on the
+  island changes, and last night's boats sail off. Both views draw the island with `src/daylight.js` and share a clock (`src/pace.js`), so every stone and wave is where the other one had it: something new on the island goes in there. Going to the title or into a new run is a plain cut.
+- **What moves is placed with `fine`** (`src/fine.js`; the owner's point, 29 December 2026: boats and the keeper looked shaky), once, for the whole of it. Rounding a place and how it bobs each for itself made boats hop back up about 60 times a minute.
+- **By day he follows a finger that's held down** (`follow`, `src/daypage.js`; the owner's idea, 30 December 2026), and stops when it's let go. A short press sends him all the way there.
 - **The keeper climbs the lighthouse in the evening and comes back down in the morning** (`drawUpThere`, `src/view.js`; the owner's idea, 29 December 2026, over being at the top all at once). With less motion he's
   just there.
 - **Up and down turn the keeper around** (the owner's idea, 29 December 2026): up looks at the sea, down looks at us. Only left and right walk, the ladder included. At night the arrow keys move the light.
 - **Oil hardly ever runs out** (1 or 2% of the time), so more of it isn't a reward. With a giant lamp it does most nights.
-- **Three upgrades are only on the test page** (`TRIALS`, `src/upgrades.js`; 29 December 2026), to find out whether a run that plays another way stays fun for longer than one that's only
+- **Five upgrades are only on the test page** (`TRIALS`, `src/upgrades.js`; 29 December 2026), to find out whether a run that plays another way stays fun for longer than one that's only
   safer. The owner tries them before anything else is built on them. For a player more like a person, as many runs get home with the giant lamp as without it, and a few less
   with the warning light. Full holds are too good as they are: 81 to 100% get home instead of 24 to 56%, and one or two more pirate ships a night didn't change that.
+- **Dynamite has a set of its own there** (`blast` and `kegs`, both `with: "dynamite"`; the owner's pick, 29 December 2026): a big blast takes everything around it, and each pirate ship that's wrecked
+  leaves a keg. The catch is that rocks which are blown up stay gone for the run, that they're also where pirates get wrecked, and that one more pirate ship a night comes for every 4 of them (`morePirates`, `src/forecasts.js`).
+  Without that catch dynamite made the game "hazardless" once already. If it moves into the game, `cleared` has to go in `runOf` and `cleanRun` (`src/saves.js`). With the set, dynamite only goes when it's pressed and dragged,
+  because it blew up the boats it followed the light with.
+  About as many runs get home with the whole set as without dynamite: 13, 43 and 43% on a phone upright, sideways and on a computer, against 20, 32 and 54%. One more ship for every 6 rocks made it 25, 51 and 47%.
+- **Help that takes no time never takes a whole danger away** (the owner's point, 30 December 2026: "no pirates coming is HUGE"). With the pirate's help there were none all night, so picking "more pirates" got rid of the other danger and then of
+  the pirates too, and a run was won that way. Now pirates let one boat go (`letGo`, `src/sea.js`), only boats close to the sirens hear them (`HEARS`), and the cook has 1 supply and not 2. Helpers go in `eased`, which only
+  lowers `much` for what's in `LESS` (`src/forecasts.js`).
 - **A danger gives a warning that can be seen in the dark**, for long enough to act on. The player loses a boat by choosing wrong, never by surprise.
 - **Anything new can be tried on `test.html`** (the owner's idea, 28 December 2026), the day before a night included. Upgrades and dangers show up there by themselves, from `UPGRADES` and `DANGERS`. Anything
   else that only comes on some nights goes in `usual` (`src/trying.js`), and whether it comes is asked with `isOn` (`src/forecasts.js`), not with the night's number.
@@ -104,9 +116,18 @@ build step: keep it that way unless the owner says otherwise.
   real phone can show (touch, sound).
 - **A day and a night start at the lighthouse's door** (28 December 2026: it was the dock, and the owner asked who was working the lamp). Both
   doors can have rooms behind them later (`doors`, `src/place.js`; `isAt`, `src/island.js`). Nothing on the screen says the cottage opens until it does.
+- **What can be had right now has to be clear at a glance** (`choice`, `src/daypage.js`; the owner's point, 30 December 2026): a gold frame and a button that says what it does, first in the list. The rest is gray and says what's missing.
+- **The owner likes the fog hiding the rocks ("really fun") and a chaotic last night ("crazy climactic")** (30 December 2026). Keep both when something is made easier or harder.
 - **This repo is public.** No real person's name, email or story in it.
 
 ## Words
 
 Plain and literal, American English, no em dashes, one fact per line. Say what happened, then what it means ("A boat hit the rocks. 2 more and it's
 over."). Each new thing is explained in one line at the top on the first night there really is any (`NEW`, `src/nightwords.js`): one that was dealt with by day waits for a later night.
+
+Copy says what to do, or something the player can use. The owner took these out (30 December 2026):
+
+- **Lines that sound good and say nothing**: "You have time for 3 things today. Each one changes the night." is now "Get ready for tonight. You can do 3 things before dark."
+- **Instructions with an unclear "it" or "them"**: say what to shine the light on, and what happens then.
+- **Daily lines that can only be true once**: "There's a week of salt on it" came up the day after he'd cleaned it. A line in `DOING` (`src/daywords.js`) has to be true every day.
+- **Letters that say what to do**: one told the owner to feed the monster after they'd befriended it. `FOUND_LETTERS` are things the old keeper remembers, so they can turn up at any time.

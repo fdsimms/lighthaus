@@ -9,7 +9,10 @@
  * `needs` is what it's made of in the shed (day.js).
  * `hidden` ones have to be found.
  * `trial` ones are only on the test page so far (29 December 2026). Each gives something and takes something away, so that a whole run is played another way,
- * where the others mostly make it safer. The shed never makes them, no run finds them, and the log doesn't know them.
+ * where the others mostly make it safer. No run finds them, and the log doesn't know them. The shed doesn't make them either, but for the next ones, and only
+ * in a run that was set up on the test page.
+ * `with` is the upgrade that one goes with. Once the player has that, one of the three in the shed is always one that goes with it, so a run can be
+ * built around it (the owner's idea, 29 December 2026: "dynamite runs").
  */
 export const UPGRADES = {
   rudder: { name: "New rudders", does: "Boats turn to the light faster.", needs: ["plank", "iron"] },
@@ -32,6 +35,8 @@ export const UPGRADES = {
   warning: { name: "Warning light", does: "Boats, pirates and sea monsters flee from it. Your own boats don't.", trial: true },
   giant: { name: "Giant lamp", does: "Twice as wide, and it shows boats the rocks. It uses 3 times the oil.", trial: true },
   heavy: { name: "Full holds", does: "Boats bring 8 supplies instead of 4, but they're slow to turn.", trial: true },
+  blast: { name: "Big blast", does: "It reaches twice as far, and the rocks stay gone. That brings pirates.", needs: ["iron", "glass"], from: 3, trial: true, with: "dynamite" },
+  kegs: { name: "Powder kegs", does: "Every pirate ship that sinks leaves a keg to lead into something.", needs: ["plank", "rope"], from: 3, trial: true, with: "dynamite" },
 };
 const IDS = Object.keys(UPGRADES);
 export const TRIALS = IDS.filter((id) => UPGRADES[id].trial);
@@ -52,9 +57,11 @@ function some(game, ids, count) {
   return out;
 }
 
-/** The three that the shed can make today. Fewer once there aren't three left. */
+/** The three that the shed can make today. Fewer once there aren't three left. `trials` is a run from the test page. */
 export function offerThree(game) {
-  return some(game, IDS.filter((id) => !UPGRADES[id].trial && (!UPGRADES[id].hidden || game.found.includes(id)) && (UPGRADES[id].from ?? 1) <= game.night && canHave(game, id)), 3);
+  const can = IDS.filter((id) => (UPGRADES[id].from ?? 1) <= game.night && canHave(game, id)), more = game.trials ? can.filter((id) => has(game, UPGRADES[id].with)) : [];
+  const usual = can.filter((id) => !UPGRADES[id].trial && (!UPGRADES[id].hidden || game.found.includes(id)));
+  return more.length ? some(game, [...some(game, more, 1), ...some(game, usual, 2)], 3) : some(game, usual, 3);
 }
 
 /** Takes one of the ones on offer. Answers whether it was one of them. */

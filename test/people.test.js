@@ -7,9 +7,10 @@ import { isOn, much } from "../src/forecasts.js";
 import { getReady } from "../src/home.js";
 import { onPath } from "../src/island.js";
 import { comingTonight, knownPeople, moveIn, PEOPLE, whoComes } from "../src/people.js";
+import { FOUND_LETTERS } from "../src/daywords.js";
 import { FOLK, lineUp, namesOf, offerOf } from "../src/peoplewords.js";
 import { placeFor } from "../src/place.js";
-import { LANTERNS, newGame, onRocks, startNight, startOver, step } from "../src/sea.js";
+import { HEARS, isCalled, LANTERNS, newGame, onRocks, startNight, startOver, step } from "../src/sea.js";
 import { CREW, isLost, mostYet, uses } from "../src/supplies.js";
 import { setUp } from "../src/trying.js";
 import { UPGRADES } from "../src/upgrades.js";
@@ -246,18 +247,49 @@ test("the carpenter has a part that's missing, and only one", () => {
   assert.ok(!canHelp(Object.assign(dayWith(["carpenter"]), { offer: [] }), "carpenter"), "there's nothing to make");
 });
 
-test("the pirate and the singer each take away all of a danger, only on days there is any", () => {
+test("the pirate and the singer only help on days there's any use for it, and leave the danger there", () => {
   for (const who of ["pirate", "singer"]) {
     const danger = HELPS[who], game = dayWith([who]);
     assert.ok(isOn(game, danger) && canHelp(game, who));
     game.tonight = { more: danger, none: "fog" };
     assert.equal(much(game, danger), 2);
     askFor(game, who);
-    assert.equal(much(game, danger), 0);
+    assert.deepEqual([much(game, danger), game.eased[danger]], [2, 1], "as many come as without them");
     assert.ok(!canHelp(dayWith([who], { tonight: { none: danger, more: "fog" } }), who));
     assert.ok(!canHelp(dayWith([who], { night: 2 }), who));
   }
   assert.ok(!canHelp(dayWith(["singer"], { has: { wax: 1 } }), "singer"), "nobody hears them anyway");
+});
+
+/** A quiet night without rocks, after a day this one helped. */
+const alone = (who) => Object.assign(quietNight([], { size: WINDOWS.computer }), { rocks: [], nextBoat: 999, eased: who ? { [HELPS[who]]: 1 } : {} });
+const boatAt = (game, x, y) => (game.boats.push({ x, y, a: 0, speed: 0, turning: 0, nextTurn: 99, wanted: 0, age: 9, rocking: 0, flick: 0, sunk: 0, docked: 0, guests: [], bringing: null }), game.boats.at(-1));
+
+test("with the pirate's help, pirates let one boat go and leave it alone for a while, and take the next", () => {
+  for (const [who, sinks] of [["pirate", [false, true]], [null, [true]]]) {
+    const game = alone(who), { place } = game, caught = [];
+    for (const sinking of sinks) {
+      game.boats = [];
+      const y = place.horizon + 60, boat = boatAt(game, 90, y);
+      Object.assign(game, { pirates: [], duePirates: [0] });
+      step(game, 1 / 1000);
+      Object.assign(game.pirates[0], { x: 84, y, age: 30 });
+      const until = game.clock + 3, all = goOn(game, (g) => g.clock > until);
+      caught.push(...all.filter((e) => ["letGo", "wrecked"].includes(e.what)).map((e) => e.what));
+      assert.equal(!!boat.sunk, sinking);
+    }
+    assert.deepEqual(caught, sinks.map((sinking) => (sinking ? "wrecked" : "letGo")));
+  }
+});
+
+test("with the singer's help, only boats close to the sirens hear them", () => {
+  const hears = (who) => {
+    const game = alone(who), y = game.place.horizon + 70, rock = { x: 30, y, r: 7 };
+    game.rocks = [rock];
+    game.sirens = { rock, t: 9, blind: 0, gone: 0 };
+    return [HEARS - 20, HEARS + 20].map((far) => isCalled(game, boatAt(game, 30 + far, y)));
+  };
+  assert.deepEqual([hears("singer"), hears(null)], [[true, false], [true, true]]);
 });
 
 test("boats steer clear of the balloonist's lanterns, with the light and without it", () => {
@@ -292,7 +324,7 @@ test("their help saves boats, over a whole night", () => {
     return sum;
   };
   assert.ok(lost(null, { rocks: 2 }) < lost(null, {}));
-  for (const danger of ["pirates", "sirens"]) assert.ok(lost({ more: danger }, { [danger]: 2 }) < lost({ more: danger }, {}), danger);
+  assert.ok(lost({ more: "pirates" }, { pirates: 1 }) < lost({ more: "pirates" }, {}));
 });
 
 test("everybody who moved in stays for the runs after it, and what's kept of them survives another version of the game", () => {
@@ -373,4 +405,8 @@ test("by day nobody stands in front of anybody else, or where the keeper stops",
       }
     }
   }
+});
+
+test("a letter from the beach is something he remembers, never something to do", () => {
+  for (const text of FOUND_LETTERS) assert.doesNotMatch(text, /(^|[.!] )(Don't|Never|Always|Feed|Lead|Leave|Pick|Steer|Shine|Keep|Save|Watch|Build)\b/, text);
 });

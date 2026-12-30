@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { placeFor } from "../src/place.js";
-import { ADRIFT, areCalled, BELL, DOCK_LAMP, hasRoom, newGame, nextSpecial, pool, seenFrom, startNight, startOver, step, useTool } from "../src/sea.js";
+import { ADRIFT, areCalled, BELL, DOCK_LAMP, hasRoom, newGame, nextSpecial, onRocks, pool, seenFrom, startNight, startOver, step, useTool } from "../src/sea.js";
 import { make } from "../src/day.js";
 import { TRIED } from "../src/nightwords.js";
 import { BOAT, boatsOn, mostYet, START } from "../src/supplies.js";
@@ -227,7 +227,7 @@ test("the dynamite boat blows up a rock, the sirens' own too", () => {
   const rock = { x: 90, y: 110, r: 6 }, other = { x: 140, y: 80, r: 6 };
   const g = withDynamite(60, 110, { rocks: [rock, other] });
   const blast = lead(g, 4, rock).find((e) => e.what === "blast");
-  assert.ok(blast.rock && !blast.sirens);
+  assert.deepEqual([blast.rocks.length, blast.sirens, blast.big, g.cleared], [1, false, false, 0]);
   assert.deepEqual([g.rocks, g.specials, g.lost], [[other], [], 0]);
   // They're blinded by the light sooner than that from far away, so it starts close.
   const sung = withDynamite(76, 110, { shining: true, aim: { x: 88, y: 110 }, rocks: [rock], sirens: { rock, t: 5, lit: 0, gone: 0, nextNote: 0 } });
@@ -248,6 +248,120 @@ test("the dynamite boat blows up sea monsters and pirates, and boats that are to
   while (!boat.sunk && g.clock < 9) lead(g, 1 / 30, { x: 100, y: 110 }), (warned += boat.warn ? 1 / 30 : 0);
   assert.ok(boat.sunk && warned > 1.3, `${warned} seconds`);
   assert.equal(g.lost, 1);
+});
+
+/** Presses on a dynamite boat or a keg, and drags it to a place. */
+const drag = (g, own, seconds, to) => {
+  Object.assign(g, { shining: false });
+  run(g, 0.1);
+  Object.assign(g, { shining: true, aim: { x: own.x, y: own.y } });
+  run(g, 0.1);
+  g.aim = { ...to };
+  return run(g, seconds);
+};
+const blasts = (all) => all.filter((e) => e.what === "blast");
+
+test("a big blast takes every rock it reaches, and they stay gone for the rest of the run", () => {
+  const near = { x: 90, y: 110, r: 6 }, beside = { x: 110, y: 100, r: 6 }, far = { x: 90, y: 64, r: 6 };
+  const g = withDynamite(60, 110, { rocks: [near, beside, far] });
+  g.has.blast = 1;
+  const [blast] = blasts(drag(g, g.specials[0], 4, near));
+  assert.deepEqual([blast.big, blast.rocks.length, g.rocks, g.cleared], [true, 2, [far], 2]);
+  const later = (cleared) => { const n = quiet({ blast: 1 }, 9); n.cleared = cleared; startNight(n); return n; };
+  assert.equal(later(0).rocks.length - later(3).rocks.length, 3);
+  assert.equal(later(20).rocks.length, 0);
+  startOver(g);
+  assert.equal(g.cleared, 0);
+});
+
+test("one more pirate ship comes a night for every 4 rocks that a big blast took, and it says when that starts", () => {
+  const ships = (cleared) => { const n = quiet({ blast: 1 }, 5); n.cleared = cleared; startNight(n); return n.duePirates.length; };
+  assert.deepEqual([0, 3, 4, 8].map(ships), [1, 1, 2, 3]);
+  const rock = { x: 90, y: 110, r: 6 }, says = (cleared) => {
+    const g = withDynamite(60, 110, { rocks: [{ ...rock }], cleared });
+    g.has.blast = 1;
+    return blasts(drag(g, g.specials[0], 4, rock))[0].more;
+  };
+  assert.deepEqual([2, 3, 4].map(says), [false, true, false]);
+});
+
+test("a big blast gets sea monsters before they come up, and the player's boats in reach, which are warned while it's led", () => {
+  const under = withDynamite(60, 110, { rocks: [{ x: 90, y: 110, r: 6 }], monsters: [{ x: 112, y: 110, t: 0, rise: 9, stay: 30, nextBubble: 99 }] });
+  under.has.blast = 1;
+  assert.equal(blasts(drag(under, under.specials[0], 4, { x: 90, y: 110 }))[0].monsters, 1);
+  assert.deepEqual(under.monsters, []);
+  for (const [big, sinks] of [[0, false], [1, true]]) {
+    const g = withDynamite(60, 110, { rocks: [{ x: 90, y: 110, r: 6 }] }), boat = boatAt(g, 90, 88, { speed: 0, age: 9 });
+    Object.assign(g.has, big ? { blast: 1 } : { kegs: 1 });
+    let warned = 0;
+    drag(g, g.specials[0], 0, { x: 90, y: 110 });
+    while (!blasts(run(g, 1 / 30)).length && g.clock < 9) warned += boat.warn ? 1 / 30 : 0;
+    assert.equal(!!boat.sunk, sinks);
+    assert.ok(sinks ? warned > 0.5 : !warned, `${warned} seconds`);
+  }
+});
+
+test("pirates who sink leave a powder keg, which floats clear of the rocks and is led like the dynamite boat", () => {
+  const sink = (held) => {
+    const g = quiet(held);
+    g.rocks = [{ x: 90, y: 110, r: 6 }];
+    piratesAt(g, 72, 110);
+    Object.assign(g, { shining: true, aim: { x: 90, y: 110 } });
+    const all = run(g, 2);
+    g.shining = false;
+    return [g, [...all, ...run(g, 4)].find((e) => e.what === "piratesWrecked")];
+  };
+  const [without, plain] = sink({ dynamite: 1 });
+  assert.deepEqual([plain.keg, without.specials], [false, []]);
+  const [g, wrecked] = sink({ dynamite: 1, kegs: 1 }), [keg] = g.specials;
+  assert.ok(wrecked.keg && keg.keg && !keg.clear, "it's done floating");
+  assert.ok(!onRocks(g, keg.x, keg.y, 4));
+  assert.equal(nextSpecial(g), "dynamite", "the boat is still there to send out");
+  const { x, y } = keg;
+  assert.equal(blasts(run(g, 3)).length, 0, "nothing sets it off by itself");
+  assert.deepEqual([keg.x, keg.y], [x, y]);
+  assert.equal(blasts(drag(g, keg, 5, { x: 90, y: 110 }))[0].rocks.length, 1);
+  assert.deepEqual([g.rocks, g.specials], [[], []]);
+  startNight(g);
+  assert.deepEqual(g.specials, []);
+});
+
+test("dynamite sets off other dynamite in reach, one after the other, and pirates who are blown up leave kegs too", () => {
+  const g = withDynamite(60, 110);
+  Object.assign(g.has, { blast: 1, kegs: 1 });
+  g.specials.push({ ...g.specials[0], keg: true, age: 9, x: 108, y: 110, guests: [] });
+  piratesAt(g, 90, 110);
+  const all = drag(g, g.specials[0], 4, { x: 90, y: 110 }), [first, second] = blasts(all);
+  assert.deepEqual([first.pirates, first.kegs, blasts(all).length], [1, 1, 2]);
+  assert.equal(second.x, 108);
+  assert.ok(first.x < 90, "it goes off when it touches them");
+  assert.equal(g.specials.length, 1, "the new keg wasn't there yet when the others went off");
+});
+
+test("with kegs or a big blast, dynamite only goes when it's pressed and dragged, so it doesn't come along with a boat", () => {
+  const goes = (held) => {
+    const g = withDynamite(60, 110, { shining: true, aim: { x: 80, y: 110 } });
+    Object.assign(g.has, held);
+    run(g, 1);
+    return g.specials[0].x > 65;
+  };
+  assert.deepEqual([{}, { kegs: 1 }, { blast: 1 }].map(goes), [true, false, false]);
+});
+
+test("the shed only makes what goes with the dynamite boat in a run from the test page, and then one of the three always is", () => {
+  const parts = TRIALS.filter((id) => UPGRADES[id].with === "dynamite"), offers = (more) => Array.from({ length: 60 }, (_, seed) => {
+    const g = newGame(placeFor(...WINDOWS.computer), seeded(seed + 1));
+    Object.assign(g, { night: 4, ...more });
+    return offerThree(g).filter((id) => TRIALS.includes(id));
+  });
+  assert.deepEqual(parts, ["blast", "kegs"]);
+  assert.ok(offers({ has: { dynamite: 1 } }).every((some) => !some.length), "not in the game");
+  assert.ok(offers({ trials: true }).every((some) => !some.length), "nor without the boat");
+  assert.ok(offers({ trials: true, night: 2, has: { dynamite: 1 } }).every((some) => !some.length), "nor before night 3");
+  const all = offers({ trials: true, has: { dynamite: 1 } });
+  assert.ok(all.every((some) => some.length === 1 && parts.includes(some[0])));
+  assert.deepEqual([...new Set(all.flat())].sort(), parts);
+  assert.ok(offers({ trials: true, has: { dynamite: 1, blast: 1 } }).every(([one, ...more]) => one === "kegs" && !more.length));
 });
 
 /** A night with one of the player's own boats out at x, y. */

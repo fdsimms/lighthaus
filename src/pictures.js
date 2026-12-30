@@ -189,6 +189,18 @@ const specials = {
     ".bbjbbbbjbbbb..",
     "..b..b..b..b...",
   ], { k: "#c9b48a", r: "#e0604f", R: "#b8404a", d: "#8a2f3f", c: "#f3e6b8", C: "#cbb98a", t: "#d2a56b", b: "#8a5a3c", j: "#6a4230" }, 0.3),
+  // What pirates leave with powder kegs. It's the same red as the dynamite, because it's led the same way.
+  keg: both([
+    "......kk..",
+    ".....k....",
+    "..rrrrrR..",
+    ".rrrrrRRd.",
+    ".cccccccC.",
+    ".rrrrrRRd.",
+    ".rrrrrRRd.",
+    ".cccccccC.",
+    "..rrrRRd..",
+  ], { k: "#c9b48a", r: "#e0604f", R: "#b8404a", d: "#8a2f3f", c: "#f3e6b8", C: "#cbb98a" }, 0.3),
   rescue: both([
     "......m.......",
     "......moo.....",
@@ -362,12 +374,14 @@ export const adriftOn = Object.fromEntries(Object.entries(DRIFTING).map(([who, {
   return [who, { body: [x, y], arm, lamp: Math.max(...rows.map((row) => row.lastIndexOf("ll"))) + 1 || 12, ...both(rows, FOLK, 0.35), raft: both(some((i, j, k) => !inside(i, j) && k !== "f"), FOLK, 0.35), person: both(some(inside).slice(y, y + h).map((row) => row.slice(x, x + w)), FOLK, 0.35) }];
 }));
 
-/** A sailboat far out is drawn smaller. */
+/** A boat far out is drawn smaller. */
+export const isFarOut = ({ horizon, H }, y) => y < horizon + (H - horizon) * 0.3;
+export const sizeOf = (place, y) => (y < place.horizon + 12 ? "speck" : isFarOut(place, y) ? "far" : "near");
 /** `size` is how far away it is: near, far, or a speck on the horizon, which only the big ship is ever seen as. */
 export function boatPicture(boat, size) {
   if (boat.ferry) return ship[size];
   if (boat.pirates) return pirates;
-  if (boat.kind) return specials[boat.kind];
+  if (boat.kind) return specials[boat.keg ? "keg" : boat.kind];
   if (boat.who) return guests[boat.who][size === "near" ? "near" : "far"];
   if (boat.fishing) return trawler;
   if (boat.steam) return steamer;
@@ -636,7 +650,9 @@ export const UPGRADE_ICONS = {
   spare: icon([".....c......", ".....cc.....", ".....ccc....", ".....cccc...", ".....c......", "rrrrrrrrrrrr", ".cccccccccc.", "..rrrrrrrr.."]),
   rescue: icon(["....rrcc....", "...rr..cc...", "...cc..rr...", "....ccrr....", "rrrrrrrrrrrr", ".cccccccccc.", "..rrrrrrrr..", "ss..ss..ss.."]),
   decoy: icon([".....crr....", ".....c......", "..gg.c.gg...", ".gggggggggg.", "tttttttttttt", ".tgtgtgtgtt.", "..bbbbbbbb..", "ss..ss..ss.."]),
-  // The three that are only on the test page so far.
+  // The ones that are only on the test page so far.
+  blast: icon([".....r......", ".r...g...r..", "..gr.gg.rg..", "...gggggg...", "..rgccccgr..", "rgggccccgggr", "..rgccccgr..", "...gggggg...", "..gr.gg.rg..", ".r...g...r..", ".....r......"]),
+  kegs: icon(["......gg....", ".....c..g...", "..rrrrrrrr..", ".rrrrrrrrdd.", ".cccccccccc.", ".rrrrrrrrdd.", ".rrrrrrrrdd.", ".cccccccccc.", "..rrrrrrdd..", "ss..ss..ss.."]),
   warning: icon(["c..........c", ".c..rrrr..c.", "...rccccr...", "..rccccccr..", "..rccsscccr.", "..rccsscccr.", "..rccccccr..", "...rccccr...", ".c..rrrr..c.", "c..........c"]),
   giant: icon(["..g..gg..g..", "...g....g...", "g...cccc...g", "..gccccccg..", "..cccccccc..", "gccccccccccg", "gccccccccccg", "..cccccccc..", "..gccccccg..", "g...cccc...g", "...g....g...", "..g..gg..g.."]),
   heavy: icon(["....tttt....", "....tbbt.gg.", ".tttttttt.oo", ".tbbttbbtggg", ".tbbttbbtooo", ".ttttttttggg", "rrrrrrrrrrrr", ".rccccccccr.", "..rrrrrrrr..", "ss..ss..ss.."]),

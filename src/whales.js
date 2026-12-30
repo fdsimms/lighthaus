@@ -1,4 +1,5 @@
 // Draws the killer whales (sea.js says what they do): a fin and its wake, a shadow under the ice, and the whole whale when it jumps.
+import { fine } from "./fine.js";
 import { isShut } from "./ice.js";
 import { whaleJumps, whaleSwims } from "./pictures.js";
 import { EATING } from "./sea.js";
@@ -12,7 +13,7 @@ function jump({ fed, rests }) {
 }
 
 export function drawWhale(p, game, whale, isLit) {
-  const { clock, boats, dawn } = game, x = Math.round(whale.x), y = Math.round(whale.y), part = jump(whale), flip = whale.left ? -1 : 1;
+  const { clock, boats, dawn } = game, x = fine(whale.x), y = fine(whale.y), part = jump(whale), flip = whale.left ? -1 : 1;
   // It goes under after it has eaten, and when it gets light.
   const up = Math.min(ease(whale.age, 0, 1.2), 1 - ease(whale.fed, EATING - 1.2, EATING - 0.2), 1 - ease(dawn, 0, 0.5));
   if (up <= 0) return;

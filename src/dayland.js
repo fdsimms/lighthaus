@@ -5,30 +5,14 @@ import { ground } from "./dayplace.js";
 import { same } from "./brush.js";
 import { addDetails } from "./details.js";
 import { paper } from "./pictures.js";
+import { skyOf } from "./sky.js";
 import { drawWater } from "./water.js";
 
-/** The parts of the day. The last is when it ends, and what comes after that is the evening (view.js). */
-export const HOURS = ["morning", "noon", "afternoon", "sunset"];
-// The sky at each of them, from the top down.
-const SKIES = [
-  ["#6c93d6", "#8cabe0", "#b0c3e8", "#d8d3e4", "#f7d6c4", "#ffe6b4"],
-  ["#3c8edb", "#55a1e4", "#74b7ec", "#98ccf2", "#bce0f6", "#dcf1fa"],
-  ["#5d8ecb", "#83a4d2", "#b3b6ce", "#e6c6b2", "#ffd097", "#ffe3a0"],
-  ["#4a4a8f", "#7d5a9c", "#b9638f", "#e8796f", "#ff9f5e", "#ffd27a"],
-];
-/** What the light does to everything on land, as a color to multiply it with. */
-export const TINTS = [[255, 238, 226], [255, 255, 255], [255, 226, 186], [228, 146, 142]];
+/** The parts of the day. The first is when a night ends, and what comes after the last is the evening (view.js). */
+export const HOURS = ["dawn", "morning", "noon", "afternoon", "sunset"];
+/** What the light does to everything on land at each of them and when the sun has gone, as a color to multiply it with. */
+export const TINTS = [[216, 178, 196], [255, 238, 226], [255, 255, 255], [255, 226, 186], [228, 146, 142], [126, 96, 158]];
 
-function sky(place, colors) {
-  const { W, horizon } = place, p = paper(W, horizon), bands = colors.length;
-  for (let y = 0; y < horizon; y++) for (let x = 0; x < W; x++) {
-    const at = (y / horizon) ** 1.15 * bands, band = Math.min(bands - 1, Math.floor(at)), part = at - band;
-    const dot = band < bands - 1 && part > 0.72 && (x + y) % 2 === 0 && (part > 0.88 || x % 4 < 2);
-    p.fillStyle = colors[dot ? band + 1 : band];
-    p.fillRect(x, y, 1, 1);
-  }
-  return p.canvas;
-}
 /** `paint` is what the lighthouse is painted in (paint.js). */
 export function drawDay(place, paint) {
   const seas = HOURS.map((name) => {
@@ -36,7 +20,7 @@ export function drawDay(place, paint) {
     drawWater(p, place, place.world, name);
     return p.canvas;
   });
-  return { skies: SKIES.map((colors) => sky(place, colors)), seas, land: land(place, paintOf(paint, "day")) };
+  return { skies: HOURS.map((name) => skyOf(place, name)), seas, land: land(place, paintOf(paint, "day")) };
 }
 
 function land(isle, paint) {

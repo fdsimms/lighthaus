@@ -3,11 +3,11 @@
 /** What each new thing is, on the first night there is any. One that he did something about by day is explained on a later one. */
 export const NEW = {
   boats: "Hold on the water to shine the light. Boats follow it, and bring supplies.",
-  monsters: "Bubbles mean a sea monster is coming up. Steer the boats away from them.",
-  pirates: "Pirates are out tonight. Shine the light on a rock, and they'll sail onto it.",
+  monsters: "Bubbles mean a sea monster is coming up. Steer the boats away from the bubbles.",
+  pirates: "Pirates are out tonight. They follow your light too, so lead them onto a rock.",
   fish: "A fishing boat is out tonight. Lead it to the jumping fish first, then to the dock.",
   wind: "It's windy tonight, and the wind pushes the boats.",
-  sirens: "There are sirens tonight. Boats won't follow the light while they sing, so hold it on them.",
+  sirens: "Sirens will lure boats away tonight. Shine the light on the sirens until they leave.",
   fog: "Fog will drift in tonight and hide the rocks. Remember where they are.",
 };
 /** The upgrades that are only on the test page so far (`TRIALS`, upgrades.js), on the first night with one. */
@@ -15,13 +15,15 @@ export const TRIED = {
   warning: "Boats flee from your light tonight. Push them to the dock from behind.",
   giant: "A flash is enough tonight. Boats that saw it steer around the rocks for a while.",
   heavy: "The boats are heavy tonight, and slow to turn. Turn them early.",
+  blast: "Press on your dynamite and drag it. The dots show how far it reaches, so keep your boats out of them.",
+  kegs: "Pirates who sink leave a powder keg tonight. Press on it and drag it into something.",
 };
 /** The same dangers in the log, for somebody who has met them. */
 export const ABOUT = {
-  monsters: "Bubbles show where one is coming up. Steer the boats away from them.",
-  pirates: "They go after your boats. Shine the light on a rock, and they'll sail onto it.",
+  monsters: "Bubbles show where one is coming up. Steer the boats away from the bubbles.",
+  pirates: "They go after your boats. They follow your light too, so lead them onto a rock.",
   wind: "It pushes the boats to one side.",
-  sirens: "Boats won't follow the light while they sing. Hold it on them, and they swim away.",
+  sirens: "While they sing, boats won't follow your light. Shine it on the sirens until they leave.",
   fog: "It hides the rocks. Remember where they are.",
 };
 export const GIFTS = { oil: "a can of oil", rope: "a rope", key: "a key" };
@@ -39,9 +41,15 @@ export const OWN_BOATS = {
   decoy: "Your decoy is out. Press on it and drag it away from the dock. Pirates will chase it.",
   lightship: "Your lightship is out. Press on it and drag it to where two boats can wait until morning.",
 };
+/** The same for dynamite that has to be dragged (`isDragged`, sea.js), and what a powder keg is for, the first time there's one. */
+export const DYNAMITE = {
+  out: "Your dynamite boat is out. Press on it and drag it into a rock, a sea monster or pirates.",
+  keg: "They left a powder keg. Press on it and drag it into something.",
+  another: "They left a powder keg.",
+};
 /** What it says about sirens, to boats that hear them and to ones that don't. */
 export const SIRENS = {
-  true: { tonight: NEW.sirens, singing: "Sirens are singing, and the boats only listen to them. Hold the light on them.", gone: "The sirens swam away. The boats follow the light again." },
+  true: { tonight: NEW.sirens, singing: "Sirens are singing, and boats won't follow your light. Shine it on the sirens until they leave.", quiet: "Sirens are singing, and boats close to them won't follow your light. Shine it on the sirens until they leave.", gone: "The sirens swam away. The boats follow your light again." },
   false: { tonight: "There are sirens tonight, but only pirates hear them.", singing: "Sirens are singing, but only pirates hear them.", gone: "The sirens swam away." },
 };
 /** Before somebody's very first night. The one who wrote it also left the letters on the beach (daywords.js). */

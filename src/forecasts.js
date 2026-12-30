@@ -16,10 +16,16 @@ export const DANGERS = {
 };
 const IDS = Object.keys(DANGERS);
 
+/** One more pirate ship a night for every so many rocks that a big blast took out of this run's sea. */
+const ROCKS_EACH = 4;
+export const morePirates = ({ cleared }) => Math.floor(cleared / ROCKS_EACH);
+
 /** Two of the dangers there have been, in any order. None before night 4, when there haven't been two yet. */
 export function offerForecasts(game) {
-  // Sea monsters aren't a danger anymore once one is on the keeper's side (day.js).
-  const met = IDS.filter((id) => DANGERS[id].from < game.night && !(id === "monsters" && game.tamed)), out = [];
+  // Sea monsters aren't a danger anymore once one is on the keeper's side (day.js). In a sea that has hardly any rocks left, fog and sirens aren't either, and
+  // pirates are the only one that matters, so they're there every night.
+  const past = [...(game.tamed ? ["monsters"] : []), ...(morePirates(game) ? ["fog", "sirens", "pirates"] : [])];
+  const met = IDS.filter((id) => DANGERS[id].from < game.night && !past.includes(id)), out = [];
   if (met.length < 2) return [];
   while (out.length < 2) out.push(...met.splice(Math.floor(game.random() * met.length), 1));
   return out;
@@ -36,8 +42,10 @@ export function pickForecast(game, id) {
 /** Whether a night is late enough for a danger. On the test page (trying.js) it can be any night. */
 export const isOn = ({ night, tonight }, id) => (tonight?.set ? tonight.set[id] > 0 : night >= DANGERS[id].from);
 
-/** How much of a danger there is tonight: 0 is none, 1 is as much as on any night like it, and 2 is more. What was done about it by day (day.js) takes one off. */
-export const much = ({ tonight, eased }, id) => Math.max(0, (tonight?.set ? tonight.set[id] : tonight?.more === id ? 2 : tonight?.none === id ? 0 : 1) - (eased?.[id] ?? 0));
+/** What there's less of once something was done about it by day (day.js). Asking somebody for help (`HELPS`) only changes what the others do, because it takes no time. */
+const LESS = ["monsters", "fog"];
+/** How much of a danger there is tonight: 0 is none, 1 is as much as on any night like it, and 2 is more. */
+export const much = ({ tonight, eased }, id) => Math.max(0, (tonight?.set ? tonight.set[id] : tonight?.more === id ? 2 : tonight?.none === id ? 0 : 1) - (LESS.includes(id) && eased?.[id] ? 1 : 0));
 
 /** Only the ones there are, and only as a pair, for what was kept by another version of the game. */
 export const knownForecasts = (ids) => (Array.isArray(ids) && ids.length === 2 && ids[0] !== ids[1] && ids.every((id) => IDS.includes(id)) ? ids : []);

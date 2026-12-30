@@ -18,11 +18,15 @@ export const TAMED = 3;
 /** How many letters from the keeper before there are to find, one at a time. What they say is in daywords.js. */
 export const LETTERS = 6;
 
-/** How many supplies the cook makes last longer. */
-export const COOKED = 2;
+/** How many supplies the cook makes last longer. With 2 he brought almost twice as many runs home as nobody, and more than anybody else at the camp. */
+export const COOKED = 1;
 
-/** What there is less of tonight once these have been done, and once one of these has helped. The balloonist's rocks aren't in a forecast. */
+/** What there is less of tonight once these have been done. */
 const EASES = { dock: "monsters", lighthouse: "fog" };
+/**
+ * What each of these does something about tonight. It takes no time to ask them, so none of them takes a danger away (the owner's point, 30 December 2026:
+ * no pirates for a whole night was far too much). Pirates let one boat go (`letGo`, sea.js), and only boats close to the sirens hear them (`isCalled`).
+ */
 export const HELPS = { pirate: "pirates", singer: "sirens", balloonist: "rocks" };
 /** From left to right on the island. */
 export const JOBS = ["dock", "lighthouse", "camp", "garden", "shed", "beach"];
@@ -130,8 +134,7 @@ export function askFor(game, who) {
   if (who === "sailor") game.day.left++, game.day.time++;
   if (who === "cook") game.supplies += did.supplies = COOKED;
   if (who === "carpenter") game.day.spare = true;
-  // None at all, whatever the forecast said. Only a little less of them was hardly worth asking for.
-  if (HELPS[who]) game.eased[HELPS[who]] = 2;
+  if (HELPS[who]) game.eased[HELPS[who]] = 1;
   game.day.done.camp = who;
   if (who !== "sailor") game.helped = who;
   return did;

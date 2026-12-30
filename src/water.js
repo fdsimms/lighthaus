@@ -2,6 +2,7 @@
 // The day and the night draw the same one in other colors.
 import { box, clamp, dots, mix, same } from "./brush.js";
 import { beachEnd } from "./coast.js";
+import { fine } from "./fine.js";
 import { shore } from "./place.js";
 
 /**
@@ -26,13 +27,13 @@ export function seaLook(from, to = from, t = 0) {
   return (between[key] ??= Object.fromEntries(["crest", "under", "cap", "surf", "glint"].map((k) => [k, mix(a[k] ?? a.cap, b[k] ?? b.cap, step / 24)])));
 }
 
-/** What doesn't move: one color runs into the next in broken lines, and the bottom shows where it's shallow. `long` is how far it goes to the right. */
+/** What doesn't move: one color runs into the next in broken lines, and the bottom shows where it's shallow. `long` is how far it goes to the right, and every row starts the same whatever that is. */
 export function drawWater(p, place, long, name) {
-  const { H, horizon, dock } = place, look = LOOKS[name], deep = H - horizon, steps = 9, any = same(5);
+  const { H, horizon, dock } = place, look = LOOKS[name], deep = H - horizon, steps = 9;
   const at = (t) => (t < 0.12 ? mix(look.haze, look.sea[0], 0.45 + t * 4.5) : t < 0.5 ? mix(look.sea[0], look.sea[1], (t - 0.12) / 0.38) : mix(look.sea[1], look.sea[2], (t - 0.5) / 0.5));
   const colors = Array.from({ length: steps + 1 }, (_, i) => at(i / steps));
   for (let y = horizon; y < H; y++) {
-    const t = ((y - horizon) / deep) ** 0.72 * steps, band = Math.floor(t), part = t - band, most = 5 + Math.floor((y - horizon) / 9);
+    const t = ((y - horizon) / deep) ** 0.72 * steps, band = Math.floor(t), part = t - band, most = 5 + Math.floor((y - horizon) / 9), any = same(((y * 1103515245) % 2147483646) + 1);
     box(p, colors[band], 0, y, long, 1);
     if (part > 0.4) for (let x = -Math.floor(any() * 12); x < long;) {
       const w = 2 + Math.floor(any() * most);
@@ -41,7 +42,7 @@ export function drawWater(p, place, long, name) {
     }
   }
   // It's lighter the closer it gets to the beach, with dark patches of weed.
-  const weeds = Array.from({ length: 9 }, () => ({ y: dock.y + 2 + any() * (H - dock.y), far: 5 + any() * 20, r: 2 + any() * 4 }));
+  const any = same(5), weeds = Array.from({ length: 9 }, () => ({ y: dock.y + 2 + any() * (H - dock.y), far: 5 + any() * 20, r: 2 + any() * 4 }));
   const shallow = (x, y, off) => {
     const much = (1 - off / 34) * Math.min(1, (y - dock.y + 12) / 30) + Math.sin(y * 0.3 + x * 0.12) * 0.1;
     if (!dots(x >> 1, y, much * 1.25)) return;
@@ -115,7 +116,7 @@ export function drawPath(p, { H, horizon }, { glint, crest }, x, t, much = 1, fa
 
 /** A picture upside down in the water under it, fainter and more broken up the farther down. `tall` is how much of the picture is out of the water, from its top. */
 export function mirror(p, picture, x, foot, t, { left = false, strong = 0.5, most = 16, tall = picture.height, off = 0 } = {}) {
-  const h = Math.min(tall - off, most), w = picture.width, from = Math.round(x - w / 2);
+  const h = Math.min(tall - off, most), w = picture.width, from = fine(x - w / 2);
   p.save();
   if (left) p.translate(from * 2 + w, 0), p.scale(-1, 1);
   for (let j = 0; j < h; j++) {

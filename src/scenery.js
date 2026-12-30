@@ -2,29 +2,24 @@
 import { same } from "./brush.js";
 import { drawCoast } from "./coast.js";
 import { addDetails } from "./details.js";
+import { ground } from "./dayplace.js";
 import { paintOf } from "./paint.js";
 import { paper } from "./pictures.js";
+import { MOON, skyOf } from "./sky.js";
 import { drawWater } from "./water.js";
 
-const NIGHT = { sky: ["#0a0e2b", "#10163d", "#182252", "#233168", "#35447d", "#4d5c93"], moon: "#f3e6b8", spots: "#dcc98f" };
-// The evening goes through these two on its way to NIGHT.
-const SUNSET = { sky: ["#4a4a8f", "#7d5a9c", "#b9638f", "#e8796f", "#ff9f5e", "#ffd27a"], moon: "#ffc98a", spots: "#eba468" };
-const TWILIGHT = { sky: ["#141742", "#262560", "#443579", "#6e4788", "#a35d8c", "#d8808a"], moon: "#ffdca0", spots: "#eebd80" };
-const DAWN = { sky: ["#5a68ab", "#8678b4", "#bd84ab", "#ea9b90", "#ffbd83", "#ffdf9f"], moon: "#ffe9c4", spots: "#f6cfa6" };
-
-/** `icy` is the frozen place, with snow on it and a blue tower. Anywhere else the tower is in `paint` (paint.js). */
-export function drawScenery(place, icy = false, paint = undefined) {
+// The moon on its way up, and once it's there.
+const MOONS = [{ moon: "#ffc98a", spots: "#eba468" }, { moon: "#f3e6b8", spots: "#dcc98f" }];
+/**
+ * `icy` is the frozen place, with snow on it and a blue tower. Anywhere else the tower is in `paint` (paint.js), and `isle` is the whole island
+ * (dayplace.js): every stone of it has to be where the day has it, because one goes over into the other.
+ */
+export function drawScenery(place, icy = false, paint = undefined, isle = place) {
   const lit = paper(place.W, place.H);
   drawWater(lit, place, place.W, "lit");
-  const evening = [[SUNSET, "sunset"], [TWILIGHT, "twilight"], [NIGHT, "night"]].map(([colors, name]) => heavens(place, colors, name, false));
-  return { night: heavens(place, NIGHT, "night"), dawn: heavens(place, DAWN, "dawn", place.wide), evening, moons: [SUNSET, NIGHT].map(moonPicture), lit: lit.canvas, land: land(place, icy, paintOf(icy ? "blue" : paint, "night")) };
+  const [skies, seas] = [skyOf, sea].map((drawn) => Object.fromEntries(["dawn", "sunset", "twilight", "night"].map((name) => [name, drawn(place, name)])));
+  return { skies, seas, moons: MOONS.map(moonPicture), lit: lit.canvas, land: land(isle, icy, paintOf(icy ? "blue" : paint, "night")) };
 }
-
-/** Where the moon is, once it's up. */
-export const MOON = 12;
-export const moonAt = ({ W, horizon, wide, words, tower }) => (wide ? { x: Math.min(tower - 26, Math.max(Math.round(W * 0.43), words + 40)), y: Math.round(horizon * 0.42) } : { x: Math.round(W * 0.3), y: horizon - MOON - 2 });
-/** Where the sun is when the evening starts, which is where the day leaves it. It's 13 pixels to its edge. */
-export const sunsetAt = ({ W, horizon, wide, words }) => ({ x: Math.max(Math.round(W * 0.17), wide ? words + 16 : 0), y: horizon - 12 });
 
 function moonPicture(colors) {
   const p = paper(MOON * 2 + 1, MOON * 2 + 1);
@@ -37,19 +32,11 @@ function moonPicture(colors) {
   return p.canvas;
 }
 
-/** `moon` is off for the evening, where it comes up by itself, and in the morning on a tall window, where the words would be in front of it. */
-function heavens(place, colors, name, moon = true) {
-  const { W, H, horizon } = place, p = paper(W, H), bands = colors.sky.length;
-  for (let y = 0; y < horizon; y++) for (let x = 0; x < W; x++) {
-    // One color runs into the next in a pattern of dots.
-    const at = (y / horizon) ** 1.15 * bands, band = Math.min(bands - 1, Math.floor(at)), part = at - band;
-    const dot = band < bands - 1 && part > 0.72 && (x + y) % 2 === 0 && (part > 0.88 || x % 4 < 2);
-    p.fillStyle = colors.sky[dot ? band + 1 : band];
-    p.fillRect(x, y, 1, 1);
-  }
-  const { x: mx, y: my } = moonAt(place);
-  if (moon) p.drawImage(moonPicture(colors), mx - MOON, my - MOON);
-  drawWater(p, place, W, name);
+/** Only the water, so clouds and hills can go behind it. */
+function sea(place, name) {
+  const p = paper(place.W, place.H - place.horizon);
+  p.translate(0, -place.horizon);
+  drawWater(p, place, place.W, name);
   return p.canvas;
 }
 
@@ -60,10 +47,11 @@ function land(place, icy, paint) {
     p.fillStyle = color;
     p.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
   };
-  drawCoast(place, fill, any, icy ? "icy" : "night");
-  const [ground, under] = icy ? SNOW : GRASS;
+  if (place.slope) drawCoast(place, fill, any, "night", (x) => ground(place, x));
+  else drawCoast(place, fill, any, icy ? "icy" : "night");
+  const [grass, under] = icy ? SNOW : GRASS;
   for (let x = Math.round(topX) - 1; x < W; x++) {
-    fill(ground, x, top - 2, 1, 3);
+    fill(grass, x, top - 2, 1, 3);
     if (x % 3 === 0) fill(under, x, top + 1, 1, 1 + any() * 4);
   }
 
