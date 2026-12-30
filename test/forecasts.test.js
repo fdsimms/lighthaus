@@ -24,6 +24,9 @@ test("there are two different forecasts from night 4, and only of what the playe
   assert.equal(seen.size, Object.keys(DANGERS).length);
 });
 
+/** What drifts in. There's fog on every rock as well (veil.js), whatever the forecast says. */
+const drifting = (g) => g.fog.filter((bank) => !bank.home);
+
 test("the one that's picked comes in force, and the other one stays away", () => {
   const g = game(8);
   g.forecasts = ["fog", "pirates"];
@@ -33,15 +36,16 @@ test("the one that's picked comes in force, and the other one stays away", () =>
   assert.equal(pickForecast(g, "fog"), false);
   startNight(g);
   assert.equal(g.duePirates.length, 3);
-  assert.deepEqual(g.fog, []);
+  assert.deepEqual(drifting(g), []);
+  assert.ok(g.fog.length, "the fog on the rocks is always there");
   assert.equal(start(8, null).duePirates.length, 2);
   assert.equal(start(8, { more: "fog", none: "pirates" }).duePirates.length, 0);
 });
 
 test("each danger is more of what it says, or stays away", () => {
   const usual = start(8, null), more = (id) => start(8, { more: id }), none = (id) => start(8, { none: id });
-  assert.ok(more("fog").fog.length > usual.fog.length && usual.fog.length);
-  assert.deepEqual(none("fog").fog, []);
+  assert.ok(drifting(more("fog")).length > drifting(usual).length && drifting(usual).length);
+  assert.deepEqual(drifting(none("fog")), []);
   // A strong one always blows toward the dock, because away from it there's only more time to steer.
   for (let seed = 1; seed < 9; seed++) assert.ok(start(8, { more: "wind" }, seed).wind > Math.abs(usual.wind) * 2);
   assert.ok(none("wind").wind == 0);

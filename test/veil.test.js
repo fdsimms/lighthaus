@@ -2,17 +2,19 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cameOf, DO } from "../src/daywords.js";
 import { inFog } from "../src/fog.js";
-import { VEILED } from "../src/nightwords.js";
+import { LENSES } from "../src/lens.js";
+import { PUSHED, VEILED } from "../src/nightwords.js";
 import { placeFor } from "../src/place.js";
+import { cleanRun, runOf, takeUp } from "../src/saves.js";
 import { isHidden, moveTo, newGame, pool, startNight, step } from "../src/sea.js";
-import { cleaned, setUp } from "../src/trying.js";
-import { CLEAN, CLOSES, hasVeils, isParted, OPEN, SETTLES, STAGGERED, whereFoggy } from "../src/veil.js";
-import { person, playNight, playRun, seeded, shareLost, WINDOWS } from "./player.js";
+import { setUp } from "../src/trying.js";
+import { CLEAN, CLOSES, FLEES, hasVeils, isParted, OPEN, SETTLES, STAGGERED, whereFoggy } from "../src/veil.js";
+import { person, playRun, seeded, shareLost, WINDOWS } from "./player.js";
 
 const patch = (rock, more = {}) => ({ home: { x: rock.x, y: rock.y - 4, rx: 30, ry: 15 }, rocks: [rock], late: 0, side: 1, there: 1, vx: 0, seed: 1, x: rock.x, y: rock.y - 4, rx: 30, ry: 15, ...more });
 /** A dark night with one rock with fog on it, and nothing else but what the test puts there. */
 function empty({ size = WINDOWS.computer, ...more } = {}) {
-  const g = newGame(placeFor(...size), seeded(2), { veiled: 1 });
+  const g = newGame(placeFor(...size), seeded(2));
   startNight(g);
   const rock = { x: 90, y: g.place.horizon + 50, r: 6 };
   return Object.assign(g, { rocks: [rock], boats: [], due: [1e9], fog: [patch(rock)], wind: 0, nextMonster: 1e9, ...more });
@@ -21,8 +23,8 @@ const boat = (x, y, more = {}) => ({ x, y, a: 0, speed: 9, color: 0, rocking: 0,
 /** Shines the light there for a while, and lets go again. */
 const shine = (g, { x, y }, seconds = 0.5) => { Object.assign(g, { shining: true, aim: { x, y } }); run(g, seconds); g.shining = false; };
 const run = (g, seconds) => { const all = []; for (let i = 0; i < Math.round(seconds * 30); i++) all.push(...step(g, 1 / 30)); return all; };
-function begin(size, seed, night, veiled = 2) {
-  const g = Object.assign(newGame(placeFor(...size), seeded(seed), { veiled }), { night });
+function begin(size, seed, night, more = {}) {
+  const g = Object.assign(newGame(placeFor(...size), seeded(seed), more), { night });
   startNight(g, 4);
   return g;
 }
@@ -48,14 +50,14 @@ test("it's said once a night, when all of it lies there", () => {
   assert.deepEqual(all, [true]);
 });
 
-test("there's none on the first night, and none in the game", () => {
-  const first = begin(WINDOWS.computer, 1, 1), usual = begin(WINDOWS.computer, 1, 6, 0);
-  for (const g of [first, usual]) {
-    assert.ok(!hasVeils(g) && !g.fog.length && !g.parted);
-    run(g, 9);
-    shine(g, g.rocks[0]);
-    assert.ok(g.rocks.every((rock) => !isHidden(g, rock)) && !g.parted);
-  }
+test("there's none on the first night, and there is on every one after it", () => {
+  const g = begin(WINDOWS.computer, 1, 1);
+  assert.ok(!hasVeils(g) && !g.fog.length);
+  assert.ok(!run(g, 9).some(({ what }) => what === "veiled"));
+  assert.ok(g.rocks.every((rock) => !isHidden(g, rock)));
+  for (const night of [2, 3, 6, 12]) assert.ok(hasVeils(begin(WINDOWS.computer, 1, night)), `${night}`);
+  // Without it, to see what it does to how hard the game is (odds.js), and on the icy sea.
+  for (const none of [begin(WINDOWS.computer, 1, 6, { veiled: false }), begin(WINDOWS.computer, 1, 3, { icy: true })]) assert.ok(!hasVeils(none) && !none.fog.length);
 });
 
 test("a rock can be anywhere in its patch, so the fog says about where it is", () => {
@@ -123,15 +125,19 @@ test("both lights of a cracked lens get through, and so does a warning lens", ()
   }
 });
 
-test("with a clean lens it stays open for longer", () => {
-  const [usual, clean] = [{}, { fog: 1 }].map((eased) => {
-    const g = empty({ eased }), [rock] = g.rocks;
+test("with a clean lens the light opens more of it, for longer, and with a warning lens even more", () => {
+  const seen = [{}, { eased: { fog: 1 } }, { lens: "warning" }].map((more) => {
+    const g = empty(more), [rock] = g.rocks;
     shine(g, rock);
-    let long = 0;
+    let wide = 0, long = 0;
+    for (let x = 0; x < g.place.W; x++) if (isParted(g, x, rock.y)) wide++;
     while (!isHidden(g, rock) && long < 60) run(g, 0.1), long += 0.1;
-    return long;
+    return { wide, long };
   });
-  assert.ok(Math.abs(clean - usual - OPEN * (CLEAN - 1)) < 0.4, `${usual}, ${clean}`);
+  for (const [i, { far, long }] of [CLEAN, FLEES].entries()) {
+    assert.ok(Math.abs(seen[i + 1].wide / seen[0].wide - far) < 0.12, JSON.stringify(seen));
+    assert.ok(Math.abs(seen[i + 1].long - seen[0].long - OPEN * (long - 1)) < 0.5, JSON.stringify(seen));
+  }
 });
 
 test("there's no light without oil, so the fog stays shut", () => {
@@ -174,7 +180,7 @@ test("a wreck shows the rock it was on, and fog with no rock left in it goes awa
 
 test("minding what the light shows works clearly better than ignoring it, in every window", async () => {
   for (const [name, size] of Object.entries(WINDOWS)) {
-    const lost = (how) => [2, 4, 6].reduce((sum, night) => sum + shareLost({ night, size, veiled: 1, play: person(how) }, 40), 0) / 3, minds = lost({}), ignores = lost({ blind: true });
+    const lost = (how) => [2, 4, 6].reduce((sum, night) => sum + shareLost({ night, size, play: person(how) }, 40), 0) / 3, minds = lost({}), ignores = lost({ blind: true });
     assert.ok(minds < ignores * 0.85, `${name}: ${minds}, ${ignores}`);
   }
 });
@@ -191,25 +197,31 @@ test("it stays the same in a window of another size, and in every later night of
     shine(g, g.rocks[0]);
     assert.ok(!isHidden(g, g.rocks[0]), `${seed}`);
   }
-  const end = playRun({ size: WINDOWS.computer, seed: 4, veiled: 2, longest: 4 });
-  assert.ok(end.veiled === 2 && end.night > 1);
+  const end = playRun({ size: WINDOWS.computer, seed: 4, longest: 4 });
+  assert.ok(end.night > 1 && end.parted);
 });
 
-test("the test page can put fog on the rocks, and in the game there's none", () => {
-  assert.deepEqual([{}, { veiled: 1 }, { veiled: 2 }, { veiled: 9 }, { veiled: "2" }].map((choice) => cleaned(choice).veiled), [0, 1, 2, 0, 0]);
+test("the test page can put it on any night, or leave it out", () => {
+  for (const night of [1, 5]) for (const veils of [0, 1]) {
+    const g = newGame(placeFor(...WINDOWS.computer), seeded(1));
+    setUp(g, { night, dangers: { fog: 0, veils } });
+    startNight(g);
+    assert.equal(g.fog.length > 0, !!veils, `${night}, ${veils}`);
+  }
+});
+
+test("a run that was kept before there was any has it from its next night on", () => {
+  const was = begin(WINDOWS.computer, 1, 5, { veiled: false }), now = newGame(placeFor(...WINDOWS.computer), seeded(2));
+  Object.assign(was, { mode: "ashore" });
+  takeUp(now, cleanRun(JSON.parse(JSON.stringify(runOf(was, ["fog"])))));
+  startNight(now);
+  assert.ok(now.night === 5 && hasVeils(now) && now.fog.some((one) => one.home));
+});
+
+test("it's said what to do about it, and a clean lens does what it says", () => {
+  assert.equal(VEILED, "Fog is covering the rocks.\nShine your light on it to see them.");
+  assert.ok(PUSHED.veiled.includes("flees from your light") && LENSES.warning.does.includes("fog"));
+  assert.equal(CLEAN.long, 2);
   const g = newGame(placeFor(...WINDOWS.computer), seeded(1));
-  assert.equal(g.veiled, 0);
-  setUp(g, { night: 5, veiled: 1 });
-  assert.equal(g.veiled, 1);
-  setUp(g, { night: 5 });
-  assert.equal(g.veiled, 0);
-  const { game } = playNight({ night: 4, size: WINDOWS.computer, seed: 1, play: person() });
-  assert.ok(!game.parted && !game.cut);
-});
-
-test("it's said what to do about it, and what a clean lens does is true with fog on the rocks", () => {
-  assert.equal(VEILED.comes, "Fog is covering the rocks.\nShine your light on it to see them.");
-  assert.equal(CLEAN, 2);
-  const usual = newGame(placeFor(...WINDOWS.computer), seeded(1)), veiled = newGame(placeFor(...WINDOWS.computer), seeded(1), { veiled: 2 });
-  for (const say of [DO.lighthouse.does, (g) => cameOf(g, { what: "lighthouse" })]) assert.ok(!say(usual).includes("twice") && say(veiled).includes("twice as long"));
+  for (const words of [DO.lighthouse.does(g), cameOf(g, { what: "lighthouse" })]) assert.ok(words.includes("twice as long"));
 });

@@ -301,7 +301,7 @@ function wreckPirates(game) {
 }
 
 /** Plays one night to its end. `play` is called before every step, and `watch` with what happened in it. */
-export function playNight({ night, size, seed, has: held = {}, broken = [], lens = "clear", veiled = 0, tonight = null, play = () => {}, watch = () => {} }) {
+export function playNight({ night, size, seed, has: held = {}, broken = [], lens = "clear", veiled = true, tonight = null, play = () => {}, watch = () => {} }) {
   const game = newGame(placeFor(...size), seeded(seed), { broken, lens, veiled });
   // So that every night is played to its end.
   Object.assign(game, { night, endless: true, has: { ...held }, tonight });
@@ -371,7 +371,7 @@ export function spendDay(game, first = ["camp", "make", "need", "dock", "lightho
 }
 
 /** Plays a whole run, spending its days as `day` says, and answers which night it ended on. `found` are the upgrades earlier runs added, and `people` who moved in during them. */
-export function playRun({ size, seed, found = [], day = undefined, forecast = (game) => game.forecasts[0], people = [], has: held = {}, broken = [], lens = "clear", veiled = 0, play = person(), longest = 30, sails = false, watch = () => {} }) {
+export function playRun({ size, seed, found = [], day = undefined, forecast = (game) => game.forecasts[0], people = [], has: held = {}, broken = [], lens = "clear", veiled = true, play = person(), longest = 30, sails = false, watch = () => {} }) {
   const game = newGame(placeFor(...size), seeded(seed), { found, people, broken, lens, veiled });
   Object.assign(game.has, held);
   while (game.mode !== "over" && game.night < longest) {

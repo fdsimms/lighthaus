@@ -8,7 +8,7 @@ export const NEW = {
   fish: "A fishing boat is out tonight. Lead it to the jumping fish first, then to the dock.",
   wind: "It's windy tonight, and the wind pushes the boats.",
   sirens: "Sirens will lure boats away tonight. Shine the light on the sirens until they leave.",
-  fog: "Fog will drift in tonight and hide the rocks. Remember where they are.",
+  fog: "More fog will drift in tonight. Not all of it has rocks in it.",
 };
 /** The upgrades that are only on the test page so far (`TRIALS`, upgrades.js), on the first night with one. */
 export const TRIED = {
@@ -23,16 +23,10 @@ export const PUSHED = {
   monsters: "Bubbles mean a sea monster is coming up. Shine the light on them to scare it away.",
   pirates: "Pirates are out tonight. They flee from your light too, so push them onto a rock.",
   fish: "A fishing boat is out tonight. Push it to the jumping fish first, then to the dock.",
+  veiled: "Fog is covering the rocks.\nIt flees from your light too, so shine it there to see them.",
 };
-/** With fog on the rocks (veil.js). The first is said when it comes in, on the first night there is any. */
-export const VEILED = {
-  comes: "Fog is covering the rocks.\nShine your light on it to see them.",
-  // Instead of what's said about the fog that drifts in: here every rock is in fog already.
-  more: "More fog will drift in tonight. Not all of it has rocks in it.",
-  forecast: { does: "More of it drifts over the sea.", none: "Fog only on the rocks." },
-  // The light gets through all of it, so a clean lens does something else (daywords.js).
-  clean: "Tonight the fog stays open twice as long where your light has been.",
-};
+/** The fog on the rocks (veil.js), when it comes in on the first night there is any. */
+export const VEILED = "Fog is covering the rocks.\nShine your light on it to see them.";
 /** The two that go where the light is, also with a warning lens, because they have to get to an exact spot. It's said when one goes out, and not on the panel with the
  * lenses: "your own boats" there was taken for every boat but the pirates (the owner, 30 December 2026). */
 export const STILL_LED = {
@@ -45,7 +39,7 @@ export const ABOUT = {
   pirates: "They go after your boats. They follow your light too, so lead them onto a rock.",
   wind: "It pushes the boats to one side.",
   sirens: "While they sing, boats won't follow your light. Shine it on the sirens until they leave.",
-  fog: "It hides the rocks. Remember where they are.",
+  fog: "It hides the rocks. Shine your light on it to see them.",
 };
 export const GIFTS = { oil: "a can of oil", rope: "a rope" };
 export const TOOL_WORDS = {

@@ -32,7 +32,7 @@ export const FEATS = {
   five: { name: "Everybody's here", how: `Have all ${Object.keys(PEOPLE).length} people living on the island.`, on: ["docked", "rescued", "morning"], is: (one, game) => game.people.length >= Object.keys(PEOPLE).length, gives: { paint: "pink" } },
   plenty: { name: "A full pantry", how: `Have ${PLENTY} supplies left in the morning, from day ${LATE} on.`, on: ["morning"], is: (one, game) => counted(game) && game.night >= LATE && game.supplies >= PLENTY },
   light: { name: "By light alone", how: `Bring in every boat from night ${BY_LIGHT} on without using a tool or a boat of your own.`, on: ["morning"], is: (one, game, log) => game.night > BY_LIGHT && allIn(one) && !log.tonight.used, gives: { paint: "black" } },
-  fog: { name: "By heart", how: "Bring in every boat on a night with fog.", on: ["morning"], is: (one, game, log) => log.tonight.fog && allIn(one), gives: { coat: "silver" } },
+  fog: { name: "By heart", how: "Bring in every boat on a night when more fog drifts in.", on: ["morning"], is: (one, game, log) => log.tonight.fog && allIn(one), gives: { coat: "silver" } },
   letters: { name: "The keeper before you", how: `Find all ${LETTERS} letters.`, on: ["beach"], is: (one, game) => game.letters >= LETTERS, gives: { coat: "green" } },
   found: { name: "Every plan there is", how: `Find all ${HIDDEN.length} upgrades that the shed can't make at first.`, on: ["over", "home"], is: (one, game) => HIDDEN.every((id) => game.found.includes(id)) },
   home: { name: "Home", how: "Sail home.", on: ["home"], is: () => true, gives: { paint: "teal" } },
@@ -41,7 +41,7 @@ export const FEATS = {
   thrice: { name: "Three keepers", how: "Sail home three times.", on: ["home"], is: (one, game) => game.homes >= 3 },
 };
 const IDS = Object.keys(FEATS);
-/** Whether there's fog tonight that hides anything. Asked before the night starts, because the day takes some of it off. */
+/** Whether more fog drifts in tonight than what lies on the rocks. Asked before the night starts, because the day takes some of it off. */
 export const hasFog = (game) => isOn(game, "fog") && much(game, "fog") > 0;
 /** Which feat gives this coat or paint. */
 export const giverOf = (kind, id) => IDS.find((feat) => FEATS[feat].gives?.[kind] === id) ?? null;

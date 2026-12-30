@@ -7,7 +7,7 @@ import { canStay } from "./supplies.js";
 import { findNew, offerThree } from "./upgrades.js";
 
 /**
- * The first night a ship comes for the keeper: the one after the last new danger, fog. The owner's choice, 28 December 2026, over night 10, which
+ * The first night a ship comes for the keeper: the one after the last new danger, the fog that drifts in. The owner's choice, 28 December 2026, over night 10, which
  * hardly any run on a phone got to.
  */
 export const LAST_NIGHT = 8;

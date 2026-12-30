@@ -9,6 +9,7 @@ import { newGame, startNight, step } from "../src/sea.js";
 import { START } from "../src/supplies.js";
 import { cleaned, setUp, TRY_NIGHTS, usual } from "../src/trying.js";
 import { UPGRADES } from "../src/upgrades.js";
+import { VEILS_FROM } from "../src/veil.js";
 import { person, seeded, WINDOWS } from "./player.js";
 
 const none = Object.fromEntries(Object.keys(usual(1)).map((id) => [id, 0]));
@@ -22,7 +23,7 @@ function met(choice, nights = 6) {
     startNight(g);
     if (g.fish) all.add("fish");
     if (g.wind) all.add("wind");
-    if (g.fog.length) all.add("fog");
+    for (const bank of g.fog) all.add(bank.home ? "veils" : "fog");
     while (g.mode === "play" && g.clock < 120) {
       play(g);
       step(g, 1 / 30);
@@ -39,12 +40,12 @@ test("a danger that's picked comes on any night, and one that isn't never does",
   for (const id of Object.keys(none)) for (const night of [1, 9]) {
     const came = met({ night, dangers: { ...none, [id]: 2 } });
     assert.deepEqual([...came].filter((other) => other !== id), [], `${id}, night ${night}`);
-    if (night === 9 || ["fish", "wind", "fog", "ship"].includes(id)) assert.ok(came.has(id), `${id}, night ${night}`);
+    if (night === 9 || ["fish", "wind", "fog", "veils", "ship"].includes(id)) assert.ok(came.has(id), `${id}, night ${night}`);
   }
 });
 
 test("the usual dangers of a night are the ones a run has then", () => {
-  for (const [id, { from }] of Object.entries(DANGERS)) assert.deepEqual([usual(from - 1)[id], usual(from)[id]], [0, 1]);
+  for (const [id, { from }] of Object.entries({ ...DANGERS, veils: { from: VEILS_FROM } })) assert.deepEqual([usual(from - 1)[id], usual(from)[id]], [0, 1]);
 });
 
 test("it only ends when supplies run out if that's picked", () => {
@@ -59,7 +60,7 @@ test("it only ends when supplies run out if that's picked", () => {
 });
 
 test("a choice from another version of the game is made into one that works", () => {
-  assert.deepEqual(cleaned({ night: 99, dangers: { fog: 7 }, has: ["gone", "bell"] }), { night: TRY_NIGHTS, dangers: usual(TRY_NIGHTS), has: ["bell"], people: nobody, ends: "never", from: "night", cleared: 0, broken: [], lens: "clear", veiled: 0 });
+  assert.deepEqual(cleaned({ night: 99, dangers: { fog: 7 }, has: ["gone", "bell"] }), { night: TRY_NIGHTS, dangers: usual(TRY_NIGHTS), has: ["bell"], people: nobody, ends: "never", from: "night", cleared: 0, broken: [], lens: "clear" });
   assert.deepEqual([{ broken: ["dock", "gone"] }, { broken: ["dock"], ruined: false }].map((one) => cleaned(one).broken), [["dock"], []]);
   assert.deepEqual([["blast"], ["kegs"], []].map((has) => cleaned({ has, cleared: 5 })).map((c) => [c.has, c.cleared]), [[["blast", "dynamite"], 5], [["kegs", "dynamite"], 0], [[], 0]], "a part brings the boat it goes with, and rocks are only gone with a big blast");
   assert.deepEqual([true, false, "supplies"].map((ends) => cleaned({ ends }).ends), ["never", "never", "supplies"]);

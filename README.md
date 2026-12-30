@@ -4,13 +4,14 @@ A small pixel art game for a phone or a computer. You keep the light: hold on th
 it. Lead them past the rocks to the dock. Without oil the light keeps going out. Boats that follow the light don't look out for each other, and two that hit each
 other both sink, so lead one at a time. Bubbles mean a sea monster is coming up. Pirates steer around the rocks, unless
 you shine the light on one. Boats only listen to sirens until the light chases those off. The fishing boat goes to the fish first.
+From night 2, fog covers every rock once it's dark. Your light cuts through it, and it closes again a few seconds after the light has moved on.
 Boats bring your supplies, and every night uses more of them than the one before. A boat that picks up sailors in the water, and gets in, brings some of what they had with it. Sailors
 nobody picks up drown. Run out of supplies and it's over.
 
 The lighthouse is falling apart when you get there. The cracked lens throws two lights, the rusty gears let the light swing past where you point, the oil tank leaks, and only one
 boat at a time can unload at the broken dock. By day you can repair one thing for supplies, and it stays repaired in your next runs.
 
-Once the lens is repaired you pick one before each run. Boats follow the light of the clear lens. They flee from the light of the warning lens, so you push them to the dock from behind.
+Once the lens is repaired you pick one before each run. Boats follow the light of the clear lens. They flee from the light of the warning lens, so you push them to the dock from behind. The fog flees from it too.
 
 Some nights somebody is out there who's looking for a home: a cook, a carpenter, a pirate who's done with it, a balloonist or a singer. Two of them have a boat
 of their own, and the others are holding on to something that floats, so another boat has to get them. Lead them in and they live on the island from then on, in later runs too. One can move in per run.
@@ -21,7 +22,7 @@ Between two nights there's a day on the island, with time for three things befor
 - Build one of three upgrades out of them in the shed. It lasts until the run is over.
 - Pick the sunflowers. The seeds are supplies, and there are more of them if you wait.
 - Feed the sea monster, and it leaves your boats alone that night. After three days in a row it's on your side.
-- Clean the lens, so the light shows the rocks in the fog.
+- Clean the lens, so the light opens more of the fog, and it stays open twice as long. You can do that once more fog drifts in, from night 7.
 - Have breakfast with a sailor you got out of the water. He helps you, so there's time for one more thing.
 - Ask one of the people who live on the island for help. It takes no time, but nobody helps two days in a row. The cook finds 1 more supply, the carpenter saves
   you a part in the shed, the pirate gets pirates to let the first boat they catch go, the singer makes the sirens too quiet to be heard from far away, and the balloonist puts lanterns on two rocks.
@@ -40,7 +41,7 @@ The keeper's log counts what you've done in every run, and has 23 feats to go fo
 night any easier.
 
 `test.html` is for trying things out: pick a night, how much of each danger there is, any upgrades and boats, and who lives on the island or is out there, and play that night, or the day before it. Nothing ends it early, or you can go on from there until your supplies run out, as in the game. Two upgrades are only there so far, to find out whether they make a night play another way: a giant lamp that eats oil, and boats that bring twice as much and are slow to turn. So are two parts for the dynamite boat. One gets you a powder keg from every pirate ship you wreck, and the other makes a blast so big that it
-takes everything around it along, but with fewer rocks more pirates come. "Start a dynamite run" gives you the boat and lets the shed offer both. "Start a run with fog on the rocks" is a run in which fog covers every rock from night 2 on. The light cuts through it, and it closes again a few seconds after the light has moved on. It doesn't touch what's kept from the game.
+takes everything around it along, but with fewer rocks more pirates come. "Start a dynamite run" gives you the boat and lets the shed offer both. It doesn't touch what's kept from the game.
 
 
 `ice.html` is a test on its own: five nights on an icy sea. Boats sink on ice, which the light melts. Icebergs drift past, and killer whales hunt the boats until you lead them to the fish.
@@ -87,8 +88,8 @@ npm run odds -- ruin       # what each broken thing does in the ruined lighthous
 | `src/people.js` | The people who move in: who there is, which night they can come, and how. What each of them does by day is in `day.js` |
 | `src/peoplewords.js` | What the game says about them, and what they say |
 | `src/upgrades.js` | The upgrades: what there is, what each is made of, what the shed can make today, what a run finds. What each one does is in `sea.js` |
-| `src/fog.js` | The fog that hides the rocks, from night 7 |
-| `src/veil.js` | Fog on every rock, and the light that cuts through it, on `test.html` |
+| `src/veil.js` | The fog on every rock from night 2, and how the light cuts through all the fog there is |
+| `src/fog.js` | The fog that drifts in as well, from night 7 |
 | `src/forecasts.js` | The two forecasts before a night. What more or none of each danger means is in `sea.js` |
 | `src/supplies.js` | The supplies that boats bring and nights use, and when a run is lost |
 | `src/trying.js` | What a night that was set up on `test.html` does to the game |

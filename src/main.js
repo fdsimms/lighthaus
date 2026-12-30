@@ -35,7 +35,6 @@ import { brokenTonight, TAKEN } from "./ruinwords.js";
 import { setUp } from "./trying.js";
 import { tryPage } from "./trypage.js";
 import { has, TRIALS, UPGRADES } from "./upgrades.js";
-import { hasVeils } from "./veil.js";
 import { makeView } from "./view.js";
 
 const $ = (id) => document.getElementById(id);
@@ -91,7 +90,7 @@ function whatsLit(wrong) {
 function fogComes() {
   if (told.includes("veiled")) return;
   told.push("veiled");
-  say(VEILED.comes);
+  say(isWarning(game) ? PUSHED.veiled : VEILED);
 }
 /** What's different with an upgrade that's only there to try. Said before anything else, because it changes what to do. */
 function whatsTried() {
@@ -104,7 +103,7 @@ function whatsNew() {
   const id = Object.keys(NEW).find((one) => !told.includes(one) && (comes[one] ?? (isOn(game, one) && much(game, one) > 0)));
   if (!id) return null;
   told.push(id);
-  return id === "sirens" ? sirens().tonight : id === "fog" && hasVeils(game) ? VEILED.more : (isWarning(game) && PUSHED[id]) || NEW[id];
+  return id === "sirens" ? sirens().tonight : (isWarning(game) && PUSHED[id]) || NEW[id];
 }
 const sirens = () => sirenWords(!has(game, "wax"), isWarning(game));
 /** What to do with it is only said the first time. */
@@ -212,8 +211,7 @@ function showForecasts() {
   $("offer").hidden = false;
   $("offerheld").innerHTML = $("held").innerHTML;
   $("held").hidden = true;
-  const words = (id) => (id === "fog" && game.veiled ? VEILED.forecast : DANGERS[id]);
-  $("cards").innerHTML = [[a, b], [b, a]].map(([id, other]) => card(id, `${words(id).does}<br>${words(other).none}`)).join("");
+  $("cards").innerHTML = [[a, b], [b, a]].map(([id, other]) => card(id, `${DANGERS[id].does}<br>${DANGERS[other].none}`)).join("");
 }
 
 /** A press on something else right before it can't pick one. */

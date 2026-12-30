@@ -1,5 +1,6 @@
-// The fog, from night 7. Banks of it drift over the sea and hide the rocks, so the player has to remember where those are (the owner's idea, 29 December 2026,
-// over rocks that can always be seen and boats that can't see the light in there). It used to be only a picture, and nobody could tell what it was for.
+// The fog that drifts in from night 7. Banks of it go over the sea and hide the rocks (the owner's idea, 29 December 2026, over rocks that can always be seen and
+// boats that can't see the light in there). It used to be only a picture, and nobody could tell what it was for. There's fog on every rock from night 2 on, too,
+// which stays there, and the light cuts through both (veil.js).
 //
 // The rocks are all it hides. Boats, pirates, sirens, bubbles and sailors are drawn over it, and a boat that's about to hit something still says so. Nothing
 // is hidden when a night starts, so there's time to look, and every bank moves on again.
@@ -16,7 +17,7 @@ const wayOf = ({ edge }, bank) => edge + 2 * bank.rx + 6;
 /** Tonight's banks, all of them still outside of the window. They come from where the wind does. */
 export function rollIn(game) {
   const { place, wind } = game, { edge, horizon, low, wide } = place;
-  // A clean lens doesn't take any of it away. It lets the light through (`isHidden`, sea.js).
+  // A clean lens doesn't take any of it away. The light opens more of it, for longer (`CLEAN`, veil.js).
   const hides = isOn(game, "fog") ? HIDES[Math.min(2, much(game, "fog") + (game.eased.fog ?? 0))] : 0;
   if (!hides) return [];
   const side = Math.sign(wind) || (game.random() < 0.5 ? -1 : 1), rx = wide ? 42 : 30, ry = wide ? 15 : 18;

@@ -27,15 +27,14 @@ build step: keep it that way unless the owner says otherwise.
   means wherever `much` is asked in `sea.js`. Neither of two forecasts may always be the better pick, so compare more and none of it with the others'
   (`npm run odds -- forecasts`). In the fog the simulated person
   remembers four out of five rocks, a bit off (`remember`, `test/player.js`), so a real one who forgets more has a harder time than its numbers say.
-- **Fog hides the rocks, and nothing else** (`src/fog.js`; the owner's idea, 29 December 2026, over rocks that stay visible and boats that can't see the light in there), so the player has
-  to remember where they are. It used to be only a picture, and the owner couldn't tell what it was for. So the sea is clear when a night starts, every bank moves on again, and a boat
-  that's about to hit something still says so. Anything new that sits on a rock is drawn over the fog (`drawOnRock`, `src/view.js`). A clean lens leaves the fog there and shows
-  the rocks in the light.
-- **Fog on every rock is only on the test page so far** (`src/veil.js`, `veiled`; the owner's idea, 30 December 2026: "rocks should always be in a patch of fog", and not on night 1). Before this they faded into the dark, and it was
-  "awkward that the rocks disappear out of nowhere". So the fog can be seen coming in. The light that leads boats cuts through it (the owner: "my idea was that the light would cut through the fog"), and it closes again a few seconds after the light has moved on. There's no other
-  way to look: for a day a tap parted the fog and holding the light didn't. A clean lens keeps it open twice as long. If the owner likes it, it becomes how the whole game works and not another lens, and
-  `veiled` has to go in `runOf` and `cleanRun` (`src/saves.js`). For a player more like a person (`npm run odds -- veils`), about 21, 25 and 47% of runs get home on a phone upright, sideways and on a computer, against 18, 40 and 63% without it,
-  and 4, 9 and 18% for one who takes no notice of what the light shows. Shining it ahead before leading a boat on made no difference that wasn't chance.
+- **From night 2, fog covers every rock once it's dark, and the light cuts through it** (`src/veil.js`; the owner's choice, 30 December 2026: "Put fog in the game", after a run with it on the test page). It started with rocks that can't be
+  seen in the dark. When they faded away it was "awkward that the rocks disappear out of nowhere", so now the fog can be seen coming in. It closes again a few seconds after the light has moved on, and there's no other way to look (the owner: "my idea was that the light would cut
+  through the fog"): for a day a tap parted it and holding the light didn't. A clean lens keeps it open twice as long. From night 7 more of it drifts in (`src/fog.js`), which parts in the same way, and that's the only fog that the forecast is about. The icy sea has none.
+- **Fog hides the rocks, and nothing else** (the owner's idea, 29 December 2026, over rocks that stay visible and boats that can't see the light in there). It used to be only a picture, and the owner couldn't tell what it was for. So the sea is clear when a
+  night starts, and a boat that's about to hit something still says so. Anything new that sits on a rock is drawn over the fog (`drawOnRock`, `src/view.js`).
+- **What the fog does to how hard it is** (`npm run odds -- veils`): for a player more like a person, about 19, 28 and 50% of runs get home on a phone upright, sideways and on a computer, against 28, 34 and 66% without it, and 4, 9 and 18% for one who takes no notice of what
+  the light shows. First runs, with everything broken, get as far as they did. Shining it ahead before leading a boat on made no difference that wasn't chance.
+  A warning lens and a clean lens open more of it, for longer (`FLEES` and `CLEAN`). Without that a warning light, which is behind the boats and never shows what's ahead, got about half as many runs home as the clear lens, and cleaning the lens saved no boats at all.
   The patches get smaller when there are more rocks, and stay apart (`layVeils`): at one size, seven of them were one cloud over the whole sea, and nobody could tell where a rock was.
 - **An upgrade that takes leading is measured over whole runs too** (`npm run odds -- runs`). `-- upgrades` starts with a decoy and a lightship already
   in place, so it leaves out what it costs to take them there.

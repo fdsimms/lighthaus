@@ -67,8 +67,8 @@ test("what's done about a danger takes one off how much of it there is, tonight 
       assert.equal(much(g, danger), before - 1);
     }
     startNight(g);
-    // The fog is still there, and the light shows what's in it (fog.test.js).
-    if (danger === "fog") assert.ok(g.fog.length);
+    // The fog still drifts in, and the light opens more of it, for longer (veil.test.js).
+    if (danger === "fog") assert.ok(g.fog.some((bank) => !bank.home));
     g.mode = "ashore";
     getReady(g);
     assert.deepEqual(g.eased, {});
@@ -100,7 +100,7 @@ test("fed three days in a row, the monster leaves boats alone for the rest of th
   assert.equal(doJob(missed, "dock").fed, 1);
   let pirates = 0;
   // About one ship every four nights: help, and not the end of pirates.
-  for (let seed = 1; seed <= 25; seed++) {
+  for (let seed = 1; seed <= 50; seed++) {
     const game = newGame(placeFor(...WINDOWS.computer), seeded(seed));
     Object.assign(game, { night: 6, endless: true, tamed: true });
     startNight(game);
@@ -109,7 +109,7 @@ test("fed three days in a row, the monster leaves boats alone for the rest of th
       if (one.what === "piratesWrecked" && one.by === "monster") pirates++;
     }
   }
-  assert.ok(pirates > 3, `it only got ${pirates} pirate ships in 25 nights`);
+  assert.ok(pirates > 5, `it only got ${pirates} pirate ships in 50 nights`);
 });
 
 test("the garden gives more the longer it grows, up to three days", () => {

@@ -2,7 +2,7 @@
 // Nothing here draws or touches the page, so the tests can play whole nights of it.
 import { comeOut, goIn, moveKeeper, newKeeper } from "./island.js";
 import { shore } from "./place.js";
-import { hasVeils, isParted, layVeils, moveVeils, newParted, partOn, resettle } from "./veil.js";
+import { isParted, layVeils, moveVeils, newParted, partOn, resettle } from "./veil.js";
 import { inFog, moveFog, rollIn } from "./fog.js";
 import { isOn, morePirates, much } from "./forecasts.js";
 import { breakIce, freeze, freezesAt, iceNight, ICE_NIGHTS, isShut, moveIce, refreeze, sendBerg } from "./ice.js";
@@ -49,7 +49,7 @@ export function moveTo(game, place) {
  * upgrades that earlier runs added. `homes` is how many keepers have sailed home (home.js). `people` moved in during earlier runs, and
  * `newcomers` are the ones of them who haven't been met by day yet (people.js). `icy` is the test with the ice and the whales (ice.js).
  */
-export function newGame(place, random = Math.random, { best = 0, found = [], letters = 0, homes = 0, people = [], newcomers = [], coat = null, broken = [], lens = "clear", veiled = 0, icy = false } = {}) {
+export function newGame(place, random = Math.random, { best = 0, found = [], letters = 0, homes = 0, people = [], newcomers = [], coat = null, broken = [], lens = "clear", veiled = true, icy = false } = {}) {
   const game = {
     place, random, best, found, homes, coat, icy,
     mode: "ashore", // ashore, play, pause, sailing (home) or over
@@ -70,7 +70,7 @@ export function newGame(place, random = Math.random, { best = 0, found = [], let
     aim: { x: place.W * 0.45, y: place.horizon + (place.H - place.horizon) * 0.35 },
     broken: knownBroken(broken), // what's still to be repaired (ruin.js). It lasts from one run to the next
     lens: knownLens(lens), // what he put in the lamp for this run (lens.js)
-    veiled, parted: null, cut: 0, // from which night on there's fog on the rocks, where the light has parted it, and how far through it is, from 0 to 1 (veil.js)
+    veiled, parted: null, cut: 0, // whether there's fog on the rocks from night 2 on, where the light has parted it, and how far through it is, from 0 to 1 (veil.js)
     swing: null, // with rusty gears: where the light really is, and how fast it's going
     unloading: 0, unloads: null, // at a broken dock: how long it's still taken, and by which boat
     shining: false, // the player is holding the light on
@@ -129,7 +129,7 @@ export function startNight(game, dusk = 0) {
   game.dueGuests = comingTonight(game, game.due.at(-1));
   game.fog = rollIn(game);
   game.fog.unshift(...layVeils(game));
-  game.parted = hasVeils(game) ? newParted(place) : null;
+  game.parted = newParted(place);
 }
 
 /** None of the other dangers come here. */
@@ -194,8 +194,8 @@ function isLit(game, { x, y }) {
   return game.lit && lights(game).some((at) => ((x - at.x) / size.x) ** 2 + ((y - at.y) / size.y) ** 2 < 1);
 }
 
-/** Whether the fog hides this rock. The light parts it on nights with fog on the rocks (veil.js), and otherwise a clean lens shows the ones that the light is on. */
-export const isHidden = (game, rock) => inFog(game, rock.x, rock.y) && !(hasVeils(game) ? isParted(game, rock.x, rock.y - 3) : game.eased.fog && isLit(game, rock));
+/** Whether the fog hides this rock. The light parts it (veil.js). */
+export const isHidden = (game, rock) => inFog(game, rock.x, rock.y) && !isParted(game, rock.x, rock.y - 3);
 
 /** How long everything that sails stands still for the bell. It still turns, so this is the time to point a boat the right way. */
 export const BELL = 5;

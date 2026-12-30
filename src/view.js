@@ -811,11 +811,10 @@ export function makeView(canvas, icy = false) {
     return patterns[color];
   }
   /**
-   * It covers the rocks, and everything else that's in it is drawn again on top. In the light it's bright, and hides them just as well, unless the lens
-   * is clean. Then there's only a little of it left there. On nights with fog on the rocks, there's none where the light has parted it (veil.js).
+   * It covers the rocks, and everything else that's in it is drawn again on top. There's none where the light has parted it (veil.js).
    */
   function drawFog(p, game, isLit = false) {
-    const { fog, clock, dawn, place, parted } = game, t = calm.matches ? 0 : clock, clear = isLit && !!game.eased.fog && !parted;
+    const { fog, clock, dawn, place } = game, t = calm.matches ? 0 : clock;
     if (!fog.length) return;
     // In strips two pixels high, with round ends that hardly move. It's light on top and dark underneath, and `from` and `to` say which part gets a color.
     const strips = (bank, wide, color, from = -1, to = 1, some = () => true) => {
@@ -826,14 +825,13 @@ export function makeView(canvas, icy = false) {
         if (at <= place.horizon || half < 3 || (j * 2) / ry < from || (j * 2) / ry > to || !some(j)) continue;
         const [left, right] = [0.62, 0.83].map((k, i) => half + Math.sin(j * k + seed * (i + 2)) * 3 + Math.sin(j * 1.9 + seed) + Math.sin(t * 0.5 + j * 0.5 + seed) * 1.2);
         const edge = Math.round(x - left), long = Math.round(left + right);
-        if (parted) whereFoggy(game, edge, at, long, (start, much) => p.fillRect(start, at, much, 2));
-        else p.fillRect(edge, at, long, 2);
+        whereFoggy(game, edge, at, long, (start, much) => p.fillRect(start, at, much, 2));
       }
     };
     const [thin, body, streak] = isLit ? ["#8fa9bd", "#b7c0c4", "#d9dacb"] : ["#46568c", "#5a6a9f", "#6b7bb0"], much = 1 - dawn;
     p.globalAlpha = 0.5 * much;
     for (const bank of fog) strips(bank, 1.14, thin, -1.2, 1.2);
-    p.globalAlpha = (clear ? 0 : 1) * much;
+    p.globalAlpha = much;
     for (const bank of fog) strips(bank, 1, body);
     for (const bank of fog) {
       strips(bank, 0.98, dotted(streak), -1, -0.3);
@@ -844,7 +842,7 @@ export function makeView(canvas, icy = false) {
     }
     p.globalAlpha = 1;
     const near = ({ x, y }) => [[0, 0], [0, -10], [-9, 0], [9, 0]].some(([dx, dy]) => inFog(game, x + dx, y + dy, 1.14));
-    if (!clear) for (const rock of game.rocks) if (near(rock)) drawOnRock(p, game, rock, isLit);
+    for (const rock of game.rocks) if (near(rock)) drawOnRock(p, game, rock, isLit);
     things(p, game, isLit || dawn > 0.5, [...game.boats, ...game.specials, ...game.pirates, ...game.monsters, ...game.adrift, ...game.drift, ...game.under, ...game.boarding].filter((o) => near(o.boat ?? o.grabbed ?? o)));
   }
 
