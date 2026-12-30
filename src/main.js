@@ -6,16 +6,18 @@ import { FEATS } from "./feats.js";
 import { makeFeel } from "./feel.js";
 import { DANGERS, isOn, much, pickForecast } from "./forecasts.js";
 import { hintFor } from "./hint.js";
-import { DANGER_ICONS, ICONS, UPGRADE_ICONS } from "./pictures.js";
+import { DANGER_ICONS, ICONS, LENS_ICONS, UPGRADE_ICONS } from "./pictures.js";
 import { ICE_TITLE, ICE_TONIGHT, ICE_WORDS, iceTell } from "./icewords.js";
 import { goHome, LAST_NIGHT, LEAVING, shipIsIn, stay } from "./home.js";
 import { isAt, walk, walkTo } from "./island.js";
 import { hasCoat, note } from "./log.js";
+import { isBroken } from "./ruin.js";
+import { LENSES } from "./lens.js";
 import { openLetter, openLog } from "./logpage.js";
 import { makeMenu } from "./menu.js";
 import { dangerOf, sceneOf } from "./mood.js";
 import { playMusic } from "./music.js";
-import { DYNAMITE, GIFTS, NEW, OWN_BOATS, SIRENS, TOOL_WORDS, TRIED, WELCOME } from "./nightwords.js";
+import { DYNAMITE, GIFTS, LIT_BY, NEW, OWN_BOATS, SIRENS, TOOL_WORDS, TRIED, WELCOME } from "./nightwords.js";
 import { FOLK, isAboard, isAfloat, isGone, isIn, nameOf } from "./peoplewords.js";
 import { placeFor } from "./place.js";
 import { nightTally, runTally } from "./results.js";
@@ -77,8 +79,12 @@ function jot(one) {
 
 // ===== Words =====
 let told = []; // the ones that were explained in this run
-/** What's different with an upgrade that's only there to try. Said before anything else, because it changes what to do. */
+/** What's different with this lens, or with an upgrade that's only there to try. Said before anything else, because it changes what to do. */
 function whatsTried() {
+  if (LIT_BY[game.lens] && !isBroken(game, "lens") && !told.includes(game.lens)) {
+    told.push(game.lens);
+    return LIT_BY[game.lens];
+  }
   const id = TRIALS.find((one) => has(game, one) && !told.includes(one));
   if (id) told.push(id);
   return TRIED[id];
@@ -637,10 +643,10 @@ function pause() {
     if (game.mode === "pause") game.mode = "play";
     sea.focus({ preventScroll: true });
   };
-  const list = Object.keys(game.has), kept = testing ? [] : [night ? `If you leave now, night ${game.night} starts over when you come back.` : "You can leave now and go on from here later."];
+  const lens = isBroken(game, "lens") || game.lens === "clear" ? [] : [LENS_ICONS[game.lens] + LENSES[game.lens].name], list = [...lens, ...Object.keys(game.has).map((id) => UPGRADE_ICONS[id] + UPGRADES[id].name)], kept = testing ? [] : [night ? `If you leave now, night ${game.night} starts over when you come back.` : "You can leave now and go on from here later."];
   const sheet = sheets.open({
     name: "pause", title: "Paused", back: on,
-    html: `<p>${[`It's ${night ? "night" : "day"} ${game.night}, and you've brought in ${many(game.saved, "boat")}.`, ...kept].join("\n")}</p>${list.length ? `<div class="names">${list.map((id) => `<span>${UPGRADE_ICONS[id]}${UPGRADES[id].name}</span>`).join("")}</div>` : ""}`,
+    html: `<p>${[`It's ${night ? "night" : "day"} ${game.night}, and you've brought in ${many(game.saved, "boat")}.`, ...kept].join("\n")}</p>${list.length ? `<div class="names">${list.map((one) => `<span>${one}</span>`).join("")}</div>` : ""}`,
     buttons: [["Keep going", on], ["Settings", () => openSettings(sheets, { sounds }), "ghost"], testing ? ["Pick another night", setUpAgain, "ghost"] : ["Title screen", showMenu, "ghost"]],
   });
 }

@@ -4,6 +4,8 @@
 // 2026, over permanent boosts, which would make the first nights too easy after a few runs). Runs may keep other things too (30 December 2026; ruin.js).
 // What each one does is in sea.js, where `has` asks how many of it the player holds.
 
+import { isWarning } from "./lens.js";
+
 /**
  * `from` is the first night it's any use on.
  * `needs` is what it's made of in the shed (day.js).
@@ -32,7 +34,6 @@ export const UPGRADES = {
   rescue: { name: "Rescue boat", does: "Once a night, lead it to sailors in the water and back.", needs: ["plank", "rope", "iron"], from: 2, hidden: true },
   decoy: { name: "Decoy boat", does: "Pirates chase it into rocks, or take it and leave. It stays out.", needs: ["plank", "plank", "rope"], from: 3, hidden: true },
   lightship: { name: "Lightship", does: "Send it out, and it stays. Two boats a night can wait at it.", needs: ["plank", "plank", "glass"], from: 2, hidden: true },
-  warning: { name: "Warning light", does: "Boats, pirates and sea monsters flee from it. Your own boats don't.", trial: true },
   giant: { name: "Giant lamp", does: "Twice as wide, and it shows boats the rocks. It uses 3 times the oil.", trial: true },
   heavy: { name: "Full holds", does: "Boats bring 8 supplies instead of 4, but they're slow to turn.", trial: true },
   blast: { name: "Big blast", does: "It reaches twice as far, and the rocks stay gone. That brings pirates.", needs: ["iron", "glass"], from: 3, trial: true, with: "dynamite" },
@@ -47,8 +48,8 @@ export const has = (game, id) => game.has[id] ?? 0;
 /** Only the ones there are, for a list that was kept by another version of the game. */
 export const known = (ids) => [...new Set(Array.isArray(ids) ? ids : [])].filter((id) => IDS.includes(id));
 
-/** Once the sea monster is on the keeper's side (day.js), nothing has to scare it away. */
-const canHave = (game, id) => !has(game, id) && !(id === "red" && game.tamed);
+/** Nothing more has to scare the sea monster away once it's on the keeper's side (day.js), or with a warning lens. */
+const canHave = (game, id) => !has(game, id) && !(id === "red" && (game.tamed || isWarning(game)));
 
 /** Up to `count` different ones out of a list, in any order. */
 function some(game, ids, count) {

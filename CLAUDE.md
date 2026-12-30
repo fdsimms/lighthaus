@@ -78,9 +78,9 @@ build step: keep it that way unless the owner says otherwise.
 - **Without oil the light goes out, again and again** (`GUTTERS`, `src/sea.js`; the owner's point, 30 December 2026). It used to get small instead, and that was "almost advantageous": no oil all night lost no more boats than a full tank. Oil
   hardly ever runs out (1 or 2% of the time) unless the tank leaks, so more of it isn't a reward. With a giant lamp it does most nights.
 - **Sailors who are picked up bring 3 supplies, and a boat 4** (`CREW`, `src/supplies.js`; it was 2 until 30 December 2026). With the smaller light, going to get them cost as much as they brought.
-- **Five upgrades are only on the test page** (`TRIALS`, `src/upgrades.js`; 29 December 2026), to find out whether a run that plays another way stays fun for longer than one that's only
+- **Four upgrades are only on the test page** (`TRIALS`, `src/upgrades.js`; 29 December 2026), to find out whether a run that plays another way stays fun for longer than one that's only
   safer. The owner tries them before anything else is built on them. For a player more like a person, only half as many runs get home with the giant lamp, since the light that it doubles got smaller
-  (30 December 2026), and a few less with the warning light. Full holds are too good as they are: 81 to 100% get home instead of 24 to 56%, and one or two more pirate ships a night didn't change that.
+  (30 December 2026). Full holds are too good as they are: 81 to 100% get home instead of 24 to 56%, and one or two more pirate ships a night didn't change that.
 - **Dynamite has a set of its own there** (`blast` and `kegs`, both `with: "dynamite"`; the owner's pick, 29 December 2026): a big blast takes everything around it, and each pirate ship that's wrecked
   leaves a keg. The catch is that rocks which are blown up stay gone for the run, that they're also where pirates get wrecked, and that one more pirate ship a night comes for every 4 of them (`morePirates`, `src/forecasts.js`).
   Without that catch dynamite made the game "hazardless" once already. If it moves into the game, `cleared` has to go in `runOf` and `cleanRun` (`src/saves.js`). With the set, dynamite only goes when it's pressed and dragged,
@@ -91,6 +91,11 @@ build step: keep it that way unless the owner says otherwise.
   about supplies (tank, dock). When the tank only ran dry and the dock only turned boats around, they cost hardly any boats, and making both worse was tedious: 20 turns a night. For a player more like a person, a first run gets to about
   night 4, and by the third or fourth it's like any other run (`npm run odds -- ruin`).
 - **What's still broken is kept outside the run** (`broken`, `src/saves.js`), like the people are, and only a repair changes it. A run also keeps what's broken in it, because one from before the ruin has nothing broken.
+- **A lens is another way to play a whole run, and never a better one** (`src/lens.js`; the owner's pick, 30 December 2026). Once everything is repaired every run played the same, so the keeper is to pick one before each run: clear, warning (what was
+  a trial upgrade before, and boats flee from it) or twin (two lights). It's only on `test.html` so far, where the owner finds out whether they're fun. As many runs have to get home with each, more or less (`npm run odds -- lenses`): on a phone upright,
+  sideways and on a computer it's 18, 38 and 61% with the clear one, 21, 33 and 53% with the warning one, and 19, 29 and 55% with the twin one. One more boat a night made any of them far too good (60 to 97%). With the twin lens a boat holds on to the
+  light it saw first (`holdOn`, `src/sea.js`), and dots in that light's color show which: when boats went by the closer one, no run got home. If they move into the game, `lens` has to go in `runOf` and `cleanRun` (`src/saves.js`), and the
+  Red lens upgrade needs another name.
 - **The ruin has to look like one from far away** (`src/decay.js`; the owner's point, 30 December 2026: "even a little more dilapidated"). So its outline is broken, not only its paint: half the lamp's roof, bites out of the tower, a roof that sags. Each repair
   takes some of that away.
 - **Help that takes no time never takes a whole danger away** (the owner's point, 30 December 2026: "no pirates coming is HUGE"). With the pirate's help there were none all night, so picking "more pirates" got rid of the other danger and then of

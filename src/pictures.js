@@ -651,8 +651,13 @@ export const UPGRADE_ICONS = {
   // The ones that are only on the test page so far.
   blast: icon([".....r......", ".r...g...r..", "..gr.gg.rg..", "...gggggg...", "..rgccccgr..", "rgggccccgggr", "..rgccccgr..", "...gggggg...", "..gr.gg.rg..", ".r...g...r..", ".....r......"]),
   kegs: icon(["......gg....", ".....c..g...", "..rrrrrrrr..", ".rrrrrrrrdd.", ".cccccccccc.", ".rrrrrrrrdd.", ".rrrrrrrrdd.", ".cccccccccc.", "..rrrrrrdd..", "ss..ss..ss.."]),
-  warning: icon(["c..........c", ".c..rrrr..c.", "...rccccr...", "..rccccccr..", "..rccsscccr.", "..rccsscccr.", "..rccccccr..", "...rccccr...", ".c..rrrr..c.", "c..........c"]),
   giant: icon(["..g..gg..g..", "...g....g...", "g...cccc...g", "..gccccccg..", "..cccccccc..", "gccccccccccg", "gccccccccccg", "..cccccccc..", "..gccccccg..", "g...cccc...g", "...g....g...", "..g..gg..g.."]),
   heavy: icon(["....tttt....", "....tbbt.gg.", ".tttttttt.oo", ".tbbttbbtggg", ".tbbttbbtooo", ".ttttttttggg", "rrrrrrrrrrrr", ".rccccccccr.", "..rrrrrrrr..", "ss..ss..ss.."]),
   lightship: icon(["....gggg....", "....gccg....", "....gggg....", ".....cc.....", "...cccccc...", ".....cc.....", "rrrrrrrrrrrr", ".rccrccrccr.", "..rrrrrrrr..", "ss..ss..ss.."]),
+};
+/** The lenses (lens.js). */
+export const LENS_ICONS = {
+  clear: icon(["...cccccc...", "..cssssssc..", ".csscsssssc.", "csscsssssssc", "cscssssssssc", "cssssssssssc", "cssssssssssc", "cssssssssssc", "csssssssswsc", ".cssssswwsc.", "..cssssssc..", "...cccccc..."]),
+  warning: icon(["c..........c", ".c..rrrr..c.", "...rccccr...", "..rccccccr..", "..rccsscccr.", "..rccsscccr.", "..rccccccr..", "...rccccr...", ".c..rrrr..c.", "c..........c"]),
+  twin: icon(["............", ".ccc....ccc.", "csssc..csssc", "scsssccscsss", "csssscssssss", "cssssccsssss", "cssssccssssc", "csssscssssss", "sssswccssssw", "csswc..csswc", ".ccc....ccc.", "............"]),
 };

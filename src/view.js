@@ -14,6 +14,7 @@ import { adriftOn, blinded, boatPicture, cargoes, catches, isFarOut, keeperOf, l
 import { shore } from "./place.js";
 import { drawScenery } from "./scenery.js";
 import { ADRIFT, blastOf, BOARDING, brightness, DOCK_LAMP, DUSK, GRIP, hasRoom, HOLDS_ON, isCalled, isDragged, isGiant, isHidden, isUp, LIGHTSHIP, lights, pool, REACH, seenFrom, singing, SINKING, UNDER } from "./sea.js";
+import { isTwin, isWarning } from "./lens.js";
 import { isBroken, UNLOADS } from "./ruin.js";
 import { calm } from "./settings.js";
 import { cloudsOf, coastOf, drawClouds, drawSun, glow as shine, milkyWay, MOON, moonAt, sunsetAt } from "./sky.js";
@@ -29,6 +30,8 @@ const ease = (t, from, to) => {
   return k * k * (3 - 2 * k);
 };
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
+/** The two lights of a twin lens, so that it's clear which one a boat goes to. */
+const TWIN = ["#ffe896", "#8ff0bd"];
 
 const SPLASHES = {
   wreck: { count: 14, colors: ["#7a4630", "#c98a55", "#dfe8ff"], wide: 0, x: 16, up: [4, 24], long: [0.6, 1.3] },
@@ -638,13 +641,14 @@ export function makeView(canvas, icy = false) {
   }
 
   // ===== The light =====
-  /** With a cracked lens there are two, and each has its own beam, its own ring and its own piece of the lit sea. */
+  /** With a cracked or a twin lens there are two, and each has its own beam, its own ring and its own piece of the lit sea. */
   function drawLight(game) {
     const { clock, place } = game, { tower, lamp, W, horizon } = place, { pool: { x: rx, y: ry }, seen } = size, all = lights(game, ry / POOL);
-    const pushes = has(game, "warning"), beam = pushes ? "#a9dcff" : isGiant(game) ? "#fff6d8" : "#ffe896", bright = isGiant(game) ? 1.5 : 1;
-    for (const aim of all) {
+    const pushes = isWarning(game), beam = pushes ? "#a9dcff" : isGiant(game) ? "#fff6d8" : "#ffe896", bright = isGiant(game) ? 1.5 : 1;
+    const twin = isTwin(game);
+    for (const [i, aim] of all.entries()) {
       const far = Math.hypot(aim.x - tower, aim.y - lamp) || 1, px = -(aim.y - lamp) / far, py = (aim.x - tower) / far;
-      g.fillStyle = beam;
+      g.fillStyle = twin ? TWIN[i] : beam;
       for (const wide of [1, 0.55]) {
         const r = wide / Math.sqrt((px / rx) ** 2 + (py / ry) ** 2);
         g.globalAlpha = glow * 0.15 * bright;
@@ -666,7 +670,7 @@ export function makeView(canvas, icy = false) {
         }
       };
       ring(1, 0.35);
-      // A warning light sends rings out, because it pushes.
+      // A warning lens sends rings out, because it pushes.
       if (pushes) for (const late of [0, 0.5]) {
         const t = calm.matches ? 0.3 + late * 0.7 : (clock * 0.55 + late) % 1;
         ring(0.42 + t * 0.56, 0.85 * Math.sin(Math.PI * t));
@@ -681,6 +685,12 @@ export function makeView(canvas, icy = false) {
       lit.globalAlpha = has(game, "red") ? 0.34 : 0.22;
       lit.fillStyle = has(game, "red") ? "#ff3048" : "#7cc8ff";
       lit.fillRect(0, 0, W, place.H);
+      lit.globalAlpha = 1;
+    }
+    if (twin) {
+      lit.globalAlpha = 0.34;
+      lit.fillStyle = TWIN[1];
+      lit.fillRect(all[1].x - rx * 1.3, all[1].y - ry * 1.3, rx * 2.6, ry * 2.6);
       lit.globalAlpha = 1;
     }
     frost?.draw(lit, true);
@@ -1017,6 +1027,18 @@ export function makeView(canvas, icy = false) {
       if (own.led) for (let d = 12 + ((calm.matches ? 0 : clock * 14) % 6); d < far; d += 6) g.fillRect(fine(own.x + (dx / far) * d), fine(own.y + (dy / far) * d), 2, 1);
     }
   }
+  /** With a twin lens: which of the two lights each of them goes to, in the color of that light. */
+  function drawHeld(game) {
+    if (!isTwin(game) || !game.lit) return;
+    const all = lights(game);
+    for (const ship of [...game.boats, ...game.pirates, ...game.specials]) {
+      const at = all[ship.holds];
+      if (!at || ship.sunk || ship.docked || ship.towed || ship.loaded || isDragged(game, ship)) continue;
+      const dx = at.x - ship.x, dy = at.y - ship.y, far = Math.hypot(dx, dy);
+      g.fillStyle = TWIN[ship.holds];
+      for (let d = 10 + ((calm.matches ? 0 : game.clock * 10) % 4); d < far - 2; d += 4) g.fillRect(fine(ship.x + (dx / far) * d), fine(ship.y + (dy / far) * d), 2, 1);
+    }
+  }
   /** Its lamp, how far that shines while there's room at it, and the ropes of the boats that are there. */
   function drawLightship(game) {
     const { place, specials, clock } = game;
@@ -1074,11 +1096,12 @@ export function makeView(canvas, icy = false) {
   }
 
   function drawLamp(game, { much }) {
-    const { mode, place: { tower, lamp } } = game, pushes = has(game, "warning"), giant = isGiant(game);
+    const { mode, place: { tower, lamp } } = game, pushes = isWarning(game), giant = isGiant(game);
     if (mode === "over") return;
     g.globalAlpha = 1 - much;
     g.fillStyle = glow > 0.4 ? pushes ? "#e6f6ff" : "#fffbe0" : "#c98f4a";
     g.fillRect(tower - 3, lamp - 3, 7, 8);
+    if (isTwin(game)) g.fillStyle = "#3a2c4e", g.fillRect(tower, lamp - 3, 1, 8);
     if (isBroken(game, "lens")) {
       g.fillStyle = "#5f4a5e";
       for (const [x, y] of CRACK) g.fillRect(tower + x, lamp + y, 1, 1);
@@ -1137,7 +1160,7 @@ export function makeView(canvas, icy = false) {
     drawLamp(game, day);
     if (!evening && !dawn) drawDockLamp(game);
     if (!evening && !dawn) drawLightship(game);
-    if (!evening && !dawn) drawLed(game);
+    if (!evening && !dawn) drawHeld(game), drawLed(game);
     drawWayIn(game, clock);
     if (day.much < 1) drawKeeper(g, game);
     if (day.much) daylight.tinted(g, day.hour, 0, (p) => drawKeeper(p, game, true), day.much);

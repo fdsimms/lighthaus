@@ -8,7 +8,8 @@ import { breakIce, freeze, freezesAt, iceNight, ICE_NIGHTS, isShut, moveIce, ref
 import { NOTHING_YET } from "./day.js";
 import { getReady, LAST_NIGHT, moveShip, shipBerth } from "./home.js";
 import { comingTonight, moveIn, PEOPLE } from "./people.js";
-import { beside, DRIPS, isBroken, knownBroken, swingOn, TURNED, UNLOADS } from "./ruin.js";
+import { hasTwo, isTwin, isWarning, knownLens, secondLight, WARNS } from "./lens.js";
+import { DRIPS, isBroken, knownBroken, swingOn, TURNED, UNLOADS } from "./ruin.js";
 import { boatsOn, bring, cargo, counted, drop, isLost, needs, startsWith } from "./supplies.js";
 import { findNew, has } from "./upgrades.js";
 
@@ -46,7 +47,7 @@ export function moveTo(game, place) {
  * upgrades that earlier runs added. `homes` is how many keepers have sailed home (home.js). `people` moved in during earlier runs, and
  * `newcomers` are the ones of them who haven't been met by day yet (people.js). `icy` is the test with the ice and the whales (ice.js).
  */
-export function newGame(place, random = Math.random, { best = 0, found = [], letters = 0, homes = 0, people = [], newcomers = [], coat = null, broken = [], icy = false } = {}) {
+export function newGame(place, random = Math.random, { best = 0, found = [], letters = 0, homes = 0, people = [], newcomers = [], coat = null, broken = [], lens = "clear", icy = false } = {}) {
   const game = {
     place, random, best, found, homes, coat, icy,
     mode: "ashore", // ashore, play, pause, sailing (home) or over
@@ -66,6 +67,7 @@ export function newGame(place, random = Math.random, { best = 0, found = [], let
     stopped: 0, // how long the boats still stand still after the bell
     aim: { x: place.W * 0.45, y: place.horizon + (place.H - place.horizon) * 0.35 },
     broken: knownBroken(broken), // what's still to be repaired (ruin.js). It lasts from one run to the next
+    lens: knownLens(lens), // what he put in the lamp for this run (lens.js)
     swing: null, // with rusty gears: where the light really is, and how fast it's going
     unloading: 0, unloads: null, // at a broken dock: how long it's still taken, and by which boat
     shining: false, // the player is holding the light on
@@ -166,19 +168,19 @@ const guttersOut = ({ oil, dry }) => oil <= 0 && dry % (GUTTERS.on + GUTTERS.off
 export const brightness = (game) => (game.lit ? (game.oil <= 0 && guttersOut({ oil: 0, dry: game.dry + 0.45 }) ? 0.5 : 1) : 0);
 /** How far away boats see the light. */
 export function seenFrom(game) {
-  const size = lightSize(game);
+  const size = lightSize(game) * (isWarning(game) ? WARNS : 1);
   return { x: 52 * size, y: 34 * size };
 }
 
 /** The light doesn't leave the sea. */
 const onWater = (place, { x, y }) => ({ x: clamp(x, 4, y > place.top ? shore(place, y) + 6 : place.edge + 4), y: clamp(y, place.horizon + 4, place.H - 4) });
 /**
- * Where the light is: where it's pointed, unless the gears are rusty, and a second one with a cracked lens (ruin.js). The one that's pointed comes first.
+ * Where the light is: where it's pointed, unless the gears are rusty (ruin.js), and a second one with a cracked or a twin lens (lens.js). The one that's pointed comes first.
  * The view gives a `size` of its own, because there the light gets wider slowly.
  */
 export function lights(game, size = lightSize(game)) {
   const { place, aim, swing } = game, one = isBroken(game, "gears") && swing ? onWater(place, swing) : aim;
-  return isBroken(game, "lens") ? [one, onWater(place, beside(place, one, size))] : [one];
+  return hasTwo(game) ? [one, onWater(place, secondLight(game, one, size))] : [one];
 }
 
 /** Whether the light is on this. */
@@ -256,6 +258,7 @@ export function step(game, dt) {
 
   Object.assign(game.aim, onWater(game.place, game.aim));
 
+  if (game.mode === "play" && isTwin(game)) for (const one of [...game.boats, ...game.pirates, ...game.specials]) holdOn(game, one);
   if (game.mode === "play") for (const boat of game.boats) sail(game, boat, dt, happened);
   if (game.mode === "play") hitEachOther(game, happened);
   if (game.mode === "play") pickUp(game, dt, happened);
@@ -922,13 +925,25 @@ function offFrom(game, boat, at) {
   const far = seenFrom(game);
   return ((boat.x - at.x) / far.x) ** 2 + ((boat.y - at.y) / far.y) ** 2;
 }
-/** With two of them, everything out there goes by the one that's closer to it. */
-const closestLight = (game, boat) => lights(game).reduce((best, at) => (offFrom(game, boat, at) < offFrom(game, boat, best) ? at : best));
+/** With two of them, everything out there goes by the one that's closer to it, unless it's holding on to one (`holdOn`). */
+const closestLight = (game, boat) => {
+  const all = lights(game);
+  return all[boat.holds] ?? all.reduce((best, at) => (offFrom(game, boat, at) < offFrom(game, boat, best) ? at : best));
+};
+/** With a twin lens a boat stays with the light it saw first, until it can't see that one anymore. So two boats can be led at once without crossing over. */
+function holdOn(game, boat) {
+  if (!isTwin(game) || !game.lit) return void (boat.holds = null);
+  const all = lights(game), sees = (at) => offFrom(game, boat, at) < 1;
+  if (all[boat.holds] && sees(all[boat.holds])) return;
+  boat.holds = null;
+  const at = closestLight(game, boat);
+  if (sees(at)) boat.holds = all.findIndex(({ x, y }) => x === at.x && y === at.y);
+}
 
-/** Where the light makes something go: right to it, or straight away from a warning light. */
+/** Where the light makes something go: right to it, or straight away from a warning lens. */
 function goalOf(game, boat) {
   const at = closestLight(game, boat);
-  return has(game, "warning") ? { x: boat.x * 2 - at.x, y: boat.y * 2 - at.y } : at;
+  return isWarning(game) ? { x: boat.x * 2 - at.x, y: boat.y * 2 - at.y } : at;
 }
 /** Turns something there, unless it's that `close` already. */
 function toLight(game, boat, close, rate, dt) {
@@ -1324,7 +1339,7 @@ function moveMonsters(game, dt, happened) {
   for (const m of game.monsters) {
     const was = isUp(m);
     m.t += dt;
-    if ((has(game, "red") || has(game, "warning")) && m.t < m.rise && isLit(game, m)) {
+    if ((has(game, "red") || isWarning(game)) && m.t < m.rise && isLit(game, m)) {
       m.lit = (m.lit ?? 0) + dt;
       if (m.lit > SCARED) happened.push({ what: "scared", x: m.x, y: m.y });
     }

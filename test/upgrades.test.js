@@ -584,8 +584,8 @@ test("with life rings sailors wait all night, and a boat reaches them from farth
   }
 });
 
-test("a red lens scares a monster away while there are only bubbles, and so does a warning light", () => {
-  for (const [has, scares] of [[{}, false], [{ red: 1 }, true], [{ warning: 1 }, true]]) {
+test("a red lens scares a monster away while there are only bubbles", () => {
+  for (const [has, scares] of [[{}, false], [{ red: 1 }, true]]) {
     const g = quiet(has);
     Object.assign(g, { monsters: [{ x: 80, y: 120, rise: 3, stay: 3, t: 0, nextBubble: 9 }], shining: true, aim: { x: 80, y: 120 } });
     const all = run(g, 3.2);
@@ -661,35 +661,6 @@ test("the ones to try are never offered or found in a run, and say what they do 
     g.found = [];
     for (let i = 0; i < hidden.length; i++) findNew(g, true);
     assert.ok(!g.found.some((id) => TRIALS.includes(id)));
-  }
-});
-
-test("boats and pirates sail away from a warning light, and the player's own boats still follow it", () => {
-  const g = quiet({ warning: 1, rescue: 1 }), y = g.place.horizon + 45, rock = { x: 122, y, r: 6 };
-  Object.assign(g, { rocks: [rock], shining: true, aim: { x: 80, y } });
-  const boat = boatAt(g, 60, y), ship = Object.assign(piratesAt(g, 103, y), { a: 0 });
-  g.specials.push({ kind: "rescue", x: 80, y: y + 17, a: 0, left: false, speed: 12, age: 9, seen: 0, sunk: 0, aboard: 0, guests: [], rocking: 0, gone: false });
-  const [own] = g.specials, all = run(g, 5);
-  assert.ok(boat.x < 45, `${boat.x}`);
-  assert.ok(own.y < y + 14, `${own.y}`);
-  assert.ok(ship.sunk && all.some((e) => e.what === "piratesWrecked"), "they flee onto the rock behind them");
-});
-
-test("a warning light on a rock keeps a boat off it", () => {
-  const sunk = (has) => {
-    const g = quiet(has), y = g.place.horizon + 45;
-    Object.assign(g, { rocks: [{ x: 90, y, r: 6 }], shining: true, aim: { x: 90, y } });
-    const boat = boatAt(g, 45, y + 3);
-    run(g, 6);
-    return boat.sunk > 0;
-  };
-  assert.deepEqual([sunk({}), sunk({ warning: 1 })], [true, false]);
-});
-
-test("the night can be won by pushing the boats, about as well as by leading them", () => {
-  for (const size of Object.values(WINDOWS)) {
-    const lost = (has) => shareLost({ night: 5, size, has, play: (g) => leads(g) }, 25);
-    assert.ok(lost({ warning: 1 }) < lost({}) + 0.12);
   }
 });
 

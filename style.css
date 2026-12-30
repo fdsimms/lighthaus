@@ -611,6 +611,10 @@ button:is(.card, .make):not(:disabled):active {
 .picks.all {
   margin-top: 8px;
 }
+.picks.one {
+  grid-template-columns: auto;
+  justify-content: start;
+}
 .setup .why {
   margin: 0 0 10px;
 }

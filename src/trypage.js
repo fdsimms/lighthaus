@@ -1,6 +1,8 @@
 // What's on the test page before a night: everything there is to pick. What the choices do is in trying.js.
 import { faces } from "./dayart.js";
 import { DANGERS } from "./forecasts.js";
+import { LENSES } from "./lens.js";
+import { lensPicks, lensRun } from "./lenspage.js";
 import { PEOPLE } from "./people.js";
 import { nameOf } from "./peoplewords.js";
 import { DANGER_ICONS, UPGRADE_ICONS } from "./pictures.js";
@@ -30,13 +32,14 @@ export function tryPage(root, start) {
   root.innerHTML = `<div class="setup"><h2>Test a night</h2>
 <div class="line"><span>Night</span><div class="seg"><button data-by="-1" aria-label="An earlier night">−</button><output id="trynight"></output><button data-by="1" aria-label="A later night">+</button></div></div>
 <h3>Start with</h3><div class="picks"><button class="pick" data-from="night">The night</button><button class="pick" data-from="day">The day before it</button></div>
+${lensPicks()}
 ${ruinPicks()}
 <h3>New to try</h3><p class="why">Each one gives you something and takes something away. They aren't in the game yet.</p>
 ${trials(TRIALS.filter((id) => !UPGRADES[id].with))}
 <h3>A dynamite run</h3><p class="why">These go together. You can pick them for one night, or play a whole run with them.</p>
 ${trials(SET)}
 <div class="line" id="trycleared"><span>Rocks blown up before</span><div class="seg" role="group" aria-label="Rocks blown up before">${CLEARED.map(([word, many]) => `<button data-cleared="${many}">${word}</button>`).join("")}</div></div>
-<div class="picks all"><button class="pick" id="tryrun">Start a dynamite run</button></div><p class="why">It starts on the day before night 3, with only the Dynamite boat. One of the three things in the shed always goes with it.</p>
+<div class="picks all one"><button class="pick" id="tryrun">Start a dynamite run</button></div><p class="why">It starts on the day before night 3, with only the Dynamite boat. One of the three things in the shed always goes with it.</p>
 <h3>Dangers</h3>${Object.keys(DANGERS).map(danger).join("")}
 <h3>Boats</h3><div class="picks">${yesNo("fish", "Fishing boat")}${yesNo("ship", "Your ship home")}</div>
 <h3>People</h3>${Object.keys(PEOPLE).map(person).join("")}
@@ -50,7 +53,8 @@ ${trials(SET)}
   function show() {
     root.querySelector("#trynight").textContent = choice.night;
     for (const el of root.querySelectorAll("button")) {
-      const { danger, much, person, where, yes, has, ends, from, by, cleared, broken } = el.dataset;
+      const { danger, much, person, where, yes, has, ends, from, by, cleared, broken, lens } = el.dataset;
+      if (lens) press(el, choice.lens === lens && !choice.broken.includes("lens"));
       if (broken) press(el, choice.broken.includes(broken));
       if (danger) press(el, choice.dangers[danger] === Number(much));
       if (person) press(el, choice.people[person] === where);
@@ -61,6 +65,7 @@ ${trials(SET)}
       if (cleared) press(el, choice.cleared === Number(cleared));
       if (by) el.disabled = choice.night + Number(by) < 1 || choice.night + Number(by) > TRY_NIGHTS;
     }
+    root.querySelector("#trylens").textContent = `Start a run with the ${LENSES[choice.lens].name.toLowerCase()}`;
     root.querySelector("#trycleared").hidden = !choice.has.includes("blast");
     const heavy = choice.has.includes("heavy");
     root.querySelector("#tryends").textContent = {
@@ -72,7 +77,7 @@ ${trials(SET)}
   root.addEventListener("click", (e) => {
     const el = e.target.closest("button");
     if (!el) return;
-    const { danger, much, person, where, yes, has, ends, from, by, all, cleared, broken } = el.dataset;
+    const { danger, much, person, where, yes, has, ends, from, by, all, cleared, broken, lens } = el.dataset;
     // Another night has its own dangers.
     if (by) choice = cleaned({ ...choice, night: choice.night + Number(by), dangers: usual(choice.night + Number(by)) });
     if (danger) choice.dangers[danger] = Number(much);
@@ -84,8 +89,9 @@ ${trials(SET)}
     if (from) choice.from = from;
     if (cleared) choice.cleared = Number(cleared);
     if (broken) choice.broken = choice.broken.includes(broken) ? choice.broken.filter((id) => id !== broken) : [...choice.broken, broken];
-    const run = el.id === "tryrun";
-    choice = cleaned(run ? DYNAMITE_RUN : choice);
+    if (lens) Object.assign(choice, { lens, broken: choice.broken.filter((id) => id !== "lens") });
+    const run = { tryrun: DYNAMITE_RUN, trylens: lensRun(choice.lens) }[el.id];
+    choice = cleaned(run ?? choice);
     show();
     if (!run && el.id !== "trygo") return;
     try { localStorage.setItem(KEPT, JSON.stringify(choice)); } catch {}

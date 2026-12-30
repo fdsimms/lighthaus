@@ -12,11 +12,15 @@ export const NEW = {
 };
 /** The upgrades that are only on the test page so far (`TRIALS`, upgrades.js), on the first night with one. */
 export const TRIED = {
-  warning: "Boats flee from your light tonight. Push them to the dock from behind.",
   giant: "A flash is enough tonight. Boats that saw it steer around the rocks for a while.",
   heavy: "The boats are heavy tonight, and slow to turn. Turn them early.",
   blast: "Press on your dynamite and drag it. The dots show how far it reaches, so keep your boats out of them.",
   kegs: "Pirates who sink leave a powder keg tonight. Press on it and drag it into something.",
+};
+/** The lenses (lens.js), on the first night with one. */
+export const LIT_BY = {
+  warning: "Boats flee from your light. Push them to the dock from behind.",
+  twin: "You have two lights. Dots show which one a boat follows.",
 };
 /** The same dangers in the log, for somebody who has met them. */
 export const ABOUT = {
