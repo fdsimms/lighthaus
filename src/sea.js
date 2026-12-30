@@ -2,7 +2,7 @@
 // Nothing here draws or touches the page, so the tests can play whole nights of it.
 import { comeOut, goIn, moveKeeper, newKeeper } from "./island.js";
 import { shore } from "./place.js";
-import { hasVeils, isParted, layVeils, look, moveVeils, newParted, partOn, resettle } from "./veil.js";
+import { hasVeils, isParted, layVeils, moveVeils, newParted, partOn, resettle } from "./veil.js";
 import { inFog, moveFog, rollIn } from "./fog.js";
 import { isOn, morePirates, much } from "./forecasts.js";
 import { breakIce, freeze, freezesAt, iceNight, ICE_NIGHTS, isShut, moveIce, refreeze, sendBerg } from "./ice.js";
@@ -27,7 +27,7 @@ const pick = (game, list) => list[Math.floor(game.random() * list.length)];
 /** The same game in a window of another size. */
 export function moveTo(game, place) {
   const was = game.place;
-  for (const thing of [...game.boats, ...game.rocks, ...game.monsters, ...game.pirates, ...game.adrift, ...game.under, ...game.boarding, ...game.drift, ...game.drift.map((one) => one.to), ...game.whales, ...game.specials, ...(game.fish ? [game.fish] : []), ...game.looks, ...game.fog.filter((one) => one.home).map((one) => one.home), ...(game.shoal ? [game.shoal] : []), ...game.fog, game.aim, ...(game.swing ? [game.swing] : [])]) {
+  for (const thing of [...game.boats, ...game.rocks, ...game.monsters, ...game.pirates, ...game.adrift, ...game.under, ...game.boarding, ...game.drift, ...game.drift.map((one) => one.to), ...game.whales, ...game.specials, ...(game.fish ? [game.fish] : []), ...game.fog.filter((one) => one.home).map((one) => one.home), ...(game.shoal ? [game.shoal] : []), ...game.fog, game.aim, ...(game.swing ? [game.swing] : [])]) {
     thing.x *= place.W / was.W;
     thing.y *= place.H / was.H;
   }
@@ -70,7 +70,7 @@ export function newGame(place, random = Math.random, { best = 0, found = [], let
     aim: { x: place.W * 0.45, y: place.horizon + (place.H - place.horizon) * 0.35 },
     broken: knownBroken(broken), // what's still to be repaired (ruin.js). It lasts from one run to the next
     lens: knownLens(lens), // what he put in the lamp for this run (lens.js)
-    veiled, looks: [], parted: null, // from which night on there's fog on the rocks, where he's looking for them right now, and where the light has parted it (veil.js)
+    veiled, parted: null, cut: 0, // from which night on there's fog on the rocks, where the light has parted it, and how far through it is, from 0 to 1 (veil.js)
     swing: null, // with rusty gears: where the light really is, and how fast it's going
     unloading: 0, unloads: null, // at a broken dock: how long it's still taken, and by which boat
     shining: false, // the player is holding the light on
@@ -108,7 +108,7 @@ export const DUSK = 5;
 /** `dusk` is how long until it's dark, and nothing comes before that. */
 export function startNight(game, dusk = 0) {
   const { night, place } = game;
-  Object.assign(game, { mode: "play", dusk, boats: [], monsters: [], pirates: [], adrift: [], under: [], boarding: [], drift: [], dueGuests: [], drowned: 0, sirens: null, nextMonster: night === 3 ? 14 : 5, oil: 100, dry: 0, fresh: true, stopped: 0, swing: null, unloading: 0, unloads: null, looks: [], offer: [], forecasts: [], day: null, rescued: 0, brought: 0, clock: 0, ending: 0, waiting: 0, dawn: 0, letGo: false });
+  Object.assign(game, { mode: "play", dusk, boats: [], monsters: [], pirates: [], adrift: [], under: [], boarding: [], drift: [], dueGuests: [], drowned: 0, sirens: null, nextMonster: night === 3 ? 14 : 5, oil: 100, dry: 0, fresh: true, stopped: 0, swing: null, unloading: 0, unloads: null, cut: 0, offer: [], forecasts: [], day: null, rescued: 0, brought: 0, clock: 0, ending: 0, waiting: 0, dawn: 0, letGo: false });
   game.tools.bell = has(game, "bell");
   readySpecials(game);
   goIn(game);
@@ -187,9 +187,6 @@ export function lights(game, size = lightSize(game)) {
   const { place, aim, swing } = game, one = isBroken(game, "gears") && swing ? onWater(place, swing) : aim;
   return isBroken(game, "lens") ? [one, onWater(place, beside(place, one, size))] : [one];
 }
-
-/** Throws the light wide for a moment, to look for rocks (veil.js). Answers whether it did. */
-export const lookAt = (game, at) => look(game, onWater(game.place, at));
 
 /** Whether the light is on this. */
 function isLit(game, { x, y }) {

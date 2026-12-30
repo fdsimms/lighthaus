@@ -1,23 +1,20 @@
-// Fog that lies on the rocks once it's dark, and that the light parts (the owner's idea, 30 December 2026: "rocks should always be in a patch of fog"). So far it's
-// only on the test page. Before this the rocks faded into the dark, and it was "awkward that the rocks disappear out of nowhere". Now it can be seen what
-// covers them, and roughly where they are: each patch is a good deal bigger than its rock, which can be anywhere in it.
+// Fog that lies on the rocks once it's dark, and that the light cuts through (the owner's idea, 30 December 2026: "rocks should always be in a patch of fog", and "my
+// idea was that the light would cut through the fog"). So far it's only on the test page. Before this the rocks faded into the dark, and it was "awkward that the rocks
+// disappear out of nowhere". Now it can be seen what covers them, and roughly where they are: each patch is a good deal bigger than its rock, which can be anywhere in it.
 //
-// The one light has two uses then. A tap throws it wide for a moment and parts the fog there, which closes again from the outside in, so it can be seen how long
-// there is left. Holding it leads boats, as always, and only parts the fog with a clean lens, as with any other fog. When it always did, the rocks close to
-// a boat showed by themselves, and looking for them made next to no difference (`npm run odds -- veils`). Boats don't go by the wide one: they see
-// the light from about 2.5 times as far as it shines, so looking for rocks would have brought all of them there.
+// Wherever the light shines, the fog parts, and it closes again a while after the light has moved on, from the outside in. So there's one light and one thing to do with
+// it, and it's a choice where to point it: boats see it from about 2.5 times as far as it shines, and go there. For a while a tap parted the fog and holding the light
+// didn't, which wasn't what the owner meant.
 //
 // The fog that drifts in from night 7 (fog.js) parts in the same way. Like sea.js, which calls this at every step, it never draws or touches the page.
 import { rockTall } from "./fog.js";
 
-/** How long the light is thrown wide, and how much oil that takes: about as much as holding it for a second. */
-export const FLASH = { lasts: 0.55, oil: 4 };
-/** How far from where it's tapped the fog parts. More on a wide sea, where one flash showed so little of the way that half as many runs got home as with rocks that can be seen. */
-export const flashOn = ({ wide }) => (wide ? { x: 60, y: 34 } : { x: 46, y: 28 });
-/** A press that's let go sooner than this is a tap, in seconds. A longer one leads boats. */
-export const HOLD = 0.2;
-/** How long the fog stays parted, and how much of that it takes to close. */
-export const OPEN = 8, CLOSES = 3;
+/** How long the fog stays parted once the light has moved on, and how much of that it takes to close. */
+export const OPEN = 6, CLOSES = 3;
+/** How many times as long that is with a clean lens. */
+export const CLEAN = 2;
+/** How long it takes the light to get all the way through, where it comes on. */
+const CUTS = 0.15;
 /** How long it takes a patch to lie down on its rocks, and how much later than the first one the last one starts. */
 export const SETTLES = 3, STAGGERED = 1.2;
 /** How big a patch is at most, from its middle, and about how much of the sea all of them cover at most (`npm run odds -- veils`). */
@@ -90,13 +87,13 @@ const cellAt = ({ across }, x, y) => Math.floor(y / CELL) * across + Math.floor(
 
 /** The fog parts here. The middle of it closes last. */
 export function part(game, { x, y }, rx, ry) {
-  const { parted, place } = game;
+  const { parted, place, eased } = game, open = OPEN * (eased.fog ? CLEAN : 1);
   for (let row = Math.max(0, Math.floor((y - ry) / CELL)); row <= Math.min(place.H, y + ry) / CELL; row++) for (let col = Math.max(0, Math.floor((x - rx) / CELL)); col <= Math.min(place.W, x + rx) / CELL; col++) {
     const far = Math.hypot((col * CELL + 1 - x) / rx, (row * CELL + 1 - y) / ry);
     if (far >= 1) continue;
     const at = row * parted.across + col;
     // A little uneven, so that it doesn't close as a smooth ring.
-    parted.until[at] = Math.max(parted.until[at], game.clock + OPEN - CLOSES * far - ((col * 7 + row * 13) % 5) * 0.06);
+    parted.until[at] = Math.max(parted.until[at], game.clock + open - CLOSES * far - ((col * 7 + row * 13) % 5) * 0.06);
   }
 }
 /** Whether the fog is parted here right now. */
@@ -113,25 +110,10 @@ export function whereFoggy({ parted, clock, place }, x, y, long, draw) {
   if (to > since) draw(since, to - since);
 }
 
-/** `much` is how much of the way to the edge still counts. */
-export function inFlash(place, at, { x, y }, much = 1) {
-  const size = flashOn(place);
-  return ((x - at.x) / size.x) ** 2 + ((y - at.y) / size.y) ** 2 < much ** 2;
-}
-/** Looks at the water around here. Answers whether it did: it takes oil. Two flashes can be going on at once, in two places, so that a quick second tap isn't lost. */
-export function look(game, { x, y }) {
-  if (!hasVeils(game) || game.mode !== "play" || game.dusk || game.oil <= 0 || game.looks.length > 1 || game.looks.some((at) => inFlash(game.place, at, { x, y }, 0.4))) return false;
-  const size = flashOn(game.place);
-  game.oil = Math.max(0, game.oil - FLASH.oil);
-  game.looks.push({ x, y, t: 0 });
-  part(game, { x, y }, size.x, size.y);
-  return true;
-}
-/** What else parts it, at every step: the light that's held, in `pools`, when the lens is clean, and whoever hits a rock. */
+/** What parts it, at every step: the light, which shines in `pools` of this `size`, and whoever hits a rock. */
 export function partOn(game, dt, happened, pools, size) {
   if (!hasVeils(game)) return;
-  if (game.eased.fog) for (const at of pools) part(game, at, size.x + 5, size.y + 5);
+  game.cut = pools.length ? Math.min(1, game.cut + dt / CUTS) : 0;
+  for (const at of pools) part(game, at, (size.x + 5) * game.cut, (size.y + 5) * game.cut);
   for (const { what, x, y } of happened) if (["wrecked", "piratesWrecked", "specialLost"].includes(what)) part(game, { x, y: y - 4 }, 18, 13);
-  for (const at of game.looks) at.t += dt;
-  game.looks = game.looks.filter((at) => at.t < FLASH.lasts);
 }

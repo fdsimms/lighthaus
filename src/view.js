@@ -7,7 +7,7 @@ import { LEAVING, shipIsIn } from "./home.js";
 import { copyRow, fine, fineBox, finePaper, readyFor, setSteps } from "./fine.js";
 import { inFog } from "./fog.js";
 import { drawNorthernLights, drawSnow, makeFrost } from "./frost.js";
-import { FLASH, flashOn, whereFoggy } from "./veil.js";
+import { whereFoggy } from "./veil.js";
 import { drawWhale } from "./whales.js";
 import { CLIMB, isAt, onPath } from "./island.js";
 import { goBy, pace } from "./pace.js";
@@ -668,26 +668,6 @@ export function makeView(canvas, icy = false) {
     }
     g.globalAlpha = 1;
   }
-  /** Looking for rocks (veil.js): the light is thrown wide, and is gone again. It comes and goes slowly for anyone who has asked for less that flashes. */
-  function drawLooks(game) {
-    const { looks, place } = game, { tower, lamp } = place, size = flashOn(place);
-    if (!looks.length) return;
-    paintLit(game, Math.min(...looks.map(({ x }) => x)) - size.x * 1.2, Math.max(...looks.map(({ x }) => x)) + size.x * 1.2);
-    for (const at of looks) {
-      const t = at.t / FLASH.lasts, strong = calm.matches ? 0.75 * Math.sin(Math.PI * t) : Math.min(1, t / 0.1) * (1 - ease(t, 0.45, 1)), grown = calm.matches ? 1 : 0.7 + 0.3 * ease(t, 0, 0.3);
-      const rx = size.x * grown, ry = size.y * grown, far = Math.hypot(at.x - tower, at.y - lamp) || 1, px = -(at.y - lamp) / far, py = (at.x - tower) / far, r = 1 / Math.sqrt((px / rx) ** 2 + (py / ry) ** 2);
-      g.fillStyle = "#fff6d8";
-      g.globalAlpha = strong * 0.16;
-      g.beginPath();
-      g.moveTo(tower + px * 3, lamp + py * 3);
-      g.lineTo(at.x + px * r, at.y + py * r);
-      g.lineTo(at.x - px * r, at.y - py * r);
-      g.lineTo(tower - px * 3, lamp - py * 3);
-      g.fill();
-      for (const [much, part] of [[1.1, 0.35], [1, 0.9]]) showLit(place, at, rx * much, ry * much, strong * part);
-      shine(g, tower, lamp, 30, "#ffd98a", 0.8 * strong);
-    }
-  }
   /** With a cracked lens there are two, and each has its own beam, its own ring and its own piece of the lit sea. */
   function drawLight(game) {
     const { clock, place } = game, { tower, lamp, W, horizon } = place, { pool: { x: rx, y: ry }, seen } = size, all = lights(game, ry / POOL);
@@ -832,7 +812,7 @@ export function makeView(canvas, icy = false) {
   }
   /**
    * It covers the rocks, and everything else that's in it is drawn again on top. In the light it's bright, and hides them just as well, unless the lens
-   * is clean. Then there's only a little of it left there. On nights with fog on the rocks, there's none where it's parted (veil.js).
+   * is clean. Then there's only a little of it left there. On nights with fog on the rocks, there's none where the light has parted it (veil.js).
    */
   function drawFog(p, game, isLit = false) {
     const { fog, clock, dawn, place, parted } = game, t = calm.matches ? 0 : clock, clear = isLit && !!game.eased.fog && !parted;
@@ -1157,7 +1137,6 @@ export function makeView(canvas, icy = false) {
     }
     if (dawn < 1 && !evening) drawFog(g, game);
     if (glow > 0.02) drawLight(game);
-    drawLooks(game);
     for (const m of game.monsters) drawBubbles(m, game.tamed, stays);
     if (!evening && !dawn) {
       drawFish(game);

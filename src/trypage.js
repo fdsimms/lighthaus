@@ -33,7 +33,7 @@ export function tryPage(root, start) {
   const trials = (ids) => `<div class="picks trials">${ids.map((id) => `<button class="pick" data-has="${id}">${UPGRADE_ICONS[id]}<span><b>${UPGRADES[id].name}</b>${UPGRADES[id].does}</span></button>`).join("")}</div>`;
   root.innerHTML = `<div class="setup"><h2>Test a night</h2>
 <div class="line"><span>Night</span><div class="seg"><button data-by="-1" aria-label="An earlier night">−</button><output id="trynight"></output><button data-by="1" aria-label="A later night">+</button></div></div>
-<h3>Fog on the rocks</h3><p class="why">When it gets dark, fog covers every rock.\nTap the fog, or click it, to see the rocks in it for a few seconds. It takes some oil, and boats don't notice it.\nHold the water to shine the light, as always.</p>
+<h3>Fog on the rocks</h3><p class="why">When it gets dark, fog covers every rock.\nYour light cuts through it. Where you've shone it, the fog stays open for a few seconds.</p>
 <div class="picks all one"><button class="pick" id="tryveils">Start a run with fog on the rocks</button><button class="pick" data-veils="1">Put fog on them on the night below</button></div><p class="why">The run starts on night 1, with nothing broken and no upgrades. The fog comes from night 2 on.</p>
 <h3>Start with</h3><div class="picks"><button class="pick" data-from="night">The night</button><button class="pick" data-from="day">The day before it</button></div>
 ${lensPicks()}

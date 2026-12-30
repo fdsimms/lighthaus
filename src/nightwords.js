@@ -24,13 +24,14 @@ export const PUSHED = {
   pirates: "Pirates are out tonight. They flee from your light too, so push them onto a rock.",
   fish: "A fishing boat is out tonight. Push it to the jumping fish first, then to the dock.",
 };
-/** With fog on the rocks (veil.js). The first is said when it comes in, on the first night there is any. `tap` is what the player does, with a finger or a mouse. */
+/** With fog on the rocks (veil.js). The first is said when it comes in, on the first night there is any. */
 export const VEILED = {
-  comes: (tap) => `Fog is covering the rocks.\n${tap} it to see them for a few seconds.`,
-  dry: "Looking for rocks takes oil, and there's none left.",
+  comes: "Fog is covering the rocks.\nShine your light on it to see them.",
   // Instead of what's said about the fog that drifts in: here every rock is in fog already.
   more: "More fog will drift in tonight. Not all of it has rocks in it.",
   forecast: { does: "More of it drifts over the sea.", none: "Fog only on the rocks." },
+  // The light gets through all of it, so a clean lens does something else (daywords.js).
+  clean: "Tonight the fog stays open twice as long where your light has been.",
 };
 /** The two that go where the light is, also with a warning lens, because they have to get to an exact spot. It's said when one goes out, and not on the panel with the
  * lenses: "your own boats" there was taken for every boat but the pirates (the owner, 30 December 2026). */

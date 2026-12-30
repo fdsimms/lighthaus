@@ -32,10 +32,11 @@ build step: keep it that way unless the owner says otherwise.
   that's about to hit something still says so. Anything new that sits on a rock is drawn over the fog (`drawOnRock`, `src/view.js`). A clean lens leaves the fog there and shows
   the rocks in the light.
 - **Fog on every rock is only on the test page so far** (`src/veil.js`, `veiled`; the owner's idea, 30 December 2026: "rocks should always be in a patch of fog", and not on night 1). Before this they faded into the dark, and it was
-  "awkward that the rocks disappear out of nowhere". So the fog can be seen coming in, and closing again after a tap. A tap throws the light wide for a moment and parts the fog, and holding it leads boats. No boat goes by a tap, or looking
-  would bring all of them there. The held light only gets through with a clean lens, as in any fog: when it always did, looking made next to no difference. If the owner likes it, it becomes how the whole game works and not another lens, and
-  `veiled` has to go in `runOf` and `cleanRun` (`src/saves.js`). For a player more like a person (`npm run odds -- veils`), about 21, 27 and 49% of runs get home on a phone upright, sideways and on a computer, against 18, 40 and 63% without it,
-  and 3, 10 and 30% for one who never looks. The patches get smaller when there are more rocks, and stay apart (`layVeils`): at one size, seven of them were one cloud over the whole sea, and nobody could tell where a rock was.
+  "awkward that the rocks disappear out of nowhere". So the fog can be seen coming in. The light that leads boats cuts through it (the owner: "my idea was that the light would cut through the fog"), and it closes again a few seconds after the light has moved on. There's no other
+  way to look: for a day a tap parted the fog and holding the light didn't. A clean lens keeps it open twice as long. If the owner likes it, it becomes how the whole game works and not another lens, and
+  `veiled` has to go in `runOf` and `cleanRun` (`src/saves.js`). For a player more like a person (`npm run odds -- veils`), about 21, 25 and 47% of runs get home on a phone upright, sideways and on a computer, against 18, 40 and 63% without it,
+  and 4, 9 and 18% for one who takes no notice of what the light shows. Shining it ahead before leading a boat on made no difference that wasn't chance.
+  The patches get smaller when there are more rocks, and stay apart (`layVeils`): at one size, seven of them were one cloud over the whole sea, and nobody could tell where a rock was.
 - **An upgrade that takes leading is measured over whole runs too** (`npm run odds -- runs`). `-- upgrades` starts with a decoy and a lightship already
   in place, so it leaves out what it costs to take them there.
 - **Whatever moves a boat by itself lets go when there's a monster or pirates near it** (`isHunted`; the owner's point, 28 December 2026). The dock lamp

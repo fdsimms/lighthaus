@@ -23,7 +23,7 @@ import { FOLK, isAboard, isAfloat, isGone, isIn, nameOf } from "./peoplewords.js
 import { placeFor } from "./place.js";
 import { nightTally, runTally } from "./results.js";
 import { cleanRun, makeSaves, runOf, takeUp } from "./saves.js";
-import { DUSK, isDragged, lookAt, moveTo, newGame, nextSpecial, startNight, step, TOOLS, useTool } from "./sea.js";
+import { DUSK, isDragged, moveTo, newGame, nextSpecial, startNight, step, TOOLS, useTool } from "./sea.js";
 import { calm } from "./settings.js";
 import { openSettings } from "./settingspage.js";
 import { makeSheets } from "./sheets.js";
@@ -35,7 +35,7 @@ import { brokenTonight, TAKEN } from "./ruinwords.js";
 import { setUp } from "./trying.js";
 import { tryPage } from "./trypage.js";
 import { has, TRIALS, UPGRADES } from "./upgrades.js";
-import { hasVeils, HOLD } from "./veil.js";
+import { hasVeils } from "./veil.js";
 import { makeView } from "./view.js";
 
 const $ = (id) => document.getElementById(id);
@@ -87,12 +87,11 @@ function whatsLit(wrong) {
   told.push("warning", "boats");
   return [PUSHED.boats, wrong].filter(Boolean).join("\n");
 }
-/**
- * It's said what to do about the fog on the rocks (veil.js) once it lies there, a while after dark. The evening's words are about something else that's new. Another line
- * can take its place right away, so it's said every night until somebody has done it.
- */
+/** It's said what to do about the fog on the rocks (veil.js) once it lies there, a while after dark. The evening's words are about something else that's new. */
 function fogComes() {
-  if (!told.includes("looked")) say(VEILED.comes(matchMedia("(pointer: fine)").matches ? "Click" : "Tap"));
+  if (told.includes("veiled")) return;
+  told.push("veiled");
+  say(VEILED.comes);
 }
 /** What's different with an upgrade that's only there to try. Said before anything else, because it changes what to do. */
 function whatsTried() {
@@ -723,25 +722,9 @@ function press(button, act) {
 }
 let held = false, holder = null, finger = null; // the finger that holds the light, or that the keeper walks to, and where it is
 const keys = new Set();
-/** When each finger came down, and the space bar. Only on nights with fog on the rocks (veil.js), where a short press looks for them and a longer one shines the light. */
-const pressed = new Map();
-/** Too short to be holding on, so far or at all. */
-const isShort = (id, now = performance.now()) => hasVeils(game) && now - pressed.get(id) < HOLD * 1000;
 function letGo() {
   held = false;
   keys.clear();
-  pressed.clear();
-}
-/** Looks for rocks, if `id` was let go soon enough. */
-function lookFor(id, at) {
-  const short = isShort(id);
-  pressed.delete(id);
-  if (!short || paused || game.mode !== "play" || game.dusk) return;
-  game.pressed = null;
-  if (lookAt(game, at)) {
-    sounds.look();
-    if (!told.includes("looked")) told.push("looked");
-  } else if (!game.oil) say(VEILED.dry);
 }
 const aimAt = (e) => {
   // A finger covers what's under it, so the light goes a little above.
@@ -752,9 +735,6 @@ const aimAt = (e) => {
 sea.addEventListener("pointerdown", (e) => {
   if (paused || menu.isOpen || sheets.isOpen || setup?.open) return;
   e.preventDefault();
-  if (game.mode === "play") pressed.set(e.pointerId, performance.now());
-  // Another finger can look around while one holds the light.
-  if (held && hasVeils(game) && game.mode === "play" && e.pointerId !== holder) return;
   held = true;
   holder = e.pointerId;
   finger = { x: e.clientX, y: e.clientY };
@@ -772,9 +752,7 @@ sea.addEventListener("pointermove", (e) => {
   if (game.mode === "play" && (held ? e.pointerId === holder : e.pointerType === "mouse")) aimAt(e);
   if (canWalk() && held) walkTo(game, e.clientX / game.place.size, e.clientY / game.place.size);
 });
-sea.addEventListener("pointerup", (e) => lookFor(e.pointerId, { x: e.clientX / game.place.size, y: e.clientY / game.place.size }));
 for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) sea.addEventListener(end, (e) => {
-  pressed.delete(e.pointerId);
   if (e.pointerId !== holder || !held) return;
   held = false;
   if (day.isOpen) day.letGo();
@@ -819,7 +797,6 @@ addEventListener("keydown", (e) => {
   if (TOOLS[key - 1]) return use(TOOLS[key - 1]);
   if (MOVES[key] && !(key === " " && e.target.tagName === "BUTTON")) {
     e.preventDefault();
-    if (key === " " && !e.repeat && game.mode === "play") pressed.set(key, performance.now());
     keys.add(key);
     // Between nights, up and down turn him around instead (island.js).
     const [, down] = MOVES[key];
@@ -827,10 +804,7 @@ addEventListener("keydown", (e) => {
     else if (down && canWalk()) game.keeper.away = down < 0;
   }
 });
-addEventListener("keyup", (e) => {
-  if (e.key === " ") lookFor(" ", { ...game.aim });
-  keys.delete(named(e));
-});
+addEventListener("keyup", (e) => keys.delete(named(e)));
 // Only a night can't wait.
 const away = () => (letGo(), game.mode === "play" && pause());
 addEventListener("blur", away);
@@ -881,7 +855,7 @@ function frame(now) {
       game.aim.x += MOVES[key][0] * 95 * dt;
       game.aim.y += MOVES[key][1] * 76 * dt;
     }
-    game.shining = game.mode === "play" && ((held && !isShort(holder)) || [...keys].some((key) => !isShort(key)));
+    game.shining = game.mode === "play" && (held || keys.size > 0);
     // The sea stands still between nights for anyone who has asked for less that moves.
     // Holding on makes the ship go faster, as it does the evening.
     const happened = (isAshore() && calm.matches) || !goes ? [] : step(game, game.mode === "sailing" && held ? goes * 4 : goes);

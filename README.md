@@ -40,7 +40,7 @@ The keeper's log counts what you've done in every run, and has 23 feats to go fo
 night any easier.
 
 `test.html` is for trying things out: pick a night, how much of each danger there is, any upgrades and boats, and who lives on the island or is out there, and play that night, or the day before it. Nothing ends it early, or you can go on from there until your supplies run out, as in the game. Two upgrades are only there so far, to find out whether they make a night play another way: a giant lamp that eats oil, and boats that bring twice as much and are slow to turn. So are two parts for the dynamite boat. One gets you a powder keg from every pirate ship you wreck, and the other makes a blast so big that it
-takes everything around it along, but with fewer rocks more pirates come. "Start a dynamite run" gives you the boat and lets the shed offer both. "Start a run with fog on the rocks" is a run in which fog covers every rock from night 2 on: a tap on it shows the ones there for a few seconds, and holding leads boats. It doesn't touch what's kept from the game.
+takes everything around it along, but with fewer rocks more pirates come. "Start a dynamite run" gives you the boat and lets the shed offer both. "Start a run with fog on the rocks" is a run in which fog covers every rock from night 2 on. The light cuts through it, and it closes again a few seconds after the light has moved on. It doesn't touch what's kept from the game.
 
 
 `ice.html` is a test on its own: five nights on an icy sea. Boats sink on ice, which the light melts. Icebergs drift past, and killer whales hunt the boats until you lead them to the fish.
@@ -75,7 +75,7 @@ npm run odds -- runs       # which night whole runs end on
 npm run odds -- forecasts  # what more or less of each danger does to a night
 npm run odds -- ice        # the nights on the icy sea
 npm run odds -- lenses     # how whole runs go with each lens
-npm run odds -- veils      # what fog on the rocks does, with and without looking for them
+npm run odds -- veils      # what fog on the rocks does, with and without minding what the light shows
 npm run odds -- ruin       # what each broken thing does in the ruined lighthouse, and how runs get on while it's repaired
 ```
 
@@ -88,7 +88,7 @@ npm run odds -- ruin       # what each broken thing does in the ruined lighthous
 | `src/peoplewords.js` | What the game says about them, and what they say |
 | `src/upgrades.js` | The upgrades: what there is, what each is made of, what the shed can make today, what a run finds. What each one does is in `sea.js` |
 | `src/fog.js` | The fog that hides the rocks, from night 7 |
-| `src/veil.js` | Fog on every rock, and a tap that parts it, on `test.html` |
+| `src/veil.js` | Fog on every rock, and the light that cuts through it, on `test.html` |
 | `src/forecasts.js` | The two forecasts before a night. What more or none of each danger means is in `sea.js` |
 | `src/supplies.js` | The supplies that boats bring and nights use, and when a run is lost |
 | `src/trying.js` | What a night that was set up on `test.html` does to the game |

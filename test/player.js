@@ -1,10 +1,10 @@
 // A simulated player, for testing how hard a night is. Its aim is perfect, so a person loses more boats than it does.
 import { placeFor } from "../src/place.js";
-import { atSea, blastOf, DOCK_LAMP, isDragged, isHidden, lights, lookAt, newGame, nextSpecial, onRocks, seenFrom, startNight, STAYS, step, useTool } from "../src/sea.js";
+import { atSea, blastOf, DOCK_LAMP, isDragged, isHidden, lights, newGame, nextSpecial, onRocks, seenFrom, startNight, STAYS, step, useTool } from "../src/sea.js";
 import { goHome, shipIsIn, stay } from "../src/home.js";
 import { iceAt, THIN } from "../src/ice.js";
 import { inFog } from "../src/fog.js";
-import { hasVeils, isParted } from "../src/veil.js";
+import { hasVeils } from "../src/veil.js";
 import { boatsOn, needs, perBoat } from "../src/supplies.js";
 import { askFor, canDo, canHelp, canMake, comb, doJob, make, parts, repair } from "../src/day.js";
 import { much, pickForecast } from "../src/forecasts.js";
@@ -33,11 +33,11 @@ const rocksIn = (game) => minds.get(game) ?? game.rocks;
  * Where a person thinks the rocks are: right for the ones that can be seen, and a bit off for the ones in the fog. One in `forgets` is gone from their mind
  * until it can be seen again, or until a boat warns about it.
  */
-function remember(game, forgets, last) {
+function remember(game, forgets, last, blind) {
   const seen = new Map();
   for (const rock of game.rocks) {
     let one = last.get(rock);
-    if (!isHidden(game, rock)) one = { off: null };
+    if (!isHidden(game, rock) && !(blind && inFog(game, rock.x, rock.y))) one = { off: null };
     else if (hasVeils(game)) {
       // The patch that lies on it says about where it is. Half of what somebody saw more exactly is gone by the time it has closed, and more every second after that.
       const patch = game.fog.find((veil) => veil.home && veil.rocks.includes(rock)), knows = one && !one.lost && game.random() > (one.off ? forgets / 4 : forgets * 2.5);
@@ -159,20 +159,10 @@ function steerTo(game, boat, to, how = {}) {
 }
 
 /**
- * With fog on the rocks (veil.js): taps the fog that's in the way of the boat it's leading. Answers whether it did, because it can't lead anything in that moment.
+ * More like a person: it only looks up once a second, doesn't hold the light quite where it meant to, and forgets one in five of the rocks in the fog.
+ * With fog on the rocks, it's `blind` when it takes no notice of what the light shows there.
  */
-function lookAhead(game) {
-  const [boat] = game.boats.filter((b) => atSea(b) && !b.towed && b.x > 4).sort((a, b) => Math.hypot(a.x - game.aim.x, a.y - game.aim.y) - Math.hypot(b.x - game.aim.x, b.y - game.aim.y));
-  if (!game.shining || !boat || boat.warn || game.oil < 12 || game.specials.some((s) => s.led)) return false;
-  const { dock } = game.place, far = Math.hypot(dock.x - boat.x, dock.y - boat.y) || 1;
-  return [10, 20, 30].some((ahead) => {
-    const at = { x: boat.x + ((dock.x - boat.x) * ahead) / far, y: boat.y + ((dock.y - boat.y) * ahead) / far };
-    return ahead < far && inFog(game, at.x, at.y) && !isParted(game, at.x, at.y) && lookAt(game, at);
-  });
-}
-
-/** More like a person: it only looks up once a second, doesn't hold the light quite where it meant to, and forgets one in five of the rocks in the fog. */
-export function person({ forgets = 0.2, ...how } = {}) {
+export function person({ forgets = 0.2, blind = false, ...how } = {}) {
   let next = 0, last = 0, seen = new Map();
   return (game) => {
     if (game.clock < last) next = 0;
@@ -180,12 +170,8 @@ export function person({ forgets = 0.2, ...how } = {}) {
     if (game.clock < next) return;
     // When rusty gears have been swinging a boat around in circles for long enough, it puts the light down and waits until it hangs still.
     next = game.clock + 0.7 + game.random() * 0.6 + (isBroken(game, "gears") && game.clock > 60 ? 1 : 0);
-    seen = remember(game, forgets, seen);
+    seen = remember(game, forgets, seen, blind);
     leads(game, { tools: true, ...how });
-    if (hasVeils(game) && !how.blind && lookAhead(game)) {
-      next = game.clock + 0.6;
-      return void (game.shining = false);
-    }
     game.aim.x += (game.random() - 0.5) * 14;
     game.aim.y += (game.random() - 0.5) * 9;
   };

@@ -43,7 +43,7 @@ else if (what === "upgrades") {
   console.table(table);
 } else if (what === "veils") {
   const RUNS = 100, NIGHTS = [2, 4, 6, 8], size = WINDOWS[name], share = (many) => `${Math.round((100 * many) / RUNS)}%`;
-  const table = Object.fromEntries([["No fog on them", 0, {}], ["Fog, and looks", 2, {}], ["Fog, never looks", 2, { blind: true }]].map(([label, veiled, how]) => {
+  const table = Object.fromEntries([["No fog on them", 0, {}], ["Fog, and minds the light", 2, {}], ["Fog, and ignores it", 2, { blind: true }]].map(([label, veiled, how]) => {
     const runs = Array.from({ length: RUNS }, (_, i) => playRun({ size, seed: i + 1, sails: true, veiled, play: person(how) }));
     return [label, {
       ...Object.fromEntries(NIGHTS.map((night) => [`Night ${night}`, `${Math.round(100 * shareLost({ night, size, veiled, play: person(how) }, 60))}%`])),
