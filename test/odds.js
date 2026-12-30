@@ -1,7 +1,7 @@
 // `npm run odds`: how many boats the simulated player loses, night by night. Look at it before and after changing how hard the game is.
 // `npm run odds -- upgrades` says what each upgrade is worth, `npm run odds -- runs` how far whole runs get with them,
 // and `npm run odds -- forecasts` what more or none of each danger does to a night. `npm run odds -- ice` is about the icy sea,
-// `npm run odds -- lenses` how far whole runs get with each lens,
+// `npm run odds -- lenses` how far whole runs get with each lens, `npm run odds -- dark` what it does when rocks can only be seen in the light,
 // and `npm run odds -- ruin` about the ruined lighthouse: what each broken thing does to a night, and how far one run after the other gets while it's repaired.
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -40,6 +40,17 @@ else if (what === "upgrades") {
     return [called, { "Sailed home": share(runs.filter((g) => g.homes).length), "Over by night 4": share(runs.filter((g) => !g.homes && g.night < 5).length), "Usual night": (runs.reduce((sum, g) => sum + g.night, 0) / RUNS).toFixed(1) }];
   }));
   console.log(`\nWhole runs with each lens, by a player more like a person, ${name}`);
+  console.table(table);
+} else if (what === "dark") {
+  const RUNS = 100, NIGHTS = [2, 4, 6, 8], size = WINDOWS[name], share = (many) => `${Math.round((100 * many) / RUNS)}%`;
+  const table = Object.fromEntries([["Rocks can be seen", false, {}], ["Hidden, and looks", true, {}], ["Hidden, never looks", true, { blind: true }]].map(([label, darkRocks, how]) => {
+    const runs = Array.from({ length: RUNS }, (_, i) => playRun({ size, seed: i + 1, sails: true, darkRocks, play: person(how) }));
+    return [label, {
+      ...Object.fromEntries(NIGHTS.map((night) => [`Night ${night}`, `${Math.round(100 * shareLost({ night, size, darkRocks, play: person(how) }, 60))}%`])),
+      "Sailed home": share(runs.filter((g) => g.homes).length), "Over by night 4": share(runs.filter((g) => !g.homes && g.night < 5).length), "Usual night": (runs.reduce((sum, g) => sum + g.night, 0) / RUNS).toFixed(1),
+    }];
+  }));
+  console.log(`\nBoats lost when rocks can only be seen in the light, and whole runs, by a player more like a person, ${name}`);
   console.table(table);
 } else if (what === "ruin") {
   const all = Object.keys(RUIN), nights = [1, 2, 3, 5, 7], row = (broken) => Object.fromEntries(nights.map((night) => [`Night ${night}`, `${Math.round(100 * shareLost({ night, size: WINDOWS[name], broken, play: person() }, 60))}%`]));

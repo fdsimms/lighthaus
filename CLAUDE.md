@@ -31,6 +31,9 @@ build step: keep it that way unless the owner says otherwise.
   to remember where they are. It used to be only a picture, and the owner couldn't tell what it was for. So the sea is clear when a night starts, every bank moves on again, and a boat
   that's about to hit something still says so. Anything new that sits on a rock is drawn over the fog (`drawOnRock`, `src/view.js`). A clean lens leaves the fog there and shows
   the rocks in the light.
+- **Hidden rocks are only on the test page so far** (`src/dark.js`, `darkRocks`; the owner's idea, 30 December 2026: "never see the rocks in the dark"). A tap throws the light wide for a moment and shows the rocks there, and holding it leads boats. No boat goes by a tap, or looking
+  would bring all of them there. If the owner likes it, it becomes how the whole game works and not another lens, and `darkRocks` has to go in `runOf` and `cleanRun` (`src/saves.js`). For a player more like a person (`npm run odds -- dark`), about 19, 29 and 45% of runs get home on a phone upright,
+  sideways and on a computer, against 18, 40 and 63% with rocks that can be seen. Fewer rocks hardly changed that, and a wider flash on a wide sea did.
 - **An upgrade that takes leading is measured over whole runs too** (`npm run odds -- runs`). `-- upgrades` starts with a decoy and a lightship already
   in place, so it leaves out what it costs to take them there.
 - **Whatever moves a boat by itself lets go when there's a monster or pirates near it** (`isHunted`; the owner's point, 28 December 2026). The dock lamp

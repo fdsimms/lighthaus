@@ -12,18 +12,19 @@ import { goHome, LAST_NIGHT, LEAVING, shipIsIn, stay } from "./home.js";
 import { isAt, walk, walkTo } from "./island.js";
 import { hasCoat, note } from "./log.js";
 import { isBroken } from "./ruin.js";
+import { HOLD } from "./dark.js";
 import { canPick, isWarning, LENSES } from "./lens.js";
 import { showLenses } from "./lenspage.js";
 import { openLetter, openLog } from "./logpage.js";
 import { makeMenu } from "./menu.js";
 import { dangerOf, sceneOf } from "./mood.js";
 import { playMusic } from "./music.js";
-import { DYNAMITE, GIFTS, NEW, OWN_BOATS, PUSHED, sirenWords, STILL_LED, TOOL_WORDS, TRIED, WELCOME } from "./nightwords.js";
+import { CANT_LOOK, darkWords, DYNAMITE, GIFTS, NEW, OWN_BOATS, PUSHED, sirenWords, STILL_LED, TOOL_WORDS, TRIED, WELCOME } from "./nightwords.js";
 import { FOLK, isAboard, isAfloat, isGone, isIn, nameOf } from "./peoplewords.js";
 import { placeFor } from "./place.js";
 import { nightTally, runTally } from "./results.js";
 import { cleanRun, makeSaves, runOf, takeUp } from "./saves.js";
-import { DUSK, isDragged, moveTo, newGame, nextSpecial, startNight, step, TOOLS, useTool } from "./sea.js";
+import { DUSK, isDragged, lookAt, moveTo, newGame, nextSpecial, startNight, step, TOOLS, useTool } from "./sea.js";
 import { calm } from "./settings.js";
 import { openSettings } from "./settingspage.js";
 import { makeSheets } from "./sheets.js";
@@ -85,6 +86,12 @@ function whatsLit(wrong) {
   if (!isWarning(game) || told.includes("warning")) return wrong;
   told.push("warning", "boats");
   return [PUSHED.boats, wrong].filter(Boolean).join("\n");
+}
+/** How to look for rocks, on the first night of a sea where they can't be seen (dark.js), and what's wrong with the light, in `wrong`. */
+function whatsDark(wrong) {
+  if (!game.darkRocks || told.includes("dark")) return null;
+  told.push("dark", "warning", "boats");
+  return [darkWords(matchMedia("(pointer: fine)").matches ? "Click" : "Tap", isWarning(game)), wrong].filter(Boolean).join("\n");
 }
 /** What's different with an upgrade that's only there to try. Said before anything else, because it changes what to do. */
 function whatsTried() {
@@ -636,7 +643,7 @@ function goDark(dusk) {
   const { night, tonight } = game, wrong = brokenTonight(game, told);
   // Somebody's very first night starts with what to do. After that, these lines come instead of it.
   if (wrong && !hinted && !told.includes("boats")) told.push("boats");
-  say(whatsLit(hinted ? null : wrong) ?? whatsTried() ?? (oneNight() ? "Guide the boats in." : tonight?.set && night > 1 ? `Tonight uses ${needs(game)} supplies.\nA boat that gets in brings ${perBoat(game)}.` : icy ? ICE_TONIGHT[night - 1] : night === LAST_NIGHT ? "The last boat tonight is your ship home. Get it to the dock." : whatsNew() ?? "Guide the boats in."));
+  say(whatsDark(wrong) ?? whatsLit(hinted ? null : wrong) ?? whatsTried() ?? (oneNight() ? "Guide the boats in." : tonight?.set && night > 1 ? `Tonight uses ${needs(game)} supplies.\nA boat that gets in brings ${perBoat(game)}.` : icy ? ICE_TONIGHT[night - 1] : night === LAST_NIGHT ? "The last boat tonight is your ship home. Get it to the dock." : whatsNew() ?? "Guide the boats in."));
   if (dusk) feel.nightCard(`Night ${night}`, icy ? [] : Object.keys(DANGERS).filter((id) => isOn(game, id) && much(game, id) > 0).map((id) => DANGER_ICONS[id]), game);
   showTop();
   sea.focus({ preventScroll: true });
@@ -713,9 +720,23 @@ function press(button, act) {
 }
 let held = false, holder = null, finger = null; // the finger that holds the light, or that the keeper walks to, and where it is
 const keys = new Set();
+/** When each finger came down, and the space bar. Only on a sea with dark rocks (dark.js), where a short press looks for them and a longer one shines the light. */
+const pressed = new Map();
+/** Too short to be holding on, so far or at all. */
+const isShort = (id, now = performance.now()) => game.darkRocks && now - pressed.get(id) < HOLD * 1000;
 function letGo() {
   held = false;
   keys.clear();
+  pressed.clear();
+}
+/** Looks for rocks, if `id` was let go soon enough. */
+function lookFor(id, at) {
+  const short = isShort(id);
+  pressed.delete(id);
+  if (!short || paused || game.mode !== "play" || game.dusk) return;
+  game.pressed = null;
+  if (lookAt(game, at)) sounds.look();
+  else if (!game.oil) say(CANT_LOOK);
 }
 const aimAt = (e) => {
   // A finger covers what's under it, so the light goes a little above.
@@ -726,6 +747,9 @@ const aimAt = (e) => {
 sea.addEventListener("pointerdown", (e) => {
   if (paused || menu.isOpen || sheets.isOpen || setup?.open) return;
   e.preventDefault();
+  if (game.mode === "play") pressed.set(e.pointerId, performance.now());
+  // Another finger can look around while one holds the light.
+  if (held && game.darkRocks && game.mode === "play" && e.pointerId !== holder) return;
   held = true;
   holder = e.pointerId;
   finger = { x: e.clientX, y: e.clientY };
@@ -743,7 +767,9 @@ sea.addEventListener("pointermove", (e) => {
   if (game.mode === "play" && (held ? e.pointerId === holder : e.pointerType === "mouse")) aimAt(e);
   if (canWalk() && held) walkTo(game, e.clientX / game.place.size, e.clientY / game.place.size);
 });
+sea.addEventListener("pointerup", (e) => lookFor(e.pointerId, { x: e.clientX / game.place.size, y: e.clientY / game.place.size }));
 for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) sea.addEventListener(end, (e) => {
+  pressed.delete(e.pointerId);
   if (e.pointerId !== holder || !held) return;
   held = false;
   if (day.isOpen) day.letGo();
@@ -788,6 +814,7 @@ addEventListener("keydown", (e) => {
   if (TOOLS[key - 1]) return use(TOOLS[key - 1]);
   if (MOVES[key] && !(key === " " && e.target.tagName === "BUTTON")) {
     e.preventDefault();
+    if (key === " " && !e.repeat && game.mode === "play") pressed.set(key, performance.now());
     keys.add(key);
     // Between nights, up and down turn him around instead (island.js).
     const [, down] = MOVES[key];
@@ -795,7 +822,10 @@ addEventListener("keydown", (e) => {
     else if (down && canWalk()) game.keeper.away = down < 0;
   }
 });
-addEventListener("keyup", (e) => keys.delete(named(e)));
+addEventListener("keyup", (e) => {
+  if (e.key === " ") lookFor(" ", { ...game.aim });
+  keys.delete(named(e));
+});
 // Only a night can't wait.
 const away = () => (letGo(), game.mode === "play" && pause());
 addEventListener("blur", away);
@@ -846,7 +876,7 @@ function frame(now) {
       game.aim.x += MOVES[key][0] * 95 * dt;
       game.aim.y += MOVES[key][1] * 76 * dt;
     }
-    game.shining = game.mode === "play" && (held || keys.size > 0);
+    game.shining = game.mode === "play" && ((held && !isShort(holder)) || [...keys].some((key) => !isShort(key)));
     // The sea stands still between nights for anyone who has asked for less that moves.
     // Holding on makes the ship go faster, as it does the evening.
     const happened = (isAshore() && calm.matches) || !goes ? [] : step(game, game.mode === "sailing" && held ? goes * 4 : goes);
@@ -875,6 +905,7 @@ function start(was) {
   if (from) run = from;
   if (testing) {
     setup = tryPage($("setup"), (choice) => {
+      told = [];
       setUp(game, choice);
       fitView();
       game.day ? openDay() : goDark(0);

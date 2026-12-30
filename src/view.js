@@ -5,6 +5,7 @@ import { daylightFor } from "./daylight.js";
 import { boarded, CRACK, drips } from "./decay.js";
 import { LEAVING, shipIsIn } from "./home.js";
 import { copyRow, fine, fineBox, finePaper, readyFor, setSteps } from "./fine.js";
+import { afterglow, FLASH, flashOn, shownPart } from "./dark.js";
 import { inFog } from "./fog.js";
 import { drawNorthernLights, drawSnow, makeFrost } from "./frost.js";
 import { drawWhale } from "./whales.js";
@@ -159,7 +160,7 @@ export function makeView(canvas, icy = false) {
     if (icy) return;
     for (const rock of game.rocks) if (!isHidden(game, rock)) {
       const picture = rockPicture(rock)[isLit ? "lit" : "dark"], w = picture.width;
-      mirror(p, picture, Math.round(rock.x - w / 2) + w / 2, Math.round(rock.y + rock.r * 0.5), time, ROCK_MIRROR);
+      mirror(p, picture, Math.round(rock.x - w / 2) + w / 2, Math.round(rock.y + rock.r * 0.5), time, { ...ROCK_MIRROR, strong: ROCK_MIRROR.strong * shownPart(game, rock) });
     }
     for (const boat of [...game.boats, ...game.specials, ...game.pirates]) {
       if (boat.sunk) continue;
@@ -171,19 +172,21 @@ export function makeView(canvas, icy = false) {
   const ROCK_MIRROR = { strong: 0.32, most: 8 };
 
   /** They come up one after the other while it gets dark, and push the water aside. `t` is how far along the evening is, from 0 to 1. Backward, they go under. */
-  function drawRising({ rocks }, t, clock, isLit = false) {
-    const order = rocks.map((rock, i) => ({ rock, up: ease(t, 0.42 + (0.32 * i) / rocks.length, 0.62 + (0.32 * i) / rocks.length) }));
+  function drawRising(game, t, clock, isLit = false) {
+    // One that nobody was looking at goes down in the dark.
+    const rocks = game.rocks.filter((rock) => shownPart(game, rock) > 0), order = rocks.map((rock, i) => ({ rock, up: ease(t, 0.42 + (0.32 * i) / rocks.length, 0.62 + (0.32 * i) / rocks.length) }));
     for (const { rock, up } of order.sort((a, b) => a.rock.y - b.rock.y)) {
       if (up <= 0) continue;
-      const picture = rockPicture(rock, icy)[isLit ? "lit" : "dark"], { width: w, height: h } = picture, foot = Math.round(rock.y + rock.r * 0.5), x = Math.round(rock.x - w / 2);
+      const part = shownPart(game, rock), picture = rockPicture(rock, icy)[isLit ? "lit" : "dark"], { width: w, height: h } = picture, foot = Math.round(rock.y + rock.r * 0.5), x = Math.round(rock.x - w / 2);
       if (calm.matches) {
-        g.globalAlpha = up;
+        g.globalAlpha = up * part;
         g.drawImage(picture, x, foot - h);
         g.globalAlpha = 1;
         continue;
       }
       const tall = Math.round(h * up), busy = Math.sin(up * Math.PI), foam = Math.round((rock.r * 2 + 4) * (0.5 + up * 0.5) + busy * 5), shake = busy > 0.3 ? Math.round(Math.sin(clock * 34 + rock.x) * 0.6) : 0;
-      if (tall && !icy) mirror(g, picture, rock.x, foot, time, { ...ROCK_MIRROR, strong: ROCK_MIRROR.strong * up, tall });
+      if (tall && !icy) mirror(g, picture, rock.x, foot, time, { ...ROCK_MIRROR, strong: ROCK_MIRROR.strong * up * part, tall });
+      g.globalAlpha = part;
       if (tall) g.drawImage(picture, 0, 0, w, tall, x + shake, foot - tall, w, tall);
       g.fillStyle = busy > 0.25 ? "#a9c4ee" : "#3f5c9c";
       g.fillRect(Math.round(rock.x - foam / 2), foot, foam, 1);
@@ -196,10 +199,22 @@ export function makeView(canvas, icy = false) {
         const at = (up * 2.2 + i / 6) % 1, side = i % 2 ? 1 : -1;
         g.fillRect(Math.round(rock.x + side * (rock.r * 0.7 + at * 7 + (i % 3))), Math.round(foot - Math.sin(at * Math.PI) * (5 + (i % 3) * 2)), 1, 1);
       }
+      g.globalAlpha = 1;
     }
   }
 
+  /** In the light it's there. Out of it, on a sea with dark rocks (dark.js), it keeps some of the light for a while, and fades until it can't be seen. */
   function drawRock(p, game, rock, isLit) {
+    const part = isLit ? 1 : shownPart(game, rock), was = p.globalAlpha;
+    if (!part) return;
+    p.globalAlpha = was * part;
+    paintRock(p, game, rock, isLit);
+    const glows = isLit ? 0 : afterglow(game, rock);
+    if (glows) p.globalAlpha = was * part * (0.15 + 0.6 * glows), paintRock(p, game, rock, true);
+    p.globalAlpha = was;
+    drawOnRock(p, game, rock, isLit);
+  }
+  function paintRock(p, game, rock, isLit) {
     const picture = rockPicture(rock, icy)[isLit ? "lit" : "dark"], foot = Math.round(rock.y + rock.r * 0.5);
     p.drawImage(picture, Math.round(rock.x - picture.width / 2), Math.round(rock.y - picture.height + rock.r * 0.5));
     const foam = rock.r * 2 + 4 + Math.round(Math.sin(game.clock * 1.6 + rock.x) * 1.5), x = Math.round(rock.x - foam / 2);
@@ -212,7 +227,6 @@ export function makeView(canvas, icy = false) {
       p.fillStyle = isLit ? "#bfe0f0" : out < 0.5 ? "#4f6fb0" : "#33508c";
       for (const side of [-1, 1]) p.fillRect(Math.round(rock.x + side * (rock.r * 0.9 + out * 6) - long / 2), Math.round(foot + 1 + out * 2), long, 1);
     }
-    drawOnRock(p, game, rock, isLit);
   }
 
   /** What's on a rock is there in the fog, too. */
@@ -639,6 +653,54 @@ export function makeView(canvas, icy = false) {
   }
 
   // ===== The light =====
+  /** The whole sea as it is in the light, of which only what's in the pool is shown. The waves are only needed from `left` to `right`. */
+  function paintLit(game, left, right) {
+    const { place } = game, pushes = isWarning(game);
+    lit.drawImage(scenery.lit, 0, 0);
+    drawWaves(lit, waves, seaLook("lit"), time, left, right);
+    drawPath(lit, place, seaLook("lit"), moonAt(place).x, time);
+    drawSurf(lit, place, seaLook("lit"), time);
+    if (has(game, "red") || pushes) {
+      lit.globalAlpha = has(game, "red") ? 0.34 : 0.22;
+      lit.fillStyle = has(game, "red") ? "#ff3048" : "#7cc8ff";
+      lit.fillRect(0, 0, place.W, place.H);
+      lit.globalAlpha = 1;
+    }
+    frost?.draw(lit, true);
+    mirrors(lit, game, true);
+    things(lit, game, true);
+    drawFog(lit, game, true);
+  }
+  /** A piece of that, around here. */
+  function showLit({ W, horizon }, { x: midX, y: midY }, wide, tall, strong) {
+    g.globalAlpha = strong;
+    for (let j = -Math.floor(tall); j <= tall; j++) {
+      const y = Math.round(midY + j), half = Math.round(wide * Math.sqrt(Math.max(0, 1 - (j / tall) ** 2)));
+      const x = Math.max(0, Math.round(midX - half)), long = Math.min(W - x, half * 2);
+      if (y >= horizon && half > 0 && long > 0) copyRow(g, lit.canvas, x, y, long);
+    }
+    g.globalAlpha = 1;
+  }
+  /** Looking for rocks (dark.js): the light is thrown wide, and is gone again. It comes and goes slowly for anyone who has asked for less that flashes. */
+  function drawLooks(game) {
+    const { looks, place } = game, { tower, lamp } = place, size = flashOn(place);
+    if (!looks.length) return;
+    paintLit(game, Math.min(...looks.map(({ x }) => x)) - size.x * 1.2, Math.max(...looks.map(({ x }) => x)) + size.x * 1.2);
+    for (const at of looks) {
+      const t = at.t / FLASH.lasts, strong = calm.matches ? 0.75 * Math.sin(Math.PI * t) : Math.min(1, t / 0.1) * (1 - ease(t, 0.45, 1)), grown = calm.matches ? 1 : 0.7 + 0.3 * ease(t, 0, 0.3);
+      const rx = size.x * grown, ry = size.y * grown, far = Math.hypot(at.x - tower, at.y - lamp) || 1, px = -(at.y - lamp) / far, py = (at.x - tower) / far, r = 1 / Math.sqrt((px / rx) ** 2 + (py / ry) ** 2);
+      g.fillStyle = "#fff6d8";
+      g.globalAlpha = strong * 0.16;
+      g.beginPath();
+      g.moveTo(tower + px * 3, lamp + py * 3);
+      g.lineTo(at.x + px * r, at.y + py * r);
+      g.lineTo(at.x - px * r, at.y - py * r);
+      g.lineTo(tower - px * 3, lamp - py * 3);
+      g.fill();
+      for (const [much, part] of [[1.1, 0.35], [1, 0.9]]) showLit(place, at, rx * much, ry * much, strong * part);
+      shine(g, tower, lamp, 30, "#ffd98a", 0.8 * strong);
+    }
+  }
   /** With a cracked lens there are two, and each has its own beam, its own ring and its own piece of the lit sea. */
   function drawLight(game) {
     const { clock, place } = game, { tower, lamp, W, horizon } = place, { pool: { x: rx, y: ry }, seen } = size, all = lights(game, ry / POOL);
@@ -673,30 +735,8 @@ export function makeView(canvas, icy = false) {
         ring(0.42 + t * 0.56, 0.85 * Math.sin(Math.PI * t));
       }
     }
-    // The whole sea as it is in the light, of which only what's in the pool is shown.
-    lit.drawImage(scenery.lit, 0, 0);
-    drawWaves(lit, waves, seaLook("lit"), time, Math.min(...all.map(({ x }) => x)) - rx * 1.2, Math.max(...all.map(({ x }) => x)) + rx * 1.2);
-    drawPath(lit, place, seaLook("lit"), moonAt(place).x, time);
-    drawSurf(lit, place, seaLook("lit"), time);
-    if (has(game, "red") || pushes) {
-      lit.globalAlpha = has(game, "red") ? 0.34 : 0.22;
-      lit.fillStyle = has(game, "red") ? "#ff3048" : "#7cc8ff";
-      lit.fillRect(0, 0, W, place.H);
-      lit.globalAlpha = 1;
-    }
-    frost?.draw(lit, true);
-    mirrors(lit, game, true);
-    things(lit, game, true);
-    drawFog(lit, game, true);
-    for (const [much, strong] of [[1.18, 0.45], [1, 1]]) for (const aim of all) {
-      g.globalAlpha = glow * strong;
-      const tall = ry * much;
-      for (let j = -Math.floor(tall); j <= tall; j++) {
-        const y = Math.round(aim.y + j), half = Math.round(rx * much * Math.sqrt(Math.max(0, 1 - (j / tall) ** 2)));
-        const x = Math.max(0, Math.round(aim.x - half)), long = Math.min(W - x, half * 2);
-        if (y >= horizon && half > 0 && long > 0) copyRow(g, lit.canvas, x, y, long);
-      }
-    }
+    paintLit(game, Math.min(...all.map(({ x }) => x)) - rx * 1.2, Math.max(...all.map(({ x }) => x)) + rx * 1.2);
+    for (const [much, strong] of [[1.18, 0.45], [1, 1]]) for (const aim of all) showLit(place, aim, rx * much, ry * much, glow * strong);
     // What stands in the light is lit to its top, which sticks up past the edge of it.
     g.globalAlpha = glow;
     const inLight = (o) => all.some((aim) => ((o.x - aim.x) / rx) ** 2 + ((o.y - aim.y) / ry) ** 2 < 1);
@@ -1128,6 +1168,7 @@ export function makeView(canvas, icy = false) {
     }
     if (dawn < 1 && !evening) drawFog(g, game);
     if (glow > 0.02) drawLight(game);
+    drawLooks(game);
     for (const m of game.monsters) drawBubbles(m, game.tamed, stays);
     if (!evening && !dawn) {
       drawFish(game);

@@ -1,8 +1,9 @@
 // A simulated player, for testing how hard a night is. Its aim is perfect, so a person loses more boats than it does.
 import { placeFor } from "../src/place.js";
-import { atSea, blastOf, DOCK_LAMP, isDragged, isHidden, lights, newGame, nextSpecial, onRocks, seenFrom, startNight, STAYS, step, useTool } from "../src/sea.js";
+import { atSea, blastOf, DOCK_LAMP, isDragged, isHidden, lights, lookAt, newGame, nextSpecial, onRocks, seenFrom, startNight, STAYS, step, useTool } from "../src/sea.js";
 import { goHome, shipIsIn, stay } from "../src/home.js";
 import { iceAt, THIN } from "../src/ice.js";
+import { inFlash, SHOWN } from "../src/dark.js";
 import { boatsOn, needs, perBoat } from "../src/supplies.js";
 import { askFor, canDo, canHelp, canMake, comb, doJob, make, parts, repair } from "../src/day.js";
 import { much, pickForecast } from "../src/forecasts.js";
@@ -23,6 +24,8 @@ export function seeded(seed) {
 
 export const WINDOWS = { "phone upright": [390, 750, 3], "phone sideways": [780, 360, 3], computer: [1280, 720, 1] };
 
+/** How many of the rocks that came up at dusk somebody doesn't remember, when they've all been seen only that once. */
+const FROM_DUSK = 0.5;
 /** What somebody makes of the rocks in the fog. Without a mind of its own in here, a player remembers them all exactly. */
 const minds = new WeakMap();
 const rocksIn = (game) => minds.get(game) ?? game.rocks;
@@ -36,7 +39,12 @@ function remember(game, forgets, last) {
   for (const rock of game.rocks) {
     let one = last.get(rock);
     if (!isHidden(game, rock)) one = { off: null };
-    else if (!one?.off) one = { off: { x: (game.random() - 0.5) * 12, y: (game.random() - 0.5) * 9 }, gone: game.random() < forgets };
+    else if (!one?.off) one = { off: { x: (game.random() - 0.5) * 12, y: (game.random() - 0.5) * 9 }, gone: game.random() < (game.darkRocks && game.clock < SHOWN + 2 ? Math.max(forgets, FROM_DUSK) : forgets) };
+    // In the dark there's nothing to remind them, so what they know gets worse, and more of it is gone.
+    if (game.darkRocks && one.off && forgets) {
+      one.off.x *= 1.04, one.off.y *= 1.04;
+      one.gone ||= game.random() < forgets / 8;
+    }
     if (one.gone && forgets < 1 && game.boats.some((b) => atSea(b) && b.warn && Math.hypot(b.x - rock.x, b.y - rock.y) < 26)) one.gone = false;
     seen.set(rock, one);
   }
@@ -151,17 +159,34 @@ function steerTo(game, boat, to, how = {}) {
   game.aim.y = boat.y + Math.sin(best) * 12 * far;
 }
 
+/**
+ * On a sea with rocks that can't be seen (dark.js): looks at the water ahead of the boat it's leading when it hasn't for `every` seconds. `looked` is where it has,
+ * and when. Answers whether it did, because it can't lead anything in that moment.
+ */
+function lookAhead(game, looked, every) {
+  const [boat] = game.boats.filter((b) => atSea(b) && !b.towed && b.x > 4).sort((a, b) => Math.hypot(a.x - game.aim.x, a.y - game.aim.y) - Math.hypot(b.x - game.aim.x, b.y - game.aim.y));
+  if (!game.shining || !boat || boat.warn || game.oil < 12 || game.specials.some((s) => s.led)) return false;
+  const { dock } = game.place, far = Math.hypot(dock.x - boat.x, dock.y - boat.y) || 1, part = Math.min(1, 22 / far), at = { x: boat.x + (dock.x - boat.x) * part, y: boat.y + (dock.y - boat.y) * part };
+  if (looked.some((one) => game.clock - one.at < every && inFlash(game.place, one, at, 0.55)) || !lookAt(game, at)) return false;
+  looked.push({ ...at, at: game.clock });
+  return true;
+}
+
 /** More like a person: it only looks up once a second, doesn't hold the light quite where it meant to, and forgets one in five of the rocks in the fog. */
-export function person({ forgets = 0.2, ...how } = {}) {
-  let next = 0, last = 0, seen = new Map();
+export function person({ forgets = 0.2, looksEvery = 10, ...how } = {}) {
+  let next = 0, last = 0, seen = new Map(), looked = [];
   return (game) => {
-    if (game.clock < last) next = 0;
+    if (game.clock < last) next = 0, looked = [];
     last = game.clock;
     if (game.clock < next) return;
     // When rusty gears have been swinging a boat around in circles for long enough, it puts the light down and waits until it hangs still.
     next = game.clock + 0.7 + game.random() * 0.6 + (isBroken(game, "gears") && game.clock > 60 ? 1 : 0);
     seen = remember(game, forgets, seen);
     leads(game, { tools: true, ...how });
+    if (game.darkRocks && !how.blind && lookAhead(game, looked, looksEvery)) {
+      next = game.clock + 0.6;
+      return void (game.shining = false);
+    }
     game.aim.x += (game.random() - 0.5) * 14;
     game.aim.y += (game.random() - 0.5) * 9;
   };
@@ -291,8 +316,8 @@ function wreckPirates(game) {
 }
 
 /** Plays one night to its end. `play` is called before every step, and `watch` with what happened in it. */
-export function playNight({ night, size, seed, has: held = {}, broken = [], lens = "clear", tonight = null, play = () => {}, watch = () => {} }) {
-  const game = newGame(placeFor(...size), seeded(seed), { broken, lens });
+export function playNight({ night, size, seed, has: held = {}, broken = [], lens = "clear", darkRocks = false, tonight = null, play = () => {}, watch = () => {} }) {
+  const game = newGame(placeFor(...size), seeded(seed), { broken, lens, darkRocks });
   // So that every night is played to its end.
   Object.assign(game, { night, endless: true, has: { ...held }, tonight });
   // These have been out since an earlier night, like they are in most of a run.
@@ -361,8 +386,8 @@ export function spendDay(game, first = ["camp", "make", "need", "dock", "lightho
 }
 
 /** Plays a whole run, spending its days as `day` says, and answers which night it ended on. `found` are the upgrades earlier runs added, and `people` who moved in during them. */
-export function playRun({ size, seed, found = [], day = undefined, forecast = (game) => game.forecasts[0], people = [], has: held = {}, broken = [], lens = "clear", play = person(), longest = 30, sails = false, watch = () => {} }) {
-  const game = newGame(placeFor(...size), seeded(seed), { found, people, broken, lens });
+export function playRun({ size, seed, found = [], day = undefined, forecast = (game) => game.forecasts[0], people = [], has: held = {}, broken = [], lens = "clear", darkRocks = false, play = person(), longest = 30, sails = false, watch = () => {} }) {
+  const game = newGame(placeFor(...size), seeded(seed), { found, people, broken, lens, darkRocks });
   Object.assign(game.has, held);
   while (game.mode !== "over" && game.night < longest) {
     if (shipIsIn(game)) {

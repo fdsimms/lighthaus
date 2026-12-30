@@ -217,6 +217,8 @@ export const sounds = {
   bubble: () => tone(170 + Math.random() * 130, 0.1, "sine", 0.1, 170, { attack: 0.012 }),
   /** The big one, that everyone at sea hears. bell() is the small one on the dock. */
   toll: () => [0, 0.8].forEach((late) => [196, 392.6, 466, 587, 785].forEach((pitch, i) => tone(pitch, 3 - i * 0.4, "sine", 0.12 / (1 + i * 0.6), 0, { late, far: 0.7 }))),
+  /** The light is thrown wide for a moment, to look for rocks. */
+  look: () => (thud(200, 0.12, 0.1), hiss(0.4, 500, 2100, 0.07, { attack: 0.03, far: 0.5 })),
   polish: () => tone(520, 0.09, "triangle", 0.07, 170),
   oil: () => [0, 0.07, 0.15].forEach((late, i) => tone(260 + i * 70, 0.12, "sine", 0.1, 120, { late, attack: 0.012 })),
   rope() {

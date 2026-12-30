@@ -618,6 +618,9 @@ button:is(.card, .make):not(:disabled):active {
 .setup .why {
   margin: 0 0 10px;
 }
+.setup .picks + .why {
+  margin-top: 10px;
+}
 .picks.trials {
   grid-template-columns: repeat(auto-fill,minmax(210px,1fr));
 }
