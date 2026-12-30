@@ -24,6 +24,12 @@ export const PUSHED = {
   pirates: "Pirates are out tonight. They flee from your light too, so push them onto a rock.",
   fish: "A fishing boat is out tonight. Push it to the jumping fish first, then to the dock.",
 };
+/** The two that go where the light is, also with a warning lens, because they have to get to an exact spot. It's said when one goes out, and not on the panel with the
+ * lenses: "your own boats" there was taken for every boat but the pirates (the owner, 30 December 2026). */
+export const STILL_LED = {
+  dynamite: "Your dynamite boat is out. This one follows your light. Lead it into a rock, a sea monster or pirates.",
+  rescue: "Your rescue boat is out. This one follows your light. Lead it to sailors in the water, then to the dock.",
+};
 /** The same dangers in the log, for somebody who has met them. */
 export const ABOUT = {
   monsters: "Bubbles show where one is coming up. Steer the boats away from the bubbles.",

@@ -18,7 +18,7 @@ import { openLetter, openLog } from "./logpage.js";
 import { makeMenu } from "./menu.js";
 import { dangerOf, sceneOf } from "./mood.js";
 import { playMusic } from "./music.js";
-import { DYNAMITE, GIFTS, NEW, OWN_BOATS, PUSHED, sirenWords, TOOL_WORDS, TRIED, WELCOME } from "./nightwords.js";
+import { DYNAMITE, GIFTS, NEW, OWN_BOATS, PUSHED, sirenWords, STILL_LED, TOOL_WORDS, TRIED, WELCOME } from "./nightwords.js";
 import { FOLK, isAboard, isAfloat, isGone, isIn, nameOf } from "./peoplewords.js";
 import { placeFor } from "./place.js";
 import { nightTally, runTally } from "./results.js";
@@ -696,7 +696,7 @@ function use(tool) {
   if (!useTool(game, tool)) return say(words.couldnt);
   jot({ what: "used" });
   sounds[{ bell: "toll", boat: "rope" }[tool] ?? tool]();
-  say(own ? (own === "dynamite" && isDragged(game, { kind: own }) ? DYNAMITE.out : OWN_BOATS[own]) : words.did);
+  say(own ? (own === "dynamite" && isDragged(game, { kind: own }) ? DYNAMITE.out : (isWarning(game) && STILL_LED[own]) || OWN_BOATS[own]) : words.did);
   showTop();
 }
 

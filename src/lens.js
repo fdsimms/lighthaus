@@ -6,7 +6,7 @@ import { isBroken } from "./ruin.js";
 
 export const LENSES = {
   clear: { name: "Clear lens", does: "Boats follow the light." },
-  warning: { name: "Warning lens", does: "Boats, pirates and sea monsters flee from the light. Your own boats still follow it." },
+  warning: { name: "Warning lens", does: "Boats, pirates and sea monsters flee from the light." },
 };
 /** Only what there is, for a choice that was kept by another version of the game. */
 export const knownLens = (id) => (Object.hasOwn(LENSES, id) ? id : "clear");

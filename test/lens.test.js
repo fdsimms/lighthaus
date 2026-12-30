@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { canPick, isWarning, knownLens, LENSES, WARNS } from "../src/lens.js";
-import { NEW, PUSHED, sirenWords } from "../src/nightwords.js";
+import { NEW, OWN_BOATS, PUSHED, sirenWords, STILL_LED } from "../src/nightwords.js";
 import { placeFor } from "../src/place.js";
 import { ALL_BROKEN } from "../src/ruin.js";
 import { repairedNow } from "../src/ruinwords.js";
 import { cleanRun, runOf, takeUp } from "../src/saves.js";
-import { lights, newGame, pool, seenFrom, startNight, step } from "../src/sea.js";
+import { isDragged, lights, newGame, pool, seenFrom, startNight, step } from "../src/sea.js";
 import { cleaned, setUp } from "../src/trying.js";
 import { offerThree } from "../src/upgrades.js";
 import { person, playNight, playRun, seeded, shareLost, WINDOWS } from "./player.js";
@@ -82,6 +82,9 @@ test("nothing that's said with a warning lens tells anybody to lead boats with t
   assert.match(sirenWords(true, false).gone, /follow your light again/);
   // What's said without it does for each of these, or there'd be no need for other words.
   for (const id of ["boats", "monsters", "pirates", "fish"]) assert.notEqual(PUSHED[id], NEW[id]);
+  // The boats that he sends out and that aren't dragged do follow it, and that's said when they go.
+  assert.deepEqual(Object.keys(STILL_LED), Object.keys(OWN_BOATS).filter((kind) => !isDragged(empty("warning"), { kind })));
+  for (const words of Object.values(STILL_LED)) assert.match(words, /This one follows your light/);
 });
 
 test("the shed doesn't make what a warning lens does already", () => {
