@@ -7,17 +7,17 @@ import { repairedNow } from "./ruinwords.js";
 import { LANTERNS } from "./sea.js";
 import { isShort } from "./supplies.js";
 import { UPGRADES } from "./upgrades.js";
-import { isFoggy } from "./veil.js";
+import { hasVeils, isFoggy } from "./veil.js";
 
-/** What a clean lens does (`CLEAN`, veil.js). */
-const CLEANED = "Tonight your light opens more of the fog, for twice as long.";
+/** What a clean lens does (`clears` and `CLEAN`, veil.js). Only the test page has nights with fog that drifts in and none on the rocks. */
+const CLEARS = "Shine your light on the fog tonight, and it's gone until morning.", cleaned = (game) => (hasVeils(game) ? CLEARS : "Tonight your light opens more of the fog, for twice as long.");
 /** For each thing: the word under its button, and what the card says when the keeper gets there. `does` is one or two short lines. */
 export const DO = {
   dock: {
     short: "Fish", name: "Feed the monster", go: "Go fishing",
     does: (game) => `${much(game, "monsters") > 1 ? "One that's full leaves your boats alone tonight." : "When it's full, it leaves your boats alone tonight."} ${game.fed ? `Fed ${game.fed} of ${TAMED} days.` : `Feed it ${TAMED} days in a row, and it's on your side.`}`,
   },
-  lighthouse: { short: "Lens", name: "Clean the lens", go: "Clean it", does: () => CLEANED },
+  lighthouse: { short: "Lens", name: "Clean the lens", go: "Clean it", does: (game) => cleaned(game) + (hasVeils(game) && drifts(game) ? " More of it still drifts in." : "") },
   camp: { short: "Camp" },
   garden: { short: "Garden", name: "Pick the sunflowers", go: "Pick them", does: (game) => `The seeds are worth ${grown(game)} supplies today.${game.ripe < 3 && !isShort(game) ? " If you wait a day, there are 2 more." : ""}` },
   shed: { short: "Shed" },
@@ -59,7 +59,7 @@ export const talkOn = (night) => TALKS[night % TALKS.length];
 export function cameOf(game, did) {
   if (did.what === "repair") return repairedNow(did.repaired, game);
   if (did.what === "dock") return did.tamed ? "It's on your side now. It leaves your boats alone and goes after pirates." : `It ate all three. ${much(game, "monsters") ? "There are others out there tonight." : "It won't touch a boat tonight."}\nFed ${did.fed} of ${TAMED} days.`;
-  if (did.what === "lighthouse") return `You can see your face in it.\n${CLEANED}`;
+  if (did.what === "lighthouse") return `You can see your face in it.\n${cleaned(game)}`;
   if (did.what === "camp") return did.who === "sailor" ? "He's helping you today. You have time for one more thing." : FOLK[did.who].did;
   if (did.what === "garden") return `You picked ${did.supplies} sunflowers. That's ${did.supplies} supplies.`;
   if (did.what === "shed") return `${UPGRADES[did.made].name} finished. ${UPGRADES[did.made].does}`;

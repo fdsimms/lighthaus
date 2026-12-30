@@ -20,7 +20,7 @@ export const drifts = (game) => isOn(game, "fog") && much(game, "fog") > 0;
 /** Tonight's banks, all of them still outside of the window. They come from where the wind does. */
 export function rollIn(game) {
   const { place, wind } = game, { edge, horizon, low, wide } = place;
-  // A clean lens doesn't take any of it away. The light opens more of it, for longer (`CLEAN`, veil.js).
+  // A clean lens doesn't take any of it away. The light opens more of it, for longer (`CLEAN`, veil.js), and only what lies on the rocks goes away.
   const hides = drifts(game) ? HIDES[much(game, "fog")] : 0;
   if (!hides) return [];
   const side = Math.sign(wind) || (game.random() < 0.5 ? -1 : 1), rx = wide ? 42 : 30, ry = wide ? 15 : 18;

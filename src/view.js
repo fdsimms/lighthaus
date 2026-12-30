@@ -441,11 +441,11 @@ export function makeView(canvas, icy = false) {
   const cargoOn = (boat, how) => (boat.fishing ? [8, 4] : boat.steam ? [2, 4] : how === "near" ? [1, 11] : [1, 6]);
   /** Its picture, where that goes, and how much of it is under water. */
   function standing(game, boat, isLit) {
-    const picture = boatPicture(boat, sizeOf(game.place, boat.y))[isLit ? "lit" : "dark"], { width: w, height: h } = picture;
+    const pictures = boatPicture(boat, sizeOf(game.place, boat.y)), picture = pictures[isLit ? "lit" : "dark"], { width: w, height: h } = picture;
     // One that a whale rammed is low in the water, and so is one with full holds.
     const under = boat.sunk ? Math.min(h, Math.round(boat.sunk * 9)) : (boat.leaks || boat.heavy) && !boat.docked ? 2 : 0;
     // Everything on it and around it goes by `x` and `y`, or it shakes against the boat.
-    return { picture, w, h, under, x: fine(boat.x - w / 2), y: fine(boat.y - h + 3 + Math.sin(time * 2 + boat.rocking) * 0.9) + under };
+    return { picture, lamp: pictures.lamp, w, h, under, x: fine(boat.x - w / 2), y: fine(boat.y - h + 3 + Math.sin(time * 2 + boat.rocking) * 0.9) + under };
   }
   /** The middle of its deck, where whoever is on it sits. */
   function deckOf(game, boat, isLit) {
@@ -453,8 +453,23 @@ export function makeView(canvas, icy = false) {
     return { x: x + (w >> 1), y: y + h - 4 };
   }
 
+  /** Its lamp in the dark, and that on the water: yellow, and red for pirates. A boat that nobody is leading is the one to look out for, and it used to be dark gray on dark blue. */
+  function drawBoatLamp(p, { clock }, x, y, water, color, isFar) {
+    const t = calm.matches ? 0 : clock;
+    shine(p, x, y, isFar ? 6 : 9, color, 0.42 + 0.05 * Math.sin(t * 5 + x));
+    p.fillStyle = color;
+    for (let i = 0; i < (isFar ? 2 : 4); i++) {
+      const long = Math.round((isFar ? 2.6 : 4.4) - i + Math.sin(t * 2.6 + i * 2.1 + x) * 0.9);
+      if (long < 1) continue;
+      p.globalAlpha = 0.8 - i * 0.17;
+      p.fillRect(Math.round(x - long / 2 + Math.sin(t * 1.9 + i * 1.7) * 0.8), Math.round(water) + i * 2, long, 1);
+    }
+    p.globalAlpha = 1;
+  }
+
   function drawBoat(p, game, boat, isLit) {
-    const { picture, w, h, under, x, y } = standing(game, boat, isLit);
+    const { picture, lamp, w, h, under, x, y } = standing(game, boat, isLit);
+    if (lamp && !isLit && !boat.docked && !boat.sunk) drawBoatLamp(p, game, boat.left ? x + w - 1 - lamp.x : x + lamp.x, y + lamp.y, y + h - under + 1, lamp.color, w < 13);
     p.globalAlpha = leavingAlpha(boat.leaving);
     if (h > under) {
       p.save();

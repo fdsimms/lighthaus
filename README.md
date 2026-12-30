@@ -22,7 +22,7 @@ Between two nights there's a day on the island, with time for three things befor
 - Build one of three upgrades out of them in the shed. It lasts until the run is over.
 - Pick the sunflowers. The seeds are supplies, and there are more of them if you wait.
 - Feed the sea monster, and it leaves your boats alone that night. After three days in a row it's on your side.
-- Clean the lens, so the light opens more of the fog, for twice as long.
+- Clean the lens. Then a patch of fog is gone until morning once you've shone your light on it.
 - Have breakfast with a sailor you got out of the water. He helps you, so there's time for one more thing.
 - Ask one of the people who live on the island for help. It takes no time, but nobody helps two days in a row. The cook finds 1 more supply, the carpenter saves
   you a part in the shed, the pirate gets pirates to let the first boat they catch go, the singer makes the sirens too quiet to be heard from far away, and the balloonist puts lanterns on two rocks.

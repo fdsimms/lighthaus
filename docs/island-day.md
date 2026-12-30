@@ -15,7 +15,7 @@ decides what the night is like.
 | Shed | Makes one of three upgrades, for 2 or 3 parts. This took the place of three free cards every morning. |
 | Garden | 2 supplies a day after it was picked, 4 after two days, 6 after three. If tonight takes more than that, it has as much as is missing. |
 | Dock | Feeds the sea monster, and takes one off tonight's sea monsters. After 3 days in a row it's on the keeper's side for the run, and only goes after pirates. |
-| Lighthouse | With a clean lens, the light opens more of the fog, for twice as long. |
+| Lighthouse | With a clean lens, a patch of fog is gone until morning once the light has been on its rock. What drifts in from night 7 opens more, for twice as long. |
 | Camp | A sailor who was picked up last night has breakfast. It takes no time, and there's time for one more thing that day. |
 
 What was tried and didn't work:
@@ -25,8 +25,8 @@ What was tried and didn't work:
 - A night could start that was already lost. So when there can't be enough for tonight, the last bit of time is kept for the garden (`mustPick`).
 
 What each answer is worth, for a player more like a person on night 7 on a phone held upright: of its boats 53% are lost on a usual night, 48% with the monster fed, and 34% with it
-on the keeper's side. A simulated person forgets one rock in five in the fog. With a clean lens it loses 57%, 57% and 46% of its boats on night 8, instead of 57%, 57% and
-49% (200 nights each).
+on the keeper's side. A simulated person forgets one rock in five in the fog. With a clean lens it loses 54%, 55% and 42% of its boats on nights 7 to 9, instead of
+61%, 61% and 48%, and about as many as without on nights 2 to 6.
 
 There was a nap in the cottage too, until 29 December 2026, for a keeper who nodded off at night. That danger is gone (the owner's choice), so the cottage has nothing to do for now.
 

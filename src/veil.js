@@ -14,8 +14,8 @@ import { isWarning } from "./lens.js";
 /** How long the fog stays parted once the light has moved on, and how much of that it takes to close. */
 export const OPEN = 6, CLOSES = 3;
 /**
- * How much farther out from where the light shines it opens with a clean lens, and how many times as long it stays open. For as long as only the second changed,
- * cleaning the lens saved no boats at all. With both it's about 6 in 100.
+ * With a clean lens a patch goes away for the rest of the night once the light has been on the rock in it (`clears`), so it's worth looking around before the boats are close.
+ * What drifts in doesn't go away. That opens this much farther out from where the light shines, and stays open this many times as long.
  */
 export const CLEAN = { far: 1.6, long: 2 };
 /**
@@ -73,7 +73,7 @@ export function moveVeils(game, dt, happened) {
   const { fog, rocks, clock } = game, all = SETTLES + STAGGERED;
   if (hasVeils(game) && game.mode === "play" && clock >= all && clock - dt < all) happened.push({ what: "veiled" });
   for (const veil of fog) if (veil.home) {
-    const { home } = veil, stays = veil.rocks.some((rock) => rocks.includes(rock));
+    const { home } = veil, stays = !veil.cleared && veil.rocks.some((rock) => rocks.includes(rock));
     if (clock > veil.late) veil.there = Math.max(0, Math.min(1, veil.there + (stays ? dt : -dt) / SETTLES));
     const much = veil.there && 0.3 + 0.7 * veil.there * (2 - veil.there);
     veil.x = home.x - veil.side * 16 * (1 - veil.there) ** 2;
@@ -125,11 +125,17 @@ export function whereFoggy({ parted, clock, place }, x, y, long, draw) {
   if (to > since) draw(since, to - since);
 }
 
+/** With a clean lens: it's gone for good where the light has found the rock. Not while they're still coming in, or some would never have been there. */
+function clears({ fog, clock, ...game }) {
+  for (const veil of fog) if (veil.home && veil.there === 1 && veil.rocks.some(({ x, y }) => isParted({ ...game, clock }, x, y - 3))) veil.cleared = true;
+}
+
 /** What parts it, at every step: the light, which shines in `pools` of this `size`, and whoever hits a rock. */
 export function partOn(game, dt, happened, pools, size) {
   if (!game.parted) return;
   game.cut = pools.length ? Math.min(1, game.cut + dt / CUTS) : 0;
   const far = opens(game, "far") * game.cut;
   for (const at of pools) part(game, at, (size.x + 5) * far, (size.y + 5) * far);
+  if (game.eased.fog && pools.length) clears(game);
   for (const { what, x, y } of happened) if (["wrecked", "piratesWrecked", "specialLost"].includes(what)) part(game, { x, y: y - 4 }, 18, 13);
 }

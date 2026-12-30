@@ -31,7 +31,12 @@ function rounded(color, rows, x, y) {
   if (!right && left) return mix(color, "#2b1440", 0.24);
   return !has(0, 1) && has(0, -1) ? mix(color, "#2b1440", 0.2) : !has(0, -1) && has(0, 1) ? mix(color, "#fff4dc", shine * 0.75) : color;
 }
-const both = (rows, colors, dim) => ({ lit: sprite(rows, colors), dark: sprite(rows, colors, dim) });
+/** Where its lamp hangs, and what color that is. */
+function lampOf(rows, colors) {
+  const y = rows.findIndex((row) => row.includes("l"));
+  return y < 0 ? null : { x: rows[y].indexOf("l"), y, color: colors.l };
+}
+const both = (rows, colors, dim) => ({ lit: sprite(rows, colors), dark: sprite(rows, colors, dim), lamp: lampOf(rows, colors) });
 
 // ===== Boats =====
 const HULL = { h: "#c98a55", H: "#7a4630", m: "#3a2430", l: "#ffd257", k: "#3a2430", w: "#e9dfc8", r: "#e0604f", y: "#ffd257", j: "#5a3240", t: "#d2a56b", b: "#a56c46", v: "#bfb09c", d: "#a83a44", o: "#e8935a" };
@@ -77,10 +82,10 @@ const STEAM = [
   ".HHoHHoHHoHHoH.",
   "..jjjjjjjjjjj..",
 ];
-const steamer = both(STEAM, HULL, 0.62);
+const steamer = both(STEAM, HULL, 0.5);
 const sailboats = SAILS.map(([c, s]) => {
   const colors = { ...HULL, c, s, C: mix(c, s, 0.5), S: mix(s, "#2b1440", 0.22) };
-  return { near: both(NEAR, colors, 0.62), far: both(FAR, colors, 0.62) };
+  return { near: both(NEAR, colors, 0.5), far: both(FAR, colors, 0.5) };
 });
 
 // The ship that's here for the keeper. Its windows are lit, so it's a row of lights in the dark. There's room on deck at the back.
@@ -371,7 +376,7 @@ const DRIFTING = {
 /** `raft` is what's left once they've been picked up, and `person` who sits on the boat then. */
 export const adriftOn = Object.fromEntries(Object.entries(DRIFTING).map(([who, { body: [x, y, w, h], arm, rows }]) => {
   const inside = (i, j) => i >= x && i < x + w && j >= y && j < y + h, some = (keep) => rows.map((row, j) => [...row].map((k, i) => (keep(i, j, k) ? k : ".")).join(""));
-  return [who, { body: [x, y], arm, lamp: Math.max(...rows.map((row) => row.lastIndexOf("ll"))) + 1 || 12, ...both(rows, FOLK, 0.35), raft: both(some((i, j, k) => !inside(i, j) && k !== "f"), FOLK, 0.35), person: both(some(inside).slice(y, y + h).map((row) => row.slice(x, x + w)), FOLK, 0.35) }];
+  return [who, { body: [x, y], arm, ...both(rows, FOLK, 0.35), lamp: Math.max(...rows.map((row) => row.lastIndexOf("ll"))) + 1 || 12, raft: both(some((i, j, k) => !inside(i, j) && k !== "f"), FOLK, 0.35), person: both(some(inside).slice(y, y + h).map((row) => row.slice(x, x + w)), FOLK, 0.35) }];
 }));
 
 /** A boat far out is drawn smaller. */

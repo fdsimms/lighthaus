@@ -125,9 +125,10 @@ test("both lights of a cracked lens get through, and so does a warning lens", ()
   }
 });
 
-test("with a clean lens the light opens more of it, for longer, and with a warning lens even more", () => {
+test("with a clean lens the light opens more of what drifts in, for longer, and with a warning lens even more", () => {
   const seen = [{}, { eased: { fog: 1 } }, { lens: "warning" }].map((more) => {
     const g = empty(more), [rock] = g.rocks;
+    g.fog = [{ x: rock.x, y: rock.y, rx: 60, ry: 30, vx: 0, seed: 1 }];
     shine(g, rock);
     let wide = 0, long = 0;
     for (let x = 0; x < g.place.W; x++) if (isParted(g, x, rock.y)) wide++;
@@ -138,6 +139,34 @@ test("with a clean lens the light opens more of it, for longer, and with a warni
     assert.ok(Math.abs(seen[i + 1].wide / seen[0].wide - far) < 0.12, JSON.stringify(seen));
     assert.ok(Math.abs(seen[i + 1].long - seen[0].long - OPEN * (long - 1)) < 0.5, JSON.stringify(seen));
   }
+});
+
+test("with a clean lens a patch is gone until morning once the light has been on its rock, and the others stay", () => {
+  for (const [more, stays] of [[{ eased: { fog: 1 } }, false], [{}, true]]) {
+    const g = empty(more), [rock] = g.rocks, [lies] = g.fog, other = { x: 150, y: rock.y, r: 6 };
+    g.rocks.push(other);
+    g.fog.push(patch(other));
+    shine(g, rock);
+    run(g, OPEN * CLEAN.long + SETTLES + 1);
+    assert.equal(isHidden(g, rock), stays);
+    assert.equal(lies.rx > 0, stays);
+    assert.ok(isHidden(g, other) && !g.fog[1].cleared);
+  }
+  // It comes back the next night.
+  const g = empty({ eased: { fog: 1 } }), [rock] = g.rocks;
+  shine(g, rock);
+  Object.assign(g, { mode: "ashore", eased: {} });
+  startNight(g);
+  assert.ok(g.fog.every((veil) => !veil.cleared));
+});
+
+test("a clean lens clears nothing before the fog has come in, so there's always some to see", () => {
+  const g = begin(WINDOWS.computer, 1, 5), [rock] = g.rocks;
+  Object.assign(g, { eased: { fog: 1 }, supplies: 99, due: [1e9], shining: true, aim: { x: rock.x, y: rock.y } });
+  const patch = g.fog.find((veil) => veil.rocks.includes(rock));
+  while (patch.there < 1 && g.clock < 9) step(g, 1 / 30), assert.ok(patch.there === 1 || !patch.cleared);
+  run(g, SETTLES + 0.5);
+  assert.ok(patch.cleared && patch.rx === 0);
 });
 
 test("there's no light without oil, so the fog stays shut", () => {
@@ -222,6 +251,8 @@ test("it's said what to do about it, and a clean lens does what it says", () => 
   assert.equal(VEILED, "Fog is covering the rocks.\nShine your light on it to see them.");
   assert.ok(PUSHED.veiled.includes("flees from your light") && LENSES.warning.does.includes("fog"));
   assert.equal(CLEAN.long, 2);
-  const g = newGame(placeFor(...WINDOWS.computer), seeded(1));
-  for (const words of [DO.lighthouse.does(g), cameOf(g, { what: "lighthouse" })]) assert.ok(words.includes("twice as long"));
+  const words = (night, more) => { const g = Object.assign(newGame(placeFor(...WINDOWS.computer), seeded(1)), { night, ...more }); return [DO.lighthouse.does(g), cameOf(g, { what: "lighthouse" })]; };
+  for (const one of words(3)) assert.ok(one.includes("gone until morning") && !one.includes("drifts in"));
+  assert.deepEqual(words(8).map((one) => [one.includes("gone until morning"), one.includes("still drifts in")]), [[true, true], [true, false]]);
+  for (const one of words(8, { veiled: false })) assert.ok(one.includes("twice as long"));
 });
