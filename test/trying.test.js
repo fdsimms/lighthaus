@@ -4,6 +4,7 @@ import { askFor, doJob, isThere, JOBS } from "../src/day.js";
 import { DANGERS } from "../src/forecasts.js";
 import { PEOPLE } from "../src/people.js";
 import { placeFor } from "../src/place.js";
+import { RUIN } from "../src/ruin.js";
 import { newGame, startNight, step } from "../src/sea.js";
 import { START } from "../src/supplies.js";
 import { cleaned, setUp, TRY_NIGHTS, usual } from "../src/trying.js";
@@ -58,7 +59,7 @@ test("it only ends when supplies run out if that's picked", () => {
 });
 
 test("a choice from another version of the game is made into one that works", () => {
-  assert.deepEqual(cleaned({ night: 99, dangers: { fog: 7 }, has: ["gone", "bell"] }), { night: TRY_NIGHTS, dangers: usual(TRY_NIGHTS), has: ["bell"], people: nobody, ends: "never", from: "night", cleared: 0 });
+  assert.deepEqual(cleaned({ night: 99, dangers: { fog: 7 }, has: ["gone", "bell"] }), { night: TRY_NIGHTS, dangers: usual(TRY_NIGHTS), has: ["bell"], people: nobody, ends: "never", from: "night", cleared: 0, broken: Object.keys(RUIN), ruined: false });
   assert.deepEqual([["blast"], ["kegs"], []].map((has) => cleaned({ has, cleared: 5 })).map((c) => [c.has, c.cleared]), [[["blast", "dynamite"], 5], [["kegs", "dynamite"], 0], [[], 0]], "a part brings the boat it goes with, and rocks are only gone with a big blast");
   assert.deepEqual([true, false, "supplies"].map((ends) => cleaned({ ends }).ends), ["never", "never", "supplies"]);
   assert.deepEqual(cleaned(undefined).night, 1);

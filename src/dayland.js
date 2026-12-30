@@ -3,6 +3,7 @@ import { paintOf } from "./paint.js";
 import { drawCoast } from "./coast.js";
 import { ground } from "./dayplace.js";
 import { same } from "./brush.js";
+import { decay } from "./decay.js";
 import { addDetails } from "./details.js";
 import { paper } from "./pictures.js";
 import { skyOf } from "./sky.js";
@@ -13,17 +14,17 @@ export const HOURS = ["dawn", "morning", "noon", "afternoon", "sunset"];
 /** What the light does to everything on land at each of them and when the sun has gone, as a color to multiply it with. */
 export const TINTS = [[216, 178, 196], [255, 238, 226], [255, 255, 255], [255, 226, 186], [228, 146, 142], [126, 96, 158]];
 
-/** `paint` is what the lighthouse is painted in (paint.js). */
-export function drawDay(place, paint) {
+/** `paint` is what the lighthouse is painted in (paint.js), and `broken` what is (ruin.js). */
+export function drawDay(place, paint, broken) {
   const seas = HOURS.map((name) => {
     const p = paper(place.world, place.H);
     drawWater(p, place, place.world, name);
     return p.canvas;
   });
-  return { skies: HOURS.map((name) => skyOf(place, name)), seas, land: land(place, paintOf(paint, "day")) };
+  return { skies: HOURS.map((name) => skyOf(place, name)), seas, land: land(place, paintOf(paint, "day"), broken) };
 }
 
-function land(isle, paint) {
+function land(isle, paint, broken) {
   const { H, topX, dock, world, slope, sand } = isle, p = paper(world, H), any = same(31), high = (x) => ground(isle, x);
   const fill = (color, x, y, w, h) => {
     p.fillStyle = color;
@@ -55,6 +56,7 @@ function land(isle, paint) {
   tree(isle, fill, any);
   lighthouse(isle, fill, paint);
   addDetails(p, isle, "day");
+  decay(p, isle, "day", broken);
   return p.canvas;
 }
 

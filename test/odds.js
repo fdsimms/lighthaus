@@ -1,10 +1,12 @@
 // `npm run odds`: how many boats the simulated player loses, night by night. Look at it before and after changing how hard the game is.
 // `npm run odds -- upgrades` says what each upgrade is worth, `npm run odds -- runs` how far whole runs get with them,
-// and `npm run odds -- forecasts` what more or none of each danger does to a night. `npm run odds -- ice` is about the icy sea.
+// and `npm run odds -- forecasts` what more or none of each danger does to a night. `npm run odds -- ice` is about the icy sea,
+// and `npm run odds -- ruin` about the ruined lighthouse: what each broken thing does to a night, and how far one run after the other gets while it's repaired.
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { DANGERS } from "../src/forecasts.js";
 import { PEOPLE } from "../src/people.js";
+import { RUIN } from "../src/ruin.js";
 import { UPGRADES } from "../src/upgrades.js";
 import { shareLostOnIce } from "./onice.js";
 import { leads, person, playRun, shareLost, WINDOWS } from "./player.js";
@@ -30,6 +32,26 @@ else if (what === "upgrades") {
   const table = { careful: row(() => (game) => leads(game)), "more like a person": like(), "ignores whales": like({ feeds: false }), "ignores ice and icebergs": like({ looks: false }), "bunches boats": like({ gathers: true }), "does nothing": row(undefined, 6) };
   console.log(`\nBoats lost on the icy sea, and how many times a night the oil ran out, ${name}`);
   console.table(table);
+} else if (what === "ruin") {
+  const all = Object.keys(RUIN), nights = [1, 2, 3, 5, 7], row = (broken) => Object.fromEntries(nights.map((night) => [`Night ${night}`, `${Math.round(100 * shareLost({ night, size: WINDOWS[name], broken, play: person() }, 60))}%`]));
+  const table = { "Nothing broken": row([]), ...Object.fromEntries(all.map((id) => [RUIN[id].name, row([id])])), "All of it": row(all) };
+  const usual = ["camp", "make", "need", "dock", "lighthouse", "garden"], RUNS = 40, AFTER = 4;
+  /** The night each run got to, and how many sailed home, for runs one after the other. What's repaired in one still is in the next. */
+  const career = (day, from) => {
+    const runs = Array.from({ length: AFTER }, () => []);
+    for (let i = 0; i < RUNS; i++) for (let nth = 0, broken = from; nth < AFTER; nth++) {
+      const end = playRun({ size: WINDOWS[name], seed: 1000 * nth + i + 1, day, broken, sails: true });
+      runs[nth].push(end);
+      broken = end.broken;
+    }
+    const mean = (list, of) => list.reduce((sum, one) => sum + of(one), 0) / list.length;
+    return Object.fromEntries(runs.map((list, nth) => [`Run ${nth + 1}`, `night ${mean(list, (g) => Math.min(9, g.night)).toFixed(1)}, ${Math.round(100 * mean(list, (g) => (g.homes ? 1 : 0)))}% home, ${mean(list, (g) => g.broken.length).toFixed(1)} left`]));
+  };
+  const runs = { "Nothing broken": career(usual, []), "Never repairs": career(usual, all), "Repairs all he can": career(["camp", "repair", ...usual.slice(1)], all), "Repairs with some left": career(["camp", "spare", ...usual.slice(1)], all) };
+  console.log(`\nBoats lost in the ruined lighthouse, by a player more like a person, ${name}`);
+  console.table(table);
+  console.log("How far runs get, and how much is still broken after each");
+  console.table(runs);
 } else if (what === "runs") {
   const hidden = Object.keys(UPGRADES).filter((id) => UPGRADES[id].hidden), people = Object.keys(PEOPLE);
   const gets = (options, count = 100) => `${Math.round((100 * Array.from({ length: count }, (_, i) => playRun({ size: WINDOWS[name], seed: i + 1, found: hidden, sails: true, ...options }).homes).filter(Boolean).length) / count)}%`;

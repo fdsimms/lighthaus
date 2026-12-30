@@ -1,26 +1,30 @@
 // The page by day: what's tapped, what it says, and what the keeper is doing right now. The rules of a day are in day.js, and what's drawn in dayview.js.
 // main.js opens it in the morning and gets the page back when he goes up to the lamp.
-import { askFor, atCamp, canDo, canHelp, canMake, CARRY, comb, doJob, isOver, isThere, JOBS, make, mustPick, parts } from "./day.js";
-import { faces, icons } from "./dayart.js";
+import { askFor, atCamp, brokenAt, canDo, canEase, canHelp, canMake, canRepair, CARRY, comb, doJob, isOver, isThere, JOBS, make, mustPick, parts, repair } from "./day.js";
+import { faces, icons, wrecks } from "./dayart.js";
 import { spotOf } from "./dayplace.js";
 import { BITES, makeDayView } from "./dayview.js";
 import { boardOf, cameOf, DO, DOING, FOUND_LETTERS, SHORT, stillNeeds, talkOn, THINGS } from "./daywords.js";
 import { FOLK, lineUp, nameOf, offerOf } from "./peoplewords.js";
 import { closestOnPath, onPath, pathLength } from "./island.js";
-import { DANGER_ICONS, UPGRADE_ICONS } from "./pictures.js";
+import { DANGER_ICONS, ICONS, UPGRADE_ICONS } from "./pictures.js";
+import { price, RUIN } from "./ruin.js";
+import { cantRepair } from "./ruinwords.js";
 import { UPGRADES } from "./upgrades.js";
 
 /** Faster than on the way to the lighthouse, because it's farther. */
 const SPEED = 76;
 /** How long a press is before he follows it, in seconds. */
 const HOLD = 0.3;
+/** What the button says where something is broken, when there can be more than one thing to do. */
+const PLACES = { dock: "Dock", lighthouse: "Tower" };
 const between = (a, b) => a + Math.random() * (b - a), clamp = (v, low, high) => Math.max(low, Math.min(high, v));
 
 /**
  * `say` puts words on the page, `changed` shows the supplies and keeps what there is to keep, `noted` is told what was done, and answers with the feats that
- * were, `paint` is what the lighthouse is painted in, `askForecast` puts up the two forecasts and `night` starts it.
+ * were, `paint` is what the lighthouse is painted in, `askForecast` puts up the two forecasts and `night` starts it. `repaired` is told when something is.
  */
-export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, askForecast, night }) {
+export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, askForecast, night, repaired }) {
   const view = makeDayView(sea, calm), $ = (id) => document.getElementById(id);
   const bar = Object.assign(document.createElement("div"), { id: "bar", hidden: true });
   sea.parentElement.append(bar);
@@ -34,7 +38,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
 
   // ===== Beginning and ending =====
   function open() {
-    place = view.fit(game.place, paint());
+    place = view.fit(game.place, paint(), game.broken);
     const { far, left, away } = game.keeper;
     s = { far, to: far, dip: 0, dipTo: 0, left, away, walked: 0, stopped: true, hour: 0, scene: null, going: null, taken: [], room: CARRY, picked: 0, fetching: null, leaving: false };
     // A new day starts where the night ended, and the sun comes up.
@@ -121,8 +125,8 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     if (isOver(game)) return show(`<div class="last">${canDo(game, "camp") ? `<button class="big plain" data-do="go">${icons.camp}Camp</button>` : ""}<button class="big" data-do="night">Start night ${game.night}</button></div>`, { night: goToLamp, go: () => walkTo(spotOf(place, "camp"), "camp") });
     const there = JOBS.filter((id) => isThere(game, id));
     show(`<div class="kit" style="--many:${there.length}">${there.map((id) => {
-      const did = game.day.done[id], shed = id === "shed" && canDo(game, id) && game.offer.some((one) => canMake(game, one));
-      return square("go", id, icons[id], DO[id].short, did ? "did" : shed || (id === "garden" && mustPick(game)) ? "ready" : "", !canDo(game, id));
+      const broken = brokenAt(game, id), did = !canDo(game, id) && (game.day.done[id] || RUIN[game.day.done.repair]?.at === id), shed = (id === "shed" && canDo(game, id) && game.offer.some((one) => canMake(game, one))) || broken.some((one) => canRepair(game, one));
+      return square("go", id, broken.length ? wrecks[id === "dock" ? "dock" : "tower"] : icons[id], broken.length ? PLACES[id] : DO[id].short, did ? "did" : shed || (id === "garden" && mustPick(game)) ? "ready" : "", !canDo(game, id));
     }).join("")}</div>`, { go: (id) => walkTo(spotOf(place, id), id) });
   }
   const card = (icon, name, does, buttons) => `<div class="job">${icon}<div><b>${name}</b>${does}</div><div class="two">${buttons}</div></div>`;
@@ -155,6 +159,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     // At the lighthouse the night can always be started, with time left or without.
     const early = id === "lighthouse" && !isOver(game) && !mustPick(game) ? `<button class="quiet" data-do="night">Start night ${game.night}</button>` : "";
     if (!canDo(game, id)) return early && (say(""), showCard(card(icons.sun, `Start night ${game.night} now?`, `You can still do ${game.day.left > 1 ? `${game.day.left} more things` : "1 more thing"} before dark.`, `<button class="big" data-do="night">Start it</button>${NOT_NOW}`), { night: leave, not: choices }));
+    if (brokenAt(game, id).length) return openRepairs(id, early);
     sounds.key();
     say("");
     const { name, does, go } = DO[id];
@@ -202,9 +207,36 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     say("");
   }
 
+  /** Where something is broken: that, with what it costs, and whatever else can be done there. */
+  function openRepairs(id, early) {
+    sounds.key();
+    say("");
+    const all = brokenAt(game, id), can = all.filter((one) => canRepair(game, one)), ease = canEase(game, id), cost = price(game);
+    const costs = `<span class="cost" role="img" aria-label="${cost} supplies">${ICONS.crate}${cost}</span>`;
+    show(`<div class="makes few${(all.length + (ease ? 1 : 0)) % 2 ? "" : " two"}"><div class="head more"><h2>${ease ? "What now?" : can.length ? "Repair something" : "You can't repair these yet"}</h2>${early}${NOT_NOW}</div>${ease ? choice("start", id, icons[id], DO[id].name, DO[id].does(game), DO[id].go) : ""}${[...can, ...all.filter((one) => !can.includes(one))].map((one) => choice("repair", one, wrecks[one], RUIN[one].name, can.includes(one) ? RUIN[one].does : `${RUIN[one].does}<em>${cantRepair(game, cost)}</em>`, can.includes(one) && "Repair", costs)).join("")}</div>`, {
+      not: choices, night: leave, start: () => begin(id),
+      repair(one) {
+        if (!canRepair(game, one)) return;
+        s.scene = { id: "repair", at: id, up: one === "lens" || one === "gears", fixes: one, t: 0 };
+        show("");
+        say(DOING.shed);
+      },
+    });
+  }
+  /** It's done, and the island looks better. */
+  function mend(what) {
+    const did = repair(game, what);
+    if (!did) return null;
+    repaired();
+    place = view.look(game.place, paint(), game.broken);
+    const { tower, lamp, top, dock } = place, onDock = what === "dock";
+    for (let i = 0; i < 14; i++) view.spark(onDock ? dock.x + (i * (dock.to - dock.x)) / 13 : tower, onDock ? dock.y - 3 : lamp + (i * (top - lamp)) / 13);
+    return did;
+  }
+
   // ===== Doing something =====
   function begin(id) {
-    if (!canDo(game, id)) return choices();
+    if (!(brokenAt(game, id).length ? canEase : canDo)(game, id)) return choices();
     s.scene = { id, t: 0 };
     if (id === "dock") {
       Object.assign(s.scene, { state: "cast", since: 0, caught: 0, wait: between(1.2, 2.4) });
@@ -301,6 +333,9 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     } else if (scene.id === "shed") {
       every(0.4, 0.3, 3.2, () => { sounds.key(); view.spark(place.shed + 6, place.top - 12); });
       if (scene.t > 3.5) finish(() => make(game, s.making));
+    } else if (scene.id === "repair") {
+      every(0.4, 0.9, 3.4, () => { scene.up ? sounds.narrow() : sounds.key(); view.spark(scene.up ? place.tower : view.feet(s).x + 7, scene.up ? place.lamp : view.feet(s).y - 7); });
+      if (scene.t > 4) finish(() => mend(scene.fixes));
     } else if (scene.id === "dock") fishOn(scene, dt);
   }
   function fishOn(scene, dt) {
@@ -433,9 +468,9 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     },
     fit() {
       const was = place;
-      place = view.fit(game.place, paint());
+      place = view.fit(game.place, paint(), game.broken);
       Object.assign(s, { far: (s.far * pathLength(place)) / pathLength(was), dip: 0, dipTo: 0, fetching: null, stopped: true });
-      if (s.scene && s.scene.id !== "garden") s.far = spotOf(place, s.scene.id);
+      if (s.scene && s.scene.id !== "garden") s.far = spotOf(place, s.scene.at ?? s.scene.id);
       s.to = s.far;
       boardGoes();
       wordsGo();

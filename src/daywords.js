@@ -2,6 +2,7 @@
 import { canDo, canMake, grown, TAMED } from "./day.js";
 import { DANGERS, isOn, much } from "./forecasts.js";
 import { FOLK } from "./peoplewords.js";
+import { repairedNow } from "./ruinwords.js";
 import { LANTERNS } from "./sea.js";
 import { isShort } from "./supplies.js";
 import { UPGRADES } from "./upgrades.js";
@@ -52,6 +53,7 @@ export const talkOn = (night) => TALKS[night % TALKS.length];
 
 /** What came of it, from what `doJob`, `comb` or `make` answered. */
 export function cameOf(game, did) {
+  if (did.what === "repair") return repairedNow(did.repaired, game);
   if (did.what === "dock") return did.tamed ? "It's on your side now. It leaves your boats alone and goes after pirates." : `It ate all three. ${much(game, "monsters") ? "There are others out there tonight." : "It won't touch a boat tonight."}\nFed ${did.fed} of ${TAMED} days.`;
   if (did.what === "lighthouse") return "You can see your face in it. Tonight your light shows the rocks in the fog.";
   if (did.what === "camp") return did.who === "sailor" ? "He's helping you today. You have time for one more thing." : FOLK[did.who].did;

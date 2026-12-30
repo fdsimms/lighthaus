@@ -4,8 +4,9 @@ import { DANGERS } from "./forecasts.js";
 import { PEOPLE } from "./people.js";
 import { nameOf } from "./peoplewords.js";
 import { DANGER_ICONS, UPGRADE_ICONS } from "./pictures.js";
+import { ruinPicks } from "./ruinpage.js";
 import { cargo, CREW, uses } from "./supplies.js";
-import { cleaned, MOST_CLEARED, startsWith, TRY_NIGHTS, usual, WHERE } from "./trying.js";
+import { cleaned, MOST_CLEARED, ruinRun, startsWith, TRY_NIGHTS, usual, WHERE } from "./trying.js";
 import { TRIALS, UPGRADES } from "./upgrades.js";
 
 const OTHERS = Object.keys(UPGRADES).filter((id) => !TRIALS.includes(id));
@@ -17,7 +18,10 @@ const DYNAMITE_RUN = { night: 3, from: "day", ends: "supplies", has: ["dynamite"
 
 const KEPT = "tiny-lighthouse-test-night", MUCH = ["None", "Some", "More"], WHERE_WORDS = { away: "Not there", comes: "At sea", here: "Lives here" };
 
-/** `start` is given the choice. Answers with how to show the page again, and whether it's there. */
+/**
+ * `start` is given the choice, and whether it's a run in the ruined lighthouse. Answers with how to show the page again, whether it's there, and how the
+ * next of those runs starts. What was repaired in one (`repaired`) is still repaired in the next.
+ */
 export function tryPage(root, start) {
   let choice = cleaned({ night: 4 });
   try { choice = cleaned(JSON.parse(localStorage.getItem(KEPT)) ?? choice); } catch {}
@@ -29,6 +33,7 @@ export function tryPage(root, start) {
   root.innerHTML = `<div class="setup"><h2>Test a night</h2>
 <div class="line"><span>Night</span><div class="seg"><button data-by="-1" aria-label="An earlier night">−</button><output id="trynight"></output><button data-by="1" aria-label="A later night">+</button></div></div>
 <h3>Start with</h3><div class="picks"><button class="pick" data-from="night">The night</button><button class="pick" data-from="day">The day before it</button></div>
+${ruinPicks()}
 <h3>New to try</h3><p class="why">Each one gives you something and takes something away. They aren't in the game yet.</p>
 ${trials(TRIALS.filter((id) => !UPGRADES[id].with))}
 <h3>A dynamite run</h3><p class="why">These go together. You can pick them for one night, or play a whole run with them.</p>
@@ -48,7 +53,9 @@ ${trials(SET)}
   function show() {
     root.querySelector("#trynight").textContent = choice.night;
     for (const el of root.querySelectorAll("button")) {
-      const { danger, much, person, where, yes, has, ends, from, by, cleared } = el.dataset;
+      const { danger, much, person, where, yes, has, ends, from, by, cleared, broken, ruined } = el.dataset;
+      if (broken) press(el, choice.broken.includes(broken));
+      if (ruined) press(el, choice.ruined);
       if (danger) press(el, choice.dangers[danger] === Number(much));
       if (person) press(el, choice.people[person] === where);
       if (yes) press(el, choice.dangers[yes]);
@@ -62,14 +69,20 @@ ${trials(SET)}
     const heavy = choice.has.includes("heavy");
     root.querySelector("#tryends").textContent = {
       never: `Lose as many boats as you like.\nIt's over after this night.${heavy ? "\nSupplies aren't counted then, so Full holds only makes boats slow to turn." : ""}`,
-      supplies: `You start with ${startsWith(choice.night)} supplies.\nA boat that gets in brings ${cargo({ heavy })}.\nSailors who are picked up bring ${CREW}, and so does whoever moves in.\nNight ${choice.night} uses ${uses(choice.night)}, and each night after it uses 2 more.\nThe nights go on until you run out or sail home.`,
+      supplies: `You start with ${startsWith(choice)} supplies.\nA boat that gets in brings ${cargo({ heavy })}.\nSailors who are picked up bring ${CREW}, and so does whoever moves in.\nNight ${choice.night} uses ${uses(choice.night)}, and each night after it uses 2 more.\nThe nights go on until you run out or sail home.`,
     }[choice.ends];
     root.querySelector("#trygo").textContent = `Start ${choice.from} ${choice.night}`;
+  }
+  const save = () => { try { localStorage.setItem(KEPT, JSON.stringify(choice)); } catch {} };
+  /** What was picked for one night stays as it was. */
+  function inRuin() {
+    root.hidden = true;
+    start(ruinRun(choice.broken), true);
   }
   root.addEventListener("click", (e) => {
     const el = e.target.closest("button");
     if (!el) return;
-    const { danger, much, person, where, yes, has, ends, from, by, all, cleared } = el.dataset;
+    const { danger, much, person, where, yes, has, ends, from, by, all, cleared, broken, ruined } = el.dataset;
     // Another night has its own dangers.
     if (by) choice = cleaned({ ...choice, night: choice.night + Number(by), dangers: usual(choice.night + Number(by)) });
     if (danger) choice.dangers[danger] = Number(much);
@@ -80,17 +93,28 @@ ${trials(SET)}
     if (ends) choice.ends = ends;
     if (from) choice.from = from;
     if (cleared) choice.cleared = Number(cleared);
+    if (broken) choice.broken = choice.broken.includes(broken) ? choice.broken.filter((id) => id !== broken) : [...choice.broken, broken];
+    if (ruined) choice.ruined = !choice.ruined;
+    if (el.id === "tryruin") return save(), inRuin();
     const run = el.id === "tryrun";
-    choice = cleaned(run ? DYNAMITE_RUN : choice);
+    choice = cleaned(run ? { ...DYNAMITE_RUN, broken: choice.broken } : choice);
     show();
     if (!run && el.id !== "trygo") return;
-    try { localStorage.setItem(KEPT, JSON.stringify(choice)); } catch {}
+    save();
     root.hidden = true;
-    start(structuredClone(choice));
+    start(structuredClone(choice), false);
   });
   show();
   return {
     get open() { return !root.hidden; },
-    show: () => void (root.hidden = false),
+    show() {
+      root.hidden = false;
+      show();
+    },
+    inRuin,
+    repaired(broken) {
+      choice = cleaned({ ...choice, broken });
+      save();
+    },
   };
 }

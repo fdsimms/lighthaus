@@ -38,6 +38,9 @@ night any easier.
 they make a night play another way: a light that boats flee from, a giant lamp that eats oil, and boats that bring twice as much and are slow to turn. So are two parts for the dynamite boat. One gets you a powder keg from every pirate ship you wreck, and the other makes a blast so big that it
 takes everything around it along, but with fewer rocks more pirates come. "Start a dynamite run" gives you the boat and lets the shed offer both. It doesn't touch what's kept from the game.
 
+"Start a run in the ruin" is a test of a lighthouse that's falling apart when you get there: the cracked lens throws two lights, the rusty gears let the light swing past where you point, the oil tank leaks, and only one
+boat at a time can unload at the broken dock. By day you can repair one thing for supplies, and it stays repaired in your next runs there.
+
 `ice.html` is a test on its own: five nights on an icy sea. Boats sink on ice, which the light melts. Icebergs drift past, and killer whales hunt the boats until you lead them to the fish.
 
 It's plain HTML, CSS and JavaScript, with nothing to install and nothing to build.
@@ -69,6 +72,7 @@ npm run odds -- upgrades   # what each upgrade is worth
 npm run odds -- runs       # which night whole runs end on
 npm run odds -- forecasts  # what more or less of each danger does to a night
 npm run odds -- ice        # the nights on the icy sea
+npm run odds -- ruin       # what each broken thing does in the ruined lighthouse, and how runs get on while it's repaired
 ```
 
 | File | What's in it |
@@ -84,6 +88,10 @@ npm run odds -- ice        # the nights on the icy sea
 | `src/supplies.js` | The supplies that boats bring and nights use, and when a run is lost |
 | `src/trying.js` | What a night that was set up on `test.html` does to the game |
 | `src/trypage.js` | What there is to pick there |
+| `src/ruin.js` | The rules of the ruined lighthouse: what's broken, what it does, and what a repair costs. Only on `test.html` so far |
+| `src/ruinwords.js` | What the game says about it |
+| `src/ruinpage.js` | The panel before a run there, and its part of `test.html` |
+| `src/decay.js` | Draws what's broken: bare bricks, ivy, boards, rust, the crack in the glass |
 | `src/ice.js` | The rules of the ice: where it is, how it melts and freezes, the icebergs. The killer whales are in `sea.js` |
 | `src/frost.js` | Draws the ice, the northern lights and the snow |
 | `src/whales.js` | Draws the killer whales |

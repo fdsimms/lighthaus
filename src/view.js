@@ -2,6 +2,7 @@
 import { DARK } from "./brush.js";
 import { blowing, drawFlag, drawGrass, drawLaundry, drawSmoke } from "./breeze.js";
 import { daylightFor } from "./daylight.js";
+import { boarded, CRACK, drips } from "./decay.js";
 import { LEAVING, shipIsIn } from "./home.js";
 import { copyRow, fine, fineBox, finePaper, readyFor, setSteps } from "./fine.js";
 import { inFog } from "./fog.js";
@@ -12,7 +13,8 @@ import { goBy, pace } from "./pace.js";
 import { adriftOn, blinded, boatPicture, cargoes, catches, isFarOut, keeperOf, leaping, monster, notes, paper, rockPicture, siren, sizeOf } from "./pictures.js";
 import { shore } from "./place.js";
 import { drawScenery } from "./scenery.js";
-import { ADRIFT, blastOf, BOARDING, DOCK_LAMP, DUSK, GRIP, hasRoom, HOLDS_ON, isCalled, isDragged, isGiant, isHidden, isUp, LIGHTSHIP, pool, REACH, seenFrom, singing, SINKING, UNDER } from "./sea.js";
+import { ADRIFT, blastOf, BOARDING, DOCK_LAMP, DUSK, GRIP, hasRoom, HOLDS_ON, isCalled, isDragged, isGiant, isHidden, isUp, LIGHTSHIP, lights, pool, REACH, seenFrom, singing, SINKING, UNDER } from "./sea.js";
+import { isBroken, UNLOADS } from "./ruin.js";
 import { calm } from "./settings.js";
 import { cloudsOf, coastOf, drawClouds, drawSun, glow as shine, milkyWay, MOON, moonAt, sunsetAt } from "./sky.js";
 import { traces } from "./traces.js";
@@ -36,6 +38,7 @@ const SPLASHES = {
   bigblast: { count: 100, colors: ["#fff7d0", "#ffd257", "#ff8a3d", "#e0604f", "#8d86a8"], wide: 16, x: 70, up: [16, 80], long: [0.6, 1.6] },
   rubble: { count: 22, colors: ["#d9cdb0", "#a08d8a", "#6c6380", "#8fc4e8"], wide: 6, x: 26, up: [18, 58], long: [0.7, 1.5] },
   boarded: { count: 8, colors: ["#ffd257", "#fff7d0", "#ffffff"], wide: 6, x: 9, up: [10, 26], long: [0.4, 0.8] },
+  overboard: { count: 9, colors: ["#dff1ff", "#8fc4e8", "#d2a56b"], wide: 5, x: 12, up: [8, 24], long: [0.3, 0.6] },
   splash: { count: 18, colors: ["#dff1ff", "#8fc4e8", "#ffffff"], wide: 10, x: 20, up: [10, 38], long: [0.5, 1] },
 };
 
@@ -43,6 +46,8 @@ const SPLASHES = {
 const MOON_PATH = 0.2;
 /** How long the keeper takes to go in or out at the bottom of the lighthouse, and to come up through the hatch at the top. */
 const STEPS_IN = 0.45, RISE = 1;
+/** How tall half of the light is on the water (`pool`, sea.js), before anything makes it wider or narrower. */
+const POOL = 12.5;
 /** How many seconds the night's rocks take to go under in the morning. */
 const GO_UNDER = 1.8;
 
@@ -51,16 +56,16 @@ export function makeView(canvas, icy = false) {
   const g = canvas.getContext("2d");
   let scenery, daylight = null, lit, frost = null, rocksUp = 1, hadDawn = false, wasInside = 0, stepsOut = 0, waves, clouds, coasts, milky, blades = [], stars = [], bits = [], glow = 0, wave = 0, size = null, falling = null, flash = null, { drift, time, way } = pace, nextFalling = between(8, 25);
 
-  /** `paint` is what the lighthouse is painted in (paint.js). */
-  function fit(place, paint) {
+  /** `paint` is what the lighthouse is painted in (paint.js), and `broken` what is (ruin.js). */
+  function fit(place, paint, broken = []) {
     const { W, H, size, horizon } = place;
     setSteps(size * devicePixelRatio);
     readyFor(canvas, W, H);
     canvas.style.width = `${W * size}px`;
     canvas.style.height = `${H * size}px`;
     // There are no days on the ice.
-    daylight = icy ? null : daylightFor(place, paint);
-    scenery = drawScenery(place, icy, paint, daylight?.isle);
+    daylight = icy ? null : daylightFor(place, paint, broken);
+    scenery = drawScenery(place, icy, paint, daylight?.isle, broken);
     if (icy) frost = makeFrost(place);
     lit = finePaper(W, H);
     waves = daylight?.waves ?? wavesOn(place, W);
@@ -633,40 +638,43 @@ export function makeView(canvas, icy = false) {
   }
 
   // ===== The light =====
+  /** With a cracked lens there are two, and each has its own beam, its own ring and its own piece of the lit sea. */
   function drawLight(game) {
-    const { aim, clock, place } = game, { tower, lamp, W, horizon } = place, { pool: { x: rx, y: ry }, seen } = size;
+    const { clock, place } = game, { tower, lamp, W, horizon } = place, { pool: { x: rx, y: ry }, seen } = size, all = lights(game, ry / POOL);
     const pushes = has(game, "warning"), beam = pushes ? "#a9dcff" : isGiant(game) ? "#fff6d8" : "#ffe896", bright = isGiant(game) ? 1.5 : 1;
-    const far = Math.hypot(aim.x - tower, aim.y - lamp) || 1, px = -(aim.y - lamp) / far, py = (aim.x - tower) / far;
-    g.fillStyle = beam;
-    for (const wide of [1, 0.55]) {
-      const r = wide / Math.sqrt((px / rx) ** 2 + (py / ry) ** 2);
-      g.globalAlpha = glow * 0.15 * bright;
-      g.beginPath();
-      g.moveTo(tower + px * 3, lamp + py * 3);
-      g.lineTo(aim.x + px * r, aim.y + py * r);
-      g.lineTo(aim.x - px * r, aim.y - py * r);
-      g.lineTo(tower - px * 3, lamp - py * 3);
-      g.fill();
-    }
-    // How far away boats see it.
-    g.fillStyle = beam;
-    const dots = Math.round((seen.x + seen.y) / 1.7);
-    const ring = (part, much) => {
-      g.globalAlpha = glow * much;
-      for (let i = 0; i < dots; i++) {
-        const a = (i / dots) * Math.PI * 2 + clock * 0.06, x = Math.round(aim.x + Math.cos(a) * seen.x * part), y = Math.round(aim.y + Math.sin(a) * seen.y * part);
-        if (y > horizon + 1) g.fillRect(x, y, 1, 1);
+    for (const aim of all) {
+      const far = Math.hypot(aim.x - tower, aim.y - lamp) || 1, px = -(aim.y - lamp) / far, py = (aim.x - tower) / far;
+      g.fillStyle = beam;
+      for (const wide of [1, 0.55]) {
+        const r = wide / Math.sqrt((px / rx) ** 2 + (py / ry) ** 2);
+        g.globalAlpha = glow * 0.15 * bright;
+        g.beginPath();
+        g.moveTo(tower + px * 3, lamp + py * 3);
+        g.lineTo(aim.x + px * r, aim.y + py * r);
+        g.lineTo(aim.x - px * r, aim.y - py * r);
+        g.lineTo(tower - px * 3, lamp - py * 3);
+        g.fill();
       }
-    };
-    ring(1, 0.35);
-    // A warning light sends rings out, because it pushes.
-    if (pushes) for (const late of [0, 0.5]) {
-      const t = calm.matches ? 0.3 + late * 0.7 : (clock * 0.55 + late) % 1;
-      ring(0.42 + t * 0.56, 0.85 * Math.sin(Math.PI * t));
+      // How far away boats see it.
+      const dots = Math.round((seen.x + seen.y) / 1.7);
+      const ring = (part, much) => {
+        g.globalAlpha = glow * much;
+        for (let i = 0; i < dots; i++) {
+          const a = (i / dots) * Math.PI * 2 + clock * 0.06, x = Math.round(aim.x + Math.cos(a) * seen.x * part), y = Math.round(aim.y + Math.sin(a) * seen.y * part);
+          // Boats go by the closer light, so there's none of it where the other one is closer.
+          if (y > horizon + 1 && !all.some((other) => ((x - other.x) / seen.x) ** 2 + ((y - other.y) / seen.y) ** 2 < part ** 2 - 0.04)) g.fillRect(x, y, 1, 1);
+        }
+      };
+      ring(1, 0.35);
+      // A warning light sends rings out, because it pushes.
+      if (pushes) for (const late of [0, 0.5]) {
+        const t = calm.matches ? 0.3 + late * 0.7 : (clock * 0.55 + late) % 1;
+        ring(0.42 + t * 0.56, 0.85 * Math.sin(Math.PI * t));
+      }
     }
     // The whole sea as it is in the light, of which only what's in the pool is shown.
     lit.drawImage(scenery.lit, 0, 0);
-    drawWaves(lit, waves, seaLook("lit"), time, aim.x - rx * 1.2, aim.x + rx * 1.2);
+    drawWaves(lit, waves, seaLook("lit"), time, Math.min(...all.map(({ x }) => x)) - rx * 1.2, Math.max(...all.map(({ x }) => x)) + rx * 1.2);
     drawPath(lit, place, seaLook("lit"), moonAt(place).x, time);
     drawSurf(lit, place, seaLook("lit"), time);
     if (has(game, "red") || pushes) {
@@ -679,7 +687,7 @@ export function makeView(canvas, icy = false) {
     mirrors(lit, game, true);
     things(lit, game, true);
     drawFog(lit, game, true);
-    for (const [much, strong] of [[1.18, 0.45], [1, 1]]) {
+    for (const [much, strong] of [[1.18, 0.45], [1, 1]]) for (const aim of all) {
       g.globalAlpha = glow * strong;
       const tall = ry * much;
       for (let j = -Math.floor(tall); j <= tall; j++) {
@@ -690,8 +698,31 @@ export function makeView(canvas, icy = false) {
     }
     // What stands in the light is lit to its top, which sticks up past the edge of it.
     g.globalAlpha = glow;
-    things(g, game, true, [...game.rocks.filter((rock) => !isHidden(game, rock)), ...game.boats, ...game.specials, ...game.pirates, ...game.monsters.filter(isUp), ...game.boarding, ...game.drift, ...game.whales].filter((o) => (!o.sunk || o.grabbed) && ((o.x - aim.x) / rx) ** 2 + ((o.y - aim.y) / ry) ** 2 < 1));
+    const inLight = (o) => all.some((aim) => ((o.x - aim.x) / rx) ** 2 + ((o.y - aim.y) / ry) ** 2 < 1);
+    things(g, game, true, [...game.rocks.filter((rock) => !isHidden(game, rock)), ...game.boats, ...game.specials, ...game.pirates, ...game.monsters.filter(isUp), ...game.boarding, ...game.drift, ...game.whales].filter((o) => (!o.sunk || o.grabbed) && inLight(o)));
     g.globalAlpha = 1;
+  }
+
+  /** Over a broken dock, while somebody unloads: a crate for every part of it that's left. Then the next boat can come in. */
+  function drawUnloading({ clock, boats, unloading, unloads, place: { dock } }) {
+    // A crate that fell off a boat there: it goes over the side, floats for a moment, and sinks.
+    for (const { overboard: over } of boats) {
+      const t = over ? clock - over.at : 9, falls = Math.min(1, t / 0.35), under = clamp((t - 1.1) / 0.9, 0, 1), tall = Math.round((falls < 1 ? 5 : 4) * (1 - under));
+      if (tall < 1 || t > 2) continue;
+      const x = over.x - 2 - 8 * falls, y = over.y - 6 + 8 * falls - Math.sin(falls * Math.PI) * 5 + (falls < 1 ? 0 : 5 - tall);
+      fineBox(g, "#d2a56b", x - 2, y - 3, 5, tall), fineBox(g, "#a87a45", x - 1, y - 2, 3, Math.max(0, tall - 2));
+      if (falls >= 1) fineBox(g, "#8fc4e8", x - 4, y - 3 + tall, 9, 1);
+    }
+    if (!unloading) return;
+    const many = Math.ceil((unloading / UNLOADS) * 4), left = dock.x - 8, y = dock.y - 27;
+    fineBox(g, "#24152e", left - 2, y - 2, 29, 9);
+    for (let i = 0; i < 4; i++) {
+      const x = left + i * 6.5, there = i < many;
+      fineBox(g, there ? "#d2a56b" : "#3d3158", x, y, 5, 5);
+      if (there) fineBox(g, "#a87a45", x + 1, y + 1, 3, 3), fineBox(g, "#d2a56b", x + 2, y + 1, 1, 3);
+    }
+    // To the boat that's doing it.
+    if (unloads && !unloads.sunk) fineBox(g, "#24152e", dock.x + 5, y + 7, 3, 1), fineBox(g, "#24152e", dock.x + 6, y + 8, 1, 1);
   }
 
   /** What's drawn once for each time of day, with the next one coming up over it. `t` is how far along the evening is, from 0 to 1, and 1 all night. */
@@ -823,7 +854,7 @@ export function makeView(canvas, icy = false) {
     // How far out of the hatch he is, from 0 to 1.
     const out = calm.matches ? 1 : inside < CLIMB + RISE ? ease(inside, CLIMB, CLIMB + RISE) : 1 - ease(ending, 1, 1 + RISE);
     if (out < 1 && inside < STEPS_IN) return drawInDoor(p, tower, top, who, 1 - inside / STEPS_IN);
-    if (out < 1 && inside < CLIMB) return passWindows(p, tower, lamp, top, (inside - STEPS_IN) / (CLIMB - STEPS_IN));
+    if (out < 1 && inside < CLIMB) return passWindows(p, tower, lamp, top, (inside - STEPS_IN) / (CLIMB - STEPS_IN), boarded(game.broken).tower);
     if (!out) return;
     // One stair at a time. He looks out at the sea.
     const down = Math.ceil((1 - out) * 6) * 3, picture = down ? who.walking[(down / 3) % 2] : wave > 0 && Math.floor(wave * 5) % 2 ? who.waving : who.still;
@@ -857,10 +888,10 @@ export function makeView(canvas, icy = false) {
     p.globalAlpha = 1;
   }
   /** His shadow goes by in the windows on the way up. */
-  function passWindows(p, tower, lamp, top, up) {
+  function passWindows(p, tower, lamp, top, up, shut) {
     const y = top - up * (top - lamp);
     p.fillStyle = "#4a2a20";
-    for (const at of [32, 58]) if (lamp + at - 10 < top - 12) for (let j = 0; j < 6; j++) {
+    for (const [i, at] of [32, 58].entries()) if (lamp + at - 10 < top - 12 && !shut[i]) for (let j = 0; j < 6; j++) {
       const row = lamp + at + j - Math.round(y);
       if (row >= 0 && row < 12) p.fillRect(tower - (row < 1 ? 1 : 2), lamp + at + j, row < 1 ? 2 : 4, 1);
     }
@@ -972,7 +1003,7 @@ export function makeView(canvas, icy = false) {
   }
   /** How close to press on one that was just sent out, and the way to the light from one that's being taken along. */
   function drawLed(game) {
-    const { place, specials, aim, clock } = game;
+    const { place, specials, clock } = game, [aim] = lights(game);
     for (const own of specials) {
       if (!isDragged(game, own) || own.sunk || own.takenBy || own.clear) continue;
       if (own.kind === "dynamite" && has(game, "blast")) {
@@ -1027,11 +1058,13 @@ export function makeView(canvas, icy = false) {
       traces.draw(g, daylight?.isle ?? place, icy ? "icy" : "night");
       drawGrass(g, blades, "night", time, way, 0, place.W);
       if (!icy) drawLaundry(g, place, "night", time, way);
-      drawFlag(g, place, "night", time, way);
-      drawSmoke(g, place, "night", time, way);
+      const { broken } = game, shut = boarded(broken).cottage;
+      if (!broken.length) drawFlag(g, place, "night", time, way);
+      if (!shut) drawSmoke(g, place, "night", time, way);
+      if (broken.includes("tank")) drips(g, place, "night", time);
       // Somebody's home.
       const dark = icy ? 1 - game.dawn : 1 - much;
-      for (const x of [7, 23]) shine(g, place.cottage + x, place.top - 12, 13, "#ff9d3d", 0.32 * dark);
+      if (!shut) for (const x of [7, 23]) shine(g, place.cottage + x, place.top - 12, 13, "#ff9d3d", 0.32 * dark);
       shine(g, place.dock.x + 1, place.dock.y - 4, 9, "#ff9d3d", 0.4 * dark);
     }
     if (!much) return;
@@ -1046,6 +1079,10 @@ export function makeView(canvas, icy = false) {
     g.globalAlpha = 1 - much;
     g.fillStyle = glow > 0.4 ? pushes ? "#e6f6ff" : "#fffbe0" : "#c98f4a";
     g.fillRect(tower - 3, lamp - 3, 7, 8);
+    if (isBroken(game, "lens")) {
+      g.fillStyle = "#5f4a5e";
+      for (const [x, y] of CRACK) g.fillRect(tower + x, lamp + y, 1, 1);
+    }
     g.globalAlpha = 1;
     if (glow <= 0.1) return;
     shine(g, tower, lamp, giant ? 34 : 21, pushes ? "#6fbcff" : giant ? "#ffd98a" : "#ffb84d", 0.75 * glow);
@@ -1105,7 +1142,7 @@ export function makeView(canvas, icy = false) {
     if (day.much < 1) drawKeeper(g, game);
     if (day.much) daylight.tinted(g, day.hour, 0, (p) => drawKeeper(p, game, true), day.much);
     if (frost && !calm.matches) drawSnow(g, place, clock);
-    if (game.mode === "play" && !evening) drawMarks(game);
+    if (game.mode === "play" && !evening) drawMarks(game), drawUnloading(game);
     if (flash) {
       // A ball of fire that grows and thins out.
       const r = 6 + flash.t * flash.grows;

@@ -12,8 +12,8 @@ build step: keep it that way unless the owner says otherwise.
   aim, so it says whether a night can be won and whether a danger matters, not how hard it is for a person. A new danger gets a test like the one for
   bubbles: minding it has to work clearly better than ignoring it. Sea monsters didn't pass that at first, because boats had sailed past before
   anything came up. Look at the time between a danger and the first boat it gets, too: sirens could start to sing with a boat right next to them.
-- **Every run starts with nothing but the people who live on the island, and losing one adds upgrades that can be offered later** (the owner's choice, 28 December 2026, over permanent
-  boosts, and 29 December 2026 for the people). A new upgrade goes in `UPGRADES` (`src/upgrades.js`) with what it's made of (`needs`), an icon and a test that it does what it says, and `npm run odds -- upgrades`
+- **In the game a run starts with nothing but the people who live on the island, and losing one adds upgrades that can be offered later** (the owner's choice, 28 December 2026, over permanent
+  boosts, and 29 December 2026 for the people). It doesn't have to stay that way: "I don't think every run needs to start with nothing" (30 December 2026). So a run may keep more, when the owner has tried it. A new upgrade goes in `UPGRADES` (`src/upgrades.js`) with what it's made of (`needs`), an icon and a test that it does what it says, and `npm run odds -- upgrades`
   has to show that it helps. That one uses a player more like a person, because one with perfect aim hardly needs any. Several ideas that sounded
   good lost boats: a wider light that could be seen from farther away drew in boats that nobody was leading.
 - **Special boats are upgrades the player sends out and leads with the light** (the owner's idea, 28 December 2026, over dynamite that only took rocks
@@ -60,7 +60,7 @@ build step: keep it that way unless the owner says otherwise.
 - **Something that covers the game is a sheet** (`src/sheets.js`), so that nothing under it can be pressed and Esc works. Its frame is a picture in `:root` of `style.css`.
 - **A run is kept each morning and by day, never in the middle of a night** (`checkpoint`, `src/main.js`). So a night that's left starts over, and the pause
   panel says so. It also means that leaving is a way to try a bad night again, until it's lost. Something new about a run that has to be there the next day goes in `runOf` and `cleanRun` (`src/saves.js`). `ice.html` keeps its run under a name of its own, and `test.html` keeps nothing.
-- **Feats and what they unlock never make a night easier** (`src/feats.js`): they're coats, paint and a line in the log. That follows from every run starting with nothing.
+- **Feats and what they unlock never make a night easier** (`src/feats.js`): they're coats, paint and a line in the log.
 - **All the music is in D**, and so are the bells and the sirens' song, so that anything can sound over anything (`src/tunes.js`).
 - **The music is played on Tinpan's Keys sounds** (the owner's idea, 29 December 2026, over the simple tones it had). `src/keys.js` is a copy, so a voice that changes in
   Tinpan has to be changed here too.
@@ -81,6 +81,10 @@ build step: keep it that way unless the owner says otherwise.
   Without that catch dynamite made the game "hazardless" once already. If it moves into the game, `cleared` has to go in `runOf` and `cleanRun` (`src/saves.js`). With the set, dynamite only goes when it's pressed and dragged,
   because it blew up the boats it followed the light with.
   About as many runs get home with the whole set as without dynamite: 13, 43 and 43% on a phone upright, sideways and on a computer, against 20, 32 and 54%. One more ship for every 6 rocks made it 25, 51 and 47%.
+- **The ruined lighthouse is a test** (`src/ruin.js`; the owner's idea, 30 December 2026), only on `test.html`, to find out whether repairing it is fun before the game starts that way. What's repaired stays repaired in later runs, and with
+  all of it repaired it's the lighthouse of the game and never better, or runs would get easier and easier. So a repair costs this run supplies and a third of a day, for the ones after it. Two of the four are about leading (lens, gears) and two
+  about supplies (tank, dock). When the tank only ran dry and the dock only turned boats around, they cost hardly any boats, and making both worse was tedious: 20 turns a night. For a player more like a person, a first run there gets to about
+  night 5, and by the third or fourth it's like in the game (`npm run odds -- ruin`). If it moves into the game, `broken` has to be kept outside the run, like the people are (`src/saves.js`), and the title and the first night have to work with it.
 - **Help that takes no time never takes a whole danger away** (the owner's point, 30 December 2026: "no pirates coming is HUGE"). With the pirate's help there were none all night, so picking "more pirates" got rid of the other danger and then of
   the pirates too, and a run was won that way. Now pirates let one boat go (`letGo`, `src/sea.js`), only boats close to the sirens hear them (`HEARS`), and the cook has 1 supply and not 2. Helpers go in `eased`, which only
   lowers `much` for what's in `LESS` (`src/forecasts.js`).

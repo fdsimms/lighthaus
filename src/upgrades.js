@@ -1,7 +1,7 @@
 // The upgrades: what there is, which three can be made in a day, and which ones a run adds for the runs after it.
 //
 // Every run starts with none. What lasts is `found`: the ones that can be offered from now on (the owner's choice, 28 December
-// 2026, over permanent boosts, which would make the first nights too easy after a few runs).
+// 2026, over permanent boosts, which would make the first nights too easy after a few runs). Runs may keep other things too (30 December 2026; ruin.js).
 // What each one does is in sea.js, where `has` asks how many of it the player holds.
 
 /**

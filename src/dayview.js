@@ -28,11 +28,14 @@ export function makeDayView(canvas, calm) {
   const g = canvas.getContext("2d");
   let place, light, board = {}, cam = 0, clock = 0, hearts = [], sparks = [], there = {}, off = [];
 
-  function fit(night, paint) {
-    light = daylightFor(night, paint);
-    place = light.isle;
+  function fit(night, paint, broken) {
     there = {};
-    return place;
+    return look(night, paint, broken);
+  }
+  /** After something was repaired (ruin.js), with everybody still where they were. */
+  function look(night, paint, broken) {
+    light = daylightFor(night, paint, broken);
+    return (place = light.isle);
   }
   /** From the left, where the night's window is, with everything where the night left it. Its boats sail off now, but for the ones that stay out there. */
   function open(game) {
@@ -243,7 +246,7 @@ export function makeDayView(canvas, calm) {
 
   function drawKeeper(p, game, s) {
     const who = keeperOf(game), { scene } = s, { tower, lamp, top, camp } = place, { x, y } = stands(s);
-    if (scene?.id === "lighthouse" && scene.t > 0.5) {
+    if ((scene?.id === "lighthouse" || scene?.up) && scene.t > 0.5) {
       // Up at the lamp, with a cloth in his hand.
       if (scene.t < 0.9) return;
       p.save();
@@ -266,7 +269,7 @@ export function makeDayView(canvas, calm) {
     }
     if (scene?.id === "dock") return drawFishing(p, who, s);
     put(p, s.walked ? who.walking[Math.floor(s.walked / 7) % 2] : s.away && !scene ? who.away : who.still, x, y, s.left);
-    if (scene?.id === "shed") {
+    if (scene?.id === "shed" || scene?.id === "repair") {
       const down = (Math.floor(clock * 5) % 2) * 3;
       fineBox(p, "#d2a56b", x + 5, y - 9 + down, 4, 1);
       fineBox(p, "#9fb0c8", x + 8, y - 11 + down, 2, 3);
@@ -354,7 +357,7 @@ export function makeDayView(canvas, calm) {
   }
 
   return {
-    fit, open, move, draw, feet, whoIsAt,
+    fit, look, open, move, draw, feet, whoIsAt,
     /** How far from the left of the window he is, once it has stopped moving. */
     across: (s) => feet(s).x - goal(s),
     folkAt: (who) => there[who]?.x,

@@ -1,6 +1,7 @@
 // What stays still: the sky, the water, the land and the lighthouse. Drawn once for each size of window.
 import { same } from "./brush.js";
 import { drawCoast } from "./coast.js";
+import { decay } from "./decay.js";
 import { addDetails } from "./details.js";
 import { ground } from "./dayplace.js";
 import { paintOf } from "./paint.js";
@@ -12,13 +13,13 @@ import { drawWater } from "./water.js";
 const MOONS = [{ moon: "#ffc98a", spots: "#eba468" }, { moon: "#f3e6b8", spots: "#dcc98f" }];
 /**
  * `icy` is the frozen place, with snow on it and a blue tower. Anywhere else the tower is in `paint` (paint.js), and `isle` is the whole island
- * (dayplace.js): every stone of it has to be where the day has it, because one goes over into the other.
+ * (dayplace.js): every stone of it has to be where the day has it, because one goes over into the other. `broken` is what is (ruin.js).
  */
-export function drawScenery(place, icy = false, paint = undefined, isle = place) {
+export function drawScenery(place, icy = false, paint = undefined, isle = place, broken = []) {
   const lit = paper(place.W, place.H);
   drawWater(lit, place, place.W, "lit");
   const [skies, seas] = [skyOf, sea].map((drawn) => Object.fromEntries(["dawn", "sunset", "twilight", "night"].map((name) => [name, drawn(place, name)])));
-  return { skies, seas, moons: MOONS.map(moonPicture), lit: lit.canvas, land: land(isle, icy, paintOf(icy ? "blue" : paint, "night")) };
+  return { skies, seas, moons: MOONS.map(moonPicture), lit: lit.canvas, land: land(isle, icy, paintOf(icy ? "blue" : paint, "night"), broken) };
 }
 
 function moonPicture(colors) {
@@ -41,7 +42,7 @@ function sea(place, name) {
 }
 
 const GRASS = ["#6fae6a", "#3f7a55"], SNOW = ["#e6eefc", "#a9bce4"];
-function land(place, icy, paint) {
+function land(place, icy, paint, broken) {
   const { W, H, top, topX, dock } = place, p = paper(W, H), any = same(31);
   const fill = (color, x, y, w, h) => {
     p.fillStyle = color;
@@ -79,6 +80,7 @@ function land(place, icy, paint) {
   fill("#3a2430", left + 12, top - 14, 6, 13);
   lighthouse(place, fill, paint);
   addDetails(p, place, icy ? "icy" : "night");
+  decay(p, place, "night", broken);
   return p.canvas;
 }
 

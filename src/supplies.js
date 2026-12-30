@@ -1,11 +1,12 @@
 // Supplies: what ends a run. Losing boats doesn't, and running out of what they bring does (the owner's idea and choice, 28 December 2026, over three
 // lost boats). On the icy sea `game.supplies` is null, and three lost boats still end it. Like sea.js, this never draws or touches the page.
+import { isBroken, LEAK } from "./ruin.js";
 import { has } from "./upgrades.js";
 
 /** What a run starts with, and what each boat and each crew that was picked up brings. */
 export const START = 10, BOAT = 4, CREW = 2;
-/** What this boat brings, and what each one that's still to come does. With full holds (upgrades.js) it's twice as much. */
-export const cargo = (boat) => (boat.who ? 0 : BOAT * (boat.heavy ? 2 : 1));
+/** What this boat brings, and what each one that's still to come does. With full holds (upgrades.js) it's twice as much. Some of it can have gone overboard (`drop`). */
+export const cargo = (boat) => (boat.who ? 0 : BOAT * (boat.heavy ? 2 : 1) - (boat.dropped ?? 0));
 export const perBoat = (game) => cargo({ heavy: has(game, "heavy") });
 /** How many boats come each night. The last is for every night after it. */
 const BOATS = [1, 2, 3, 3, 4, 4, 5, 5, 6];
@@ -13,9 +14,18 @@ export const boatsOn = (game) => BOATS[Math.min(game.night, BOATS.length) - 1] +
 /** What a night uses, in the morning after it. From night 6 on it's a bit more, because people who live on the island help by then. Starting with less
  *  instead got as many runs home, but twice as many of them were over by night 4. From night 7 on it's one less than that, to make up for the fog. */
 export const uses = (night) => 6 + 2 * night + Math.max(0, night - 5) - (night > 6 ? 1 : 0);
+/** What this night uses. A leaking oil tank adds to it (ruin.js). */
+export const needs = (game) => uses(game.night) + (isBroken(game, "tank") ? LEAK : 0);
+
+/** A crate goes overboard, when a boat bumps into the broken dock (ruin.js). It always keeps one. Answers whether there was one to lose. */
+export function drop(boat) {
+  if (cargo(boat) < 2) return false;
+  boat.dropped = (boat.dropped ?? 0) + 1;
+  return true;
+}
 
 /** How much is missing for tonight, even when every boat gets in. The garden always has that much (`grown`, day.js), so no night is lost before it starts. */
-export const missing = (game) => (counted(game) ? Math.max(0, uses(game.night) - game.supplies - boatsOn(game) * perBoat(game)) : 0);
+export const missing = (game) => (counted(game) ? Math.max(0, needs(game) - game.supplies - boatsOn(game) * perBoat(game)) : 0);
 export const isShort = (game) => missing(game) > 0;
 
 export const counted = (game) => game.supplies !== null;
@@ -38,7 +48,7 @@ export function mostYet(game) {
 const canLeave = ({ shipAt, due, boats }) => !!shipAt && (due.includes(shipAt) || boats.some((b) => b.ferry && !b.sunk));
 
 /** Whether the run can't go on from here: too many boats are lost, or there can't be enough supplies for the night anymore. */
-export const isLost = (game) => !game.endless && (counted(game) ? mostYet(game) < uses(game.night) && !canLeave(game) : game.lost >= MOST_LOST);
+export const isLost = (game) => !game.endless && (counted(game) ? mostYet(game) < needs(game) && !canLeave(game) : game.lost >= MOST_LOST);
 
 /** Whether there's enough to stay for another night. Only a morning with a ship in can have too little. */
 export const canStay = (game) => !counted(game) || game.supplies >= 0;

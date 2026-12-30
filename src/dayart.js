@@ -24,6 +24,14 @@ export const icons = {
   beach: svg(["......tt....", "....ttb.....", "..ttb....pp.", ".tb.....pppp", "..........p.", "cccccccccccc", "cctccccctccc", "ssscccccccss", ".sssssssss..", "...WWWWW...."]),
   plank: svg(PLANK), iron: svg(IRON), glass: svg(GLASS), bottle: svg(BOTTLE), rope: ICONS.rope,
 };
+/** What's broken in the ruined lighthouse (ruin.js), and the lighthouse itself, for its button. */
+export const wrecks = {
+  lens: svg(["....cccc....", "..ccssssWc..", ".cssssskssc.", ".cssssksssc.", "csssskksssWc", "csssssskkssc", "cssssskksssc", "cssskksssssc", ".csskssssdc.", ".cwsksssswc.", "..ccwwwwcc..", "....cccc...."]),
+  gears: svg(["....hhhh....", ".hh.hoohh.h.", ".hhhohhohhh.", "..hohhhhoh..", "hhohhkkhhohh", "hohhkkkkhhoh", "hhhhkkkkhhbh", "hhohhkkhhobh", "..hohhhhbh..", ".hhhhhbbhhh.", ".h..hhhb.hh.", "....hhhh...."]),
+  tank: svg(["...mmmmmm...", "..miiiiiIm..", "..miiiiiIm..", "..mmmmmmmm..", "..miiiiiIm..", "..miihiiIm..", "..mihkiiIm..", "..mmkmmmmm..", "..miikiiIm..", "...mmkmmm...", "....kk......", ".kkkkkkkk..."]),
+  dock: svg(["............", "tt.........t", "tttb....tttt", "bbtttb..bbbb", ".b...b....b.", ".b..tt....b.", ".b..bb....b.", ".b...t....b.", "sbs..b..ssbs", ".ssss..ssss.", "..ssss..ss..", "............"]),
+  tower: svg(["....k.......", "...r.r......", "..rr.rr.....", "..csk.c.....", "..ck.gc.....", "..cgk.c.....", ".mmm.mm.....", "..ccbcc.....", "..rkrbr..G..", "..cbkcc.GG..", ".rrrkbr.GGG.", ".cbckcc.GG.G"]),
+};
 export const finds = { plank: drawn(["........tt", ".....ttttb", "..tttttbb.", "ttttkbb...", "tbbb......"]), rope: drawn(["..tttt...", ".tbbbbt..", "tb.tt.bt.", "tb.tt.bt.", ".tbbbbttt", "..tttt..."]), iron: drawn(IRON), glass: drawn(GLASS), bottle: drawn(BOTTLE) };
 export const fish = drawn(["...ss..", "..ssss.s", ".kssssss", "..wwww.w"].map((r) => r.padEnd(8, ".")));
 export const heart = drawn([".rr.rr.", "rprrrrr", "rrrrrrr", ".rrrrr.", "..rrr..", "...r..."], flat);

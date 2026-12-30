@@ -1,5 +1,8 @@
 // What a night or a run came to, for the panel that counts it out (tally.js). It only looks at the game.
+import { RUIN } from "./ruin.js";
 import { counted } from "./supplies.js";
+
+const BROKEN = Object.keys(RUIN).length;
 
 /**
  * After a night. `one` is what `step` answered in the morning, and `before` how many supplies there were when the night started. `extra` is what else
@@ -13,10 +16,11 @@ export function nightTally(game, { brought, of, waited, used }, before, extra) {
     lines: extra, stamp: of > 1 && brought + waited >= of ? "All in" : null,
   };
 }
-/** After a run. `log.run` is what was counted in it. */
-export function runTally(game, { title, lines, nights, word, longest, run }) {
+/** After a run. `log.run` is what was counted in it, and `ruin` whether it was in the ruined lighthouse (ruin.js), where what's repaired counts for the next one. */
+export function runTally(game, { title, lines, nights, word, longest, run, ruin }) {
   const rows = [...(nights ? [{ word, to: nights }] : []), { word: "Boats brought in", to: game.saved }];
   if (run?.pirates) rows.push({ word: "Pirate ships wrecked", to: run.pirates });
   if (run?.sailors) rows.push({ word: "People picked up", to: run.sailors });
+  if (ruin) rows.push({ word: "Repaired so far", to: BROKEN - game.broken.length, of: BROKEN });
   return { title, before: lines, rows, lines: [], stamp: longest ? "Longest run" : null };
 }

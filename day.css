@@ -216,6 +216,17 @@
   gap: 0 12px;
   padding: 0 12px;
 }
+/* With a second button in it. */
+.makes .head.more {
+  display: flex;
+  gap: 0 18px;
+}
+.head.more h2 {
+  flex: 1;
+}
+.head.more .quiet {
+  flex: none;
+}
 .makes .head p {
   grid-column: 1/-1;
   margin: -4px 0 9px;
@@ -293,6 +304,19 @@
   background: #2f6f67;
   shape-rendering: crispEdges;
 }
+/* What a repair costs. */
+.cost {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 21px;
+  line-height: 1;
+}
+.cost svg {
+  width: 20px;
+  height: 20px;
+  shape-rendering: crispEdges;
+}
 /* Where a missing part goes: an empty place. */
 .needs .no {
   outline: 2px dashed #ff8a70;
@@ -338,6 +362,9 @@
   .makes {
     grid-template-columns: repeat(3,minmax(0,1fr));
     gap: 10px;
+  }
+  .makes.few.two {
+    grid-template-columns: repeat(2,minmax(0,1fr));
   }
   .makes .head {
     grid-column: 1/-1;
@@ -581,6 +608,10 @@
     display: block;
     width: 30px;
     height: 30px;
+  }
+  /* Two or four of them, two next to each other. */
+  .makes.few.two {
+    grid-template-columns: repeat(2,minmax(0,1fr));
   }
   .makes .needs {
     gap: 2px;

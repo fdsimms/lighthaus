@@ -1,5 +1,5 @@
 // Feats: things to go for that take more than one run. Each is worth a line in the keeper's log, and some a coat for the keeper or paint for the lighthouse.
-// None makes a night any easier, because every run starts with nothing (the owner's choice, 28 December 2026).
+// None makes a night any easier (28 December 2026).
 import { LETTERS } from "./day.js";
 import { isOn, much } from "./forecasts.js";
 import { PEOPLE } from "./people.js";

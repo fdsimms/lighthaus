@@ -525,6 +525,34 @@
   padding: 0;
 }
 
+/* ===== What's broken in the ruined lighthouse ===== */
+.sheet.ruin ul {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sheet.ruin li {
+  display: grid;
+  grid-template-columns: 40px minmax(0,1fr);
+  align-items: center;
+  gap: 12px;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+.sheet.ruin svg {
+  width: 40px;
+  height: 40px;
+  shape-rendering: crispEdges;
+}
+.sheet.ruin b {
+  display: block;
+  margin-bottom: 2px;
+  font-weight: 400;
+  color: var(--gold);
+}
+
 /* ===== A letter ===== */
 .sheet.letter {
   border-image-source: var(--frame-paper);
@@ -643,6 +671,24 @@
   .counts {
     font-size: 17px;
   }
+  .sheet.ruin, .sheet.ruin .body {
+    font-size: 19px;
+  }
+  .sheet.ruin h2 {
+    font-size: 34px;
+  }
+  .sheet.ruin ul {
+    gap: 7px;
+    margin-top: 10px;
+  }
+  .sheet.ruin li {
+    grid-template-columns: 32px minmax(0,1fr);
+    line-height: .95;
+  }
+  .sheet.ruin svg {
+    width: 32px;
+    height: 32px;
+  }
   /* Clear of the sun. */
   #menu {
     padding-top: calc(var(--t) + 2px);
@@ -663,6 +709,14 @@
   }
   .sheet h2 {
     font-size: 36px;
+  }
+  .sheet.ruin {
+    width: min(660px,100%);
+  }
+  .sheet.ruin ul {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 8px 18px;
+    margin-top: 11px;
   }
   .sheet p {
     margin-top: 7px;

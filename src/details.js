@@ -12,7 +12,7 @@ const NIGHT = {
   ledge: "#625e92", straw: "#5f4a4a", gull: "#b9c4e6", ripple: 0.14, shells: ["#c3c8e6", "#a87a96", "#a88a88", "#524e7c"], star: "#a4687a", weed: "#2c5148", rope: "#a89478",
   barrel: ["#5f3b2a", "#83593e", "#3a3560"], edge: "rgba(200,214,255,.5)", ridge: "rgba(196,210,255,.42)", rock: "rgba(170,186,255,.24)", sand: "rgba(180,190,250,.12)",
 };
-const LOOKS = {
+export const LOOKS = {
   night: NIGHT,
   // Snow covers what grows there, and the beach.
   icy: { ...NIGHT, snow: true },
@@ -24,7 +24,7 @@ const LOOKS = {
   },
 };
 /** How far the tower reaches to each side of its middle, this far down. */
-const halfAt = (lamp, y) => 6 + ((y - lamp - 14) * 5) / 68;
+export const halfAt = (lamp, y) => 6 + ((y - lamp - 14) * 5) / 68;
 
 /** `p` has the land on it already, and nothing here goes past the edges of that but a few things that are meant to. */
 export function addDetails(p, place, name) {
@@ -51,10 +51,10 @@ export function addDetails(p, place, name) {
   for (const at of [5, 3]) box(p, hoop, to - 7, y - at, 4, 1);
 }
 
-/** Around the windows. They're drawn again over windows that light up. */
-export function frames(p, { tower: x, lamp, top, cottage: left }, name) {
+/** Around the windows. They're drawn again over windows that light up. `shut` is which have boards over them (decay.js). */
+export function frames(p, { tower: x, lamp, top, cottage: left }, name, shut = { tower: [] }) {
   const { sill } = LOOKS[name];
-  for (const at of [32, 58]) if (lamp + at - 10 < top - 12) {
+  for (const [i, at] of [32, 58].entries()) if (lamp + at - 10 < top - 12 && !shut.tower[i]) {
     const y = lamp + at;
     for (const side of [-3, 2]) box(p, DARK(0.5), x + side, y, 1, 6);
     box(p, DARK(0.5), x - 2, y - 1, 4, 1);
@@ -62,6 +62,7 @@ export function frames(p, { tower: x, lamp, top, cottage: left }, name) {
     box(p, DARK(0.4), x - 2, y + 3, 4, 1);
   }
   // The roof's shadow falls on the cottage's.
+  if (shut.cottage) return;
   for (const at of [4, 20]) box(p, DARK(0.3), left + at, top - 16, 7, 1), box(p, DARK(0.25), left + at, top - 13, 7, 1);
 }
 

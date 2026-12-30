@@ -4,6 +4,7 @@
 // The first night of a run has no day before it, and neither does any night on the icy sea.
 import { isOn, much } from "./forecasts.js";
 import { knownPeople, whoComes } from "./people.js";
+import { price, RUIN } from "./ruin.js";
 import { counted, isShort, missing } from "./supplies.js";
 import { choose, has, UPGRADES } from "./upgrades.js";
 
@@ -36,19 +37,33 @@ export const grown = (game) => Math.max(GROWN[Math.min(GROWN.length, Math.max(1,
 /** Whether it's there at all today, done or not. Only what's any use is, so there's more to do as there are more dangers. */
 export function isThere(game, id) {
   if (!game.day) return false;
-  if (id === "dock") return isOn(game, "monsters") && (!game.tamed || !!game.day.done.dock);
-  if (id === "lighthouse") return isOn(game, EASES[id]) && (much(game, EASES[id]) > 0 || !!game.day.done[id]);
+  if (EASES[id]) return hasJob(game, id) || brokenAt(game, id).length > 0 || RUIN[game.day.done.repair]?.at === id;
   if (id === "camp") return atCamp(game).length > 0;
   if (id === "garden") return counted(game);
   if (id === "shed") return game.offer.length > 0 || !!game.day.done.shed;
   return true;
 }
 
+/** Whether there's a sea monster to feed at the dock, or a lens to clean at the lighthouse. Something can be broken at both, too. */
+const hasJob = (game, id) => isOn(game, EASES[id]) && ((id === "dock" ? !game.tamed : much(game, EASES[id]) > 0) || !!game.day.done[id]);
+/** What there is to repair there (ruin.js). */
+export const brokenAt = (game, id) => game.broken.filter((one) => RUIN[one].at === id);
+
 /** Whether there's time for it, and it hasn't been done. Tonight's forecast comes first, because that's what a day gets ready for. The camp takes no time. */
 export function canDo(game, id) {
-  if (!isThere(game, id) || game.forecasts.length || game.day.done[id]) return false;
-  if (id === "camp") return atCamp(game).some((who) => canHelp(game, who));
-  return game.day.left > 0 && !(id !== "garden" && game.day.left === 1 && isShort(game));
+  if (EASES[id]) return canEase(game, id) || (hasTime(game) && !game.day.done.repair && brokenAt(game, id).length > 0);
+  if (!isThere(game, id) || game.day.done[id]) return false;
+  if (id === "camp") return !game.forecasts.length && atCamp(game).some((who) => canHelp(game, who));
+  return hasTime(game, id);
+}
+/** The last bit of time is for the garden, when there wouldn't be enough for tonight without it. */
+const hasTime = (game, id) => !!game.day && !game.forecasts.length && game.day.left > 0 && !(id !== "garden" && game.day.left === 1 && isShort(game));
+/** The same for feeding the sea monster and cleaning the lens, without what's broken there. */
+export const canEase = (game, id) => hasTime(game, id) && hasJob(game, id) && !game.day.done[id];
+/** Whether he can repair this today. One thing a day, and never so that tonight couldn't be won anymore: then there still has to be time for the garden. */
+export function canRepair(game, what) {
+  if (!game.broken.includes(what) || !canDo(game, RUIN[what].at) || game.day.done.repair || game.supplies < price(game)) return false;
+  return !missing({ ...game, supplies: game.supplies - price(game) }) || (!game.day.done.garden && game.day.left > 1);
 }
 
 /** Who's at the camp: a sailor who was picked up last night, and everybody who lives here (people.js). One of them can help each day. */
@@ -75,7 +90,7 @@ export function parts({ bag, day }, id) {
 export const canMake = (game, id) => game.offer.includes(id) && parts(game, id).every(Boolean);
 
 /** Whether there's nothing left to do before the night: no time, or nothing there's any use for. Somebody at the camp can still help then. */
-export const isOver = (game) => !!game.day && !game.forecasts.length && !JOBS.some((id) => id !== "camp" && canDo(game, id) && (id !== "shed" || game.offer.some((one) => canMake(game, one))));
+export const isOver = (game) => !!game.day && !game.forecasts.length && !JOBS.some((id) => id !== "camp" && canDo(game, id) && (id !== "shed" || game.offer.some((one) => canMake(game, one))) && (!EASES[id] || canEase(game, id) || brokenAt(game, id).some((one) => canRepair(game, one))));
 
 /** The day after a night. `getReady` (home.js) has drawn what can be made and tonight's forecasts. */
 export function newDay(game) {
@@ -107,7 +122,7 @@ function spend(game, id) {
 
 /** At the dock, the lighthouse or the garden. Answers with what came of it, or null if it can't be done. */
 export function doJob(game, id) {
-  if (id === "shed" || id === "beach" || id === "camp" || !canDo(game, id)) return null;
+  if (id === "shed" || id === "beach" || id === "camp" || !(EASES[id] ? canEase(game, id) : canDo(game, id))) return null;
   const did = { what: id };
   if (EASES[id]) game.eased[EASES[id]] = 1;
   if (id === "dock") {
@@ -122,6 +137,17 @@ export function doJob(game, id) {
   }
   spend(game, id);
   return did;
+}
+
+/** Repairs one of the things that were broken when he got here. It stays repaired in the runs after this one, too. */
+export function repair(game, what) {
+  if (!canRepair(game, what)) return null;
+  const paid = price(game);
+  game.supplies -= paid;
+  game.broken = game.broken.filter((one) => one !== what);
+  game.day.left--;
+  game.day.done.repair = what;
+  return { what: "repair", repaired: what, paid };
 }
 
 /**
