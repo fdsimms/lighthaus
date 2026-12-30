@@ -8,8 +8,8 @@ import { breakIce, freeze, freezesAt, iceNight, ICE_NIGHTS, isShut, moveIce, ref
 import { NOTHING_YET } from "./day.js";
 import { getReady, LAST_NIGHT, moveShip, shipBerth } from "./home.js";
 import { comingTonight, moveIn, PEOPLE } from "./people.js";
-import { hasTwo, isTwin, isWarning, knownLens, secondLight, WARNS } from "./lens.js";
-import { DRIPS, isBroken, knownBroken, swingOn, TURNED, UNLOADS } from "./ruin.js";
+import { isWarning, knownLens, WARNS } from "./lens.js";
+import { beside, DRIPS, isBroken, knownBroken, swingOn, TURNED, UNLOADS } from "./ruin.js";
 import { boatsOn, bring, cargo, counted, drop, isLost, needs, startsWith } from "./supplies.js";
 import { findNew, has } from "./upgrades.js";
 
@@ -175,12 +175,12 @@ export function seenFrom(game) {
 /** The light doesn't leave the sea. */
 const onWater = (place, { x, y }) => ({ x: clamp(x, 4, y > place.top ? shore(place, y) + 6 : place.edge + 4), y: clamp(y, place.horizon + 4, place.H - 4) });
 /**
- * Where the light is: where it's pointed, unless the gears are rusty (ruin.js), and a second one with a cracked or a twin lens (lens.js). The one that's pointed comes first.
+ * Where the light is: where it's pointed, unless the gears are rusty, and a second one with a cracked lens (ruin.js). The one that's pointed comes first.
  * The view gives a `size` of its own, because there the light gets wider slowly.
  */
 export function lights(game, size = lightSize(game)) {
   const { place, aim, swing } = game, one = isBroken(game, "gears") && swing ? onWater(place, swing) : aim;
-  return hasTwo(game) ? [one, onWater(place, secondLight(game, one, size))] : [one];
+  return isBroken(game, "lens") ? [one, onWater(place, beside(place, one, size))] : [one];
 }
 
 /** Whether the light is on this. */
@@ -258,7 +258,6 @@ export function step(game, dt) {
 
   Object.assign(game.aim, onWater(game.place, game.aim));
 
-  if (game.mode === "play" && isTwin(game)) for (const one of [...game.boats, ...game.pirates, ...game.specials]) holdOn(game, one);
   if (game.mode === "play") for (const boat of game.boats) sail(game, boat, dt, happened);
   if (game.mode === "play") hitEachOther(game, happened);
   if (game.mode === "play") pickUp(game, dt, happened);
@@ -925,20 +924,8 @@ function offFrom(game, boat, at) {
   const far = seenFrom(game);
   return ((boat.x - at.x) / far.x) ** 2 + ((boat.y - at.y) / far.y) ** 2;
 }
-/** With two of them, everything out there goes by the one that's closer to it, unless it's holding on to one (`holdOn`). */
-const closestLight = (game, boat) => {
-  const all = lights(game);
-  return all[boat.holds] ?? all.reduce((best, at) => (offFrom(game, boat, at) < offFrom(game, boat, best) ? at : best));
-};
-/** With a twin lens a boat stays with the light it saw first, until it can't see that one anymore. So two boats can be led at once without crossing over. */
-function holdOn(game, boat) {
-  if (!isTwin(game) || !game.lit) return void (boat.holds = null);
-  const all = lights(game), sees = (at) => offFrom(game, boat, at) < 1;
-  if (all[boat.holds] && sees(all[boat.holds])) return;
-  boat.holds = null;
-  const at = closestLight(game, boat);
-  if (sees(at)) boat.holds = all.findIndex(({ x, y }) => x === at.x && y === at.y);
-}
+/** With two of them, everything out there goes by the one that's closer to it. */
+const closestLight = (game, boat) => lights(game).reduce((best, at) => (offFrom(game, boat, at) < offFrom(game, boat, best) ? at : best));
 
 /** Where the light makes something go: right to it, or straight away from a warning lens. */
 function goalOf(game, boat) {
@@ -1296,7 +1283,7 @@ function chaseOff(game, happened) {
 
 export const isUp = (monster) => monster.t >= monster.rise && monster.t < monster.rise + monster.stay;
 export const reaches = (monster, x, y, room = 0) => ((x - monster.x) / (REACH.x + room)) ** 2 + ((y - monster.y) / (REACH.y + room)) ** 2 < 1;
-/** How long the red lens has to be on its bubbles before it leaves. Any longer, and it draws the boats there instead. */
+/** How long the red lamp has to be on its bubbles before it leaves. Any longer, and it draws the boats there instead. */
 const SCARED = 0.4;
 /** How long one takes to go back under. */
 export const SINKING = 0.6;

@@ -10,6 +10,8 @@ nobody picks up drown. Run out of supplies and it's over.
 The lighthouse is falling apart when you get there. The cracked lens throws two lights, the rusty gears let the light swing past where you point, the oil tank leaks, and only one
 boat at a time can unload at the broken dock. By day you can repair one thing for supplies, and it stays repaired in your next runs.
 
+Once the lens is repaired you pick one before each run. Boats follow the light of the clear lens. They flee from the light of the warning lens, so you push them to the dock from behind.
+
 Some nights somebody is out there who's looking for a home: a cook, a carpenter, a pirate who's done with it, a balloonist or a singer. Two of them have a boat
 of their own, and the others are holding on to something that floats, so another boat has to get them. Lead them in and they live on the island from then on, in later runs too. One can move in per run.
 
@@ -37,8 +39,7 @@ found, the people who live on the island, your longest run and how many times yo
 The keeper's log counts what you've done in every run, and has 23 feats to go for. Some of them are worth another coat for the keeper or another color for the lighthouse. None of them makes a
 night any easier.
 
-`test.html` is for trying things out: pick a night, how much of each danger there is, any upgrades and boats, and who lives on the island or is out there, and play that night, or the day before it. Nothing ends it early, or you can go on from there until your supplies run out, as in the game. You can pick a lens for a whole run there, and each is another way to lead boats: they follow the light,
-they flee from it, or there are two lights at once. Two upgrades are only there so far too, to find out whether they make a night play another way: a giant lamp that eats oil, and boats that bring twice as much and are slow to turn. So are two parts for the dynamite boat. One gets you a powder keg from every pirate ship you wreck, and the other makes a blast so big that it
+`test.html` is for trying things out: pick a night, how much of each danger there is, any upgrades and boats, and who lives on the island or is out there, and play that night, or the day before it. Nothing ends it early, or you can go on from there until your supplies run out, as in the game. Two upgrades are only there so far, to find out whether they make a night play another way: a giant lamp that eats oil, and boats that bring twice as much and are slow to turn. So are two parts for the dynamite boat. One gets you a powder keg from every pirate ship you wreck, and the other makes a blast so big that it
 takes everything around it along, but with fewer rocks more pirates come. "Start a dynamite run" gives you the boat and lets the shed offer both. It doesn't touch what's kept from the game.
 
 
@@ -90,8 +91,8 @@ npm run odds -- ruin       # what each broken thing does in the ruined lighthous
 | `src/supplies.js` | The supplies that boats bring and nights use, and when a run is lost |
 | `src/trying.js` | What a night that was set up on `test.html` does to the game |
 | `src/trypage.js` | What there is to pick there |
-| `src/lens.js` | The lenses to pick from for a run, and where the second light of a twin one is |
-| `src/lenspage.js` | Its part of `test.html` |
+| `src/lens.js` | The lenses to pick from before a run |
+| `src/lenspage.js` | The panel for that, and its part of `test.html` |
 | `src/ruin.js` | The rules of the ruined lighthouse: what's broken, what it does, and what a repair costs |
 | `src/ruinwords.js` | What the game says about it |
 | `src/ruinpage.js` | The panel before a run with something broken, and its part of `test.html` |

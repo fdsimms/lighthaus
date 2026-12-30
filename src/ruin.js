@@ -34,6 +34,9 @@ export const DRIPS = 1.6;
 /** How many more supplies a night uses with a leaking tank. */
 export const LEAK = 2;
 
+/** Where a cracked lens throws its second light, from the first: always up and to the left. There's more room to one side on a wide window, and to the other on a tall one. */
+export const beside = ({ wide }, { x, y }, size) => ({ x: x - (wide ? 46 : 28) * size, y: y - (wide ? 10 : 28) * size });
+
 /** How hard rusty gears pull the light to where it's pointed, and how much they hold it back. With so little of that it goes past, and swings back and forth for about two seconds. */
 const PULLS = 17, HOLDS = 3.4;
 /** Moves the light on, wherever it's pointed. */

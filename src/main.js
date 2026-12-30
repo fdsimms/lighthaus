@@ -12,12 +12,13 @@ import { goHome, LAST_NIGHT, LEAVING, shipIsIn, stay } from "./home.js";
 import { isAt, walk, walkTo } from "./island.js";
 import { hasCoat, note } from "./log.js";
 import { isBroken } from "./ruin.js";
-import { LENSES } from "./lens.js";
+import { canPick, isWarning, LENSES } from "./lens.js";
+import { showLenses } from "./lenspage.js";
 import { openLetter, openLog } from "./logpage.js";
 import { makeMenu } from "./menu.js";
 import { dangerOf, sceneOf } from "./mood.js";
 import { playMusic } from "./music.js";
-import { DYNAMITE, GIFTS, LIT_BY, NEW, OWN_BOATS, SIRENS, TOOL_WORDS, TRIED, WELCOME } from "./nightwords.js";
+import { DYNAMITE, GIFTS, NEW, OWN_BOATS, PUSHED, sirenWords, TOOL_WORDS, TRIED, WELCOME } from "./nightwords.js";
 import { FOLK, isAboard, isAfloat, isGone, isIn, nameOf } from "./peoplewords.js";
 import { placeFor } from "./place.js";
 import { nightTally, runTally } from "./results.js";
@@ -79,12 +80,14 @@ function jot(one) {
 
 // ===== Words =====
 let told = []; // the ones that were explained in this run
-/** What's different with this lens, or with an upgrade that's only there to try. Said before anything else, because it changes what to do. */
+/** That boats flee from this light, on the first night with it, and what's wrong with it, in `wrong`. */
+function whatsLit(wrong) {
+  if (!isWarning(game) || told.includes("warning")) return wrong;
+  told.push("warning", "boats");
+  return [PUSHED.boats, wrong].filter(Boolean).join("\n");
+}
+/** What's different with an upgrade that's only there to try. Said before anything else, because it changes what to do. */
 function whatsTried() {
-  if (LIT_BY[game.lens] && !isBroken(game, "lens") && !told.includes(game.lens)) {
-    told.push(game.lens);
-    return LIT_BY[game.lens];
-  }
   const id = TRIALS.find((one) => has(game, one) && !told.includes(one));
   if (id) told.push(id);
   return TRIED[id];
@@ -94,9 +97,9 @@ function whatsNew() {
   const id = Object.keys(NEW).find((one) => !told.includes(one) && (comes[one] ?? (isOn(game, one) && much(game, one) > 0)));
   if (!id) return null;
   told.push(id);
-  return id === "sirens" ? sirens().tonight : NEW[id];
+  return id === "sirens" ? sirens().tonight : (isWarning(game) && PUSHED[id]) || NEW[id];
 }
-const sirens = () => SIRENS[!has(game, "wax")];
+const sirens = () => sirenWords(!has(game, "wax"), isWarning(game));
 /** What to do with it is only said the first time. */
 function leftKeg() {
   if (told.includes("keg")) return DYNAMITE.another;
@@ -236,11 +239,11 @@ function showOil() {
 
 /** What losing a boat means. */
 function andThen(adrift) {
-  const sailors = adrift ? " Lead another boat to the sailors." : "", left = MOST_LOST - game.lost, need = needs(game);
+  const sailors = adrift ? " Get another boat to the sailors." : "", left = MOST_LOST - game.lost, need = needs(game);
   if (game.endless) return sailors;
   if (!counted(game)) return left > 0 ? ` ${left} more and it's over.${sailors}` : " The run is over.";
   if (isLost(game)) return " There can't be enough supplies for tonight anymore.";
-  if (mostYet(game) < need) return ` There can't be enough supplies to stay.${game.boats.some((b) => b.ferry && b.docked) ? "" : " Lead your ship home in."}`;
+  if (mostYet(game) < need) return ` There can't be enough supplies to stay.${game.boats.some((b) => b.ferry && b.docked) ? "" : " Bring your ship home in."}`;
   return `${game.supplies < need ? ` You still need ${many(Math.ceil((need - game.supplies) / perBoat(game)), "boat")} tonight.` : ""}${sailors}`;
 }
 /** The same when somebody who could move in was on what sank. That comes first, unless the run is over. */
@@ -293,7 +296,7 @@ const tell = {
   },
   ship() {
     sounds.horn();
-    say("Your ship home is out there. Lead it to the dock.");
+    say("Your ship home is out there. Get it to the dock.");
   },
   guest({ who }) {
     sounds.ding();
@@ -320,7 +323,7 @@ const tell = {
   },
   netsUp() {
     sounds.ding();
-    say("The nets are full. Lead the fishing boat in.");
+    say("The nets are full. Bring the fishing boat in.");
   },
   boarded({ x, y }) {
     sounds.ding();
@@ -329,7 +332,7 @@ const tell = {
   aboard({ kind, who }) {
     sounds.rope();
     if (who) return say(isAboard(who));
-    say(`The sailors are on ${kind ? "your rescue boat" : "the boat"}. Lead it in${counted(game) ? " with the supplies they saved" : ", and the one they lost won't count"}.`);
+    say(`The sailors are on ${kind ? "your rescue boat" : "the boat"}. Bring it in${counted(game) ? " with the supplies they saved" : ", and the one they lost won't count"}.`);
   },
   rescued({ crews, guests }) {
     view.cheer();
@@ -359,7 +362,7 @@ const tell = {
     sounds.crash();
     feel.hit(2.5);
     view.burst("wreck", x, y);
-    say(`Your ${kind === "decoy" ? "decoy" : UPGRADES[kind].name.toLowerCase()} hit the rocks. There were no supplies on it.${guests.length ? isAfloat(guests) : adrift ? " Lead another boat to the sailors." : ""}`);
+    say(`Your ${kind === "decoy" ? "decoy" : UPGRADES[kind].name.toLowerCase()} hit the rocks. There were no supplies on it.${guests.length ? isAfloat(guests) : adrift ? " Get another boat to the sailors." : ""}`);
   },
   scared({ x, y }) {
     sounds.splash();
@@ -402,7 +405,7 @@ const tell = {
     view.burst("wreck", x + 4, y);
     say(`${ferry ? "Your ship home hit another boat, and both sank." : "Two boats hit each other and sank."}${andAfloat(guests, adrift)}`);
   },
-  second: () => game.night === 2 && say("If two boats hit each other, both sink.\nLead one at a time."),
+  second: () => game.night === 2 && say("If two boats hit each other, both sink.\nBring in one at a time."),
   piratesWrecked({ by, x, y, loot, keg }) {
     sounds.crash();
     sounds.cheer();
@@ -514,7 +517,16 @@ function newRun() {
   clear();
   dropRun();
   told = [];
-  hinted = logs && !log.boats && !lasting.homes && lasting.best < 2;
+  // Nothing has begun until there's a lens in the lamp.
+  if (canPick(game.broken) && !icy) {
+    $("top").hidden = true;
+    return showLenses(sheets, (id) => begins(id, first));
+  }
+  begins("clear", first);
+}
+function begins(lens, first) {
+  game.lens = lens;
+  hinted = logs && !log.boats && !lasting.homes && lasting.best < 2 && !isWarning(game);
   jot({ what: "began" });
   checkpoint();
   showTop();
@@ -624,7 +636,7 @@ function goDark(dusk) {
   const { night, tonight } = game, wrong = brokenTonight(game, told);
   // Somebody's very first night starts with what to do. After that, these lines come instead of it.
   if (wrong && !hinted && !told.includes("boats")) told.push("boats");
-  say((hinted ? null : wrong) ?? whatsTried() ?? (oneNight() ? "Guide the boats in." : tonight?.set && night > 1 ? `Tonight uses ${needs(game)} supplies.\nA boat that gets in brings ${perBoat(game)}.` : icy ? ICE_TONIGHT[night - 1] : night === LAST_NIGHT ? "The last boat tonight is your ship home. Lead it to the dock." : whatsNew() ?? "Guide the boats in."));
+  say(whatsLit(hinted ? null : wrong) ?? whatsTried() ?? (oneNight() ? "Guide the boats in." : tonight?.set && night > 1 ? `Tonight uses ${needs(game)} supplies.\nA boat that gets in brings ${perBoat(game)}.` : icy ? ICE_TONIGHT[night - 1] : night === LAST_NIGHT ? "The last boat tonight is your ship home. Get it to the dock." : whatsNew() ?? "Guide the boats in."));
   if (dusk) feel.nightCard(`Night ${night}`, icy ? [] : Object.keys(DANGERS).filter((id) => isOn(game, id) && much(game, id) > 0).map((id) => DANGER_ICONS[id]), game);
   showTop();
   sea.focus({ preventScroll: true });

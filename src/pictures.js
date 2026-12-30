@@ -659,5 +659,4 @@ export const UPGRADE_ICONS = {
 export const LENS_ICONS = {
   clear: icon(["...cccccc...", "..cssssssc..", ".csscsssssc.", "csscsssssssc", "cscssssssssc", "cssssssssssc", "cssssssssssc", "cssssssssssc", "csssssssswsc", ".cssssswwsc.", "..cssssssc..", "...cccccc..."]),
   warning: icon(["c..........c", ".c..rrrr..c.", "...rccccr...", "..rccccccr..", "..rccsscccr.", "..rccsscccr.", "..rccccccr..", "...rccccr...", ".c..rrrr..c.", "c..........c"]),
-  twin: icon(["............", ".ccc....ccc.", "csssc..csssc", "scsssccscsss", "csssscssssss", "cssssccsssss", "cssssccssssc", "csssscssssss", "sssswccssssw", "csswc..csswc", ".ccc....ccc.", "............"]),
 };

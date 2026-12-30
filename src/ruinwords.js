@@ -22,7 +22,8 @@ const DONE = {
   tank: "The tank doesn't leak anymore. Each night uses 2 fewer supplies.",
   dock: "The dock is whole again. Now no boat has to wait.",
 };
-export const repairedNow = (id, { broken }) => `${DONE[id]}\n${broken.length ? "It stays repaired in your next runs." : "That was the last thing. Your next runs start with nothing broken."}`;
+/** Once the lens is repaired, there's one to pick before each run (lens.js). */
+export const repairedNow = (id, { broken }) => `${DONE[id]}\n${broken.length ? "It stays repaired in your next runs" : "That was the last thing. Your next runs start with nothing broken"}${id === "lens" ? ", and you can pick another lens for them." : "."}`;
 
 /** Why something can't be repaired right now. `cost` is how many supplies it takes. */
 export const cantRepair = ({ supplies, day }, cost) =>

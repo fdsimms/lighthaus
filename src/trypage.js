@@ -1,8 +1,7 @@
 // What's on the test page before a night: everything there is to pick. What the choices do is in trying.js.
 import { faces } from "./dayart.js";
 import { DANGERS } from "./forecasts.js";
-import { LENSES } from "./lens.js";
-import { lensPicks, lensRun } from "./lenspage.js";
+import { lensPicks } from "./lenspage.js";
 import { PEOPLE } from "./people.js";
 import { nameOf } from "./peoplewords.js";
 import { DANGER_ICONS, UPGRADE_ICONS } from "./pictures.js";
@@ -65,7 +64,6 @@ ${trials(SET)}
       if (cleared) press(el, choice.cleared === Number(cleared));
       if (by) el.disabled = choice.night + Number(by) < 1 || choice.night + Number(by) > TRY_NIGHTS;
     }
-    root.querySelector("#trylens").textContent = `Start a run with the ${LENSES[choice.lens].name.toLowerCase()}`;
     root.querySelector("#trycleared").hidden = !choice.has.includes("blast");
     const heavy = choice.has.includes("heavy");
     root.querySelector("#tryends").textContent = {
@@ -90,8 +88,8 @@ ${trials(SET)}
     if (cleared) choice.cleared = Number(cleared);
     if (broken) choice.broken = choice.broken.includes(broken) ? choice.broken.filter((id) => id !== broken) : [...choice.broken, broken];
     if (lens) Object.assign(choice, { lens, broken: choice.broken.filter((id) => id !== "lens") });
-    const run = { tryrun: DYNAMITE_RUN, trylens: lensRun(choice.lens) }[el.id];
-    choice = cleaned(run ?? choice);
+    const run = el.id === "tryrun";
+    choice = cleaned(run ? DYNAMITE_RUN : choice);
     show();
     if (!run && el.id !== "trygo") return;
     try { localStorage.setItem(KEPT, JSON.stringify(choice)); } catch {}

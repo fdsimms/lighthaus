@@ -17,10 +17,12 @@ export const TRIED = {
   blast: "Press on your dynamite and drag it. The dots show how far it reaches, so keep your boats out of them.",
   kegs: "Pirates who sink leave a powder keg tonight. Press on it and drag it into something.",
 };
-/** The lenses (lens.js), on the first night with one. */
-export const LIT_BY = {
-  warning: "Boats flee from your light. Push them to the dock from behind.",
-  twin: "You have two lights. Dots show which one a boat follows.",
+/** What's different with a warning lens (lens.js). The first is said on the first night of a run, before anything else. */
+export const PUSHED = {
+  boats: "Boats flee from your light. Push them to the dock from behind.",
+  monsters: "Bubbles mean a sea monster is coming up. Shine the light on them to scare it away.",
+  pirates: "Pirates are out tonight. They flee from your light too, so push them onto a rock.",
+  fish: "A fishing boat is out tonight. Push it to the jumping fish first, then to the dock.",
 };
 /** The same dangers in the log, for somebody who has met them. */
 export const ABOUT = {
@@ -34,7 +36,7 @@ export const GIFTS = { oil: "a can of oil", rope: "a rope" };
 export const TOOL_WORDS = {
   oil: { name: "Oil", does: "Pour in the spare oil", did: "You poured in the spare can of oil." },
   rope: { name: "Rope", does: "Throw a rope to the closest boat, and pull it in", did: "You're pulling the closest boat in.", couldnt: "There's no boat to throw the rope to." },
-  bell: { name: "Bell", does: "Ring the bell, and every ship stops for 5 seconds", did: "Every ship stops for 5 seconds. Boats still turn to the light.", couldnt: "There's no boat to hear the bell." },
+  bell: { name: "Bell", does: "Ring the bell, and every ship stops for 5 seconds", did: "Every ship stops for 5 seconds. Boats can still turn.", couldnt: "There's no boat to hear the bell." },
   boat: { name: "Boat", does: "Sends out your next boat." }, // which one that is, OWN_BOATS says
 };
 /** The player's own boats. The button is for the one that goes out next. */
@@ -51,10 +53,12 @@ export const DYNAMITE = {
   another: "They left a powder keg.",
 };
 /** What it says about sirens, to boats that hear them and to ones that don't. */
-export const SIRENS = {
+const SIRENS = {
   true: { tonight: NEW.sirens, singing: "Sirens are singing, and boats won't follow your light. Shine it on the sirens until they leave.", quiet: "Sirens are singing, and boats close to them won't follow your light. Shine it on the sirens until they leave.", gone: "The sirens swam away. The boats follow your light again." },
   false: { tonight: "There are sirens tonight, but only pirates hear them.", singing: "Sirens are singing, but only pirates hear them.", gone: "The sirens swam away." },
 };
+/** `hears` is whether boats do, and `pushes` whether it's a warning lens. */
+export const sirenWords = (hears, pushes) => Object.fromEntries(Object.entries(SIRENS[hears]).map(([when, words]) => [when, pushes ? words.replace("follow your light", "flee from your light") : words]));
 /** Before somebody's very first night. The one who wrote it also left the letters on the beach (daywords.js). */
 export const WELCOME = [
   "To whoever comes next,",

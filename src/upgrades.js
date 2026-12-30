@@ -17,7 +17,7 @@ import { isWarning } from "./lens.js";
  * built around it (the owner's idea, 29 December 2026: "dynamite runs").
  */
 export const UPGRADES = {
-  rudder: { name: "New rudders", does: "Boats turn to the light faster.", needs: ["plank", "iron"] },
+  rudder: { name: "New rudders", does: "Boats turn faster.", needs: ["plank", "iron"] },
   rope: { name: "Longer rope", does: "One throw pulls in two boats.", needs: ["rope", "rope"] },
   bell: { name: "Bell", does: "Ring it once a night, and every ship stops for 5 seconds.", needs: ["iron", "rope"] },
   dock: { name: "Dock lamp", does: "Boats near the dock come in by themselves.", needs: ["iron", "glass"] },
@@ -25,7 +25,7 @@ export const UPGRADES = {
   dynamite: { name: "Dynamite boat", does: "Once a night, send it out and lead it into a rock to blow it up.", needs: ["plank", "plank", "iron"], from: 3 },
   box: { name: "Toolbox", does: "The oil and the rope are back every morning.", needs: ["plank", "plank"] },
   rings: { name: "Life rings", does: "Sailors wait all night, and boats reach them from farther away.", needs: ["plank", "rope"], from: 2 },
-  red: { name: "Red lens", does: "Light on bubbles scares the monster away.", needs: ["glass", "glass"], from: 2, hidden: true },
+  red: { name: "Red lamp", does: "Light on bubbles scares the monster away.", needs: ["glass", "glass"], from: 2, hidden: true },
   loot: { name: "Treasure", does: "Every second pirate ship you wreck gets you back a used tool.", needs: ["rope", "rope", "iron"], from: 3, hidden: true },
   horn: { name: "Foghorn", does: "In the dark, boats sail straight on instead of toward a rock.", needs: ["iron", "iron"], hidden: true },
   nets: { name: "Bigger nets", does: "A fishing boat comes every night. A full catch gets your tools back.", needs: ["rope", "rope", "plank"], from: 5, hidden: true },

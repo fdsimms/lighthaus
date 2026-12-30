@@ -1,12 +1,12 @@
 // A simulated player, for testing how hard a night is. Its aim is perfect, so a person loses more boats than it does.
 import { placeFor } from "../src/place.js";
-import { atSea, blastOf, DOCK_LAMP, isDragged, isHidden, lights, newGame, nextSpecial, onRocks, pool, seenFrom, startNight, STAYS, step, useTool } from "../src/sea.js";
+import { atSea, blastOf, DOCK_LAMP, isDragged, isHidden, lights, newGame, nextSpecial, onRocks, seenFrom, startNight, STAYS, step, useTool } from "../src/sea.js";
 import { goHome, shipIsIn, stay } from "../src/home.js";
 import { iceAt, THIN } from "../src/ice.js";
 import { boatsOn, needs, perBoat } from "../src/supplies.js";
 import { askFor, canDo, canHelp, canMake, comb, doJob, make, parts, repair } from "../src/day.js";
 import { much, pickForecast } from "../src/forecasts.js";
-import { isTwin, isWarning, secondLight } from "../src/lens.js";
+import { isWarning } from "../src/lens.js";
 import { EXTRA, isBroken, price } from "../src/ruin.js";
 import { has, UPGRADES } from "../src/upgrades.js";
 
@@ -55,7 +55,6 @@ export function leads(game, how) {
   const own = game.specials.find((s) => s.led);
   decide(game, how);
   if (game.shining && isBroken(game, "lens") && how?.minds !== false) eitherLight(game);
-  if (game.shining && isTwin(game) && how?.minds !== false) bothLights(game);
   // It lets go of the light before it does anything else, or its own boat would come along.
   if (own && !(game.aim.x === own.goal?.x && game.aim.y === own.goal?.y)) game.shining = false;
 }
@@ -76,34 +75,6 @@ function eitherLight(game) {
   Object.assign(aim, { x: at.x + one.x - two.x, y: at.y + one.y - two.y });
   if (trouble() >= first || Math.hypot(lights({ ...game, broken: ["lens"], aim })[1].x - at.x, lights({ ...game, broken: ["lens"], aim })[1].y - at.y) > 3) Object.assign(aim, at);
   game.lit = lit;
-}
-/**
- * With a twin lens: where `decide` pointed is where the boat it's leading should have its light. That's the one the boat is holding on to already, or else the one
- * that does the others the most good: they come along, closer to the dock or onto a rock.
- */
-function bothLights(game) {
-  const { aim, place } = game, size = pool(game).x / 21, want = { ...aim }, off = secondLight(game, { x: 0, y: 0 }, size), far = seenFrom(game);
-  const sailing = game.boats.filter((b) => atSea(b) && !b.towed && !b.tied && !b.down && b.x > 0), near = (b, at) => Math.hypot(b.x - at.x, b.y - at.y);
-  const [lead] = [...sailing, ...game.pirates.filter((one) => !one.sunk), ...game.specials].sort((a, b) => near(a, want) - near(b, want));
-  const sees = (b, at) => ((b.x - at.x) / far.x) ** 2 + ((b.y - at.y) / far.y) ** 2 < 1;
-  const pointed = [want, { x: want.x - off.x, y: want.y - off.y }];
-  const good = pointed.map((at, i) => {
-    // The second light can't get everywhere: the first one would be on land.
-    const both = lights({ ...game, aim: at }), [mine, other] = [both[i], both[1 - i]];
-    if (i && (at.x > place.edge || at.y > place.H - 4 || at.y < place.horizon + 4 || at.x < 4)) return -99;
-    return sailing.reduce((sum, b) => {
-      if (b === lead) return sum;
-      const to = game.lit && b.holds != null ? both[b.holds] : sees(b, other) && !(sees(b, mine) && near(b, mine) < near(b, other)) ? other : sees(b, mine) ? mine : null;
-      if (!to || !sees(b, to)) return sum;
-      const a = Math.atan2(to.y - b.y, to.x - b.x), long = Math.min(30, near(b, to) + 10), { dock } = place;
-      for (let d = 4; d < long; d += 4) if (onRocks(game, b.x + Math.cos(a) * d, b.y + Math.sin(a) * d, 5)) return sum - 5;
-      return sum + Math.cos(a - Math.atan2(dock.y - b.y, dock.x - b.x));
-    }, 0);
-  });
-  const held = game.lit && lead?.holds != null ? lead.holds : null, i = held ?? (good[1] > good[0] ? 1 : 0);
-  // When it's held by the one that can't get there, the light goes off for a moment, and then the boat takes the other one.
-  if (held != null && good[held] <= -5 && good[1 - held] > good[held] + 3) return void (game.shining = false);
-  Object.assign(aim, pointed[i]);
 }
 function decide(game, { dodges = true, fights = true, chases = true, rescues = true, fishes = true, meets = true, gathers = false, spreads = !gathers, tools = false, feeds = true, looks = true, minds = true } = {}) {
   if (tools) useTools(game);
@@ -267,7 +238,7 @@ function leadDynamite(game, sailing) {
   return (game.shining = true);
 }
 
-/** With the red lens: scares off a monster that's about to come up next to a boat. */
+/** With the red lamp: scares off a monster that's about to come up next to a boat. */
 function scare(game) {
   const m = game.monsters.find((one) => one.t < one.rise && game.boats.some((b) => atSea(b) && !b.towed && Math.hypot(b.x - one.x, b.y - one.y) < 40));
   if (!m) return false;

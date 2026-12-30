@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isTwin, isWarning, knownLens, LENSES, WARNS } from "../src/lens.js";
+import { canPick, isWarning, knownLens, LENSES, WARNS } from "../src/lens.js";
+import { NEW, PUSHED, sirenWords } from "../src/nightwords.js";
 import { placeFor } from "../src/place.js";
-import { lights, newGame, pool, seenFrom, startNight, startOver, step } from "../src/sea.js";
+import { ALL_BROKEN } from "../src/ruin.js";
+import { repairedNow } from "../src/ruinwords.js";
+import { cleanRun, runOf, takeUp } from "../src/saves.js";
+import { lights, newGame, pool, seenFrom, startNight, step } from "../src/sea.js";
 import { cleaned, setUp } from "../src/trying.js";
 import { offerThree } from "../src/upgrades.js";
-import { leads, person, playNight, playRun, seeded, shareLost, WINDOWS } from "./player.js";
+import { person, playNight, playRun, seeded, shareLost, WINDOWS } from "./player.js";
 
 /** A night with this lens, and nothing on it but what the test puts there. */
 function empty(lens, { size = WINDOWS.computer, broken = [], ...more } = {}) {
@@ -19,7 +23,7 @@ const run = (g, seconds, each = () => {}) => { const all = []; for (let i = 0; i
 
 test("every lens can be told apart, and one that isn't there is the clear one", () => {
   for (const { name, does } of Object.values(LENSES)) assert.ok(name && does);
-  assert.deepEqual(["twin", "gone", undefined, "toString"].map(knownLens), ["twin", "clear", "clear", "clear"]);
+  assert.deepEqual(["warning", "twin", undefined, "toString"].map(knownLens), ["warning", "clear", "clear", "clear"]);
   assert.equal(newGame(placeFor(...WINDOWS.computer)).lens, "clear");
 });
 
@@ -48,57 +52,36 @@ test("a warning light on a rock keeps a boat off it, and on bubbles it scares th
   assert.deepEqual(["clear", "warning"].map(scared), [false, true]);
 });
 
-test("a twin lens throws two lights, and each boat stays with the one it saw first", () => {
-  for (const size of Object.values(WINDOWS)) {
-    const g = empty("twin", { size }), { place } = g;
-    Object.assign(g.aim, { x: place.W * 0.4, y: place.horizon + 60 });
-    const [one, two] = lights(g), a = boat(one.x + 5, one.y), b = boat(two.x - 5, two.y);
-    assert.deepEqual(one, g.aim);
-    assert.ok(Math.hypot(one.x - two.x, one.y - two.y) > 30, "far enough apart for a boat at each");
-    g.boats = [a, b];
-    run(g, 0.1);
-    assert.deepEqual([a.holds, b.holds], [0, 1]);
-    // Now the other light is a bit closer to both of them.
-    const between = (part) => ({ x: one.x + (two.x - one.x) * part, y: one.y + (two.y - one.y) * part });
-    Object.assign(a, between(0.6));
-    Object.assign(b, between(0.4));
-    run(g, 0.1);
-    assert.deepEqual([a.holds, b.holds], [0, 1]);
-    g.shining = false;
-    run(g, 0.1);
-    assert.deepEqual([a.holds, b.holds], [null, null], "and they let go of it when it goes out");
-  }
+test("while the lens is cracked, there's none to pick, and it doesn't matter which one was", () => {
+  assert.deepEqual([ALL_BROKEN, ["lens"], ["gears", "tank", "dock"], []].map(canPick), [false, false, true, true]);
+  const g = empty("warning", { broken: ["lens"] });
+  assert.ok(!isWarning(g));
+  assert.deepEqual(lights(g), lights(empty("clear", { broken: ["lens"] })));
+  assert.match(repairedNow("lens", { broken: ["dock"] }), /pick another lens/);
+  assert.match(repairedNow("lens", { broken: [] }), /pick another lens/);
+  assert.doesNotMatch(repairedNow("dock", { broken: [] }), /lens/);
 });
 
-test("a boat that can't see its light anymore takes the other one", () => {
-  const g = empty("twin"), { place } = g;
-  Object.assign(g.aim, { x: place.W * 0.5, y: place.horizon + 60 });
-  const [one, two] = lights(g), a = boat(one.x - 5, one.y);
-  g.boats = [a];
-  run(g, 0.1);
-  assert.equal(a.holds, 0);
-  [a.x, a.y] = [two.x - 10, two.y];
-  run(g, 0.1);
-  assert.equal(a.holds, 1);
-});
-
-test("while the lens is cracked, it doesn't matter which one was picked", () => {
-  const g = empty("warning", { broken: ["lens"] }), twin = empty("twin", { broken: ["lens"] });
-  assert.ok(!isWarning(g) && !isTwin(twin));
-  assert.deepEqual(lights(twin), lights(empty("clear", { broken: ["lens"] })));
-  assert.equal(lights(g).length, 2);
-});
-
-test("a lens lasts for the whole run, and the test page starts one with it", () => {
+test("a lens lasts for the whole run, also when it's gone on with later", () => {
   const g = newGame(placeFor(...WINDOWS.computer), seeded(1));
-  setUp(g, { night: 1, ends: "supplies", lens: "twin" });
+  setUp(g, { night: 1, ends: "supplies", lens: "warning" });
   startNight(g);
-  assert.ok(isTwin(g) && !g.broken.length && g.supplies > 0);
-  startOver(g);
-  assert.equal(g.lens, "twin");
+  assert.ok(isWarning(g) && !g.broken.length && g.supplies > 0);
+  const kept = JSON.parse(JSON.stringify(runOf(g, []))), later = newGame(g.place, seeded(2));
+  takeUp(later, cleanRun(kept));
+  assert.ok(isWarning(later));
+  for (const lens of ["twin", undefined]) assert.equal(cleanRun({ ...kept, lens }).lens, "clear", "one that isn't there, and a run from before there were any");
   assert.equal(cleaned({ lens: "gone" }).lens, "clear");
-  assert.equal(cleaned({ lens: "twin", broken: ["lens"] }).lens, "clear", "it has to be repaired for that");
-  assert.equal(cleaned({ lens: "twin", broken: ["dock"] }).lens, "twin");
+  assert.equal(cleaned({ lens: "warning", broken: ["lens"] }).lens, "clear", "it has to be repaired for that");
+  assert.equal(cleaned({ lens: "warning", broken: ["dock"] }).lens, "warning");
+});
+
+test("nothing that's said with a warning lens tells anybody to lead boats with the light", () => {
+  for (const [id, words] of Object.entries(PUSHED)) assert.doesNotMatch(words, /follow|[Ll]ead/, id);
+  for (const hears of [true, false]) for (const words of Object.values(sirenWords(hears, true))) assert.doesNotMatch(words, /follow/);
+  assert.match(sirenWords(true, false).gone, /follow your light again/);
+  // What's said without it does for each of these, or there'd be no need for other words.
+  for (const id of ["boats", "monsters", "pirates", "fish"]) assert.notEqual(PUSHED[id], NEW[id]);
 });
 
 test("the shed doesn't make what a warning lens does already", () => {
@@ -108,17 +91,11 @@ test("the shed doesn't make what a warning lens does already", () => {
   }
 });
 
-test("with either of them about as many boats are lost as with the clear lens", () => {
+test("with a warning lens about as many boats are lost as with the clear one", () => {
   for (const size of Object.values(WINDOWS)) {
-    const [clear, ...others] = ["clear", "warning", "twin"].map((lens) => shareLost({ night: 6, size, lens, play: person() }, 24));
-    for (const lost of others) assert.ok(Math.abs(lost - clear) < 0.2, `${lost} against ${clear}`);
+    const [clear, warning] = ["clear", "warning"].map((lens) => shareLost({ night: 6, size, lens, play: person() }, 24));
+    assert.ok(Math.abs(warning - clear) < 0.2, `${warning} against ${clear}`);
   }
-});
-
-test("minding where both lights are loses fewer boats than forgetting about the second", () => {
-  const lost = (minds) => Object.values(WINDOWS).reduce((sum, size) => sum + shareLost({ night: 5, size, lens: "twin", play: (g) => leads(g, { minds }) }, 24), 0) / 3;
-  const [minding, forgetting] = [lost(true), lost(false)];
-  assert.ok(minding < forgetting - 0.08, `${minding} against ${forgetting}`);
 });
 
 test("whole runs can be played with each of them", () => {

@@ -9,7 +9,7 @@ import { boarded, drips } from "./decay.js";
 import { islandFor, sailing } from "./dayplace.js";
 import { frames } from "./details.js";
 import { fine, finePaper } from "./fine.js";
-import { isTwin, isWarning } from "./lens.js";
+import { isWarning } from "./lens.js";
 import { pace } from "./pace.js";
 import { boatPicture, catches, sizeOf } from "./pictures.js";
 import { coastOf, glow } from "./sky.js";
@@ -73,7 +73,6 @@ function makeDaylight(isle, paint, broken) {
     if (!shut.cottage) drawSmoke(p, isle, "day", time, way);
     if (broken.includes("tank")) drips(p, isle, "day", time);
     if (isWarning(game)) box(p, "#6fbcff", tower - 5, lamp - 5, 11, 11), box(p, "#d3edff", tower - 5, lamp - 5, 3, 11);
-    if (isTwin(game)) box(p, "#4d3d66", tower, lamp - 5, 1, 11), box(p, "#8ff0bd", tower + 1, lamp - 2, 4, 6);
     if (has(game, "red")) box(p, "#e0604f", tower - 5, lamp - 5, 11, 11), box(p, "#ff9d8a", tower - 5, lamp - 5, 3, 11);
   }
 

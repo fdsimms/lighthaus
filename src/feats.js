@@ -16,7 +16,7 @@ const allIn = ({ brought, of }, least = 1) => of >= least && brought >= of;
  * `gives` is a coat (`COATS`, pictures.js) or a paint (paint.js).
  */
 export const FEATS = {
-  boat: { name: "First boat", how: "Lead a boat to the dock.", on: ["docked"], is: (one) => !one.ferry && !one.who },
+  boat: { name: "First boat", how: "Get a boat to the dock.", on: ["docked"], is: (one) => !one.ferry && !one.who },
   all: { name: "All of them", how: "Bring in every boat on a night with 3 or more.", on: ["morning"], is: (one) => allIn(one, 3), gives: { paint: "blue" } },
   sailors: { name: "Out of the water", how: "Get sailors out of the water and to the dock.", on: ["docked", "rescued"], is: (one) => one.crews > 0, gives: { coat: "navy" } },
   net: { name: "A full catch", how: "Bring in a fishing boat with its nets full.", on: ["docked"], is: (one) => one.net >= 1 },

@@ -525,6 +525,27 @@
   padding: 0;
 }
 
+/* ===== Which lens to use ===== */
+/* Picking one is what closes it, so there are no buttons under them. */
+.lenses .doing {
+  display: none;
+}
+/* The panel would cut it off, and the frame changes too. */
+.lenses .card:focus-visible {
+  outline: 0;
+}
+.lenses .cards {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+.lenses .card svg {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  shape-rendering: crispEdges;
+}
+
 /* ===== What's broken in the ruined lighthouse ===== */
 .sheet.ruin ul {
   display: grid;
