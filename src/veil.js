@@ -20,8 +20,8 @@ export const HOLD = 0.2;
 export const OPEN = 8, CLOSES = 3;
 /** How long it takes a patch to lie down on its rocks, and how much later than the first one the last one starts. */
 export const SETTLES = 3, STAGGERED = 1.2;
-/** How big a patch is, from its middle. */
-const PATCH = { wide: { x: 30, y: 15 }, tall: { x: 25, y: 16 } };
+/** How big a patch is at most, from its middle, and about how much of the sea all of them cover at most (`npm run odds -- veils`). */
+const PATCH = { wide: { x: 30, y: 15, all: 0.3 }, tall: { x: 25, y: 16, all: 0.24 } };
 
 /** Whether there's fog on the rocks tonight. `veiled` is the first night with it, and 0 is never. */
 export const hasVeils = ({ veiled, night }) => veiled > 0 && night >= veiled;
@@ -30,20 +30,28 @@ const between = (game, a, b) => a + game.random() * (b - a);
 /** Whether all of a rock is in there, its top too. */
 const covers = ({ x, y, rx, ry }, rock) => [[-rock.r - 2, 1], [rock.r + 2, 1], [0, 3], [-3, -rockTall(rock)], [3, -rockTall(rock)]].every(([dx, dy]) => ((rock.x + dx - x) / rx) ** 2 + ((rock.y + dy - y) / ry) ** 2 < 0.92);
 
-/** A patch on every rock, or one on two of them that are close together. They come from where the wind does, and `home` is where they lie down. */
+/** How much bigger or smaller they are tonight. The more rocks there are, the smaller: at full size, seven of them ran together into one cloud over the whole sea. */
+const sizeFor = ({ place, rocks }, { x, y, all }) => Math.min(1, Math.sqrt((all * (place.edge - 4) * (place.low - place.horizon)) / (rocks.length * Math.PI * x * y)));
+/** How much two of them run together: 0 when there's clear water in between. */
+const meets = (a, b) => Math.max(0, 1.2 - Math.hypot((a.x - b.x) / (a.rx + b.rx), (a.y - b.y) / (a.ry + b.ry)));
+
+/** A patch on every rock, or one on two of them that are close together, with clear water between them where there's room. They come from where the wind does, and `home` is where they lie down. */
 export function layVeils(game) {
-  if (!hasVeils(game)) return [];
-  const { place, rocks, wind } = game, { x: rx, y: ry } = PATCH[place.wide ? "wide" : "tall"], side = Math.sign(wind) || (game.random() < 0.5 ? -1 : 1), veils = [];
+  if (!hasVeils(game) || !game.rocks.length) return [];
+  const { place, rocks, wind } = game, full = PATCH[place.wide ? "wide" : "tall"], size = sizeFor(game, full), side = Math.sign(wind) || (game.random() < 0.5 ? -1 : 1), veils = [];
   for (const rock of rocks) {
     if (veils.some((one) => one.rocks.includes(rock))) continue;
+    // Never too small for its rock, with some room for that to be anywhere in it.
+    const rx = Math.max(full.x * size, rock.r * 1.4 + 6), ry = Math.max(full.y * size, rock.r * 0.7 + 6);
     let best = null;
-    for (let tries = 0; tries < 24; tries++) {
-      const how = { rx: rx * between(game, 0.9, 1.15), ry: ry * between(game, 0.95, 1.1) }, patch = { ...how, x: rock.x + between(game, -1, 1) * how.rx * 0.6, y: rock.y - 4 + between(game, -1, 1) * how.ry * 0.5 };
+    for (let tries = 0; tries < 60; tries++) {
+      const how = { rx: rx * between(game, 0.95, 1.15), ry: ry * between(game, 0.95, 1.1) }, patch = { ...how, x: rock.x + between(game, -1, 1) * how.rx * 0.6, y: rock.y - 4 + between(game, -1, 1) * how.ry * 0.5 };
       if (!covers(patch, rock)) continue;
       const inside = rocks.filter((one) => covers(patch, one) && !veils.some((other) => other.rocks.includes(one)));
-      if (!best || inside.length > best.rocks.length) best = { patch, rocks: inside };
+      const crowded = veils.reduce((sum, { home }) => sum + meets(patch, home), 0) + rocks.reduce((sum, one) => sum + (inside.includes(one) ? 0 : meets(patch, { x: one.x, y: one.y - 4, rx: rx * 0.8, ry: ry * 0.8 }) / 2), 0) - (inside.length - 1);
+      if (!best || crowded < best.crowded) best = { patch, rocks: inside, crowded };
     }
-    best ??= { patch: { rx, ry, x: rock.x, y: rock.y - 4 }, rocks: [rock] };
+    best ??= { patch: { rx: rx * 1.2, ry: ry * 1.2, x: rock.x, y: rock.y - 4 }, rocks: [rock] };
     veils.push({ home: best.patch, rocks: best.rocks, late: between(game, 0, STAGGERED), side, there: 0, vx: 0, seed: between(game, 0, 9), x: best.patch.x, y: best.patch.y, rx: 0, ry: 0 });
   }
   return veils;

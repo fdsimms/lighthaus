@@ -55,21 +55,28 @@ test("there's none on the first night, and none in the game", () => {
   }
 });
 
-test("a rock can be anywhere in its patch, so the fog says about where it is, and leaves most of the sea clear", () => {
+test("a rock can be anywhere in its patch, so the fog says about where it is", () => {
   for (const [name, size] of Object.entries(WINDOWS)) {
-    let off = 0, all = 0, foggy = 0, sea = 0;
-    for (let seed = 1; seed <= 20; seed++) {
-      const g = begin(size, seed, 8);
-      run(g, 4 + SETTLES + STAGGERED + 0.3);
-      for (const veil of g.fog) if (veil.home && veil.rocks.length === 1) {
-        all++;
-        if (Math.hypot(veil.rocks[0].x - veil.home.x, veil.rocks[0].y - 4 - veil.home.y) > 5) off++;
-      }
-      const veils = { ...g, fog: g.fog.filter((veil) => veil.home) };
-      for (let y = g.place.horizon + 4; y < g.place.low; y += 4) for (let x = 2; x < g.place.edge; x += 4) sea++, foggy += inFog(veils, x, y) ? 1 : 0;
+    let off = 0, all = 0;
+    for (let seed = 1; seed <= 20; seed++) for (const { home, rocks } of begin(size, seed, 4).fog) if (rocks.length === 1) {
+      all++;
+      if (Math.hypot(rocks[0].x - home.x, rocks[0].y - 4 - home.y) > 4) off++;
     }
     assert.ok(off > all * 0.5, `${name}: ${off} of ${all}`);
-    assert.ok(foggy < sea * 0.6, `${name}: ${foggy / sea}`);
+  }
+});
+
+test("the patches stay apart, however many rocks there are, and leave most of the sea clear", () => {
+  for (const [name, size] of Object.entries(WINDOWS)) for (const night of [2, 5, 8, 10]) {
+    let foggy = 0, sea = 0, touching = 0, veils = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const g = begin(size, seed, night), homes = g.fog.filter((one) => one.home).map((one) => one.home), covered = { fog: homes };
+      for (let y = g.place.horizon + 4; y < g.place.low; y += 4) for (let x = 2; x < g.place.edge; x += 4) sea++, foggy += inFog(covered, x, y) ? 1 : 0;
+      veils += homes.length;
+      touching += homes.filter((a) => homes.some((b) => a !== b && Math.hypot((a.x - b.x) / (a.rx + b.rx), (a.y - b.y) / (a.ry + b.ry)) < 0.95)).length;
+    }
+    assert.ok(foggy < sea * 0.4, `${name}, night ${night}: ${foggy / sea}`);
+    assert.ok(touching < veils * 0.45, `${name}, night ${night}: ${touching} of ${veils}`);
   }
 });
 

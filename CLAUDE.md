@@ -34,8 +34,8 @@ build step: keep it that way unless the owner says otherwise.
 - **Fog on every rock is only on the test page so far** (`src/veil.js`, `veiled`; the owner's idea, 30 December 2026: "rocks should always be in a patch of fog", and not on night 1). Before this they faded into the dark, and it was
   "awkward that the rocks disappear out of nowhere". So the fog can be seen coming in, and closing again after a tap. A tap throws the light wide for a moment and parts the fog, and holding it leads boats. No boat goes by a tap, or looking
   would bring all of them there. The held light only gets through with a clean lens, as in any fog: when it always did, looking made next to no difference. If the owner likes it, it becomes how the whole game works and not another lens, and
-  `veiled` has to go in `runOf` and `cleanRun` (`src/saves.js`). For a player more like a person (`npm run odds -- veils`), about 13, 27 and 47% of runs get home on a phone upright, sideways and on a computer, against 18, 40 and 63% without it,
-  and 2, 7 and 17% for one who never looks. Fewer rocks, smaller patches, a wider flash and fog that stays open for longer all changed that by less than chance does.
+  `veiled` has to go in `runOf` and `cleanRun` (`src/saves.js`). For a player more like a person (`npm run odds -- veils`), about 21, 27 and 49% of runs get home on a phone upright, sideways and on a computer, against 18, 40 and 63% without it,
+  and 3, 10 and 30% for one who never looks. The patches get smaller when there are more rocks, and stay apart (`layVeils`): at one size, seven of them were one cloud over the whole sea, and nobody could tell where a rock was.
 - **An upgrade that takes leading is measured over whole runs too** (`npm run odds -- runs`). `-- upgrades` starts with a decoy and a lightship already
   in place, so it leaves out what it costs to take them there.
 - **Whatever moves a boat by itself lets go when there's a monster or pirates near it** (`isHunted`; the owner's point, 28 December 2026). The dock lamp
