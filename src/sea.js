@@ -2,7 +2,7 @@
 // Nothing here draws or touches the page, so the tests can play whole nights of it.
 import { comeOut, goIn, moveKeeper, newKeeper } from "./island.js";
 import { shore } from "./place.js";
-import { look, moveDark, SHOWN } from "./dark.js";
+import { hasVeils, isParted, layVeils, look, moveVeils, newParted, partOn, resettle } from "./veil.js";
 import { inFog, moveFog, rollIn } from "./fog.js";
 import { isOn, morePirates, much } from "./forecasts.js";
 import { breakIce, freeze, freezesAt, iceNight, ICE_NIGHTS, isShut, moveIce, refreeze, sendBerg } from "./ice.js";
@@ -27,7 +27,7 @@ const pick = (game, list) => list[Math.floor(game.random() * list.length)];
 /** The same game in a window of another size. */
 export function moveTo(game, place) {
   const was = game.place;
-  for (const thing of [...game.boats, ...game.rocks, ...game.monsters, ...game.pirates, ...game.adrift, ...game.under, ...game.boarding, ...game.drift, ...game.drift.map((one) => one.to), ...game.whales, ...game.specials, ...(game.fish ? [game.fish] : []), ...game.looks, ...(game.shoal ? [game.shoal] : []), ...game.fog, game.aim, ...(game.swing ? [game.swing] : [])]) {
+  for (const thing of [...game.boats, ...game.rocks, ...game.monsters, ...game.pirates, ...game.adrift, ...game.under, ...game.boarding, ...game.drift, ...game.drift.map((one) => one.to), ...game.whales, ...game.specials, ...(game.fish ? [game.fish] : []), ...game.looks, ...game.fog.filter((one) => one.home).map((one) => one.home), ...(game.shoal ? [game.shoal] : []), ...game.fog, game.aim, ...(game.swing ? [game.swing] : [])]) {
     thing.x *= place.W / was.W;
     thing.y *= place.H / was.H;
   }
@@ -39,6 +39,7 @@ export function moveTo(game, place) {
   moveKeeper(game, place);
   game.place = place;
   refreeze(game, was);
+  resettle(game, was);
 }
 
 // ===== A game =====
@@ -48,7 +49,7 @@ export function moveTo(game, place) {
  * upgrades that earlier runs added. `homes` is how many keepers have sailed home (home.js). `people` moved in during earlier runs, and
  * `newcomers` are the ones of them who haven't been met by day yet (people.js). `icy` is the test with the ice and the whales (ice.js).
  */
-export function newGame(place, random = Math.random, { best = 0, found = [], letters = 0, homes = 0, people = [], newcomers = [], coat = null, broken = [], lens = "clear", darkRocks = false, icy = false } = {}) {
+export function newGame(place, random = Math.random, { best = 0, found = [], letters = 0, homes = 0, people = [], newcomers = [], coat = null, broken = [], lens = "clear", veiled = 0, icy = false } = {}) {
   const game = {
     place, random, best, found, homes, coat, icy,
     mode: "ashore", // ashore, play, pause, sailing (home) or over
@@ -69,7 +70,7 @@ export function newGame(place, random = Math.random, { best = 0, found = [], let
     aim: { x: place.W * 0.45, y: place.horizon + (place.H - place.horizon) * 0.35 },
     broken: knownBroken(broken), // what's still to be repaired (ruin.js). It lasts from one run to the next
     lens: knownLens(lens), // what he put in the lamp for this run (lens.js)
-    darkRocks, looks: [], // whether rocks can only be seen in the light, and where he's looking for them right now (dark.js)
+    veiled, looks: [], parted: null, // from which night on there's fog on the rocks, where he's looking for them right now, and where the light has parted it (veil.js)
     swing: null, // with rusty gears: where the light really is, and how fast it's going
     unloading: 0, unloads: null, // at a broken dock: how long it's still taken, and by which boat
     shining: false, // the player is holding the light on
@@ -127,6 +128,8 @@ export function startNight(game, dusk = 0) {
   if (much(game, "wind") > 1) game.wind = 2.2 * Math.abs(game.wind);
   game.dueGuests = comingTonight(game, game.due.at(-1));
   game.fog = rollIn(game);
+  game.fog.unshift(...layVeils(game));
+  game.parted = hasVeils(game) ? newParted(place) : null;
 }
 
 /** None of the other dangers come here. */
@@ -185,7 +188,7 @@ export function lights(game, size = lightSize(game)) {
   return isBroken(game, "lens") ? [one, onWater(place, beside(place, one, size))] : [one];
 }
 
-/** Throws the light wide for a moment, to look for rocks (dark.js). Answers whether it did. */
+/** Throws the light wide for a moment, to look for rocks (veil.js). Answers whether it did. */
 export const lookAt = (game, at) => look(game, onWater(game.place, at));
 
 /** Whether the light is on this. */
@@ -194,10 +197,8 @@ function isLit(game, { x, y }) {
   return game.lit && lights(game).some((at) => ((x - at.x) / size.x) ** 2 + ((y - at.y) / size.y) ** 2 < 1);
 }
 
-/** Whether the fog keeps the light off this rock. It comes through with a clean lens. */
-const fogged = (game, rock) => inFog(game, rock.x, rock.y) && !game.eased.fog;
-/** Whether the fog hides this rock, or the dark (dark.js). Through a clean lens the light shows the ones it's on. */
-export const isHidden = (game, rock) => (game.darkRocks ? !rock.seen || fogged(game, rock) : inFog(game, rock.x, rock.y) && !(game.eased.fog && isLit(game, rock)));
+/** Whether the fog hides this rock. The light parts it on nights with fog on the rocks (veil.js), and otherwise a clean lens shows the ones that the light is on. */
+export const isHidden = (game, rock) => inFog(game, rock.x, rock.y) && !(hasVeils(game) ? isParted(game, rock.x, rock.y - 3) : game.eased.fog && isLit(game, rock));
 
 /** How long everything that sails stands still for the bell. It still turns, so this is the time to point a boat the right way. */
 export const BELL = 5;
@@ -224,7 +225,7 @@ export function useTool(game, tool) {
 
 /**
  * Moves everything on by `dt` seconds. Answers with what happened, for the words and the sounds:
- * dark, dry, docked, wrecked (by rocks, a monster, pirates, sirens, dynamite, ice, an iceberg or a whale), collided, blast, specialLost, decoyTaken, rescued, tied (to the lightship), waiting, second (the night's second boat came), piratesWrecked, bubble, surfaced, scared, netsDown, netsUp, aboard, boarded (all of them have climbed up),
+ * dark, veiled (there's fog on the rocks now), dry, docked, wrecked (by rocks, a monster, pirates, sirens, dynamite, ice, an iceberg or a whale), collided, blast, specialLost, decoyTaken, rescued, tied (to the lightship), waiting, second (the night's second boat came), piratesWrecked, bubble, surfaced, scared, netsDown, netsUp, aboard, boarded (all of them have climbed up),
  * taken (a boat had to turn around at a broken dock), guest (somebody who could move in is out there), driftedOff (and is gone again), singing, note, sirensGone, ship, home, morning, over. On the icy sea also berg, whale (one came), rammed (a boat, by a whale), whaleFed and kept (the last of its nights is over).
  */
 export function step(game, dt) {
@@ -238,6 +239,7 @@ export function step(game, dt) {
   }
   game.clock += dt;
   moveFog(game, dt);
+  moveVeils(game, dt, happened);
   if (game.mode === "play") {
     game.dry = game.oil > 0 ? 0 : game.dry + dt;
     // It goes out when the run is lost.
@@ -276,7 +278,7 @@ export function step(game, dt) {
   if (game.mode === "play") for (const whale of game.whales) swim(game, whale, dt, happened);
   game.whales = game.whales.filter((whale) => whale.fed < EATING);
   if (game.mode === "play") for (const boat of game.specials) sailSpecial(game, boat, dt, happened);
-  if (game.mode === "play") moveDark(game, dt, happened, (rock) => isLit(game, rock), (rock) => fogged(game, rock));
+  if (game.mode === "play") partOn(game, dt, happened, game.lit ? lights(game) : [], pool(game));
   if (game.mode === "play") endNight(game, dt, happened);
   if (game.mode === "ashore" || game.mode === "sailing") {
     for (const boat of game.boats) if (boat.leaving) moveShip(game, boat, dt, happened);
@@ -352,7 +354,7 @@ function placeRocks(game, count) {
     const taken = game.specials.some((s) => Math.hypot(s.x - x, (s.y - y) * 1.3) < 26);
     // Sirens need a few to choose from that are far out. There isn't always room for three there, next to a lightship.
     const near = isOn(game, "sirens") && game.rocks.length < 3 && (tries < 300 || !game.specials.length) ? farOut(place) : 30;
-    if (!close && !taken && fromDock(game, x, y) >= near) game.rocks.push({ x, y, r, seen: SHOWN });
+    if (!close && !taken && fromDock(game, x, y) >= near) game.rocks.push({ x, y, r });
   }
 }
 

@@ -12,14 +12,13 @@ import { goHome, LAST_NIGHT, LEAVING, shipIsIn, stay } from "./home.js";
 import { isAt, walk, walkTo } from "./island.js";
 import { hasCoat, note } from "./log.js";
 import { isBroken } from "./ruin.js";
-import { HOLD } from "./dark.js";
 import { canPick, isWarning, LENSES } from "./lens.js";
 import { showLenses } from "./lenspage.js";
 import { openLetter, openLog } from "./logpage.js";
 import { makeMenu } from "./menu.js";
 import { dangerOf, sceneOf } from "./mood.js";
 import { playMusic } from "./music.js";
-import { CANT_LOOK, darkWords, DYNAMITE, GIFTS, NEW, OWN_BOATS, PUSHED, sirenWords, STILL_LED, TOOL_WORDS, TRIED, WELCOME } from "./nightwords.js";
+import { DYNAMITE, GIFTS, NEW, OWN_BOATS, PUSHED, sirenWords, STILL_LED, TOOL_WORDS, TRIED, VEILED, WELCOME } from "./nightwords.js";
 import { FOLK, isAboard, isAfloat, isGone, isIn, nameOf } from "./peoplewords.js";
 import { placeFor } from "./place.js";
 import { nightTally, runTally } from "./results.js";
@@ -36,6 +35,7 @@ import { brokenTonight, TAKEN } from "./ruinwords.js";
 import { setUp } from "./trying.js";
 import { tryPage } from "./trypage.js";
 import { has, TRIALS, UPGRADES } from "./upgrades.js";
+import { hasVeils, HOLD } from "./veil.js";
 import { makeView } from "./view.js";
 
 const $ = (id) => document.getElementById(id);
@@ -87,11 +87,12 @@ function whatsLit(wrong) {
   told.push("warning", "boats");
   return [PUSHED.boats, wrong].filter(Boolean).join("\n");
 }
-/** How to look for rocks, on the first night of a sea where they can't be seen (dark.js), and what's wrong with the light, in `wrong`. */
-function whatsDark(wrong) {
-  if (!game.darkRocks || told.includes("dark")) return null;
-  told.push("dark", "warning", "boats");
-  return [darkWords(matchMedia("(pointer: fine)").matches ? "Click" : "Tap", isWarning(game)), wrong].filter(Boolean).join("\n");
+/**
+ * It's said what to do about the fog on the rocks (veil.js) once it lies there, a while after dark. The evening's words are about something else that's new. Another line
+ * can take its place right away, so it's said every night until somebody has done it.
+ */
+function fogComes() {
+  if (!told.includes("looked")) say(VEILED.comes(matchMedia("(pointer: fine)").matches ? "Click" : "Tap"));
 }
 /** What's different with an upgrade that's only there to try. Said before anything else, because it changes what to do. */
 function whatsTried() {
@@ -104,7 +105,7 @@ function whatsNew() {
   const id = Object.keys(NEW).find((one) => !told.includes(one) && (comes[one] ?? (isOn(game, one) && much(game, one) > 0)));
   if (!id) return null;
   told.push(id);
-  return id === "sirens" ? sirens().tonight : (isWarning(game) && PUSHED[id]) || NEW[id];
+  return id === "sirens" ? sirens().tonight : id === "fog" && hasVeils(game) ? VEILED.more : (isWarning(game) && PUSHED[id]) || NEW[id];
 }
 const sirens = () => sirenWords(!has(game, "wax"), isWarning(game));
 /** What to do with it is only said the first time. */
@@ -212,7 +213,8 @@ function showForecasts() {
   $("offer").hidden = false;
   $("offerheld").innerHTML = $("held").innerHTML;
   $("held").hidden = true;
-  $("cards").innerHTML = [[a, b], [b, a]].map(([id, other]) => card(id, `${DANGERS[id].does}<br>${DANGERS[other].none}`)).join("");
+  const words = (id) => (id === "fog" && game.veiled ? VEILED.forecast : DANGERS[id]);
+  $("cards").innerHTML = [[a, b], [b, a]].map(([id, other]) => card(id, `${words(id).does}<br>${words(other).none}`)).join("");
 }
 
 /** A press on something else right before it can't pick one. */
@@ -287,6 +289,7 @@ const tell = {
     feel.noCard();
     showTop();
   },
+  veiled: fogComes,
   dry: () => say(`There's no oil left, so the light keeps going out.\n${game.tools.oil ? "Pour in the spare oil." : "The next boat brings more."}`),
   taken({ lost, x, y }) {
     sounds.dull();
@@ -643,7 +646,7 @@ function goDark(dusk) {
   const { night, tonight } = game, wrong = brokenTonight(game, told);
   // Somebody's very first night starts with what to do. After that, these lines come instead of it.
   if (wrong && !hinted && !told.includes("boats")) told.push("boats");
-  say(whatsDark(wrong) ?? whatsLit(hinted ? null : wrong) ?? whatsTried() ?? (oneNight() ? "Guide the boats in." : tonight?.set && night > 1 ? `Tonight uses ${needs(game)} supplies.\nA boat that gets in brings ${perBoat(game)}.` : icy ? ICE_TONIGHT[night - 1] : night === LAST_NIGHT ? "The last boat tonight is your ship home. Get it to the dock." : whatsNew() ?? "Guide the boats in."));
+  say(whatsLit(hinted ? null : wrong) ?? whatsTried() ?? (oneNight() ? "Guide the boats in." : tonight?.set && night > 1 ? `Tonight uses ${needs(game)} supplies.\nA boat that gets in brings ${perBoat(game)}.` : icy ? ICE_TONIGHT[night - 1] : night === LAST_NIGHT ? "The last boat tonight is your ship home. Get it to the dock." : whatsNew() ?? "Guide the boats in."));
   if (dusk) feel.nightCard(`Night ${night}`, icy ? [] : Object.keys(DANGERS).filter((id) => isOn(game, id) && much(game, id) > 0).map((id) => DANGER_ICONS[id]), game);
   showTop();
   sea.focus({ preventScroll: true });
@@ -720,10 +723,10 @@ function press(button, act) {
 }
 let held = false, holder = null, finger = null; // the finger that holds the light, or that the keeper walks to, and where it is
 const keys = new Set();
-/** When each finger came down, and the space bar. Only on a sea with dark rocks (dark.js), where a short press looks for them and a longer one shines the light. */
+/** When each finger came down, and the space bar. Only on nights with fog on the rocks (veil.js), where a short press looks for them and a longer one shines the light. */
 const pressed = new Map();
 /** Too short to be holding on, so far or at all. */
-const isShort = (id, now = performance.now()) => game.darkRocks && now - pressed.get(id) < HOLD * 1000;
+const isShort = (id, now = performance.now()) => hasVeils(game) && now - pressed.get(id) < HOLD * 1000;
 function letGo() {
   held = false;
   keys.clear();
@@ -735,8 +738,10 @@ function lookFor(id, at) {
   pressed.delete(id);
   if (!short || paused || game.mode !== "play" || game.dusk) return;
   game.pressed = null;
-  if (lookAt(game, at)) sounds.look();
-  else if (!game.oil) say(CANT_LOOK);
+  if (lookAt(game, at)) {
+    sounds.look();
+    if (!told.includes("looked")) told.push("looked");
+  } else if (!game.oil) say(VEILED.dry);
 }
 const aimAt = (e) => {
   // A finger covers what's under it, so the light goes a little above.
@@ -749,7 +754,7 @@ sea.addEventListener("pointerdown", (e) => {
   e.preventDefault();
   if (game.mode === "play") pressed.set(e.pointerId, performance.now());
   // Another finger can look around while one holds the light.
-  if (held && game.darkRocks && game.mode === "play" && e.pointerId !== holder) return;
+  if (held && hasVeils(game) && game.mode === "play" && e.pointerId !== holder) return;
   held = true;
   holder = e.pointerId;
   finger = { x: e.clientX, y: e.clientY };

@@ -5,9 +5,9 @@ import { daylightFor } from "./daylight.js";
 import { boarded, CRACK, drips } from "./decay.js";
 import { LEAVING, shipIsIn } from "./home.js";
 import { copyRow, fine, fineBox, finePaper, readyFor, setSteps } from "./fine.js";
-import { afterglow, FLASH, flashOn, shownPart } from "./dark.js";
 import { inFog } from "./fog.js";
 import { drawNorthernLights, drawSnow, makeFrost } from "./frost.js";
+import { FLASH, flashOn, whereFoggy } from "./veil.js";
 import { drawWhale } from "./whales.js";
 import { CLIMB, isAt, onPath } from "./island.js";
 import { goBy, pace } from "./pace.js";
@@ -160,7 +160,7 @@ export function makeView(canvas, icy = false) {
     if (icy) return;
     for (const rock of game.rocks) if (!isHidden(game, rock)) {
       const picture = rockPicture(rock)[isLit ? "lit" : "dark"], w = picture.width;
-      mirror(p, picture, Math.round(rock.x - w / 2) + w / 2, Math.round(rock.y + rock.r * 0.5), time, { ...ROCK_MIRROR, strong: ROCK_MIRROR.strong * shownPart(game, rock) });
+      mirror(p, picture, Math.round(rock.x - w / 2) + w / 2, Math.round(rock.y + rock.r * 0.5), time, ROCK_MIRROR);
     }
     for (const boat of [...game.boats, ...game.specials, ...game.pirates]) {
       if (boat.sunk) continue;
@@ -172,21 +172,19 @@ export function makeView(canvas, icy = false) {
   const ROCK_MIRROR = { strong: 0.32, most: 8 };
 
   /** They come up one after the other while it gets dark, and push the water aside. `t` is how far along the evening is, from 0 to 1. Backward, they go under. */
-  function drawRising(game, t, clock, isLit = false) {
-    // One that nobody was looking at goes down in the dark.
-    const rocks = game.rocks.filter((rock) => shownPart(game, rock) > 0), order = rocks.map((rock, i) => ({ rock, up: ease(t, 0.42 + (0.32 * i) / rocks.length, 0.62 + (0.32 * i) / rocks.length) }));
+  function drawRising({ rocks }, t, clock, isLit = false) {
+    const order = rocks.map((rock, i) => ({ rock, up: ease(t, 0.42 + (0.32 * i) / rocks.length, 0.62 + (0.32 * i) / rocks.length) }));
     for (const { rock, up } of order.sort((a, b) => a.rock.y - b.rock.y)) {
       if (up <= 0) continue;
-      const part = shownPart(game, rock), picture = rockPicture(rock, icy)[isLit ? "lit" : "dark"], { width: w, height: h } = picture, foot = Math.round(rock.y + rock.r * 0.5), x = Math.round(rock.x - w / 2);
+      const picture = rockPicture(rock, icy)[isLit ? "lit" : "dark"], { width: w, height: h } = picture, foot = Math.round(rock.y + rock.r * 0.5), x = Math.round(rock.x - w / 2);
       if (calm.matches) {
-        g.globalAlpha = up * part;
+        g.globalAlpha = up;
         g.drawImage(picture, x, foot - h);
         g.globalAlpha = 1;
         continue;
       }
       const tall = Math.round(h * up), busy = Math.sin(up * Math.PI), foam = Math.round((rock.r * 2 + 4) * (0.5 + up * 0.5) + busy * 5), shake = busy > 0.3 ? Math.round(Math.sin(clock * 34 + rock.x) * 0.6) : 0;
-      if (tall && !icy) mirror(g, picture, rock.x, foot, time, { ...ROCK_MIRROR, strong: ROCK_MIRROR.strong * up * part, tall });
-      g.globalAlpha = part;
+      if (tall && !icy) mirror(g, picture, rock.x, foot, time, { ...ROCK_MIRROR, strong: ROCK_MIRROR.strong * up, tall });
       if (tall) g.drawImage(picture, 0, 0, w, tall, x + shake, foot - tall, w, tall);
       g.fillStyle = busy > 0.25 ? "#a9c4ee" : "#3f5c9c";
       g.fillRect(Math.round(rock.x - foam / 2), foot, foam, 1);
@@ -199,22 +197,10 @@ export function makeView(canvas, icy = false) {
         const at = (up * 2.2 + i / 6) % 1, side = i % 2 ? 1 : -1;
         g.fillRect(Math.round(rock.x + side * (rock.r * 0.7 + at * 7 + (i % 3))), Math.round(foot - Math.sin(at * Math.PI) * (5 + (i % 3) * 2)), 1, 1);
       }
-      g.globalAlpha = 1;
     }
   }
 
-  /** In the light it's there. Out of it, on a sea with dark rocks (dark.js), it keeps some of the light for a while, and fades until it can't be seen. */
   function drawRock(p, game, rock, isLit) {
-    const part = isLit ? 1 : shownPart(game, rock), was = p.globalAlpha;
-    if (!part) return;
-    p.globalAlpha = was * part;
-    paintRock(p, game, rock, isLit);
-    const glows = isLit ? 0 : afterglow(game, rock);
-    if (glows) p.globalAlpha = was * part * (0.15 + 0.6 * glows), paintRock(p, game, rock, true);
-    p.globalAlpha = was;
-    drawOnRock(p, game, rock, isLit);
-  }
-  function paintRock(p, game, rock, isLit) {
     const picture = rockPicture(rock, icy)[isLit ? "lit" : "dark"], foot = Math.round(rock.y + rock.r * 0.5);
     p.drawImage(picture, Math.round(rock.x - picture.width / 2), Math.round(rock.y - picture.height + rock.r * 0.5));
     const foam = rock.r * 2 + 4 + Math.round(Math.sin(game.clock * 1.6 + rock.x) * 1.5), x = Math.round(rock.x - foam / 2);
@@ -227,6 +213,7 @@ export function makeView(canvas, icy = false) {
       p.fillStyle = isLit ? "#bfe0f0" : out < 0.5 ? "#4f6fb0" : "#33508c";
       for (const side of [-1, 1]) p.fillRect(Math.round(rock.x + side * (rock.r * 0.9 + out * 6) - long / 2), Math.round(foot + 1 + out * 2), long, 1);
     }
+    drawOnRock(p, game, rock, isLit);
   }
 
   /** What's on a rock is there in the fog, too. */
@@ -681,7 +668,7 @@ export function makeView(canvas, icy = false) {
     }
     g.globalAlpha = 1;
   }
-  /** Looking for rocks (dark.js): the light is thrown wide, and is gone again. It comes and goes slowly for anyone who has asked for less that flashes. */
+  /** Looking for rocks (veil.js): the light is thrown wide, and is gone again. It comes and goes slowly for anyone who has asked for less that flashes. */
   function drawLooks(game) {
     const { looks, place } = game, { tower, lamp } = place, size = flashOn(place);
     if (!looks.length) return;
@@ -845,10 +832,10 @@ export function makeView(canvas, icy = false) {
   }
   /**
    * It covers the rocks, and everything else that's in it is drawn again on top. In the light it's bright, and hides them just as well, unless the lens
-   * is clean. Then there's only a little of it left there.
+   * is clean. Then there's only a little of it left there. On nights with fog on the rocks, there's none where it's parted (veil.js).
    */
   function drawFog(p, game, isLit = false) {
-    const { fog, clock, dawn, place } = game, t = calm.matches ? 0 : clock, clear = isLit && !!game.eased.fog;
+    const { fog, clock, dawn, place, parted } = game, t = calm.matches ? 0 : clock, clear = isLit && !!game.eased.fog && !parted;
     if (!fog.length) return;
     // In strips two pixels high, with round ends that hardly move. It's light on top and dark underneath, and `from` and `to` say which part gets a color.
     const strips = (bank, wide, color, from = -1, to = 1, some = () => true) => {
@@ -858,7 +845,9 @@ export function makeView(canvas, icy = false) {
         const at = Math.round(y / 2 + j) * 2, half = rx * wide * Math.sqrt(Math.max(0, 1 - ((j * 2) / (ry * wide)) ** 2));
         if (at <= place.horizon || half < 3 || (j * 2) / ry < from || (j * 2) / ry > to || !some(j)) continue;
         const [left, right] = [0.62, 0.83].map((k, i) => half + Math.sin(j * k + seed * (i + 2)) * 3 + Math.sin(j * 1.9 + seed) + Math.sin(t * 0.5 + j * 0.5 + seed) * 1.2);
-        p.fillRect(Math.round(x - left), at, Math.round(left + right), 2);
+        const edge = Math.round(x - left), long = Math.round(left + right);
+        if (parted) whereFoggy(game, edge, at, long, (start, much) => p.fillRect(start, at, much, 2));
+        else p.fillRect(edge, at, long, 2);
       }
     };
     const [thin, body, streak] = isLit ? ["#8fa9bd", "#b7c0c4", "#d9dacb"] : ["#46568c", "#5a6a9f", "#6b7bb0"], much = 1 - dawn;

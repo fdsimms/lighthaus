@@ -41,3 +41,6 @@ export function moveFog({ fog, place }, dt) {
 
 /** Whether there's fog here. `wide` is how much bigger than it is a bank counts as. */
 export const inFog = ({ fog }, x, y, wide = 1) => fog.some((bank) => ((x - bank.x) / (bank.rx * wide)) ** 2 + ((y - bank.y) / (bank.ry * wide)) ** 2 < 1);
+
+/** How far up a rock's picture goes from the middle of the rock, more or less (pictures.js). */
+export const rockTall = ({ r }) => Math.round(r * 1.5);

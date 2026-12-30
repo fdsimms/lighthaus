@@ -17,8 +17,8 @@ const CLEARED = [["None", 0], ["Half", MOST_CLEARED / 2], ["Nearly all", MOST_CL
 /** A whole run that starts with the dynamite boat, on the first day when the shed can make what goes with it. */
 const DYNAMITE_RUN = { night: 3, from: "day", ends: "supplies", has: ["dynamite"] };
 
-/** A whole run on a sea where rocks can't be seen in the dark (dark.js). */
-const DARK_RUN = { night: 1, ends: "supplies", dark: true };
+/** A whole run with fog on the rocks, from its second night on (veil.js). */
+const VEILED_RUN = { night: 1, ends: "supplies", veiled: 2 };
 
 const KEPT = "tiny-lighthouse-test-night", MUCH = ["None", "Some", "More"], WHERE_WORDS = { away: "Not there", comes: "At sea", here: "Lives here" };
 
@@ -33,8 +33,8 @@ export function tryPage(root, start) {
   const trials = (ids) => `<div class="picks trials">${ids.map((id) => `<button class="pick" data-has="${id}">${UPGRADE_ICONS[id]}<span><b>${UPGRADES[id].name}</b>${UPGRADES[id].does}</span></button>`).join("")}</div>`;
   root.innerHTML = `<div class="setup"><h2>Test a night</h2>
 <div class="line"><span>Night</span><div class="seg"><button data-by="-1" aria-label="An earlier night">−</button><output id="trynight"></output><button data-by="1" aria-label="A later night">+</button></div></div>
-<h3>Hidden rocks</h3><p class="why">You can't see the rocks in the dark.\nTap the water, or click it, to see the ones there for a few seconds. It takes some oil, and boats don't notice it.\nHold it to shine the light, as always.</p>
-<div class="picks all one"><button class="pick" id="trydark">Start a run with hidden rocks</button><button class="pick" data-dark="1">Hide the rocks on the night below</button></div><p class="why">The run starts on night 1, with nothing broken and no upgrades.</p>
+<h3>Fog on the rocks</h3><p class="why">When it gets dark, fog covers every rock.\nTap the fog, or click it, to see the rocks in it for a few seconds. It takes some oil, and boats don't notice it.\nHold the water to shine the light, as always.</p>
+<div class="picks all one"><button class="pick" id="tryveils">Start a run with fog on the rocks</button><button class="pick" data-veils="1">Put fog on them on the night below</button></div><p class="why">The run starts on night 1, with nothing broken and no upgrades. The fog comes from night 2 on.</p>
 <h3>Start with</h3><div class="picks"><button class="pick" data-from="night">The night</button><button class="pick" data-from="day">The day before it</button></div>
 ${lensPicks()}
 ${ruinPicks()}
@@ -57,8 +57,8 @@ ${trials(SET)}
   function show() {
     root.querySelector("#trynight").textContent = choice.night;
     for (const el of root.querySelectorAll("button")) {
-      const { danger, much, person, where, yes, has, ends, from, by, cleared, broken, lens, dark } = el.dataset;
-      if (dark) press(el, choice.dark);
+      const { danger, much, person, where, yes, has, ends, from, by, cleared, broken, lens, veils } = el.dataset;
+      if (veils) press(el, choice.veiled);
       if (lens) press(el, choice.lens === lens && !choice.broken.includes("lens"));
       if (broken) press(el, choice.broken.includes(broken));
       if (danger) press(el, choice.dangers[danger] === Number(much));
@@ -81,7 +81,7 @@ ${trials(SET)}
   root.addEventListener("click", (e) => {
     const el = e.target.closest("button");
     if (!el) return;
-    const { danger, much, person, where, yes, has, ends, from, by, all, cleared, broken, lens, dark } = el.dataset;
+    const { danger, much, person, where, yes, has, ends, from, by, all, cleared, broken, lens, veils } = el.dataset;
     // Another night has its own dangers.
     if (by) choice = cleaned({ ...choice, night: choice.night + Number(by), dangers: usual(choice.night + Number(by)) });
     if (danger) choice.dangers[danger] = Number(much);
@@ -94,8 +94,8 @@ ${trials(SET)}
     if (cleared) choice.cleared = Number(cleared);
     if (broken) choice.broken = choice.broken.includes(broken) ? choice.broken.filter((id) => id !== broken) : [...choice.broken, broken];
     if (lens) Object.assign(choice, { lens, broken: choice.broken.filter((id) => id !== "lens") });
-    if (dark) choice.dark = !choice.dark;
-    const run = { tryrun: DYNAMITE_RUN, trydark: { ...DARK_RUN, lens: choice.lens } }[el.id];
+    if (veils) choice.veiled = choice.veiled ? 0 : 1;
+    const run = { tryrun: DYNAMITE_RUN, tryveils: { ...VEILED_RUN, lens: choice.lens } }[el.id];
     choice = cleaned(run ?? choice);
     show();
     if (!run && el.id !== "trygo") return;
