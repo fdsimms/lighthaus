@@ -15,7 +15,7 @@ decides what the night is like.
 | Shed | Makes one of three upgrades, for 2 or 3 parts. This took the place of three free cards every morning. |
 | Garden | 2 supplies a day after it was picked, 4 after two days, 6 after three. If tonight takes more than that, it has as much as is missing. |
 | Dock | Feeds the sea monster, and takes one off tonight's sea monsters. After 3 days in a row it's on the keeper's side for the run, and only goes after pirates. |
-| Lighthouse | With a clean lens, the light opens more of the fog, and it stays open twice as long. |
+| Lighthouse | With a clean lens, the light opens more of the fog, for twice as long. |
 | Camp | A sailor who was picked up last night has breakfast. It takes no time, and there's time for one more thing that day. |
 
 What was tried and didn't work:

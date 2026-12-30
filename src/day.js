@@ -7,6 +7,7 @@ import { knownPeople, whoComes } from "./people.js";
 import { price, RUIN } from "./ruin.js";
 import { counted, isShort, missing } from "./supplies.js";
 import { choose, has, UPGRADES } from "./upgrades.js";
+import { isFoggy } from "./veil.js";
 
 /** How many things there's time for, and how many can be carried up from the beach. */
 export const TIME = 3, CARRY = 3;
@@ -44,8 +45,11 @@ export function isThere(game, id) {
   return true;
 }
 
-/** Whether there's a sea monster to feed at the dock, or a lens to clean at the lighthouse. Something can be broken at both, too. */
-const hasJob = (game, id) => isOn(game, EASES[id]) && ((id === "dock" ? !game.tamed : much(game, EASES[id]) > 0) || !!game.day.done[id]);
+/**
+ * Whether there's a sea monster to feed at the dock, or a lens to clean at the lighthouse. Something can be broken at both, too. The lens can be cleaned on every day
+ * before a night with fog, so from the first one on (the owner's choice, 30 December 2026, over only from night 7, when more fog drifts in).
+ */
+const hasJob = (game, id) => !!game.day.done[id] || (id === "dock" ? isOn(game, "monsters") && !game.tamed : isFoggy(game));
 /** What there is to repair there (ruin.js). */
 export const brokenAt = (game, id) => game.broken.filter((one) => RUIN[one].at === id);
 

@@ -45,33 +45,39 @@ test("there's time for three things, each of them once, and never before tonight
 
 test("there's more to do as there are more dangers, and nothing that's no use", () => {
   const there = (night, more) => JOBS.filter((id) => isThere(dayBefore(night, more), id));
-  assert.deepEqual(there(2), ["dock", "garden", "shed", "beach"]);
-  assert.deepEqual(there(3), ["dock", "garden", "shed", "beach"]);
-  const none = (id) => ({ night: 9, tonight: { none: id } });
+  assert.deepEqual(there(2), ["dock", "lighthouse", "garden", "shed", "beach"]);
+  assert.deepEqual(there(2, { veiled: false }), ["dock", "garden", "shed", "beach"], "no fog, nothing to clean the lens for");
   const g = dayBefore(9);
-  g.tonight = { more: "wind", none: "pirates" };
-  assert.ok(isThere(g, "lighthouse"));
-  Object.assign(g, none("fog"));
-  assert.ok(!isThere(g, "lighthouse"), "no fog, nothing to clean the lens for");
-  assert.ok(!isThere(dayBefore(DANGERS.fog.from - 1), "lighthouse"));
+  g.tonight = { more: "wind", none: "fog" };
+  assert.ok(isThere(g, "lighthouse"), "there's fog on the rocks also when none drifts in");
+  g.tamed = true;
+  assert.ok(!isThere(g, "dock"));
   assert.ok(isThere(dayBefore(2, { rescued: 1 }), "camp"));
 });
 
-test("what's done about a danger takes one off how much of it there is, tonight only", () => {
-  for (const [job, danger] of [["dock", "monsters"], ["lighthouse", "fog"]]) {
+test("feeding the monster takes one off how much of it there is, tonight only, and a clean lens takes none of the fog away", () => {
+  for (const [job, danger, less] of [["dock", "monsters", 1], ["lighthouse", "fog", 0]]) {
     const g = dayBefore(9);
     for (const [tonight, before] of [[{ more: danger, none: "wind" }, 2], [{ more: "wind", none: "pirates" }, 1]]) {
       Object.assign(g, { tonight, eased: {}, day: { left: 3, done: {}, beach: [] } });
       assert.equal(much(g, danger), before);
       assert.ok(doJob(g, job));
-      assert.equal(much(g, danger), before - 1);
+      assert.equal(much(g, danger), before - less);
+      assert.ok(g.eased[danger]);
     }
     startNight(g);
-    // The fog still drifts in, and the light opens more of it, for longer (veil.test.js).
     if (danger === "fog") assert.ok(g.fog.some((bank) => !bank.home));
     g.mode = "ashore";
     getReady(g);
     assert.deepEqual(g.eased, {});
+  }
+});
+
+test("the board says what fog there is tonight, and once the lens is clean", () => {
+  const fog = (night, tonight = null) => { const g = Object.assign(dayBefore(night), { forecasts: [], tonight }); return () => boardOf(g).filter(({ id }) => id === "fog").map(({ sorted, words }) => (sorted ? "done: " : "") + words).join() + (doJob(g, "lighthouse") ? "" : "!"); };
+  for (const [night, tonight, words] of [[2, null, "Fog"], [7, { more: "wind", none: "fog" }, "Fog"], [7, null, "More fog"], [8, { more: "fog", none: "wind" }, "Thick fog"]]) {
+    const board = fog(night, tonight);
+    assert.deepEqual([board(), board()], [words, "done: Clean lens!"], `night ${night}`);
   }
 });
 
@@ -201,7 +207,7 @@ test("spending a day gets further than letting it pass, and so does weighing it 
 test("the day is over when there's no time, or nothing left that's any use", () => {
   const g = Object.assign(dayBefore(2), { offer: ["bell"] });
   assert.equal(isOver(g), false);
-  for (const id of ["dock", "garden", "beach"]) g.day.done[id] = true;
+  for (const id of ["dock", "lighthouse", "garden", "beach"]) g.day.done[id] = true;
   assert.ok(canDo(g, "shed"));
   assert.equal(isOver(g), true, "nothing can be made");
   g.bag = { plank: 0, rope: 1, iron: 1, glass: 0 };

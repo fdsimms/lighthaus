@@ -1,6 +1,7 @@
 // The keeper's log: what has been done in every run together, the feats, and what the player picked to look at. It counts, and logpage.js shows it.
 // Like sea.js, this never draws or touches the page.
-import { FEATS, giverOf, hasFog } from "./feats.js";
+import { FEATS, giverOf } from "./feats.js";
+import { drifts } from "./fog.js";
 import { DANGERS, isOn } from "./forecasts.js";
 import { FIRST_PAINT, PAINTS } from "./paint.js";
 import { COAT_NAMES, FEAT_COATS } from "./coats.js";
@@ -27,7 +28,7 @@ export function note(log, game, one) {
   const add = (what, much = 1) => { log[what] += much, log.run[what] += much; };
   if (one.what === "began") log.runs++, (log.run = NONE());
   if (one.what === "night") {
-    log.tonight = { used: 0, pirates: 0, fog: hasFog(game) };
+    log.tonight = { used: 0, pirates: 0, fog: drifts(game) };
     for (const id of Object.keys(DANGERS)) if (isOn(game, id) && !log.met.includes(id)) log.met.push(id);
   }
   if (one.what === "used") log.tonight.used++;

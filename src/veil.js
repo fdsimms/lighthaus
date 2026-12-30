@@ -8,7 +8,7 @@
 // didn't, which wasn't what the owner meant.
 //
 // The fog that drifts in from night 7 (fog.js) parts in the same way. Like sea.js, which calls this at every step, it never draws or touches the page.
-import { rockTall } from "./fog.js";
+import { drifts, rockTall } from "./fog.js";
 import { isWarning } from "./lens.js";
 
 /** How long the fog stays parted once the light has moved on, and how much of that it takes to close. */
@@ -34,6 +34,8 @@ const PATCH = { wide: { x: 30, y: 15, all: 0.3 }, tall: { x: 25, y: 16, all: 0.2
 export const VEILS_FROM = 2;
 /** Whether there's fog on the rocks tonight. The icy sea has none. On the test page (trying.js) it can be any night, and `veiled` is false to compare the game with one that has none (test/odds.js). */
 export const hasVeils = ({ veiled, night, tonight, icy }) => veiled && !icy && (tonight?.set ? tonight.set.veils > 0 : night >= VEILS_FROM);
+/** Whether there's any fog tonight, on the rocks or drifting in. Then there's something to clean the lens for. */
+export const isFoggy = (game) => hasVeils(game) || drifts(game);
 
 const between = (game, a, b) => a + game.random() * (b - a);
 /** Whether all of a rock is in there, its top too. */

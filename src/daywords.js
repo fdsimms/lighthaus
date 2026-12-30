@@ -1,14 +1,16 @@
 // What a day on the island says: each thing there is to do, what came of it, what's coming tonight, and the letters from the keeper before.
 import { canDo, canMake, grown, TAMED } from "./day.js";
 import { DANGERS, isOn, much } from "./forecasts.js";
+import { drifts } from "./fog.js";
 import { FOLK } from "./peoplewords.js";
 import { repairedNow } from "./ruinwords.js";
 import { LANTERNS } from "./sea.js";
 import { isShort } from "./supplies.js";
 import { UPGRADES } from "./upgrades.js";
+import { isFoggy } from "./veil.js";
 
 /** What a clean lens does (`CLEAN`, veil.js). */
-const CLEANED = "Tonight your light opens more of the fog, and it stays open twice as long.";
+const CLEANED = "Tonight your light opens more of the fog, for twice as long.";
 /** For each thing: the word under its button, and what the card says when the keeper gets there. `does` is one or two short lines. */
 export const DO = {
   dock: {
@@ -72,8 +74,10 @@ const TONIGHT = {
 /** What's coming tonight, one line for each danger. */
 export function boardOf(game) {
   const rocks = game.eased.rocks ? [{ id: "rocks", sorted: true, words: `${LANTERNS} rocks lit` }] : [];
-  return Object.keys(DANGERS).filter((id) => isOn(game, id)).flatMap((id) => {
+  return Object.keys(DANGERS).filter((id) => isOn(game, id) || (id === "fog" && isFoggy(game))).flatMap((id) => {
     const left = much(game, id), [some, more, none, less] = TONIGHT[id];
+    // There's fog on the rocks also when none drifts in.
+    if (id === "fog" && !game.eased.fog && isFoggy(game) && !drifts(game)) return [{ id, sorted: false, words: "Fog" }];
     if (id === "monsters" && game.tamed) return [{ id, sorted: true, words: "On your side" }];
     if (game.eased[id]) return [{ id, sorted: true, words: left ? less : none }];
     return left ? [{ id, sorted: false, words: left > 1 ? more : some }] : [];

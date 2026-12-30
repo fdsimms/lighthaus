@@ -14,11 +14,14 @@ const between = (game, a, b) => a + game.random() * (b - a);
 /** How far a bank goes before it starts over on the other side. */
 const wayOf = ({ edge }, bank) => edge + 2 * bank.rx + 6;
 
+/** Whether any of it drifts in tonight. */
+export const drifts = (game) => isOn(game, "fog") && much(game, "fog") > 0;
+
 /** Tonight's banks, all of them still outside of the window. They come from where the wind does. */
 export function rollIn(game) {
   const { place, wind } = game, { edge, horizon, low, wide } = place;
   // A clean lens doesn't take any of it away. The light opens more of it, for longer (`CLEAN`, veil.js).
-  const hides = isOn(game, "fog") ? HIDES[Math.min(2, much(game, "fog") + (game.eased.fog ?? 0))] : 0;
+  const hides = drifts(game) ? HIDES[much(game, "fog")] : 0;
   if (!hides) return [];
   const side = Math.sign(wind) || (game.random() < 0.5 ? -1 : 1), rx = wide ? 42 : 30, ry = wide ? 15 : 18;
   const count = Math.max(2, Math.round((hides * (edge + 2 * rx) * (low - horizon - 12)) / (Math.PI * rx * ry)));

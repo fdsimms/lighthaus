@@ -711,6 +711,7 @@ test("with full holds a boat brings twice the supplies and turns slowly", () => 
 });
 
 test("runs with every upgrade found get at least as far as runs without any", () => {
-  const far = (options) => Array.from({ length: 12 }, (_, i) => playRun({ size: WINDOWS.computer, seed: i + 1, play: person(), ...options }).night).reduce((a, b) => a + b) / 12;
-  assert.ok(far({ found: hidden }) > far({ day: ["dock", "lighthouse", "garden"] }) + 0.2);
+  // With only 12 runs of each, luck decided it.
+  const far = (options) => Array.from({ length: 40 }, (_, i) => playRun({ size: WINDOWS.computer, seed: i + 1, play: person(), ...options }).night).reduce((a, b) => a + b) / 40, [all, none] = [far({ found: hidden }), far({ day: ["dock", "lighthouse", "garden"] })];
+  assert.ok(all > none + 0.5, `night ${all} with them, and ${none} without`);
 });

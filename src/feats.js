@@ -1,7 +1,6 @@
 // Feats: things to go for that take more than one run. Each is worth a line in the keeper's log, and some a coat for the keeper or paint for the lighthouse.
 // None makes a night any easier (28 December 2026).
 import { LETTERS } from "./day.js";
-import { isOn, much } from "./forecasts.js";
 import { PEOPLE } from "./people.js";
 import { counted } from "./supplies.js";
 import { UPGRADES } from "./upgrades.js";
@@ -41,7 +40,5 @@ export const FEATS = {
   thrice: { name: "Three keepers", how: "Sail home three times.", on: ["home"], is: (one, game) => game.homes >= 3 },
 };
 const IDS = Object.keys(FEATS);
-/** Whether more fog drifts in tonight than what lies on the rocks. Asked before the night starts, because the day takes some of it off. */
-export const hasFog = (game) => isOn(game, "fog") && much(game, "fog") > 0;
 /** Which feat gives this coat or paint. */
 export const giverOf = (kind, id) => IDS.find((feat) => FEATS[feat].gives?.[kind] === id) ?? null;
