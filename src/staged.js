@@ -9,7 +9,7 @@ import { FIGHT, setUp, usual } from "./trying.js";
 const NONE = Object.fromEntries(Object.keys(usual(1)).map((id) => [id, 0]));
 /** What there has to be for each of them, `alone` when no other boats have to come, `sent` for the player's own, and what has happened when the ones in the fight get theirs. */
 const NIGHTS = {
-  boat: { night: 3 }, fishing: { dangers: { fish: 1 } }, monster: { dangers: { monsters: 2 } }, pirates: { dangers: { pirates: 2 } }, sirens: { dangers: { sirens: 2 } }, 
+  boat: { night: 3 }, fishing: { dangers: { fish: 1 } }, monster: { dangers: { monsters: 2 } }, pirates: { dangers: { pirates: 2 } }, sirens: { dangers: { sirens: 2 } }, squid: { dangers: { squid: 1 } },
   ...Object.fromEntries(Object.keys(PEOPLE).map((who) => [who, { people: { [who]: "comes" }, alone: true }])),
   load: { dangers: { load: 1 }, alone: true }, ferry: { dangers: { ship: 1 }, alone: true },
   dynamite: { has: ["dynamite"], alone: true, sent: true }, rescue: { has: ["rescue"], alone: true, sent: true }, decoy: { has: ["decoy"], alone: true, sent: true }, lightship: { has: ["lightship"], alone: true },
