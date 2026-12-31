@@ -4,6 +4,7 @@
 // lose track, and go back down. They come up again later, somewhere else. When they stayed up all night, leading them off took the light for so long that hardly anybody else got in.
 // With a warning lens it's the other way around: they're after the boats in the dark, and flee from a light that's right on them.
 // Like sea.js, which calls this at every step, it never draws or touches the page.
+import { isAlone } from "./kaiju.js";
 import { isWarning } from "./lens.js";
 import { atSea, lights, seenFrom } from "./sea.js";
 
@@ -96,7 +97,7 @@ function sendPack(game) {
 export function movePacks(game, dt, happened, sink) {
   const { clock } = game;
   // With no place far enough from every boat, they wait for one.
-  game.duePacks = game.duePacks.filter((at) => at > game.clock || !(sendPack(game) && happened.push({ what: "squid" })));
+  game.duePacks = game.duePacks.filter((at) => isAlone(game) || at > game.clock || !(sendPack(game) && happened.push({ what: "squid" })));
   for (const pack of game.packs) movePack(game, pack, dt, happened);
   game.packs = game.packs.filter((pack) => pack.gone < DOWN);
   for (const boat of boatsOf(game)) {

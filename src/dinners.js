@@ -4,7 +4,7 @@
 // Food only comes from the sea: on a boat with a green lamp, which brings no oil, and in a fishing boat's nets. So getting some takes the light away from a boat that brings oil. That's the
 // choice. None of the three takes a danger away, because asking for help takes no time (day.js): for a simulated player pirates catch about half as many boats with the pie, and sea monsters get
 // half as many with the stew (`npm run odds -- dinners` is about whole runs).
-import { isOn, much } from "./forecasts.js";
+import { hasKaiju, isOn, much } from "./forecasts.js";
 
 export const DINNERS = ["coffee", "pie", "stew"];
 
@@ -18,7 +18,7 @@ export const hasFood = (game) => !!game.oily && !game.icy && (game.tonight?.set 
 /** What each dinner is any use against, if it's anything. */
 const AGAINST = { pie: "pirates", stew: "monsters" };
 /** Whether this one does anything tonight. */
-export const isUseful = (game, id) => !AGAINST[id] || (isOn(game, AGAINST[id]) && much(game, AGAINST[id]) > 0);
+export const isUseful = (game, id) => !AGAINST[id] || (id === "pie" && hasKaiju(game)) || (isOn(game, AGAINST[id]) && much(game, AGAINST[id]) > 0);
 /** Whether he can make it: there has to be food for it. */
 export const canCook = (game, id) => DINNERS.includes(id) && game.food > 0 && isUseful(game, id);
 

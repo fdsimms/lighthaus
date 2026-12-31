@@ -14,7 +14,7 @@ import { person, playRun, seeded, shareLost, WINDOWS } from "./player.js";
 const patch = (rock, more = {}) => ({ home: { x: rock.x, y: rock.y - 4, rx: 30, ry: 15 }, rocks: [rock], late: 0, side: 1, there: 1, vx: 0, seed: 1, x: rock.x, y: rock.y - 4, rx: 30, ry: 15, ...more });
 /** A dark night with one rock with fog on it, and nothing else but what the test puts there. */
 function empty({ size = WINDOWS.computer, ...more } = {}) {
-  const g = newGame(placeFor(...size), seeded(2));
+  const g = newGame(placeFor(...size), seeded(2), { fights: false });
   startNight(g);
   const rock = { x: 90, y: g.place.horizon + 50, r: 6 };
   return Object.assign(g, { rocks: [rock], boats: [], due: [1e9], fog: [patch(rock)], wind: 0, nextMonster: 1e9, ...more });
@@ -24,7 +24,7 @@ const boat = (x, y, more = {}) => ({ x, y, a: 0, speed: 9, color: 0, rocking: 0,
 const shine = (g, { x, y }, seconds = 0.5) => { Object.assign(g, { shining: true, aim: { x, y } }); run(g, seconds); g.shining = false; };
 const run = (g, seconds) => { const all = []; for (let i = 0; i < Math.round(seconds * 30); i++) all.push(...step(g, 1 / 30)); return all; };
 function begin(size, seed, night, more = {}, tonight = null) {
-  const g = Object.assign(newGame(placeFor(...size), seeded(seed), more), { night, tonight });
+  const g = Object.assign(newGame(placeFor(...size), seeded(seed), { fights: false, ...more }), { night, tonight });
   startNight(g, 4);
   return g;
 }

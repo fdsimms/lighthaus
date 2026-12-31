@@ -42,6 +42,14 @@ export function pickForecast(game, id) {
 /** Whether a night is late enough for a danger. On the test page (trying.js) it can be any night, and what's in none of them yet only comes there. */
 export const isOn = ({ night, tonight }, id) => (tonight?.set ? tonight.set[id] > 0 : night >= (DANGERS[id]?.from ?? Infinity));
 
+/** The night of the first ship home (home.js). */
+export const LAST_NIGHT = 8;
+/**
+ * Whether the kaiju (kaiju.js) comes tonight: once in every run, on the night of the first ship home. It's in the game by the owner's choice (31 December 2026: "put the kaiju fight in the game"), after trying
+ * it on the test page (trying.js), where it can be any night, and `fights` is false to compare the game with one without it (test/odds.js).
+ */
+export const hasKaiju = ({ fights, night, tonight, icy }) => !icy && (tonight?.set ? tonight.set.kaiju > 0 : fights && night === LAST_NIGHT);
+
 /**
  * How much of a danger there is tonight: 0 is none, 1 is as much as on any night like it, and 2 is more. There are fewer sea monsters once one was fed (day.js).
  * A clean lens takes no fog away, and asking somebody for help (`HELPS`) only changes what the others do, because it takes no time.

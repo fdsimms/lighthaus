@@ -1,7 +1,7 @@
 // The test page (test.html), where any night can be set up: which night, how much of each danger, and what the player has. This is what that does to
 // the game. It never touches the page, and trypage.js is what's on it. Nothing in a normal run comes here.
 import { newDay, NOTHING_YET, STUFF, TAMED } from "./day.js";
-import { FOODS, serve } from "./dinners.js";
+import { FOODS } from "./dinners.js";
 import { DANGERS } from "./forecasts.js";
 import { LAST_NIGHT } from "./home.js";
 import { LOADS, toolsAtFirst } from "./sea.js";
@@ -29,11 +29,11 @@ export const usual = (night) => ({
   food: FOODS.includes(night) ? 1 : 0, // only when supplies are oil
   ship: night >= LAST_NIGHT ? 1 : 0,
   squid: 0,
-  kaiju: 0,
+  kaiju: night === LAST_NIGHT ? 1 : 0,
 });
 
-/** The fight with the kaiju (kaiju.js), with nothing else out there but two boats. */
-export const FIGHT = { night: 8, dangers: { ...Object.fromEntries(Object.keys(usual(1)).map((id) => [id, 0])), kaiju: 1 } };
+/** The fight with the kaiju (kaiju.js), with nobody but two boats after it. The cook lives there, so the keeper has a bomb pie (the owner's idea, 31 December 2026). */
+export const FIGHT = { night: LAST_NIGHT, people: { cook: "here" }, dangers: { ...Object.fromEntries(Object.keys(usual(1)).map((id) => [id, 0])), kaiju: 1 } };
 
 /** A whole run on oil, on a day with the cook there and food for one dinner. It starts before the first night with pirates, so there's a use for all three. */
 export const OIL_RUN = { night: 3, from: "day", ends: "oil", people: { cook: "here" } };
@@ -64,8 +64,6 @@ export function setUp(game, choice) {
     ...NOTHING_YET(), mode: "ashore", night, saved: 0, lost: 0, looted: 0, cleared, dawn: 0, has: Object.fromEntries(has.map((id) => [id, 1])), offer: [], forecasts: [],
     tonight: { set: { ...dangers, guests: who("comes") } }, people: who("here"), endless: ends === "never", supplies: ends === "never" ? null : startsWith({ night, broken }), oily, food: oily ? 1 : 0, broken, lens, found: Object.keys(UPGRADES), trials: true, brings: null, specials: [], tools: toolsAtFirst({ oily }),
   });
-  // Against the kaiju the keeper has a bomb pie with him (the owner's idea, 31 December 2026).
-  if (dangers.kaiju && from === "night") serve(game, "pie");
   if (from === "night") return;
   Object.assign(game, { bag: Object.fromEntries(STUFF.map((what) => [what, 1])), ripe: 1, fed: TAMED - 1, wasFed: true, rescued: oily ? 0 : 1 });
   game.offer = offerThree(game);

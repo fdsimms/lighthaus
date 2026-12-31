@@ -115,7 +115,7 @@ test("a boat that has just sailed in has time before the first rock, and doesn't
   for (const [name, size] of Object.entries(WINDOWS)) for (const night of [2, 5, 8]) {
     let [came, wrecked] = [0, 0];
     for (let seed = 1; seed <= 25; seed++) {
-      const g = newGame(placeFor(...size), seeded(seed));
+      const g = newGame(placeFor(...size), seeded(seed), { fights: false });
       Object.assign(g, { night, endless: true });
       startNight(g);
       const known = new Set();

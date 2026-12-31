@@ -62,7 +62,7 @@ export const STEW = {
 export const PIE = {
   held: (game) => `Tap ${isFighting(game) ? "the kaiju" : "a pirate ship"} to throw the pie there.\nPress Pie again to keep it.`,
   kept: "You kept the pie.", couldnt: (game) => (isFighting(game) ? "That isn't the kaiju.\nTap it while you can see it." : "There are no pirates there.\nTap a pirate ship."),
-  coming: (game) => (isFighting(game) ? "You have a pie with a bomb in it. Press Pie, then tap the kaiju." : "Pirates are here. Press Pie, then tap their ship."),
+  coming: (game) => (isFighting(game) ? `${game.oily ? "You have" : "The cook made you"} a pie with a bomb in it.\nPress Pie, then tap the kaiju.` : "Pirates are here. Press Pie, then tap their ship."),
   kaiju: (game) => `The kaiju is eating your pie.\n${game.specials.length ? "Lead the ship into the ring while it's busy." : "It blows up in a few seconds."}`,
   fed: "The pirates are eating your pie. It blows up in a few seconds, so keep your boats away.",
 };

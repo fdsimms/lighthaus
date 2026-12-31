@@ -82,8 +82,8 @@ export function layVeils(game) {
 
 /** They come in small and get bigger, and when they all lie there, that's `veiled`. One with no rock left in it goes away again. */
 export function moveVeils(game, dt, happened) {
-  const { fog, rocks, clock } = game, all = SETTLES + STAGGERED;
-  if (hasVeils(game) && game.mode === "play" && clock >= all && clock - dt < all) happened.push({ what: "veiled" });
+  const { fog, rocks, clock, restFrom } = game, all = SETTLES + STAGGERED;
+  if (hasVeils(game) && game.mode === "play" && clock - restFrom >= all && clock - restFrom - dt < all) happened.push({ what: "veiled" });
   for (const veil of fog) if (veil.home) {
     const { home } = veil, stays = !veil.cleared && veil.rocks.some((rock) => rocks.includes(rock));
     if (clock > veil.late) veil.there = Math.max(0, Math.min(1, veil.there + (stays ? dt : -dt) / SETTLES));

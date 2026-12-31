@@ -1,9 +1,9 @@
-// The kaiju, and the battleship that comes to help (the owner's idea, 31 December 2026: "steer some kind of battleship around in a fight against a kaiju"). Only on the
-// test page so far. It goes around on the water like a boat, closer to the lighthouse all the time, and the fight is lost if it gets there. The battleship sails like any other boat (sea.js): it goes
+// The kaiju, and the battleship that comes to help (the owner's idea, 31 December 2026: "steer some kind of battleship around in a fight against a kaiju"). It comes on
+// night 8 (`hasKaiju`, forecasts.js), before anybody else does, and the rest of that night waits until it's beaten. It goes around on the water like a boat, closer to the lighthouse all the time, and the fight is lost if it gets there. The battleship sails like any other boat (sea.js): it goes
 // to the light, and where it was going without one. Its guns lock on by themselves for as long as it's inside the ring around the kaiju, so the fight is about getting it there and keeping it there
 // (the owner's choice, 31 December 2026, over having to shine the light on the kaiju as well). Like sea.js, which calls this at every step, it never draws or touches the page.
 import { BURNS, DAWDLES } from "./dinners.js";
-import { atSea, lights, pool, reachOf, turn } from "./sea.js";
+import { atSea, goesOn, lights, pool, reachOf, turn } from "./sea.js";
 
 /**
  * How many hits it takes, each of them three shells. It hardly feels the first ones and keeps coming, and what they do to it adds up. Only after `DIVES` of them does it go
@@ -53,7 +53,7 @@ export const SMASHES = 1.3;
 const FOLLOWS = 0.5, CHASES = 24;
 /** How long its tail is up. */
 export const SLAMS = 1.3;
-/** The boats that come on a night with a kaiju, and how long after it's beaten. Nobody sails in before that: with the light on the battleship nobody could lead them (the owner's point, 31 December 2026). */
+/** The boats that come after the fight when that's all there is to a night, which is only on the test page, and how long after it. */
 export const BOATS_THEN = [2, 11];
 /** How close to it anything is under its feet. */
 const FEET = { x: 14, y: 6.5 };
@@ -83,6 +83,8 @@ export function hurry(k) {
 /** Whether the fight is still going on, and whether it's lost. */
 export const isFighting = ({ kaiju }) => !!kaiju && !["gone", "there"].includes(kaiju.part);
 export const isBeaten = ({ kaiju }) => kaiju?.part === "there";
+/** Whether nobody else comes. Once it has got to the lighthouse, nobody does anymore. */
+export const isAlone = ({ kaiju }) => !!kaiju && kaiju.part !== "gone";
 /** Whether it stands out of the water, for the light and the shells. */
 export const isStanding = ({ part }) => ["rises", "wades", "hurt", "sinks", "falls", "there"].includes(part);
 
@@ -209,10 +211,8 @@ function next(game, happened) {
   else if (k.part === "falls") {
     goTo(k, "gone");
     happened.push({ what: "kaijuGone", x, y });
-    // Now the boats come that were waiting.
-    const later = (at) => at && at + game.clock;
-    Object.assign(game, { due: game.due.map(later), shipAt: later(game.shipAt) });
-    for (const own of [game.load, game.meal]) if (own) own.at = later(own.at);
+    for (const ship of game.specials) if (ship.kind === "battleship") ship.leaves = true;
+    goesOn(game);
   }
 }
 

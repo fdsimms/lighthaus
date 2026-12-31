@@ -4,15 +4,23 @@ import { eyesOf } from "./kaijuart.js";
 import { shipIntro } from "./shipintro.js";
 import { stare } from "./stare.js";
 
-export const KAIJU_NIGHT = "Something huge is out there tonight.";
+/** What the evening says. Once somebody has `met` it, there's nothing left to be coy about. */
+export const kaijuNight = ({ shipAt }, met) => `${met ? "A kaiju is out there tonight." : "Something huge is out there tonight."}${shipAt ? `\nYour ship home comes once it's gone.` : ""}`;
+/** For somebody who wants to send out a boat of their own (`useTool`, sea.js). */
+export const AFTER_IT = "Your own boats can't do anything about the kaiju.\nYou can send them out once it's beaten.";
 const TIMES = ["You didn't hit it.", "You hit it once.", "You hit it twice."];
 /** What each hit did to it. */
 const HURTS = ["The shells hit it, but they hardly hurt it.\nKeep the ship in the ring.", "That's two hits.\nIt's still coming.", "That hurt it.\nThe mast on its back broke off.", "Another hit.\nTwo more should beat it.", "It's badly hurt.\nOne more hit should beat it.", "That did it.\nThe kaiju is going down."];
 
 /** What's shown during the fight that isn't the game. */
-export const SCENES = [stare, shipIntro];
-/** Goes over `tell` in main.js. `first` is true the first time that it's asked about something, and `closeUp` is what's shown before it (closeup.js). */
-export function kaijuTell({ game, say, sounds, view, feel, finish, first, closeUp, nameTag, tell }) {
+export const SCENES = { kaiju: stare, ship: shipIntro };
+/**
+ * Goes over `tell` in main.js. `first` is true the first time that it's asked about something. `closeUp` is what's shown before it (closeup.js), for whoever isn't in `met()` yet, and `meet` puts
+ * them there.
+ */
+export function kaijuTell({ game, say, sounds, view, feel, finish, first, closeUp, met, meet, nameTag, tell }) {
+  /** Shows one of the two scenes, once. Answers whether it does. Without its pictures it's for another time. */
+  const introduce = (who, scene, after) => !met().includes(who) && closeUp.show(scene, game, after) && (meet(who), true);
   const boom = (kind, x, y, much) => (feel.hit(much), view.burst(kind, x, y));
   /** What to do with the ship now. */
   const next = () => (inRange(game) ? "Keep the ship in the ring." : "Lead the ship back into the ring.");
@@ -38,7 +46,8 @@ export function kaijuTell({ game, say, sounds, view, feel, finish, first, closeU
     },
     rose(one) {
       // The first time they look at each other before that.
-      if (!(first("face") && closeUp.show(stare, game, () => (roars(one), nameTag.follow("Kaiju", () => { const { x, y } = game.kaiju ? eyesOf(game) : {}; return game.kaiju && { x, y: y - 12 }; }))))) roars(one);
+      const named = () => (roars(one), nameTag.follow("Kaiju", () => { const { x, y } = game.kaiju ? eyesOf(game) : {}; return game.kaiju && { x, y: y - 12 }; }));
+      if (!introduce("kaiju", stare, named)) roars(one);
     },
     stomps({ much }) {
       sounds.stomp(much);
@@ -64,7 +73,7 @@ export function kaijuTell({ game, say, sounds, view, feel, finish, first, closeU
     shipComes() {
       // It isn't in sight yet, so its name comes in with it.
       const ship = game.specials.at(-1), named = () => (sounds.hoot(), nameTag.follow(shipIntro.card.name, () => !ship.sunk && game.specials.includes(ship) && { x: ship.x, y: ship.y - 20 }, 5.5));
-      if (!(first("ship") && closeUp.show(shipIntro, game, named))) sounds.hoot();
+      if (!introduce("ship", shipIntro, named)) sounds.hoot();
     },
     shipHere: ({ again }) => say(`${again ? "Another battleship is here." : "A battleship came to help."}\nLead it into the ring around the kaiju.`),
     canShoot() {
@@ -102,7 +111,7 @@ export function kaijuTell({ game, say, sounds, view, feel, finish, first, closeU
     kaijuGone({ x, y }) {
       boom("bigsplash", x, y, 3);
       sounds.home();
-      say(`You beat the kaiju.${game.boats.some((b) => !b.docked && !b.sunk) || game.due.length ? "\nBring in the other boats." : ""}`);
+      say(`You beat the kaiju.${game.due.length ? `\nNow bring in the boats.${game.shipAt ? "\nYour ship home comes last." : ""}` : ""}`);
     },
     churns() {
       sounds.churn();
@@ -132,8 +141,10 @@ export function kaijuTell({ game, say, sounds, view, feel, finish, first, closeU
     },
     over(one) {
       if (game.kaiju?.part !== "there") return tell.over(one);
+      const why = ["The kaiju got to the lighthouse.", `${TIMES[game.kaiju.hits] ?? `You hit it ${game.kaiju.hits} times.`} It takes ${HITS} hits.`];
+      if (!game.endless) return tell.over(one, why);
       sounds.over();
-      finish("Game over", ["The kaiju got to the lighthouse.", `${TIMES[game.kaiju.hits] ?? `You hit it ${game.kaiju.hits} times.`} It takes ${HITS} hits.`], []);
+      finish("Game over", why, []);
     },
   };
 }

@@ -94,7 +94,7 @@ else if (what === "upgrades") {
   console.log(`\nWhole runs with the cook there, with supplies and with oil, by a player more like a person, ${name}`);
   console.table(table);
 } else if (what === "squid") {
-  const share = (night, lens, squid, play) => `${Math.round(100 * shareLost({ night, size: WINDOWS[name], lens, tonight: { set: { ...usual(night), load: 0, ship: 0, squid } }, play }, 40))}%`;
+  const share = (night, lens, squid, play) => `${Math.round(100 * shareLost({ night, size: WINDOWS[name], lens, tonight: { set: { ...usual(night), kaiju: 0, load: 0, ship: 0, squid } }, play }, 40))}%`;
   const rows = [["No squid", 0], ["Leads them off", 1], ["Ignores them", 1, { lures: false }], ["Only puts the light down", 1, { lures: "flicks" }], ["Two packs, leads them off", 2], ["Two packs, ignores them", 2, { lures: false }]];
   for (const lens of Object.keys(LENSES)) {
     const table = Object.fromEntries(rows.filter(([, , how]) => how?.lures !== "flicks" || lens === "clear").map(([label, squid, how]) => [label, Object.fromEntries([4, 6, 8].flatMap((night) => [[`${night}, perfect aim`, share(night, lens, squid, (game) => leads(game, how))], [`${night}, a person`, share(night, lens, squid, person(how))]]))]));
