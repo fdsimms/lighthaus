@@ -1,5 +1,6 @@
 // Who gets an intro (meet.js) the first time that they turn up, and what the card at the end of it says. That's where it's explained what they do (the owner's idea, 31 December 2026).
 import { COOKED } from "./day.js";
+import { isOn, much } from "./forecasts.js";
 import { COOKS_DINNER, inOil } from "./oilwords.js";
 import { isFighting } from "./kaiju.js";
 import { isWarning } from "./lens.js";
@@ -29,19 +30,32 @@ const WHERE = {
   ferry: (game) => !singing(game) && out(game, game.boats.filter((b) => b.ferry && b.y > game.place.horizon + 13)),
   dynamite: own("dynamite"), rescue: own("rescue"), decoy: own("decoy"), lightship: own("lightship"),
 };
+/** Their cards say what to do about them, so these come right away. All the others wait while a boat is about to hit something, because that's a bad moment to look at anything else. */
+const HURRY = ["monster", "squid", "pirates", "sirens"];
 /** The first one that isn't in `met` yet, and where. Nobody gets in the way of the fight with the kaiju. */
 export function whoIsNew(game, met) {
   if (game.mode !== "play" || isFighting(game)) return null;
+  const busy = game.boats.some((b) => b.warn && !b.sunk && !b.docked);
   for (const [who, where] of Object.entries(WHERE)) {
-    const at = !met.has(who) && where(game);
+    const at = !met.has(who) && !(busy && !HURRY.includes(who)) && where(game);
     if (at) return { who, at };
   }
   return null;
 }
 /** Whether whoever got an intro is still out there, for the name over them. */
 export const isStillOut = (game, one) => !one.sunk && !one.docked && !one.gone && (game.sirens?.rock === one || [game.boats, game.specials, game.pirates, game.monsters, game.packs, game.drift].some((list) => list.includes(one)));
-/** What an evening doesn't have to explain when there are intros (`NEW`, nightwords.js). */
-export const EXPLAINED = ["boats", "monsters", "pirates", "fish", "sirens", "lightship"];
+const isDue = (id) => (game) => isOn(game, id) && much(game, id) > 0;
+/** Whether they may turn up on the night that has just started. People aren't here: `dueGuests` has them. */
+const COMES = {
+  boat: () => true, fishing: (game) => !!game.fish, monster: (game) => isOn(game, "monsters") && !game.tamed, // One can still come after it was fed.
+  squid: isDue("squid"), pirates: isDue("pirates"), sirens: isDue("sirens"),
+  load: (game) => !!game.load, ferry: (game) => !!game.shipAt,
+  ...Object.fromEntries(["dynamite", "rescue", "decoy", "lightship"].map((kind) => [kind, (game) => has(game, kind)])),
+};
+/** Everybody who may, so that only their pictures are loaded. */
+export const whoComes = (game) => MEETS.filter((who) => COMES[who]?.(game) ?? game.dueGuests.some((one) => one.who === who));
+/** What an evening leaves to an intro when there's one tonight (`NEW`, nightwords.js), and whose. */
+export const EXPLAINS = { boats: "boat", monsters: "monster", pirates: "pirates", fish: "fishing", sirens: "sirens", lightship: "lightship" };
 
 /** With a warning lens they flee from the light. Without a game it's the lens that everybody starts with. */
 const CARDS = {

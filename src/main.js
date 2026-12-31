@@ -22,7 +22,7 @@ import { canPick, isWarning, LENSES } from "./lens.js";
 import { HITS, hurry, isComing, isFighting } from "./kaiju.js";
 import { makeMeets } from "./meet.js";
 import { makeNameTag } from "./nametag.js";
-import { EXPLAINED } from "./meetwords.js";
+import { EXPLAINS } from "./meetwords.js";
 import { KAIJU_NIGHT, kaijuTell, SCENES } from "./kaijuwords.js";
 import { showLenses } from "./lenspage.js";
 import { openLetter, openLog } from "./logpage.js";
@@ -112,15 +112,23 @@ function whatsTried() {
   if (id) told.push(id);
   return TRIED[id];
 }
+let owed = null; // what the evening left to an intro, and says itself when the pictures for that don't come
 function whatsNew() {
   const comes = { boats: true, monsters: isOn(game, "monsters") && much(game, "monsters") && !game.tamed, fish: !!game.fish };
   const id = Object.keys(NEW).find((one) => !told.includes(one) && (comes[one] ?? (isOn(game, one) && much(game, one) > 0)));
   if (!id) return null;
   told.push(id);
-  return id === "sirens" ? sirens().tonight : (isWarning(game) && PUSHED[id]) || NEW[id];
+  const words = id === "sirens" ? sirens().tonight : (isWarning(game) && PUSHED[id]) || NEW[id];
+  if (!meets?.explains(id)) return words;
+  owed ??= { id, words };
+  return whatsNew();
+}
+function sayOwed() {
+  if (!meets.isReady(owed.id)) say(owed.words);
+  owed = null;
 }
 /** Said the first time it's out, when there's nothing more important to say. */
-const lightshipOut = () => (game.specials.some((s) => s.kind === "lightship") && !told.includes("lightship") && told.push("lightship") ? LIGHTSHIP_OUT : null);
+const lightshipOut = () => (game.specials.some((s) => s.kind === "lightship") && !told.includes("lightship") && told.push("lightship") && !meets?.explains("lightship") ? LIGHTSHIP_OUT : null);
 const sirens = () => sirenWords(!has(game, "wax"), isWarning(game));
 /** What to do with it is only said the first time. */
 function leftKeg() {
@@ -517,9 +525,10 @@ const tell = {
   },
 };
 if (icy) Object.assign(tell, iceTell({ game, say, sounds, view, feel, keep, finish }));
+// Whoever turns up for the first time gets an intro. In the game that's once, ever, and on the test page once until it's opened again, on nights when it's asked for.
+let introduces = !testing;
+const meets = icy ? null : makeMeets(closeUp, nameTag, (one) => view.draw(one, null), { wanted: () => introduces, ...(logs ? { met: () => log.introduced, keep: () => saves.keepLog(log), most: 3 } : {}) });
 // Only on the test page so far.
-const meets = testing ? makeMeets(closeUp, nameTag, (one) => view.draw(one, null)) : null;
-let introduces = false; // whether they come up by themselves in a night that's tried
 if (testing) {
   const first = (id) => !told.includes(id) && told.push(id) > 0;
   Object.assign(tell, squidTell({ game, say, sounds, view, feel, first }), kaijuTell({ game, say, sounds, view, feel, finish, closeUp, nameTag, tell: { ...tell }, first }));
@@ -554,7 +563,7 @@ function clear() {
   feel.noCard();
   $("offer").hidden = true;
   free = going = paused = won = hinted = false;
-  [onTheWay, done] = [0, []];
+  [onTheWay, done, owed] = [0, [], null];
   for (const key of Object.keys(game)) delete game[key];
   Object.assign(game, fresh());
   fitView();
@@ -721,8 +730,9 @@ function openDay() {
 /** The night starts, `dusk` seconds from now. */
 function goDark(dusk) {
   free = going = false;
-  [before, had, nth, done] = [game.supplies, game.supplies, 0, jot({ what: "night" })];
+  [before, had, nth, done, owed] = [game.supplies, game.supplies, 0, jot({ what: "night" }), null];
   startNight(game, dusk);
+  meets?.tonight(game);
   $("offer").hidden = true;
   showHeld();
   const { night, tonight } = game, wrong = brokenTonight(game, told);
@@ -1000,7 +1010,8 @@ function frame(now) {
     const happened = (isAshore() && calm.matches) || !goes ? [] : step(game, game.mode === "sailing" && held ? goes * 4 : goes);
     view.move(game, dt);
     for (const one of happened) happen(one);
-    if (introduces) meets.look(game);
+    if (owed && game.clock > 1) sayOwed();
+    meets?.look(game);
     nameTag.move(game, dt);
     for (const boat of game.boats) if (boat.seen && !met.has(boat)) {
       met.add(boat);
@@ -1027,7 +1038,7 @@ function start(was) {
     const films = { opening, goodbye: goodbye({ coat: "yellow", next: "teal" }) };
     setup = tryPage($("setup"), (choice, again) => {
       introduces = choice.intros;
-      told = [...(introduces ? EXPLAINED : []), ...(again ? ["face", "ship"] : [])];
+      told = [...(introduces ? Object.keys(EXPLAINS) : []), ...(again ? ["face", "ship"] : [])];
       setUp(game, choice);
       fitView();
       game.day ? openDay() : goDark(0);

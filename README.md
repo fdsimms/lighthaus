@@ -109,7 +109,7 @@ npm run odds -- ruin       # what each broken thing does in the ruined lighthous
 | `src/film.js`, `film/` | What both are drawn with: light, glitter on the water, gulls and the lamp, and their pictures |
 | `src/filmsounds.js` | What's heard in both, besides their tune |
 | `src/dye.js`, `src/filmparts.js` | Puts the keeper's coat and the lighthouse's paint in those pictures in the colors they have in the game, and which colors in them those are |
-| `src/meet.js`, `meet/` | Everybody's intro, the first time that they turn up. Only on `test.html` so far, from its own button, or during nights when that's turned on there |
+| `src/meet.js`, `meet/` | Everybody's intro, the first time that they turn up. The log keeps who has had one. On `test.html` they play from their own buttons, or during nights when that's turned on there |
 | `src/meetpeople.js` | The intros of the people who can move in |
 | `src/meetboats.js` | The intros of the player's own boats, the one with an upgrade, and the ship home |
 | `src/meetart.js` | What the intros are drawn with: pictures that bob on the water, bubbles, spray, notes and stars |
