@@ -202,6 +202,15 @@ export const sounds = {
     tone(300, 0.8, "triangle", 0.08, -210, { under: 900, dull: 200 });
     [0.5, 0.75, 1.05, 1.25].forEach((late, i) => tone(190 - i * 22, 0.12, "sine", 0.08, 130, { late, attack: 0.02 }));
   },
+  /** Squid that flash under the water: two low notes that throb, and once they're up, closer together. */
+  squid(up = false) {
+    for (const late of up ? [0, 0.16, 0.32] : [0, 0.42]) for (const [pitch, loud] of [[73.42, 0.2], [110, 0.09], [174.61, 0.05]]) tone(pitch, up ? 0.22 : 0.5, "sawtooth", loud, 0, { late, under: up ? 620 : 380, dull: 120, attack: 0.03, far: 0.7 });
+  },
+  /** Arms that get hold of a boat. */
+  grab() {
+    [0, 0.09, 0.2].forEach((late, i) => (hiss(0.14, 480 + i * 90, 1500, 0.2, { late, sharp: 2.5, attack: 0.015 }), tone(110, 0.16, "sine", 0.17, 90, { late, attack: 0.015 })));
+    [900, 700].forEach((pitch, i) => hiss(0.08, pitch, pitch / 2, 0.16, { late: 0.24 + i * 0.12, sharp: 4, attack: 0.001 }));
+  },
   splash() {
     hiss(0.5, 1300, 500, 0.2, { attack: 0.01 });
     hiss(0.7, 4200, 1800, 0.05, { late: 0.08, attack: 0.05 });

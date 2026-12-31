@@ -36,6 +36,7 @@ import { calm } from "./settings.js";
 import { openSettings } from "./settingspage.js";
 import { makeSheets } from "./sheets.js";
 import { duck, isQuiet, setQuiet, sounds, wakeSound } from "./sound.js";
+import { squidTell } from "./squidwords.js";
 import { canStay, counted, CREW, isLost, MOST_LOST, mostYet, needs, perBoat } from "./supplies.js";
 import { showTally } from "./tally.js";
 import { showRuin } from "./ruinpage.js";
@@ -416,9 +417,9 @@ const tell = {
     sounds.crash();
     feel.hit(3, true);
     if (by === "ice") sounds.crack();
-    view.burst(by === "monster" ? "splash" : "wreck", x, y);
+    view.burst(by === "monster" || by === "squid" ? "splash" : "wreck", x, y);
     const boat = ferry ? "your ship home" : who ? `${nameOf(who).replace("The", "the")}'s boat` : load ? "the boat with the upgrade" : "a boat", hit = ferry ? "Your ship home" : who ? `${nameOf(who)}'s boat` : load ? "The boat with the upgrade" : "A boat";
-    const how = { rocks: `${hit} hit the rocks.`, monster: `A sea monster sank ${boat}.`, pirates: `Pirates sank ${boat}.`, kaiju: `The kaiju sank ${boat}.`, sirens: `The sirens drew ${boat} onto the rocks.`, dynamite: `The dynamite sank ${boat}.`, ice: "A boat hit the ice.", berg: "A boat hit an iceberg.", whale: "A killer whale sank a boat." }[by];
+    const how = { rocks: `${hit} hit the rocks.`, monster: `A sea monster sank ${boat}.`, pirates: `Pirates sank ${boat}.`, squid: `Squid pulled ${boat} under.`, kaiju: `The kaiju sank ${boat}.`, sirens: `The sirens drew ${boat} onto the rocks.`, dynamite: `The dynamite sank ${boat}.`, ice: "A boat hit the ice.", berg: "A boat hit an iceberg.", whale: "A killer whale sank a boat." }[by];
     say(how + andAfloat(guests, adrift));
   },
   blast({ big, x, y, rocks, sirens, monsters, pirates, kegs, more }) {
@@ -441,10 +442,10 @@ const tell = {
     sounds.crash();
     sounds.cheer();
     feel.hit(2);
-    view.burst(by === "monster" ? "splash" : "wreck", x, y);
+    view.burst(by === "rocks" ? "wreck" : "splash", x, y);
     showTop();
-    const got = by === "monster" ? "" : loot ? ` Their treasure got you ${GIFTS[loot]}.` : has(game, "loot") && game.looted === 1 && !keg ? " One more, and you get their treasure." : "";
-    say((by === "monster" ? "A sea monster sank the pirates." : "You wrecked the pirates.") + got + (keg ? ` ${leftKeg()}` : ""));
+    const got = by !== "rocks" ? "" : loot ? ` Their treasure got you ${GIFTS[loot]}.` : has(game, "loot") && game.looted === 1 && !keg ? " One more, and you get their treasure." : "";
+    say(({ monster: "A sea monster sank the pirates.", squid: "Squid pulled the pirates under." }[by] ?? "You wrecked the pirates.") + got + (keg ? ` ${leftKeg()}` : ""));
   },
   morning(one) {
     const { waited, loads, pirates, drowned, gifts, ship, adrift } = one, lines = [];
@@ -480,7 +481,10 @@ const tell = {
 if (icy) Object.assign(tell, iceTell({ game, say, sounds, view, feel, keep, finish }));
 // Only on the test page so far.
 const meets = testing ? makeMeets(closeUp) : null;
-if (testing) Object.assign(tell, kaijuTell({ game, say, sounds, view, feel, finish, closeUp, tell: { ...tell }, first: (id) => !told.includes(id) && told.push(id) > 0 }));
+if (testing) {
+  const first = (id) => !told.includes(id) && told.push(id) > 0;
+  Object.assign(tell, squidTell({ game, say, sounds, view, feel, first }), kaijuTell({ game, say, sounds, view, feel, finish, closeUp, tell: { ...tell }, first }));
+}
 
 // ===== Starting and stopping =====
 let waits = 0;

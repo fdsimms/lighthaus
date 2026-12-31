@@ -18,6 +18,9 @@ const CLEARED = [["None", 0], ["Half", MOST_CLEARED / 2], ["Nearly all", MOST_CL
 /** A whole run that starts with the dynamite boat, on the first day when the shed can make what goes with it. */
 const DYNAMITE_RUN = { night: 3, from: "day", ends: "supplies", has: ["dynamite"] };
 
+/** A night with a pack of squid (squid.js), and no pirates or sea monsters that would get in the way of trying it. They're the one danger that isn't in `DANGERS`, because it would be in the forecasts then. */
+const SQUID = "Squid", SQUID_NIGHT = { night: 4, dangers: { ...usual(4), monsters: 0, pirates: 0, squid: 1 } };
+
 /** The fight with the kaiju (kaiju.js), with nothing else out there but two boats. */
 const FIGHT = { night: 8, dangers: { ...Object.fromEntries(Object.keys(usual(1)).map((id) => [id, 0])), kaiju: 1 } };
 
@@ -28,11 +31,13 @@ export function tryPage(root, start, introduce) {
   let choice = cleaned({ night: 4 });
   try { choice = cleaned(JSON.parse(localStorage.getItem(KEPT)) ?? choice); } catch {}
 
-  const danger = (id) => `<div class="line"><span>${DANGER_ICONS[id]}${DANGERS[id].name}</span><div class="seg" role="group" aria-label="${DANGERS[id].name}">${MUCH.map((word, i) => `<button data-danger="${id}" data-much="${i}">${word}</button>`).join("")}</div></div>`;
+  const danger = (id, name = DANGERS[id].name) => `<div class="line"><span>${DANGER_ICONS[id]}${name}</span><div class="seg" role="group" aria-label="${name}">${MUCH.map((word, i) => `<button data-danger="${id}" data-much="${i}">${word}</button>`).join("")}</div></div>`;
   const person = (who) => `<div class="line"><span>${faces[who]}${nameOf(who)}</span><div class="seg" role="group" aria-label="${nameOf(who)}">${WHERE.map((where) => `<button data-person="${who}" data-where="${where}">${WHERE_WORDS[where]}</button>`).join("")}</div></div>`;
   const yesNo = (id, name) => `<button class="pick" data-yes="${id}">${name}</button>`;
   const trials = (ids) => `<div class="picks trials">${ids.map((id) => `<button class="pick" data-has="${id}">${UPGRADE_ICONS[id]}<span><b>${UPGRADES[id].name}</b>${UPGRADES[id].does}</span></button>`).join("")}</div>`;
   root.innerHTML = `<div class="setup"><h2>Test a night</h2>
+<h3>A squid pack</h3><p class="why">Six squid come up, flashing red, and swim to your light. If the light is on a boat, they pull the boat under. Shine the light somewhere else to lead them away, then go back for the boat. No pirates or sea monsters come that night.</p>
+<button class="big" id="trysquid">Start a night with squid</button>
 <h3>A kaiju fight</h3><p class="why">A kaiju swims around, closer and closer to the lighthouse. A battleship comes to help. Lead it into the ring around the kaiju with your light, and keep it there until its guns fire. It takes six hits.</p>
 <button class="big" id="tryfight">Start the fight</button>
 <h3>Intros</h3><p class="why">Everybody gets one the first time you see them at night. You can also play one here.</p>
@@ -48,7 +53,7 @@ ${trials(TRIALS.filter((id) => !UPGRADES[id].with))}
 ${trials(SET)}
 <div class="line" id="trycleared"><span>Rocks blown up before</span><div class="seg" role="group" aria-label="Rocks blown up before">${CLEARED.map(([word, many]) => `<button data-cleared="${many}">${word}</button>`).join("")}</div></div>
 <div class="picks all one"><button class="pick" id="tryrun">Start a dynamite run</button></div><p class="why">It starts on the day before night 3, with only the Dynamite boat. One of the three things in the shed always goes with it.</p>
-<h3>Dangers</h3>${Object.keys(DANGERS).map(danger).join("")}
+<h3>Dangers</h3>${Object.keys(DANGERS).map((id) => danger(id)).join("")}${danger("squid", SQUID)}
 <div class="picks all one">${yesNo("veils", "Fog on the rocks")}</div>
 <h3>Boats</h3><div class="picks">${yesNo("fish", "Fishing boat")}${yesNo("load", "Boat with an upgrade")}${yesNo("ship", "Your ship home")}</div>
 <h3>People</h3>${Object.keys(PEOPLE).map(person).join("")}
@@ -93,6 +98,7 @@ ${trials(SET)}
     if (!el) return;
     // What's picked for the other nights stays as it is.
     if (el.id === "tryfight") return begin(cleaned(FIGHT));
+    if (el.id === "trysquid") return begin(cleaned(SQUID_NIGHT));
     if (el.dataset.meet) return void introduce(el.dataset.meet).then((could) => (root.querySelector("#trymeetsaid").hidden = could));
     const { danger, much, person, where, yes, has, ends, from, by, all, cleared, broken, lens } = el.dataset;
     // Another night has its own dangers.

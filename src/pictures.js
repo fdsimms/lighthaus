@@ -712,6 +712,8 @@ export const DANGER_ICONS = {
   wind: icon(["......sss...", ".....s...s..", ".........s..", "sssssssss...", "............", "ssssssssssss", "...........s", "..ssssss...s", "........s.s.", "......ss...."]),
   sirens: icon(["......gggg", "...ggggggg", "...ggg...g", "...g.....g", "...g.....g", "...g...ggg", ".ggg..gggg", "gggg..ggg.", "ggg......."]),
   fog: icon(["...cccccc...", ".cccccccccc.", "............", "ssssssssss..", "..ssssssssss", "............", "cccccccc....", "...ccccccccc", "............", ".ssssssss..."]),
+  // Only on the test page so far.
+  squid: icon([".....rr.....", "....rrrr....", "..rrrrrrrr..", ".rrrrrrrrrr.", "....rrrd....", "....rrrd....", "...ccrrcc...", "...ccrrcc...", "..r.r.d.d...", ".r..r.d..d..", ".r.r...d.d.."]),
 };
 /** One for each upgrade (upgrades.js). */
 export const UPGRADE_ICONS = {
