@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { askFor, atCamp, canHelp } from "../src/day.js";
 import { canCook, DINNERS, EATS, FOODS, hasFood, MEALS, POTS, serve, SICK, SMELL, SMELLS_IT, WINDS_UP } from "../src/dinners.js";
 import { getReady } from "../src/home.js";
-import { cardOf } from "../src/meetwords.js";
+import { cardOf, MEETS, whoIsNew } from "../src/meetwords.js";
 import { cookOffers, dinnerFor, DINNER_WORDS, FOOD_BOAT, inOil, menuOf, menuWords } from "../src/oilwords.js";
 import { placeFor } from "../src/place.js";
 import { RUIN } from "../src/ruin.js";
@@ -176,6 +176,16 @@ test("a monster comes up where the leftovers are thrown, and it eats whoever sai
   Object.assign(game, { eased: {}, holds: { at } });
   startNight(game);
   assert.ok(!game.tools.stew && !game.holds, "leftovers don't keep");
+});
+
+test("the boat with food isn't taken for the one with an upgrade", () => {
+  const game = night({ food: 1 }), met = new Set(MEETS.filter((who) => who !== "load")), boat = { x: 90, y: game.place.horizon + 40, sunk: 0, docked: 0 };
+  game.boats = [{ ...boat, load: "food" }];
+  assert.equal(whoIsNew(game, met), null);
+  game.boats = [{ ...boat, load: "wax" }];
+  const { who, at } = whoIsNew(game, met);
+  assert.equal(who, "load");
+  assert.ok(cardOf(who, game, at).says[0].includes(UPGRADES.wax.name));
 });
 
 test("a second pot doesn't take the first one's monster away", () => {

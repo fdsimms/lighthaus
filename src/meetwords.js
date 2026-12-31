@@ -22,7 +22,8 @@ const WHERE = {
   pirates: (game) => out(game, game.pirates),
   sirens: (game) => singing(game) && game.sirens.rock,
   cook: comes("cook", true), carpenter: comes("carpenter"), pirate: comes("pirate"), balloonist: comes("balloonist"), singer: comes("singer", true),
-  load: (game) => !singing(game) && out(game, game.boats.filter((b) => b.load)),
+  // The one with food for the cook has no upgrade to show. What it brings is said when it comes (`FOOD_BOAT`, oilwords.js).
+  load: (game) => !singing(game) && out(game, game.boats.filter((b) => b.load && b.load !== "food")),
   // As soon as it's more than a speck on the horizon.
   ferry: (game) => !singing(game) && out(game, game.boats.filter((b) => b.ferry && b.y > game.place.horizon + 13)),
   dynamite: own("dynamite"), rescue: own("rescue"), decoy: own("decoy"), lightship: own("lightship"),
