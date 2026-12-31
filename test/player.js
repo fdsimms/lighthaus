@@ -1,6 +1,6 @@
 // A simulated player, for testing how hard a night is. Its aim is perfect, so a person loses more boats than it does.
 import { placeFor } from "../src/place.js";
-import { atSea, blastOf, DOCK_LAMP, isDragged, isHidden, lights, newGame, nextSpecial, onRocks, reachOf, seenFrom, startNight, STAYS, step, useTool } from "../src/sea.js";
+import { atSea, blastOf, DOCK_LAMP, isDragged, isHidden, landing, lights, newGame, nextSpecial, onRocks, reachOf, seenFrom, startNight, STAYS, step, useTool } from "../src/sea.js";
 import { goHome, shipIsIn, stay } from "../src/home.js";
 import { GUNS } from "../src/kaiju.js";
 import { iceAt, THIN } from "../src/ice.js";
@@ -88,7 +88,7 @@ function eitherLight(game) {
 }
 function decide(game, { dodges = true, fights = true, chases = true, rescues = true, fishes = true, meets = true, gathers = false, spreads = !gathers, tools = false, feeds = true, looks = true, minds = true, loads = "alike" } = {}) {
   if (tools) useTools(game);
-  if (tools && game.tools.stew && pourStew(game)) return;
+  if (tools && game.tools.stew) throwStew(game);
   if (chases && game.sirens && !game.sirens.gone && !has(game, "wax")) {
     Object.assign(game.aim, { x: game.sirens.rock.x, y: game.sirens.rock.y });
     return void (game.shining = true);
@@ -220,20 +220,13 @@ function useTools(game) {
   if (!inTrouble.length && game.clock > 1 && !(nextSpecial(game) === "dynamite" && game.specials.some((s) => s.kind === "dynamite"))) useTool(game, "boat");
 }
 
-/**
- * The cook's leftovers (dinners.js) go where the light is, so away from every boat: right in front of pirates who are after one, or anywhere far away when a sea monster is coming up under one.
- * Answers whether it's looking for a place for them.
- */
-function pourStew(game) {
-  const { shone, place } = game, sailing = game.boats.filter((b) => atSea(b) && !b.towed && b.x > 0), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), room = (at) => Math.min(99, ...sailing.map((b) => far(b, at)));
-  if (!sailing.length || sailing.some((b) => b.warn) || game.monsters.some((m) => m.eats)) return false;
-  if (shone && room(shone) > 32 && game.pirates.some((ship) => !ship.sunk && !ship.loaded && far(ship, shone) < 30 && far(ship, shone) > 8)) return useTool(game, "stew"), false;
-  if (game.tamed || !game.monsters.some((m) => m.t < m.rise - 1.5 && room(m) < 34)) return false;
-  if (shone && room(shone) > 36 && useTool(game, "stew")) return false;
-  const [spot] = Array.from({ length: 40 }, (_, i) => ({ x: 20 + (i % 8) * ((place.edge - 60) / 8), y: place.horizon + 16 + Math.floor(i / 8) * ((place.low - place.horizon - 20) / 5) })).filter((at) => !onRocks(game, at.x, at.y, 9) && far(at, place.dock) > 46 && room(at) > 38).sort((a, b) => far(a, game.aim) - far(b, game.aim));
-  if (!spot) return false;
-  Object.assign(game.aim, spot);
-  return (game.shining = true);
+/** The cook's leftovers (dinners.js) are thrown away from every boat: right by pirates who are after one, or as far away as possible when a sea monster is coming up under one. */
+function throwStew(game) {
+  const { place } = game, sailing = game.boats.filter((b) => atSea(b) && !b.towed && b.x > 0), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), room = (at) => Math.min(99, ...sailing.map((b) => far(b, at)));
+  if (!sailing.length || sailing.some((b) => b.warn) || game.thrown.length || game.monsters.some((m) => m.eats)) return;
+  const spots = Array.from({ length: 40 }, (_, i) => ({ x: 20 + (i % 8) * ((place.edge - 60) / 8), y: place.horizon + 16 + Math.floor(i / 8) * ((place.low - place.horizon - 20) / 5) })).filter((at) => room(at) > 34 && landing(game, at)), best = (list) => list.sort((a, b) => room(b) - room(a))[0];
+  const spot = best(spots.filter((at) => game.pirates.some((ship) => !ship.sunk && !ship.loaded && far(ship, at) < 26))) ?? (!game.tamed && game.monsters.some((m) => m.t < m.rise - 1.5 && room(m) < 34) && best(spots));
+  if (spot) useTool(game, "stew", spot);
 }
 
 /** The light has to come on right at it, and then it can go straight to where it should be. */

@@ -1,4 +1,5 @@
-// What the cook's dinners look like at night, and oil that floats or lies around (dinners.js, supplies.js). Only the test page has these so far. view.js and traces.js draw everything else.
+// What the cook's dinners look like at night, with the keeper throwing the leftovers, and oil that floats or lies around (dinners.js, supplies.js). Only the test page has these so far. view.js and traces.js draw everything else.
+import { WINDS_UP } from "./dinners.js";
 import { fine } from "./fine.js";
 import { calm } from "./settings.js";
 
@@ -36,7 +37,46 @@ export function drawSick(p, clock, x, y, { sick, rocking }) {
   for (let i = 0; i < many; i++) drawSteam(p, clock, x + (i - (many - 1) / 2) * 5, y - (i % 2) * 2, rocking + i * 0.37, "#b4e04a");
 }
 
-/** What was poured into the sea for a monster, until that has eaten it. It bobs around where the monster comes up. */
+/** Something small in letters. `turns` is how many quarters it has been turned. */
+function put(p, rows, colors, x, y, turns = 0) {
+  for (let i = 0; i < turns; i++) rows = [...rows[0]].map((_, a) => rows.map((row) => row[a]).reverse().join(""));
+  rows.forEach((row, b) => [...row].forEach((one, a) => colors[one] && dot(p, colors[one], x + a, y + b)));
+}
+const POT = [".osoos.", "MmmmmmM", ".wmmmd.", ".wmmmd.", ".mmmdd."], TIN = { M: "#dfe5f5", w: "#c3cbe6", m: "#8d95bd", d: "#565d86", o: "#ff9a5c", s: "#eef8ff" };
+/** What's left of a fish. */
+const BONES = ["w..w.w..ww.", "ww.w.w.wwww", ".wwwwwwwkww", "ww.w.w.wwww", "w..w.w..ww."], BONE = { w: "#f4f8ff", k: "#241a33" };
+/**
+ * The keeper up at the lamp with the pot over his head, and how he swings it when he throws what's in it. `who` is how he looks (`keeperOf`, pictures.js), and to the right is where the sea is.
+ * `since` is how long ago he started to, or null while he only holds it.
+ */
+export function drawHucker(p, who, since, clock) {
+  const winds = since !== null && since < WINDS_UP && !calm.matches;
+  if (since === null || since < WINDS_UP) {
+    const back = winds ? Math.round((since / WINDS_UP) * 3) : 0, up = winds || calm.matches ? 0 : Math.floor(clock * 2.5) % 2;
+    p.drawImage(who.waving, -back, 0);
+    put(p, POT, TIN, 3 - back * 2, -4 - up + (back > 1), 0);
+    if (!winds) drawSteam(p, clock, 6, -5, 0.3);
+    return;
+  }
+  p.drawImage(who.threw, 1, 0);
+  put(p, POT, { ...TIN, o: null, s: null }, 12, 3, 1);
+}
+/** What he has thrown, in the air from the pot at `from` to where it lands. A fish's bones go first, over and over, and the rest comes after them. */
+export function drawThrown(g, from, one) {
+  const part = (one.t - WINDS_UP) / (one.long - WINDS_UP), high = 16 + Math.hypot(one.x - from.x, one.y - from.y) * 0.16;
+  const at = (u) => ({ x: from.x + (one.x - from.x) * u, y: from.y + (one.y - from.y) * u - 4 * high * u * (1 - u) });
+  // With less motion there's only the way that it goes.
+  if (calm.matches) return void Array.from({ length: 24 }, (_, i) => at(i / 23)).forEach(({ x, y }) => dot(g, "#ffc9a8", Math.round(x), Math.round(y), 2, 1));
+  if (part <= 0) return;
+  for (const [i, color] of ["#ff9a5c", "#69c07a", "#d2a56b", "#ff9a5c", "#eef8ff", "#d2a56b", "#ff9a5c", "#9fd0ee"].entries()) {
+    const u = part - 0.03 - i * 0.022, { x, y } = at(u), wide = (i % 3) - 1;
+    if (u > 0) dot(g, color, fine(x + wide * 3 * u + Math.sin(i * 5) * 3), fine(y + Math.cos(i * 7) * 3), i % 3 ? 2 : 3, 2);
+  }
+  const { x, y } = at(part), turns = Math.floor((one.t - WINDS_UP) * 11) % 4, [w, h] = turns % 2 ? [5, 11] : [11, 5];
+  put(g, BONES, BONE, fine(x - w / 2), fine(y - h / 2), turns);
+}
+
+/** What was thrown into the sea for a monster, until that has eaten it. It bobs around where the monster comes up. */
 export function drawScraps(g, m, clock) {
   const gone = Math.max(0, (m.t - m.rise) / 2);
   if (gone >= 1) return;

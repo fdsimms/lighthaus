@@ -646,10 +646,27 @@ const waving = inCoats([
   "...bB.bB..",
   "..Kkk.Kkk.",
 ]);
+/** Both arms are out in front of him, for what he has just thrown (dinnerart.js). */
+const threw = inCoats([
+  "....YYyy...",
+  "...Yyyyyo..",
+  "..YyyyyyyO.",
+  "...ffkfke..",
+  "...fffffe..",
+  "..OyyyyyOff",
+  "..YyyyyyyO.",
+  "..YyyOyOff.",
+  "..YyyyyO...",
+  "..YyOyO....",
+  "..OooOO....",
+  "..bB..bB...",
+  ".bB....bB..",
+  "Kkk....Kkk.",
+]);
 /** How the keeper looks, with 1 more at the top and the sides for the line around him. `ago` is 1 for the one who's on his way home, once the next one is there. */
 export const keeperOf = (game, ago = 0) => {
   const coat = coatOf(game, ago);
-  return { still: keeper[coat], away: away[coat], waving: waving[coat], walking: walking.map((step) => step[coat]) };
+  return { still: keeper[coat], away: away[coat], waving: waving[coat], threw: threw[coat], walking: walking.map((step) => step[coat]) };
 };
 
 // ===== Killer whales =====

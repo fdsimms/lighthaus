@@ -2,8 +2,8 @@
 import { DARK } from "./brush.js";
 import { blowing, drawFlag, drawGrass, drawLaundry, drawSmoke } from "./breeze.js";
 import { daylightFor } from "./daylight.js";
-import { drawCans, drawPie, drawScraps, drawSick, drawSteam } from "./dinnerart.js";
-import { SMELL } from "./dinners.js";
+import { drawCans, drawHucker, drawPie, drawScraps, drawSick, drawSteam, drawThrown } from "./dinnerart.js";
+import { SMELL, WINDS_UP } from "./dinners.js";
 import { boarded, CRACK, drips } from "./decay.js";
 import { LEAVING, shipIsIn } from "./home.js";
 import { copyRow, fine, fineBox, finePaper, readyFor, setSteps } from "./fine.js";
@@ -18,7 +18,7 @@ import { goBy, pace } from "./pace.js";
 import { adriftOn, blinded, boatPicture, cargoes, catches, isFarOut, keeperOf, leaping, bigMonster, monster, notes, paper, rockPicture, siren, sizeOf } from "./pictures.js";
 import { shore } from "./place.js";
 import { drawScenery } from "./scenery.js";
-import { ADRIFT, blastOf, BOARDING, brightness, DOCK_LAMP, DUSK, GRIP, hasRoom, HOLDS_ON, isCalled, isDragged, isGiant, isHidden, isUp, LIGHTSHIP, lights, pool, reachOf, seenFrom, singing, SINKING, UNDER } from "./sea.js";
+import { ADRIFT, blastOf, BOARDING, brightness, DOCK_LAMP, DUSK, eaterOf, GRIP, hasRoom, HOLDS_ON, isCalled, isDragged, isGiant, isHidden, isUp, landing, LIGHTSHIP, lights, pool, reachOf, seenFrom, singing, SINKING, UNDER } from "./sea.js";
 import { isWarning } from "./lens.js";
 import { isBroken, UNLOADS } from "./ruin.js";
 import { calm } from "./settings.js";
@@ -913,9 +913,17 @@ export function makeView(canvas, icy = false) {
     }
     p.translate(tower - 15 + picture.width, lamp - 5 + down);
     p.scale(-1, 1);
-    p.drawImage(picture, 0, 0);
+    if (game.mode === "play" && (game.holds || game.thrown.length)) drawHucker(p, who, game.thrown.at(-1)?.t ?? null, game.clock);
+    else p.drawImage(picture, 0, 0);
     p.restore();
     railing(p, tower, lamp, isDay);
+  }
+  /** Where the leftovers would land, or will, and how far what comes up for them reaches. It's crossed out where they can't. */
+  function drawLanding(game, at) {
+    const there = landing(game, at), { x, y } = there ?? at, reach = reachOf(eaterOf(game));
+    g.fillStyle = there ? "#ffd257" : "#ff6b5b";
+    if (!there) for (let i = -3; i <= 3; i++) for (const side of [-1, 1]) g.fillRect(Math.round(x) + i, Math.round(y) + i * side, 2, 2);
+    else for (let i = 0; i < 40; i++) if (i % 4 < 2) g.fillRect(Math.round(x + Math.cos((i * Math.PI) / 20) * reach.x), Math.round(y + Math.sin((i * Math.PI) / 20) * reach.y), 2, 1);
   }
   /** In the door at the bottom, from in front of it (1) to inside (0). */
   function drawInDoor(p, tower, top, who, out) {
@@ -1196,6 +1204,10 @@ export function makeView(canvas, icy = false) {
     drawWayIn(game, clock);
     if (day.much < 1) drawKeeper(g, game);
     if (day.much) daylight.tinted(g, day.hour, 0, (p) => drawKeeper(p, game, true), day.much);
+    if (game.mode === "play") {
+      for (const at of [game.holds?.at, ...game.thrown]) if (at) drawLanding(game, at);
+      for (const one of game.thrown) drawThrown(g, { x: place.tower - 18, y: place.lamp }, one);
+    }
     if (frost && !calm.matches) drawSnow(g, place, clock);
     if (game.mode === "play" && !evening) drawMarks(game), drawUnloading(game);
     if (flash) {

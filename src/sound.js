@@ -225,6 +225,11 @@ export const sounds = {
     hiss(0.3, 500, 1700, 0.13, { attack: 0.08 });
     tone(196, 0.2, "triangle", 0.1, 110, { late: 0.2 });
   },
+  /** Something that's thrown a long way. */
+  huck() {
+    hiss(0.42, 420, 2600, 0.16, { late: 0.24, attack: 0.16 });
+    tone(150, 0.16, "triangle", 0.12, 90, { late: 0.22 });
+  },
   latch: () => [0, 0.09].forEach((late, i) => (hiss(0.03, 3200 + i * 700, 2600, 0.2, { late, sharp: 6, attack: 0.001 }), tone(520 + i * 130, 0.09, "triangle", 0.06, 0, { late }))),
   // ===== The fight with the kaiju =====
   /** Something under the water, on its way up. */

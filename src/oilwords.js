@@ -29,7 +29,7 @@ export const stockWords = (game, words) => (game.oily ? inOil(words) : words);
 export const DINNER_WORDS = {
   coffee: { name: "Strong coffee", does: "Boats turn faster tonight.", did: "Every crew gets some.\nBoats turn faster tonight." },
   pie: { name: "Burnt pie", does: "Pirates who smell it at the dock get too sick to catch boats for a while.", did: "The whole dock smells of it.\nPirates who come inside the dots tonight get too sick to catch boats for a while.", useless: "There are no pirates tonight." },
-  stew: { name: "Fish stew", does: "Pour the leftovers in the sea, and pick where the monster comes up.", did: "There are leftovers for the sea monster.\nTonight, shine your light away from your boats and press Stew.", useless: "There are no sea monsters tonight." },
+  stew: { name: "Fish stew", does: "Throw the leftovers in the sea, and pick where the monster comes up.", did: "There are leftovers for the sea monster.\nTonight, press Stew and tap the water. It comes up there, away from your boats.", useless: "There are no sea monsters tonight." },
 };
 const dinners = (n) => `${n} dinner${n === 1 ? "" : "s"}`;
 /** Under the cook's name at the camp, and over the menu. */
@@ -48,8 +48,13 @@ export const FOOD_BOAT = {
   isIn: (game) => `You got food for ${dinners(MEALS.boat)}.\n${isThere(game) ? "The cook can make one tomorrow." : "It keeps until you have a cook."}`,
   waited: `You got food for ${dinners(MEALS.boat)}.`,
 };
-/** At night, about the leftovers and the pie. */
-export const pouredOut = ({ tamed }) => (tamed ? "Your sea monster is coming up there to eat. It goes after pirates." : "A sea monster is coming up there to eat. Keep your boats away from it.");
+/** At night, about the leftovers (`hold`, `toss`), and the pie. `coming` is only said once a run, when there are bubbles for the first time. */
+export const STEW = {
+  held: ({ tamed }) => `Tap the water where you want ${tamed ? "your" : "the"} sea monster.\nPress Stew again to keep the leftovers.`,
+  kept: "You kept the leftovers.",
+  coming: "A sea monster is coming up. Press Stew, then tap the water to send it there.",
+  landed: ({ tamed }) => (tamed ? "Your sea monster is coming up there to eat. It goes after pirates." : "A sea monster is coming up there to eat. Keep your boats away from it."),
+};
 export const SMELT = "The burnt pie made the pirates sick.\nThey can't catch a boat until the green is gone.";
 /** On the cook's card (meetwords.js), and the cook's first morning. */
 export const COOKS_DINNER = "By day he makes one dinner, if there's food for it. You pick what it is, and each one helps you in another way that night.";

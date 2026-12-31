@@ -3,7 +3,7 @@
 //
 // Food only comes from the sea: on a boat with a green lamp, which brings no oil, and in a fishing boat's nets. So getting some takes the light away from a boat that brings oil. That's the
 // choice. None of the three takes a danger away, because asking for help takes no time (day.js): for a simulated player pirates catch about a third as many boats with the pie, and sea monsters get
-// two thirds as many with the stew (`npm run odds -- dinners` is about whole runs).
+// half as many with the stew (`npm run odds -- dinners` is about whole runs).
 import { isOn, much } from "./forecasts.js";
 
 export const DINNERS = ["coffee", "pie", "stew"];
@@ -35,5 +35,7 @@ export const COFFEE = 1.25;
  * all: they were around for longer, because fewer of them got wrecked. With more of either (90, 14) they hardly caught a boat anymore.
  */
 export const SMELL = 76, SICK = 10;
-/** How many times leftovers can be poured into the sea, and how many seconds the monster that comes for them takes to come up and to eat. */
+/** How many times leftovers can be thrown into the sea, and how many seconds the monster that comes for them takes to come up and to eat. */
 export const POTS = 2, SMELLS_IT = 3, EATS = 10;
+/** How many seconds the keeper takes to wind up before he throws them. */
+export const WINDS_UP = 0.35;

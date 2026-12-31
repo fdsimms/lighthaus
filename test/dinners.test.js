@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { askFor, atCamp, canHelp } from "../src/day.js";
-import { canCook, DINNERS, EATS, FOODS, hasFood, MEALS, POTS, serve, SICK, SMELL, SMELLS_IT } from "../src/dinners.js";
+import { canCook, DINNERS, EATS, FOODS, hasFood, MEALS, POTS, serve, SICK, SMELL, SMELLS_IT, WINDS_UP } from "../src/dinners.js";
 import { getReady } from "../src/home.js";
 import { cardOf } from "../src/meetwords.js";
 import { cookOffers, dinnerFor, DINNER_WORDS, FOOD_BOAT, inOil, menuOf, menuWords } from "../src/oilwords.js";
 import { placeFor } from "../src/place.js";
 import { RUIN } from "../src/ruin.js";
-import { LOADS, newGame, startNight, step, useTool } from "../src/sea.js";
+import { landing, LOADS, newGame, startNight, step, useTool } from "../src/sea.js";
 import { CREW, isLost, needs, START, uses } from "../src/supplies.js";
 import { cleaned, OIL_RUN, setUp, usual } from "../src/trying.js";
 import { UPGRADES } from "../src/upgrades.js";
@@ -150,40 +150,57 @@ test("pirates who come close to a burnt pie can't catch anyone for a while, and 
   assert.equal(caughtSick, 0);
 });
 
-test("a monster comes up where the leftovers are poured, and it eats whoever sails in there", () => {
-  const game = night({ dangers: { ...NONE, monsters: 1, pirates: 1 } });
+test("a monster comes up where the leftovers are thrown, and it eats whoever sails in there", () => {
+  const game = night({ dangers: { ...NONE, monsters: 1, pirates: 1 } }), at = { x: 70, y: game.place.horizon + 40 }, coming = { x: 200, y: at.y, rise: 4, stay: 3, t: 0, nextBubble: 9 };
   serve(game, "stew");
-  Object.assign(game, { rocks: [], due: [900], supplies: 99, duePirates: [] });
-  assert.equal(useTool(game, "stew"), false, "he hasn't shone anywhere yet");
-  Object.assign(game, { shining: true, aim: { x: 70, y: game.place.horizon + 40 } });
-  step(game, AT);
-  game.shining = false;
-  assert.equal(useTool(game, "stew"), true);
+  Object.assign(game, { rocks: [], due: [900], supplies: 99, duePirates: [], monsters: [coming] });
+  assert.equal(useTool(game, "stew"), false, "nobody has said where");
+  assert.equal(game.tools.stew, POTS);
+  assert.equal(useTool(game, "stew", at), true);
   assert.equal(game.tools.stew, POTS - 1);
+  assert.deepEqual(game.monsters, [coming], "they aren't there yet");
+  const { long } = game.thrown[0], happened = [];
+  assert.ok(long > WINDS_UP && long < 2, "it doesn't take long");
+  for (let i = 0; i < long / AT + 1; i++) happened.push(...step(game, AT));
+  assert.equal(happened.filter((e) => e.what === "poured").length, 1);
+  assert.deepEqual(game.thrown, []);
+  assert.ok(!game.lit, "it doesn't take any light");
+  assert.equal(game.monsters.length, 1, "the one that was on its way goes there instead");
   const [m] = game.monsters;
-  assert.ok(m.eats && Math.hypot(m.x - 70, m.y - game.place.horizon - 40) < 16);
+  assert.ok(m.eats && Math.hypot(m.x - at.x, m.y - at.y) < 1);
   for (let i = 0; i < (SMELLS_IT + EATS - 1) / AT; i++) step(game, AT), assert.equal(game.monsters.length, 1, "no other one comes until it's done");
   game.monsters = [{ ...m, t: SMELLS_IT + 1 }];
   game.pirates = [{ x: m.x - 4, y: m.y, a: 0, speed: 9, age: 20, sunk: 0, seen: -9, rocking: 0 }];
   for (let i = 0; i < 1 / AT; i++) step(game, AT);
   assert.ok(game.pirates[0].sunk > 0);
-  game.eased = {};
+  Object.assign(game, { eased: {}, holds: { at } });
   startNight(game);
-  assert.ok(!game.tools.stew, "leftovers don't keep");
+  assert.ok(!game.tools.stew && !game.holds, "leftovers don't keep");
 });
 
-test("leftovers aren't poured onto a rock or next to the dock", () => {
+test("a second pot doesn't take the first one's monster away", () => {
+  const game = night({ dangers: { ...NONE, monsters: 1 } }), y = game.place.horizon + 40;
+  serve(game, "stew");
+  Object.assign(game, { rocks: [], due: [900], supplies: 99 });
+  for (const x of [50, 130]) useTool(game, "stew", { x, y });
+  for (let i = 0; i < 2 / AT; i++) step(game, AT);
+  assert.deepEqual(game.monsters.map((m) => Math.round(m.x)).sort((a, b) => a - b), [50, 130]);
+});
+
+test("leftovers don't land on a rock, next to the dock, on land or in the sky", () => {
   for (const size of Object.values(WINDOWS)) for (let seed = 1; seed <= 8; seed++) {
-    const game = night({ dangers: { ...NONE, monsters: 1 } }, seed, size), rock = game.rocks[0], { dock } = game.place;
-    serve(game, "stew");
-    for (const at of [rock, dock]) {
-      Object.assign(game, { monsters: [], shone: { x: at.x, y: at.y } });
-      game.tools.stew = 1;
-      if (!useTool(game, "stew")) continue;
-      const [m] = game.monsters;
-      assert.ok(fromDock(game, m) >= 40);
-      assert.ok(game.rocks.every((r) => Math.hypot(r.x - m.x, (r.y - m.y) * 1.3) > r.r), "not on a rock");
+    const game = night({ dangers: { ...NONE, monsters: 1 } }, seed, size), { place } = game;
+    for (const at of [...game.rocks, place.dock]) {
+      const there = landing(game, at);
+      if (!there) continue;
+      assert.ok(Math.hypot(there.x - at.x, there.y - at.y) < 15.01, "close to where it was tapped");
+      assert.ok(fromDock(game, there) >= 40);
+      assert.ok(game.rocks.every((r) => Math.hypot(r.x - there.x, (r.y - there.y) * 1.3) > r.r), "not on a rock");
     }
+    for (const at of [{ x: place.W - 5, y: place.top + 5 }, { x: 60, y: place.horizon - 30 }]) assert.equal(landing(game, at), null);
+    serve(game, "stew");
+    assert.equal(useTool(game, "stew", { x: 60, y: place.horizon - 30 }), false);
+    assert.equal(game.tools.stew, POTS, "it isn't used up");
   }
 });
 
