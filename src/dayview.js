@@ -362,7 +362,8 @@ export function makeDayView(canvas, calm) {
     across: (s) => feet(s).x - goal(s),
     folkAt: (who) => there[who]?.x,
     /** Where a tap on the window is on the island. */
-    at: (x, y) => ({ x: x / place.size + fine(cam), y: y / place.size }),
+    /** With `s` it's where that will be once the window has caught up with him. */
+    at: (x, y, s) => ({ x: x / place.size + fine(s ? goal(s) : cam), y: y / place.size }),
     /** Whether the night can start: the window is where the night has it, and none of last night's boats is still on its way. */
     isReady: () => cam === 0 && !off.length,
     /** Where the board is on the page: how far down it reaches when it goes all the way across, or else where it starts on the right. */

@@ -15,6 +15,11 @@ const drip = (late, pitch = 1174.66) => tone(pitch, 0.08, "sine", 0.07, 480, { l
 const squelch = (late) => (hiss(0.16, 420, 1500, 0.24, { late, sharp: 2.5, attack: 0.02 }), tone(92, 0.18, "sine", 0.2, 120, { late, attack: 0.02 }));
 
 export const meetSounds = {
+  /** Back to the little one, with its name over it. */
+  back() {
+    thud(146.83, 0.12, 0.3);
+    chime(587.33, 0.5, 0.06, 0.04), chime(880, 0.6, 0.045, 0.12);
+  },
   /** The biggest horn that there is. */
   bow(long) {
     thud(58, 1.2, 0.55);

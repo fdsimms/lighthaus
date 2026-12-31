@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { cardOf, MEETS, whoIsNew } from "../src/meetwords.js";
+import { cardOf, isStillOut, MEETS, whoIsNew } from "../src/meetwords.js";
 import { placeFor } from "../src/place.js";
 import { newGame, startNight, step } from "../src/sea.js";
 import { setUp, usual } from "../src/trying.js";
@@ -69,6 +69,12 @@ test("on a night with everything, all of them turn up", () => {
   }
   assert.deepEqual([...met].sort(), [...MEETS].sort());
 });
+test("the name goes away with whoever it's over", () => {
+  const boat = at({}), monster = at({ t: 1 }), rock = at({}), game = { ...night(), boats: [boat], monsters: [monster], sirens: { rock } };
+  for (const one of [boat, monster, rock]) assert.ok(isStillOut(game, one));
+  for (const gone of [{ sunk: 0.1 }, { docked: true }]) assert.ok(!isStillOut({ ...game, boats: [Object.assign(at({}), gone)] }, { ...boat, ...gone }));
+  assert.ok(!isStillOut({ ...game, monsters: [] }, monster) && !isStillOut({ ...game, sirens: null }, rock));
+});
 test("a card says what's true of the light there is", () => {
   const warning = Object.assign(night(), { lens: "warning" });
   for (const id of ["boat", "fishing", "monster", "pirates", "sirens"]) assert.notDeepEqual(cardOf(id, warning), cardOf(id), id);
@@ -77,7 +83,9 @@ test("a card says what's true of the light there is", () => {
   for (const id of MEETS) for (const line of [...cardOf(id).says, ...cardOf(id, warning).says]) assert.ok(line.length < 92 && !/[—·]/.test(line), line);
 });
 test("every picture that's named is there", () => {
-  const src = readFileSync(new URL("../src/meet.js", import.meta.url), "utf8"), named = [...src.matchAll(/"(meet\/[a-z0-9-]+)"/g)].map(([, name]) => name), layered = [...src.matchAll(/layers\("([a-z-]+)"\)/g)].flatMap(([, name]) => ["back", "body", "front"].map((part) => `meet/${name}-${part}`));
-  assert.ok(named.length >= 8 && layered.length === 21, `${named.length} ${layered.length}`);
+  const read = (name) => readFileSync(new URL(`../src/${name}.js`, import.meta.url), "utf8"), src = read("meet"), sails = JSON.parse(/ SAILS = (.+);/.exec(read("pictures"))[1]), named = [...src.matchAll(/"(meet\/[a-z0-9-]+)"/g)].map(([, name]) => name);
+  // The boat has one picture for each color of sail.
+  const layered = [...src.matchAll(/layers\("([a-z-]+)"(, sail\(at\))?\)/g)].flatMap(([, name, colors]) => ["back", ...(colors ? sails.map((_, i) => `body${i}`) : ["body"]), "front"].map((part) => `meet/${name}-${part}`));
+  assert.ok(named.length >= 8 && layered.length === 29, `${named.length} ${layered.length}`);
   for (const name of [...named, ...layered]) assert.ok(existsSync(new URL(`../${name}.webp`, import.meta.url)), name);
 });

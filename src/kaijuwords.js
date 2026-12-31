@@ -1,5 +1,6 @@
 // What the fight with the kaiju (kaiju.js) says, shows and sounds like. main.js puts it with the rest of `tell`.
 import { HITS, inRange } from "./kaiju.js";
+import { eyesOf } from "./kaijuart.js";
 import { shipIntro } from "./shipintro.js";
 import { stare } from "./stare.js";
 
@@ -11,7 +12,7 @@ const HURTS = ["The shells hit it, but they hardly hurt it.\nKeep the ship in th
 /** What's shown during the fight that isn't the game. */
 export const SCENES = [stare, shipIntro];
 /** Goes over `tell` in main.js. `first` is true the first time that it's asked about something, and `closeUp` is what's shown before it (closeup.js). */
-export function kaijuTell({ game, say, sounds, view, feel, finish, first, closeUp, tell }) {
+export function kaijuTell({ game, say, sounds, view, feel, finish, first, closeUp, nameTag, tell }) {
   const boom = (kind, x, y, much) => (feel.hit(much), view.burst(kind, x, y));
   /** What to do with the ship now. */
   const next = () => (inRange(game) ? "Keep the ship in the ring." : "Lead the ship back into the ring.");
@@ -37,7 +38,7 @@ export function kaijuTell({ game, say, sounds, view, feel, finish, first, closeU
     },
     rose(one) {
       // The first time they look at each other before that.
-      if (!(first("face") && closeUp.show(stare, game, () => roars(one)))) roars(one);
+      if (!(first("face") && closeUp.show(stare, game, () => (roars(one), nameTag.follow("Kaiju", () => { const { x, y } = game.kaiju ? eyesOf(game) : {}; return game.kaiju && { x, y: y - 12 }; }))))) roars(one);
     },
     stomps({ much }) {
       sounds.stomp(much);
@@ -53,7 +54,9 @@ export function kaijuTell({ game, say, sounds, view, feel, finish, first, closeU
       for (const { x, y } of rocks) view.burst("rubble", x, y);
     },
     shipComes() {
-      if (!(first("ship") && closeUp.show(shipIntro, game, () => sounds.hoot()))) sounds.hoot();
+      // It isn't in sight yet, so its name comes in with it.
+      const ship = game.specials.at(-1), named = () => (sounds.hoot(), nameTag.follow(shipIntro.card.name, () => !ship.sunk && game.specials.includes(ship) && { x: ship.x, y: ship.y - 20 }, 5.5));
+      if (!(first("ship") && closeUp.show(shipIntro, game, named))) sounds.hoot();
     },
     shipHere: ({ again }) => say(`${again ? "Another battleship is here." : "A battleship came to help."}\nLead it into the ring around the kaiju.`),
     canShoot() {

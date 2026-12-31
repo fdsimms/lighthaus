@@ -1,11 +1,14 @@
 // Everybody who's out at sea gets an intro, the first time that they turn up (the owner's idea, 31 December 2026: "goofy intros for all of the different types of thing", "kind of as a 'new
-// challenger appeared!' sort of vibe"). First the little thing in the game, with a ! over it. Then a close-up that takes it far too seriously. Then a card that says what it does.
+// challenger appeared!' sort of vibe"). First the little thing in the game, with a ! over it. Then a close-up that takes it far too seriously. Then a card that says what it does. Then the
+// little one again, with its name over it, which stays there for a moment in the night (nametag.js).
 // They were all built as models, like the battleship, and there's a picture of each in meet/. Only on the test page so far.
 import { meetSounds as sounds } from "./meetsounds.js";
-import { cardOf, MEETS, whoIsNew } from "./meetwords.js";
+import { cardOf, isStillOut, MEETS, whoIsNew } from "./meetwords.js";
+import { isFarOut, sailOf, SAILS } from "./pictures.js";
 import { calm } from "./settings.js";
 import { hash, shipIntro, twinkle } from "./shipintro.js";
 import { sounds as others } from "./sound.js";
+import { staged } from "./staged.js";
 import { stare } from "./stare.js";
 
 /** How many seconds there are between two of them, at least. */
@@ -19,12 +22,14 @@ function along({ since, wide }, from, to, across, long = 1.1) {
   return from + (end - from) * (1 - (1 - part) ** 2);
 }
 
-/** A picture in three layers: what's behind it, itself, and the water in front of it. `water` is where that starts, `y` how far down it is, and `rises` whether what's under the water is left out. */
-function float(stage, shot, name, { y = 0, water, rises = false, jolt } = {}) {
+/** A picture in three layers: what's behind it, itself, which can be one of a few (`body`), and the water in front of it. `water` is where that starts, `y` how far down it is, and `rises` whether what's under the water is left out. */
+function float(stage, shot, name, { y = 0, water, rises = false, jolt, body = "body" } = {}) {
   const [wide, tall] = [520, 340];
-  return stage.put(shot, [`meet/${name}-back`, { name: `meet/${name}-body`, y, part: rises ? [0, 0, wide, Math.max(1, Math.min(tall, water + 6 - Math.round(y)))] : undefined }, `meet/${name}-front`], jolt);
+  return stage.put(shot, [`meet/${name}-back`, { name: `meet/${name}-${body}`, y, part: rises ? [0, 0, wide, Math.max(1, Math.min(tall, water + 6 - Math.round(y)))] : undefined }, `meet/${name}-front`], jolt);
 }
-const layers = (name) => ["back", "body", "front"].map((part) => `meet/${name}-${part}`);
+const layers = (name, body = "body") => ["back", body, "front"].map((part) => `meet/${name}-${part}`);
+/** The one that came up has the same sail in its pictures as in the game. */
+const sail = (at) => `body${at ? sailOf(at) : 1}`;
 
 /** A dot in the picture, and none next to it. */
 const dot = (stage, at, color, x, y, wide, tall) => x >= 0 && x < 519 && y >= 0 && y < 339 && stage.dot(at, color, x, y, wide, tall);
@@ -84,25 +89,25 @@ function glow(stage, at, x, y, big, color) {
   stage.g.globalAlpha = 1;
 }
 
-/** How each is shown: how much of the game around it, how far over it the ! goes, then the cuts and how long each is, and what the card has behind it. Each `y` and `x` is what's in the middle. */
+/** How each is shown: how much of the game around it, how tall it is there (`speck` far out), then the cuts and how long each is, and what the card has behind it. Each `y` and `x` is what's in the middle. */
 const ACTS = {
   boat: {
-    look: { across: 58, low: -5, up: 27 }, names: [...layers("boat-bow"), ...layers("boat")],
+    look: { across: 58, low: -5, tall: 17, speck: 9 }, names: (at) => [...layers("boat-bow", sail(at)), ...layers("boat", sail(at))],
     cuts: [["bow", 1.9]],
-    bow(stage) {
-      const dips = bobs(stage.since, 5, 2.5), at = float(stage, { x: 252, y: 178, tall: 262, across: 226 }, "boat-bow", { y: dips, jolt: stage.jolt(stage.since, 4) });
+    bow(stage, one) {
+      const dips = bobs(stage.since, 5, 2.5), at = float(stage, { x: 252, y: 178, tall: 262, across: 226 }, "boat-bow", { y: dips, body: sail(one), jolt: stage.jolt(stage.since, 4) });
       twinkle(stage, at, [318, 304, 140, 34], 34);
       spray(stage, at, stage.since, [[166, -1], [312, 1, 14]], { y: 308 + dips * 0.4, high: 84, count: 150, again: 1.25 });
       if (stage.since > 0.5) glow(stage, at, 246, 95 + dips, 20 + bobs(stage.since, 2, 9), "#ffe9a8");
     },
-    card(stage) {
-      const at = float(stage, { x: 258, y: 158, tall: 262, across: 232 }, "boat", { y: bobs(stage.since) });
+    card(stage, one) {
+      const at = float(stage, { x: 258, y: 158, tall: 262, across: 232 }, "boat", { y: bobs(stage.since), body: sail(one) });
       twinkle(stage, at, [120, 262, 110, 60], 30);
     },
     hear: { bow: sounds.bow, card: sounds.toot },
   },
   fishing: {
-    look: { across: 58, low: -4, up: 25 }, names: ["meet/fish-face", ...layers("fishing")],
+    look: { across: 58, low: -4, tall: 14 }, names: () => ["meet/fish-face", ...layers("fishing")],
     cuts: [["fish", 1.9]],
     fish(stage) {
       const at = stage.put({ x: 300, y: 168, tall: 236, across: 226 }, ["meet/fish-face"], stage.jolt(stage.since, 5));
@@ -122,7 +127,7 @@ const ACTS = {
     hear: { fish: sounds.fish, card: sounds.trawler },
   },
   monster: {
-    look: { across: 58, low: -2, up: 20 }, names: ["meet/monster-shut", "meet/monster-eye", ...layers("monster")],
+    look: { across: 58, low: -2, tall: 9 }, names: () => ["meet/monster-shut", "meet/monster-eye", ...layers("monster")],
     cuts: [["asleep", 1.15], ["opens", 0.75], ["blinks", 0.12], ["stares", 0.7]],
     eye: (stage, name) => stage.put({ x: 281, y: 168, tall: 236, across: 226 }, [`meet/monster-${name}`], stage.jolt(stage.since, name === "eye" ? 3 : 1)),
     asleep(stage) { bubbles(stage, this.eye(stage, "shut"), { from: 140, to: 430, y: 350, high: 380, count: 26 }); },
@@ -137,7 +142,7 @@ const ACTS = {
     hear: { asleep: sounds.asleep, opens: sounds.opens, blinks: sounds.blinks, card: sounds.monster },
   },
   pirates: {
-    look: { across: 62, low: -6, up: 27 }, names: ["meet/captain-grin", "meet/captain", ...layers("pirates")],
+    look: { across: 62, low: -6, tall: 18 }, names: () => ["meet/captain-grin", "meet/captain", ...layers("pirates")],
     cuts: [["grin", 1.7], ["captain", 1.4]],
     grin(stage) {
       const at = stage.put({ x: 250, y: 158, tall: 236, across: 226 }, ["meet/captain-grin"], stage.jolt(stage.since, 4));
@@ -150,16 +155,17 @@ const ACTS = {
     },
     card(stage) {
       const y = bobs(stage.since), at = float(stage, { x: along(stage, 345, 222, 242), y: 156, tall: 262, across: 232 }, "pirates", { y });
-      glow(stage, at, 119, 140 + y, 17 + bobs(stage.since, 1, 8), "#ff5a48");
+      glow(stage, at, 101, 152 + y, 17 + bobs(stage.since, 1, 8), "#ff5a48");
       twinkle(stage, at, [360, 262, 100, 66], 36);
     },
     hear: { grin: (long) => sounds.grin(long, calm.matches ? 0.1 : 0.85), captain: sounds.captain, card: sounds.pirates },
   },
   sirens: {
-    look: { across: 54, low: -6, up: 26 }, names: ["meet/siren-mouth1", "meet/siren-mouth2", ...layers("siren")],
+    look: { across: 54, low: -6, tall: 19 }, names: () => ["meet/siren-mouth", "meet/siren-uvula", ...layers("siren")],
     cuts: [["mouth", 2.1]],
     mouth(stage) {
-      const high = stage.since > 0.6, at = stage.put({ x: 260, y: 176, tall: 236, across: 230 }, [`meet/siren-mouth${calm.matches ? 1 : 1 + (Math.floor(stage.since * (high ? 22 : 9)) % 2)}`], calm.matches ? [0, 0] : [high ? Math.floor(stage.since * 24) % 2 : 0, 0]);
+      // It swings from side to side, and all nine pictures of that are in one strip. Two pictures of it, 22 times a second, were too much (the owner's point, 31 December 2026: "less jarring").
+      const { since } = stage, swings = calm.matches ? 0.5 : since * 1.3 + Math.max(0, since - 0.6) * 1.2, nth = Math.round(Math.abs(((swings * 2 + 0.5) % 2) - 1) * 8), at = stage.put({ x: 260, y: 176, tall: 236, across: 230 }, ["meet/siren-mouth", { name: "meet/siren-uvula", x: 207, y: 166, part: [nth * 107, 0, 107, 110] }]);
       sings(stage, at, 260, 222, { far: 210 });
     },
     card(stage) {
@@ -170,7 +176,7 @@ const ACTS = {
     hear: { mouth: sounds.aria, card: sounds.sirens },
   },
   balloonist: {
-    look: { across: 54, low: -3, up: 20 }, names: ["meet/balloonist-face", ...layers("balloonist")],
+    look: { across: 54, low: -3, tall: 15 }, names: () => ["meet/balloonist-face", ...layers("balloonist")],
     cuts: [["goggles", 2.1]],
     goggles(stage) {
       const at = stage.put({ x: 261, y: 166, tall: 250, across: 230 }, ["meet/balloonist-face"], stage.jolt(stage.since, 3));
@@ -185,35 +191,43 @@ const ACTS = {
   },
 };
 
+/** How far over them a name goes: just over their heads, and over the ! that a boat in danger has. */
+const above = (who, game, at) => (ACTS[who].look.speck && isFarOut(game.place, at.y) ? ACTS[who].look.speck : ACTS[who].look.tall) + (at.warn ? 13 : 2);
+
 /** The scene for closeup.js. `at` is where they are in the game. */
 function sceneOf(who, game, at) {
-  const act = ACTS[who];
+  const act = ACTS[who], up = game && at ? above(who, game, at) : 0;
   return {
-    names: act.names, card: cardOf(who, game),
-    plan: () => [...(at ? [{ who: at, ...act.look, long: 1.05, alert: 0.3 }] : []), ...act.cuts.map(([shot, long]) => ({ shot, long }))],
-    paint: (stage, one) => (one.who ? stage.look(one) : act[one.shot ?? "card"](stage)),
-    hear: (one) => (one.who ? others.spots() : act.hear[one.shot ?? "card"]?.(one.long)),
+    names: act.names(at), card: cardOf(who, game), back: at && { who: at, ...act.look, up, long: 1.4 },
+    plan: () => [...(at ? [{ who: at, ...act.look, up: up + 10, long: 1.05, alert: at.warn ? 0 : 0.3 }] : []), ...act.cuts.map(([shot, long]) => ({ shot, long }))],
+    paint: (stage, one) => (one.who ? stage.look(one) : act[one.shot ?? "card"](stage, at)),
+    hear: (one) => (one.name ? sounds.back() : one.who ? others.spots() : act.hear[one.shot ?? "card"]?.(one.long)),
   };
 }
 /** The ones that can be seen again on the test page, and what each is called there. */
 export const INTROS = [...MEETS.map((who) => [who, cardOf(who).name]), ["ship", "Battleship"], ["kaiju", "Kaiju"]];
 
-/** `closeUp` is what they're shown with (closeup.js). Each comes up once, until the page is opened again. */
-export function makeMeets(closeUp) {
+/** `closeUp` is what they're shown with (closeup.js), `nameTag` is for the name over them, and `draw` draws a game. Each comes up once, until the page is opened again. */
+export function makeMeets(closeUp, nameTag, draw) {
   const met = new Set(), scene = (who, ...where) => ({ ship: shipIntro, kaiju: stare })[who] ?? sceneOf(who, ...where);
   let ended = -Infinity;
   return {
-    prepare: () => closeUp.prepare(...INTROS.map(([who]) => scene(who))),
+    prepare: () => closeUp.prepare(...INTROS.map(([who]) => scene(who)), ...SAILS.map((_, i) => scene("boat", null, { color: i / SAILS.length }))),
     /** Shows whoever has just turned up, if there's anybody. */
     look(game) {
       if (closeUp.isOpen || performance.now() - ended < APART * 1000) return;
       const one = whoIsNew(game, met);
-      if (one && closeUp.show(scene(one.who, game, one.at), game, () => (ended = performance.now()))) met.add(one.who);
+      if (!one) return;
+      const { who, at } = one;
+      if (closeUp.show(scene(who, game, at), game, () => ((ended = performance.now()), nameTag.follow(cardOf(who).name, () => isStillOut(game, at) && { x: at.x, y: at.y - above(who, game, at) })))) met.add(who);
     },
-    /** Shows one by itself. Answers whether it could. */
-    async show(who) {
-      await closeUp.prepare(scene(who));
-      return closeUp.isOpen || closeUp.show(scene(who), null, () => {});
+    /** Shows one by itself, in a night that nobody plays. Answers whether it could. */
+    async show(who, place) {
+      const { game = null, at } = staged(who, place) ?? {};
+      await closeUp.prepare(scene(who, game, at));
+      if (closeUp.isOpen) return true;
+      if (game) draw(game);
+      return closeUp.show(scene(who, game, at), game, () => {});
     },
   };
 }

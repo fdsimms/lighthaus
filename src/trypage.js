@@ -8,7 +8,7 @@ import { nameOf } from "./peoplewords.js";
 import { DANGER_ICONS, UPGRADE_ICONS } from "./pictures.js";
 import { ruinPicks } from "./ruinpage.js";
 import { cargo, CREW, uses } from "./supplies.js";
-import { cleaned, MOST_CLEARED, startsWith, TRY_NIGHTS, usual, WHERE } from "./trying.js";
+import { cleaned, FIGHT, MOST_CLEARED, startsWith, TRY_NIGHTS, usual, WHERE } from "./trying.js";
 import { TRIALS, UPGRADES } from "./upgrades.js";
 
 const OTHERS = Object.keys(UPGRADES).filter((id) => !TRIALS.includes(id));
@@ -17,9 +17,6 @@ const goWith = (what) => TRIALS.filter((id) => UPGRADES[id].with === what), SET 
 const CLEARED = [["None", 0], ["Half", MOST_CLEARED / 2], ["Nearly all", MOST_CLEARED]];
 /** A whole run that starts with the dynamite boat, on the first day when the shed can make what goes with it. */
 const DYNAMITE_RUN = { night: 3, from: "day", ends: "supplies", has: ["dynamite"] };
-
-/** The fight with the kaiju (kaiju.js), with nothing else out there but two boats. */
-const FIGHT = { night: 8, dangers: { ...Object.fromEntries(Object.keys(usual(1)).map((id) => [id, 0])), kaiju: 1 } };
 
 const KEPT = "tiny-lighthouse-test-night", MUCH = ["None", "Some", "More"], WHERE_WORDS = { away: "Not there", comes: "At sea", here: "Lives here" };
 

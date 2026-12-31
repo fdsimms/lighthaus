@@ -7,7 +7,7 @@ import { spotOf } from "./dayplace.js";
 import { BITES, makeDayView } from "./dayview.js";
 import { boardOf, cameOf, DO, DOING, FOUND_LETTERS, PRIZES, SHORT, stillNeeds, talkOn, THINGS } from "./daywords.js";
 import { FOLK, lineUp, nameOf, offerOf } from "./peoplewords.js";
-import { closestOnPath, onPath, pathLength } from "./island.js";
+import { closestOnPath, onPath, paceOf, pathLength } from "./island.js";
 import { DANGER_ICONS, ICONS, UPGRADE_ICONS } from "./pictures.js";
 import { price, RUIN } from "./ruin.js";
 import { cantRepair } from "./ruinwords.js";
@@ -41,7 +41,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
   function open() {
     place = view.fit(game.place, paint(), game.broken);
     const { far, left, away } = game.keeper;
-    s = { far, to: far, dip: 0, dipTo: 0, left, away, walked: 0, stopped: true, hour: 0, scene: null, going: null, taken: [], room: CARRY, picked: 0, fetching: null, leaving: false };
+    s = { far, to: far, dip: 0, dipTo: 0, left, away, walked: 0, stopped: true, hour: 0, scene: null, going: null, led: false, taken: [], room: CARRY, picked: 0, fetching: null, leaving: false };
     // A new day starts where the night ended, and the sun comes up.
     s.hour = hourNow() || (calm.matches ? 0 : -1);
     view.open(game);
@@ -359,9 +359,18 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
   function walkTo(far, id = null) {
     if (!canWalk()) return;
     if (Math.abs(far - s.far) < 1) return void (id && arrive(id));
-    Object.assign(s, { to: far, going: id, stopped: false });
+    Object.assign(s, { to: far, going: id, stopped: false, led: false });
     // The card is about where he was.
     if (!bar.querySelector(".kit") && !isOver(game)) choices();
+  }
+  const isCat = (x, y) => Math.abs(x - place.tree + 14) < 9 && Math.abs(y - place.top + 5) < 9, whoIsAt = (x, y) => !canDo(game, "camp") && view.whoIsAt(game, x, y);
+  function tap(x, y) {
+    if (isCat(x, y)) return sounds.bubble(), say("The cat purrs.", noted({ what: "cat" })), view.heart(place.tree - 14, place.top - 10);
+    const who = whoIsAt(x, y);
+    if (who) return walkTo(closestOnPath(place, view.folkAt(who) + (view.folkAt(who) < s.far ? 11 : -11), place.top), `chat ${who}`);
+    // Close to something, he goes right up to it.
+    const far = closestOnPath(place, x, y), id = JOBS.find((one) => (isThere(game, one) || one === "lighthouse") && Math.abs(spotOf(place, one) - far) < 16);
+    walkTo(id ? spotOf(place, id) : far, id === "lighthouse" && isOver(game) ? "night" : id);
   }
   const goToLamp = () => walkTo(spotOf(place, "lighthouse"), "night");
   /** He watches the sun go down from the door while the window goes back to the sea. Then it's evening, and he goes in and up to the lamp (view.js). */
@@ -377,13 +386,13 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     const was = s.far;
     if (way && canWalk()) {
       if (bar.querySelector(".job, .makes")) choices();
-      Object.assign(s, { to: clamp(was + way * SPEED * dt, 0, pathLength(place)), going: null });
+      Object.assign(s, { to: clamp(was + way * SPEED * dt, 0, pathLength(place)), going: null, led: false });
     }
-    const by = s.to - was, dip = s.dipTo - s.dip;
-    s.far += Math.sign(by) * Math.min(Math.abs(by), SPEED * dt);
+    const by = s.to - was, dip = s.dipTo - s.dip, pace = holding && s.led ? paceOf(by, !s.stopped) : 1;
+    s.far += Math.sign(by) * Math.min(Math.abs(by), SPEED * pace * dt);
     s.dip += Math.sign(dip) * Math.min(Math.abs(dip), SPEED * 0.7 * dt);
-    if (Math.abs(by) > 0.01 || Math.abs(dip) > 0.5) {
-      s.walked += SPEED * dt;
+    if ((pace && Math.abs(by) > 0.01) || Math.abs(dip) > 0.5) {
+      s.walked += SPEED * pace * dt;
       s.stopped = s.away = false;
       const right = onPath(place, s.far).x - onPath(place, was).x;
       if (Math.abs(right) > 0.01) s.left = right < 0;
@@ -392,7 +401,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     if (s.stopped) return;
     Object.assign(s, { stopped: true, walked: 0 });
     if (s.fetching !== null) return pickUp();
-    if (!canWalk()) return;
+    if (!canWalk() || s.led) return;
     const at = s.going ?? JOBS.find((id) => isThere(game, id) && Math.abs(spotOf(place, id) - s.far) < 9);
     s.going = null;
     if (at) arrive(at);
@@ -419,41 +428,38 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
       view.draw(game, s);
       if (s.leaving && s.hour >= 3 && view.isReady()) close(), night();
     },
-    tap(e) {
+    /** A finger or the mouse goes down. Whether that was a tap is only known once it's up again, but he's on his way at once. */
+    press(e) {
       byKey = false;
-      holding = 0;
       const { x, y } = view.at(e.clientX, e.clientY), { scene } = s;
       if (scene?.id === "dock") return pull();
       if (scene?.id === "beach") {
         const [near] = game.day.beach.map((_, i) => ({ i, away: Math.hypot(place.finds[i].x - x, place.finds[i].y - 4 - y) })).filter(({ i }) => !s.taken.includes(i)).sort((a, b) => a.away - b.away);
         return near?.away * place.size < 40 && fetch(near.i);
       }
-      if (!canWalk()) return;
-      const { tree, top } = place;
-      if (Math.abs(x - tree + 14) < 9 && Math.abs(y - top + 5) < 9) return sounds.bubble(), say("The cat purrs.", noted({ what: "cat" })), view.heart(tree - 14, top - 10);
-      const who = !canDo(game, "camp") && view.whoIsAt(game, x, y);
-      if (who) return walkTo(closestOnPath(place, view.folkAt(who) + (view.folkAt(who) < s.far ? 11 : -11), top), `chat ${who}`);
-      // Close to something, he goes right up to it.
-      const far = closestOnPath(place, x, y), id = JOBS.find((one) => (isThere(game, one) || one === "lighthouse") && Math.abs(spotOf(place, one) - far) < 16);
-      walkTo(id ? spotOf(place, id) : far, id === "lighthouse" && isOver(game) ? "night" : id);
+      if (canWalk()) holding = { t: 0, x, y, from: [e.clientX, e.clientY], waits: isCat(x, y) || !!whoIsAt(x, y) };
     },
     /**
      * While a finger or the mouse stays down he keeps walking to wherever it is, and the window goes along (the owner's idea, 30 December 2026). A short
-     * press still sends him all the way there. That ends once he's somewhere with something to do.
+     * press still sends him all the way there.
      */
     follow(x, y, dt) {
-      if (holding === null || !canWalk() || (holding += dt) < HOLD) return;
-      const at = view.at(x, y), far = closestOnPath(place, at.x, at.y);
-      if (bar.querySelector(".job, .makes")) choices();
-      if (Math.abs(far - s.far) > 3) Object.assign(s, { to: far, going: null, stopped: false });
+      if (!holding || !canWalk()) return;
+      holding.t += dt;
+      if (Math.hypot(x - holding.from[0], y - holding.from[1]) > 12) holding.t = Math.max(holding.t, HOLD);
+      const held = holding.t >= HOLD;
+      if (!held && holding.waits) return;
+      const at = view.at(x, y, s);
+      if (held && bar.querySelector(".job, .makes")) choices();
+      Object.assign(s, { to: closestOnPath(place, at.x, at.y), going: null, led: true });
     },
-    letGo() {
-      const held = holding;
+    /** Only a tap does something at what it's on. After holding he just stops, also right in front of something (the owner's point, 31 December 2026). */
+    letGo(up) {
+      const was = holding;
       holding = null;
-      if (!held || held < HOLD || !canWalk() || s.stopped) return;
-      // He stops there, or goes the last few steps to what he's next to.
-      const id = JOBS.find((one) => (isThere(game, one) || one === "lighthouse") && Math.abs(spotOf(place, one) - s.far) < 16);
-      Object.assign(s, { to: id ? spotOf(place, id) : s.far, going: null });
+      if (!was || !canWalk()) return;
+      Object.assign(s, { to: s.far, going: null });
+      if (up && was.t < HOLD) tap(was.x, was.y);
     },
     /** Answers whether that key was for the day. */
     key(key) {

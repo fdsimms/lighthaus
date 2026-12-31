@@ -29,6 +29,9 @@ export const usual = (night) => ({
   kaiju: 0,
 });
 
+/** The fight with the kaiju (kaiju.js), with nothing else out there but two boats. */
+export const FIGHT = { night: 8, dangers: { ...Object.fromEntries(Object.keys(usual(1)).map((id) => [id, 0])), kaiju: 1 } };
+
 /** For each of the people who can move in (people.js): not there, out at sea tonight, or on the island already. */
 export const WHERE = ["away", "comes", "here"];
 

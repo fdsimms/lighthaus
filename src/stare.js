@@ -26,24 +26,19 @@ export const stare = {
   /** With less motion there are fewer cuts, and nothing twitches. */
   plan(still) {
     const plan = [];
-    let at = 0;
-    const add = (one) => (plan.push(one), (at += one.long));
-    for (const [i, [who, across, long, low]] of LOOKS.entries()) if (!still || i < 3 || i === 6) add({ who, across, long, low, nth: i });
-    for (const [name, long] of FACES) if (!still || long > 0.5) {
-      const last = plan.at(-1), same = last.name && kindOf(last.name) === kindOf(name);
-      add({ name, long, from: same ? last.from : at });
-    }
+    for (const [i, [who, across, long, low]] of LOOKS.entries()) if (!still || i < 3 || i === 6) plan.push({ who, across, long, low, nth: i });
+    for (const [face, long] of FACES) if (!still || long > 0.5) plan.push({ face, long, shot: kindOf(face) });
     return plan;
   },
   paint(stage, one) {
     if (one.who) return stage.look(one);
-    const kind = kindOf(one.name), since = stage.t - one.from, [jx, jy] = stage.jolt(since, 4), shakes = calm.matches || one.name !== "eyes3" ? 0 : Math.floor(stage.t * 24) % 2;
-    const at = stage.put(SHOTS[kind === "eyes" && !stage.wide ? "eye" : kind], [`face/${one.name}`], [jx + shakes, jy]);
+    const kind = one.shot, since = stage.t - one.from, [jx, jy] = stage.jolt(since, 4), shakes = calm.matches || one.face !== "eyes3" ? 0 : Math.floor(stage.t * 24) % 2;
+    const at = stage.put(SHOTS[kind === "eyes" && !stage.wide ? "eye" : kind], [`face/${one.face}`], [jx + shakes, jy]);
     if (kind === "face" && !calm.matches) drawDrop(stage, at, since);
   },
   hear(one, plan) {
     if (one.who) return sounds.look(one.who, one.nth, one.long);
-    const nth = ["head", "face1", "eyes1"].indexOf(one.name), long = plan.filter(({ from }) => from === one.from).reduce((sum, { long }) => sum + long, 0);
+    const nth = ["head", "face1", "eyes1"].indexOf(one.face), long = plan.filter(({ from }) => from === one.from).reduce((sum, { long }) => sum + long, 0);
     if (nth >= 0 && one.at === one.from) sounds.face(long, nth);
   },
 };

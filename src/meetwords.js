@@ -5,7 +5,7 @@ import { LANTERNS, singing } from "./sea.js";
 import { has } from "./upgrades.js";
 
 /** All of it is on the screen, not only its bow. */
-const isThere = ({ place }, { x, y }) => x > 9 && x < place.W - 9 && y > place.horizon + 7;
+const isThere = ({ place }, { x, y }) => x > 13 && x < place.W - 13 && y > place.horizon + 7;
 const out = (game, list) => list.find((one) => !one.sunk && !one.docked && isThere(game, one));
 
 /** Where somebody like that is right now, in the order that they'd be shown in. Boats wait until the sirens are done, because what their cards say isn't true before that. A sea monster is shown while there are only bubbles, because that's when there's something to do about it. */
@@ -26,6 +26,8 @@ export function whoIsNew(game, met) {
   }
   return null;
 }
+/** Whether whoever got an intro is still out there, for the name over them. */
+export const isStillOut = (game, one) => !one.sunk && !one.docked && (game.sirens?.rock === one || [game.boats, game.pirates, game.monsters, game.drift].some((list) => list.includes(one)));
 /** What an evening doesn't have to explain when there are intros (`NEW`, nightwords.js). */
 export const EXPLAINED = ["boats", "monsters", "pirates", "fish", "sirens"];
 

@@ -47,6 +47,26 @@ for (const [name, size] of Object.entries({ ...WINDOWS, "small phone": [320, 568
     assert.equal(g.keeper.away, false);
   });
 
+  test(`${name}: he walks along with a finger that hardly moves, without stopping on the way`, () => {
+    for (const fast of [6, 15, 30]) {
+      const g = game(), from = g.keeper.far;
+      let stops = 0, went = false;
+      for (let t = 0; t < 3; t += 1 / 60) {
+        g.keeper.to = from - 4 - t * fast;
+        const was = g.keeper.far;
+        walk(g, 1 / 60, 0, true);
+        if (went && g.keeper.far === was) stops++;
+        went ||= g.keeper.far !== was;
+      }
+      assert.ok(went && !stops, `${stops} stops at ${fast}`);
+      assert.ok(Math.abs(g.keeper.far - g.keeper.to) < 14, "he falls behind");
+    }
+    const g = game();
+    g.keeper.to = g.keeper.far - 2;
+    walk(g, 1, 0, true);
+    assert.equal(g.keeper.walked, 0);
+  });
+
   test(`${name}: the keeper stays on the path and in the window`, () => {
     const g = game(), { W, H } = g.place;
     for (const way of [1, -1]) {

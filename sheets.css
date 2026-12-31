@@ -860,6 +860,31 @@
 .meets .big {
   flex: none;
 }
+/* The name of whoever has just had an intro, over them on the map. */
+.nametag {
+  position: fixed;
+  z-index: 5;
+  padding: 3px 9px 4px;
+  transform: translate(-50%, calc(-100% - 9px));
+  background: var(--night);
+  border: 3px solid var(--gold);
+  color: var(--gold);
+  font-size: 24px;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.nametag::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(var(--point, 50%) - 3px);
+  translate: -50% 0;
+  border: 9px solid transparent;
+  border-top-color: var(--gold);
+  border-bottom: 0;
+}
 @media (min-aspect-ratio: 1/1) {
   .meets {
     inset: 0 0 0 auto;
