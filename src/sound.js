@@ -116,7 +116,7 @@ export function tone(pitch, seconds, wave, loud, slide = 0, more = {}) {
   source.stop(at + seconds + 0.05);
 }
 /** Water, wood and wind: noise around one pitch, that can move to another. */
-function hiss(seconds, from, to, loud, more = {}) {
+export function hiss(seconds, from, to, loud, more = {}) {
   if (quiet || !desk) return;
   const { at, gain } = shape({ seconds, loud, ...more }), source = audio.createBufferSource(), filter = audio.createBiquadFilter();
   source.buffer = desk.noise;
@@ -130,13 +130,13 @@ function hiss(seconds, from, to, loud, more = {}) {
   source.stop(at + seconds + 0.05);
 }
 /** Something small made of brass. */
-function chime(pitch, seconds, loud, late = 0, far = 0.45) {
+export function chime(pitch, seconds, loud, late = 0, far = 0.45) {
   tone(pitch, seconds, "sine", loud, 0, { late, far });
   tone(pitch * 2.01, seconds * 0.6, "sine", loud * 0.4, 0, { late, far });
   tone(pitch * 5.4, seconds * 0.18, "sine", loud * 0.16, 0, { late, far });
 }
 /** Something being hit: a short, low note that falls. */
-const thud = (pitch, seconds, loud, late = 0) => tone(pitch, seconds, "sine", loud, -pitch * 0.6, { late, far: 0.2 });
+export const thud = (pitch, seconds, loud, late = 0) => tone(pitch, seconds, "sine", loud, -pitch * 0.6, { late, far: 0.2 });
 
 const E5 = 659.26, G5 = 783.99, A5 = 880, B5 = 987.77, D5 = 587.33;
 const SONG = [E5, G5, A5, G5, B5, A5, G5, E5, D5, E5, G5, D5];

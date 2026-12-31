@@ -436,50 +436,60 @@ export function boatPicture(boat, size) {
 }
 
 // ===== The sea monster =====
+// Ugly, and cute (the owner's choice, 31 December 2026: "it's scary and ugly but in a cute way"): big round eyes, stubby horns, and only a few teeth. Its intro (meet/) shows the same one up close.
 // The left half and the middle: the right half is the same, in shadow.
 const MONSTER = [
   "........pppp",
-  "......pphppp",
-  ".....phhpqpp",
-  ".pp..phpppqp",
-  "p.pp.pqqqppp",
-  "...p.pyykppp",
-  "...p.pyykppp",
-  "..pp.ppppqpp",
-  "..p..ppwkwkw",
-  ".pp..ppkkkkk",
-  ".p...ppwkwkw",
+  "......pphhpp",
+  ".....phhpppp",
+  ".pp..phyyypp",
+  "pppp.pyykkyp",
+  "p..p.pyykkyp",
+  "...p.ppyyypq",
+  "..pp.phppppp",
+  "..p.phpkkkkk",
+  ".pp.phpkwwkk",
+  ".p..ppppkkkk",
   ".pp..pqppppp",
   "..ppqppqppqp",
   "...pqppqppqp",
 ];
-// A big one has horns, and more teeth.
+/** What isn't the same on both sides: where the light is in its eyes, and its teeth. From the left, from the top, and what's there. */
+const ONLY = [[8, 4, "g"], [13, 4, "g"], [9, 9, "kkkkkkk"], [9, 8, "wwkwk"], [13, 9, "ww"]];
+// A big one has horns.
 const BIG_MONSTER = [
-  ".......c.........",
-  "......cc.....pppp",
-  "......cC...pphppp",
-  "......cCC.phhpqpp",
-  ".pp....CCphhppppp",
-  "pppp....phhpqpppq",
-  "p..pp..pphpppppqp",
-  "...pp..ppppqppppp",
-  "...pp..pqqqqppppp",
-  "..pp...pyyyqqpppp",
-  "..pp...pykyypppqp",
-  ".pp...pppyypppppp",
-  ".pp...ppppppppppp",
-  ".pp...ppkkkkkkkkk",
-  ".ppp..ppwkwwkwwkw",
-  "..pp..ppkkkkkkkkk",
-  "..ppp.ppwkwwkwwkw",
-  "...pppppqpppppppp",
-  "...pqppqppqpppqpp",
+  "......cc.........",
+  "......cCc...ppppp",
+  ".......cCcppphhpp",
+  "........Cpphhpppp",
+  ".pp......phhppppp",
+  "pppp....phppppppp",
+  "p..pp..pphpqqqppp",
+  "...pp..ppqyyyyqpp",
+  "...pp..pqyyyyyyqp",
+  "..pp..ppyyykkkyyp",
+  "..pp..phyyykkkyyp",
+  ".pp...phyyykkkyyp",
+  ".pp..pphpyyyyyypq",
+  ".pp..phhppyyyyppp",
+  ".pp..phppppppppqq",
+  ".ppp.phpkkkkkkkkk",
+  "..pp.pppkwwkkwwkk",
+  "..ppppppkkkkkkkkk",
+  "...ppppppkkkkkkkk",
+  "...pqppqppppppppp",
   "....pqppppqppqppp",
   "....ppqppqppqppqp",
 ];
-const wholeOf = (halves) => halves.map((half) => half + [...half.slice(0, -1)].reverse().join("").replace(/h/g, "p").replace(/p/g, (_, i) => (i > 2 ? "s" : "p")).replace(/c/g, "C"));
-export const monster = both(wholeOf(MONSTER), { p: "#9a63c9", s: "#6a429c", h: "#d3a8f2", q: "#59358c", y: "#ffd257", k: "#2b1c33", w: "#f6efdc" }, 0.35);
-export const bigMonster = both(wholeOf(BIG_MONSTER), { p: "#a9569f", s: "#712f73", h: "#e6a0d8", q: "#5f2a68", y: "#ffd257", k: "#2b1c33", w: "#f6efdc", c: "#f6efdc", C: "#c9b99a" }, 0.35);
+const BIG_ONLY = [[11, 9, "g"], [19, 9, "g"], [9, 16, "wwkwwkkkwwkkww"], [15, 17, "k"], [19, 17, "ww"], [11, 18, "ww"], [22, 17, "o"]];
+/** `only` is put over it once both halves are there. */
+function wholeOf(halves, only) {
+  const rows = halves.map((half) => half + [...half.slice(0, -1)].reverse().join("").replace(/h/g, "p").replace(/p/g, (_, i) => (i > 2 ? "s" : "p")).replace(/c/g, "C"));
+  for (const [x, y, what] of only) rows[y] = rows[y].slice(0, x) + what + rows[y].slice(x + what.length);
+  return rows;
+}
+export const monster = both(wholeOf(MONSTER, ONLY), { g: "#ffffff", p: "#9a63c9", s: "#6a429c", h: "#d3a8f2", q: "#59358c", y: "#ffd257", k: "#2b1c33", w: "#f6efdc" }, 0.35);
+export const bigMonster = both(wholeOf(BIG_MONSTER, BIG_ONLY), { g: "#ffffff", o: "#e8a838", p: "#a9569f", s: "#712f73", h: "#e6a0d8", q: "#5f2a68", y: "#ffd257", k: "#2b1c33", w: "#f6efdc", c: "#f6efdc", C: "#c9b99a" }, 0.35);
 
 // ===== The keeper =====
 /** The light comes from the left, so there's a brighter line down his coat (Y), and a darker one under the brim, at the buttons and at the hem (O). */

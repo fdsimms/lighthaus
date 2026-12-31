@@ -1,0 +1,83 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { test } from "node:test";
+import { cardOf, MEETS, whoIsNew } from "../src/meetwords.js";
+import { placeFor } from "../src/place.js";
+import { newGame, startNight, step } from "../src/sea.js";
+import { setUp, usual } from "../src/trying.js";
+import { seeded, WINDOWS } from "./player.js";
+
+const place = placeFor(390, 750);
+/** A night with nobody out there yet. */
+function night() {
+  const game = newGame(place, seeded(5));
+  game.night = 4;
+  startNight(game);
+  return Object.assign(game, { boats: [], monsters: [], pirates: [], drift: [], sirens: null });
+}
+const at = (more) => ({ x: 90, y: place.horizon + 60, ...more }), who = (game, met = []) => whoIsNew(game, new Set(met))?.who;
+
+test("somebody new gets an intro once, when all of them can be seen", () => {
+  const game = night();
+  assert.equal(whoIsNew(game, new Set()), null);
+  game.boats = [at({ x: 4 })];
+  assert.equal(who(game), undefined);
+  game.boats[0].x = 20;
+  assert.deepEqual(whoIsNew(game, new Set()), { who: "boat", at: game.boats[0] });
+  assert.equal(who(game, ["boat"]), undefined);
+  for (const gone of [{ sunk: 1 }, { docked: true }, { x: place.W - 3 }]) assert.equal(who({ ...game, boats: [at(gone)] }), undefined);
+});
+test("each of them is told from the others, and a boat with something of its own isn't a plain one", () => {
+  const game = night(), rock = at({});
+  for (const own of [{ load: { kind: "upgrade" } }, { ferry: true }, { who: "cook" }]) assert.equal(who({ ...game, boats: [at(own)] }), undefined);
+  assert.equal(who({ ...game, boats: [at({ fishing: true })] }), "fishing");
+  assert.equal(who({ ...game, pirates: [at({})] }), "pirates");
+  assert.equal(who({ ...game, drift: [at({ who: "balloonist" })] }), "balloonist");
+  assert.equal(who({ ...game, drift: [at({ who: "cook" })] }), undefined);
+  assert.equal(who({ ...game, sirens: { rock, t: 0, lit: 0, gone: 0, nextNote: 0 } }), undefined);
+  assert.equal(who({ ...game, sirens: { rock, t: 9, lit: 0, gone: 0, nextNote: 0 } }), "sirens");
+});
+test("a sea monster gets its intro while there are only bubbles, and not once it's a friend", () => {
+  const game = night(), monster = (t) => ({ ...game, monsters: [at({ t, rise: 4, stay: 3 })] });
+  assert.equal(who(monster(0.1)), undefined);
+  assert.equal(who(monster(1)), "monster");
+  for (const t of [3.5, 5, 9]) assert.equal(who(monster(t)), undefined);
+  assert.equal(who({ ...monster(1), tamed: true }), undefined);
+});
+test("while sirens sing no boat gets an intro, because it wouldn't follow the light", () => {
+  const game = { ...night(), boats: [at({}), at({ fishing: true })], sirens: { rock: at({}), t: 9, lit: 0, gone: 0, nextNote: 0 } };
+  assert.equal(who(game, ["sirens"]), undefined);
+  assert.equal(who({ ...game, sirens: null }, ["sirens"]), "boat");
+});
+test("nobody gets in the way of the fight, or of the morning", () => {
+  const game = { ...night(), boats: [at({})] };
+  for (const part of ["comes", "swims"]) assert.equal(who({ ...game, kaiju: { part } }), undefined);
+  assert.equal(who({ ...game, kaiju: { part: "gone" } }), "boat");
+  for (const mode of ["dawn", "ashore", "over"]) assert.equal(who({ ...game, mode }), undefined);
+});
+test("on a night with everything, all of them turn up", () => {
+  const met = new Set();
+  for (const [w, h] of Object.values(WINDOWS)) for (let n = 0; n < 12 && met.size < MEETS.length; n++) {
+    const game = newGame(placeFor(w, h), seeded(n + 1));
+    setUp(game, { night: 6, from: "night", dangers: { ...usual(6), monsters: 2, pirates: 2, sirens: 2 }, people: { balloonist: "comes" }, ends: "never" });
+    startNight(game);
+    for (let i = 0; i < 60 * 30 && game.mode === "play"; i++) {
+      step(game, 1 / 30);
+      const one = whoIsNew(game, met);
+      if (one) met.add(one.who);
+    }
+  }
+  assert.deepEqual([...met].sort(), [...MEETS].sort());
+});
+test("a card says what's true of the light there is", () => {
+  const warning = Object.assign(night(), { lens: "warning" });
+  for (const id of ["boat", "fishing", "monster", "pirates", "sirens"]) assert.notDeepEqual(cardOf(id, warning), cardOf(id), id);
+  assert.deepEqual(cardOf("boat", night()), cardOf("boat"));
+  assert.match(cardOf("sirens", Object.assign(night(), { has: { wax: 1 } })).says.join(" "), /can't hear/);
+  for (const id of MEETS) for (const line of [...cardOf(id).says, ...cardOf(id, warning).says]) assert.ok(line.length < 92 && !/[—·]/.test(line), line);
+});
+test("every picture that's named is there", () => {
+  const src = readFileSync(new URL("../src/meet.js", import.meta.url), "utf8"), named = [...src.matchAll(/"(meet\/[a-z0-9-]+)"/g)].map(([, name]) => name), layered = [...src.matchAll(/layers\("([a-z-]+)"\)/g)].flatMap(([, name]) => ["back", "body", "front"].map((part) => `meet/${name}-${part}`));
+  assert.ok(named.length >= 8 && layered.length === 21, `${named.length} ${layered.length}`);
+  for (const name of [...named, ...layered]) assert.ok(existsSync(new URL(`../${name}.webp`, import.meta.url)), name);
+});

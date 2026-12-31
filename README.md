@@ -99,7 +99,10 @@ npm run odds -- ruin       # what each broken thing does in the ruined lighthous
 | `src/kaijuwords.js` | What the game says during the fight, and what it sounds like |
 | `src/closeup.js` | Shows a scene over the game: pictures that cut from one to the next, and a card with a name and what it does |
 | `src/stare.js`, `face/` | The scene before the fight: he and the kaiju look at each other, closer and closer, and then there's his face |
-| `src/shipintro.js`, `meet/` | The battleship's intro |
+| `src/meet.js`, `meet/` | Everybody's intro, the first time that they turn up. Only on `test.html` so far |
+| `src/meetwords.js` | Who gets one and when, and what the cards say |
+| `src/meetsounds.js` | What they sound like |
+| `src/shipintro.js` | The battleship's intro |
 | `src/veil.js` | The fog on every rock from night 2, and how the light cuts through all the fog there is |
 | `src/fog.js` | The fog that drifts in as well, from night 7 |
 | `src/forecasts.js` | The two forecasts before a night. What more or none of each danger means is in `sea.js` |

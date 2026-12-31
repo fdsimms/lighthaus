@@ -14,10 +14,10 @@ const SHOTS = {
 const WATER = 242, PASSES = 96;
 /** Where the bow cuts through the water, and the lamps on the tower. */
 const CUTS = [352, 312], LAMPS = [[218, 202], [284, 203]];
-const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+export const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 
 /** Bright water twinkles: some of the glitter goes dark for a moment. `spots` is where it is, from the left, from the top, how wide and how tall. */
-function twinkle(stage, at, [x, y, wide, tall], count) {
+export function twinkle(stage, at, [x, y, wide, tall], count) {
   if (calm.matches) return;
   const tick = Math.floor(stage.t * 7);
   for (let i = 0; i < count; i++) if (hash(i, tick) > 0.45) stage.dot(at, i % 3 ? "#21396e" : "#eef8ff", x + hash(i, 1 + (tick % 5)) * wide, y + hash(i, 9 + (tick % 5)) ** 1.3 * tall, 2 + Math.floor(hash(i, 3) * 5));

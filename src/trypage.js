@@ -2,6 +2,7 @@
 import { faces } from "./dayart.js";
 import { DANGERS } from "./forecasts.js";
 import { lensPicks } from "./lenspage.js";
+import { INTROS } from "./meet.js";
 import { PEOPLE } from "./people.js";
 import { nameOf } from "./peoplewords.js";
 import { DANGER_ICONS, UPGRADE_ICONS } from "./pictures.js";
@@ -22,8 +23,8 @@ const FIGHT = { night: 8, dangers: { ...Object.fromEntries(Object.keys(usual(1))
 
 const KEPT = "tiny-lighthouse-test-night", MUCH = ["None", "Some", "More"], WHERE_WORDS = { away: "Not there", comes: "At sea", here: "Lives here" };
 
-/** `start` is given the choice, and whether it's the same one again. Answers with how to show the page again, and whether it's there. */
-export function tryPage(root, start) {
+/** `start` is given the choice, and whether it's the same one again. `introduce` shows somebody's intro, and answers whether it could. Answers with how to show the page again, and whether it's there. */
+export function tryPage(root, start, introduce) {
   let choice = cleaned({ night: 4 });
   try { choice = cleaned(JSON.parse(localStorage.getItem(KEPT)) ?? choice); } catch {}
 
@@ -34,6 +35,8 @@ export function tryPage(root, start) {
   root.innerHTML = `<div class="setup"><h2>Test a night</h2>
 <h3>A kaiju fight</h3><p class="why">A kaiju swims around, closer and closer to the lighthouse. A battleship comes to help. Lead it into the ring around the kaiju with your light, and keep it there until its guns fire. It takes six hits.</p>
 <button class="big" id="tryfight">Start the fight</button>
+<h3>Intros</h3><p class="why">Everybody gets one the first time you see them at night. You can also play one here.</p>
+<div class="picks" id="trymeets">${INTROS.map(([who, name]) => `<button class="pick" data-meet="${who}">${name}</button>`).join("")}</div><p class="why" id="trymeetsaid" role="status" hidden>Couldn't load the pictures. Check your connection, then try again.</p>
 <h3>Any other night</h3>
 <div class="line"><span>Night</span><div class="seg"><button data-by="-1" aria-label="An earlier night">−</button><output id="trynight"></output><button data-by="1" aria-label="A later night">+</button></div></div>
 <h3>Start with</h3><div class="picks"><button class="pick" data-from="night">The night</button><button class="pick" data-from="day">The day before it</button></div>
@@ -90,6 +93,7 @@ ${trials(SET)}
     if (!el) return;
     // What's picked for the other nights stays as it is.
     if (el.id === "tryfight") return begin(cleaned(FIGHT));
+    if (el.dataset.meet) return void introduce(el.dataset.meet).then((could) => (root.querySelector("#trymeetsaid").hidden = could));
     const { danger, much, person, where, yes, has, ends, from, by, all, cleared, broken, lens } = el.dataset;
     // Another night has its own dangers.
     if (by) choice = cleaned({ ...choice, night: choice.night + Number(by), dangers: usual(choice.night + Number(by)) });

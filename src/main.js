@@ -17,6 +17,8 @@ import { hasCoat, note } from "./log.js";
 import { isBroken } from "./ruin.js";
 import { canPick, isWarning, LENSES } from "./lens.js";
 import { HITS, hurry, isComing, isFighting } from "./kaiju.js";
+import { makeMeets } from "./meet.js";
+import { EXPLAINED } from "./meetwords.js";
 import { KAIJU_NIGHT, kaijuTell, SCENES } from "./kaijuwords.js";
 import { showLenses } from "./lenspage.js";
 import { openLetter, openLog } from "./logpage.js";
@@ -477,6 +479,7 @@ const tell = {
 };
 if (icy) Object.assign(tell, iceTell({ game, say, sounds, view, feel, keep, finish }));
 // Only on the test page so far.
+const meets = testing ? makeMeets(closeUp) : null;
 if (testing) Object.assign(tell, kaijuTell({ game, say, sounds, view, feel, finish, closeUp, tell: { ...tell }, first: (id) => !told.includes(id) && told.push(id) > 0 }));
 
 // ===== Starting and stopping =====
@@ -868,7 +871,7 @@ function hear(dt) {
 let last = 0;
 function frame(now) {
   // A slow frame moves the game on by less, instead of letting a boat jump over a rock.
-  const dt = Math.min(0.05, (now - last) / 1000 || 0), goes = paused ? 0 : feel.move(dt, game.place.size);
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000 || 0)), goes = paused ? 0 : feel.move(dt, game.place.size);
   last = now;
   requestAnimationFrame(frame);
   const way = () => (paused ? 0 : Math.sign([...keys].reduce((sum, key) => sum + MOVES[key][0], 0)));
@@ -896,6 +899,7 @@ function frame(now) {
     const happened = (isAshore() && calm.matches) || !goes ? [] : step(game, game.mode === "sailing" && held ? goes * 4 : goes);
     view.move(game, dt);
     for (const one of happened) happen(one);
+    meets?.look(game);
     for (const boat of game.boats) if (boat.seen && !met.has(boat)) {
       met.add(boat);
       if (boat.docked || game.mode !== "play") continue;
@@ -919,14 +923,14 @@ function start(was) {
   if (from) run = from;
   if (testing) {
     setup = tryPage($("setup"), (choice, again) => {
-      told = again ? ["face", "ship"] : [];
+      told = [...EXPLAINED, ...(again ? ["face", "ship"] : [])];
       setUp(game, choice);
       fitView();
       game.day ? openDay() : goDark(0);
-    });
+    }, meets.show);
     setup.show();
     showTop();
-    closeUp.prepare(...SCENES);
+    meets.prepare();
   } else if (from) goOn();
   else showMenu();
   addEventListener("resize", () => {

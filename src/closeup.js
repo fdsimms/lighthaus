@@ -1,4 +1,4 @@
-// Shows what isn't the game for a moment, over all of it: the keeper and the kaiju looking at each other (stare.js), and somebody who has just turned up (shipintro.js). The night
+// Shows what isn't the game for a moment, over all of it: the keeper and the kaiju looking at each other (stare.js), and somebody who has just turned up (shipintro.js, meet.js). The night
 // waits for as long as it takes. A press skips to the end, which is a card with a name and what it does if there is one, so nobody misses that. Everything in it cuts.
 import { eyesOf } from "./kaijuart.js";
 import { calm } from "./settings.js";
@@ -51,8 +51,11 @@ export function makeCloseUp(sea, main, isPaused) {
     },
     /** A jolt right after a cut, in whole steps of `size`. */
     jolt: (since, much, size = 1) => (calm.matches ? [0, 0] : [Math.sin(since * 90), Math.cos(since * 77)].map((v) => Math.round(v * much * Math.max(0, 1 - since / 0.25)) * size)),
-    /** A part of the game, bigger, with a bar over and under it. `across` is how many of its pixels fit in the shorter side, 0 for all of it, and `low` how far below their eyes the middle is. */
-    look({ who, across, low = 0, at, alert }) {
+    /**
+     * A part of the game, bigger, with a bar over and under it. `who` is the keeper, the kaiju, or anything with an `x` and a `y`. `across` is how many of its pixels fit in the shorter side,
+     * 0 for all of it, `low` how far below their eyes the middle is, and `up` how far over it the ! is, `alert` seconds later.
+     */
+    look({ who, across, low = 0, at, alert, up = 15 }) {
       const { width: w, height: h } = canvas, { place } = game, bar = Math.round(h * (w > h ? 0.11 : 0.15)), tall = h - bar * 2, sharp = sea.width / place.W;
       stage.clear();
       g.save();
@@ -63,13 +66,13 @@ export function makeCloseUp(sea, main, isPaused) {
         g.drawImage(sea, (w - width * k) / 2, top, width * k, height * k);
         return g.restore();
       }
-      const k = (Math.min(w, tall) / across) * (1 + (calm.matches ? 0 : 0.035 * (t - at))), [wide, high] = [w / k, tall / k], [x, y] = who === "keeper" ? [place.tower - 9, place.lamp] : [eyesOf(game).x, eyesOf(game).y];
+      const k = (Math.min(w, tall) / across) * (1 + (calm.matches ? 0 : 0.035 * (t - at))), [wide, high] = [w / k, tall / k], { x, y } = who === "keeper" ? { x: place.tower - 9, y: place.lamp } : who === "kaiju" ? eyesOf(game) : who;
       const left = clamp(x - wide / 2, 0, place.W - wide), top = clamp(y + low - high / 2, 0, place.H - high), [jx, jy] = stage.jolt(t - at, 3, Math.ceil(w / 400));
       g.drawImage(sea, left * sharp, top * sharp, wide * sharp, high * sharp, jx, bar + jy, w, tall);
-      // Over his head, like over a boat that's in trouble.
+      // Like over a boat that's in trouble.
       if (alert && t - at > alert) {
         const hop = calm.matches ? 0 : Math.max(0, 1 - (t - at - alert) / 0.16) * 3;
-        for (const [color, a, b, long, tall] of [["#2a1638", -2, -1, 4, 11], ["#ffd257", -1, 0, 2, 5], ["#ffd257", -1, 7, 2, 2]]) g.fillStyle = color, g.fillRect(jx + (place.tower - 10 + a - left) * k, bar + jy + (place.lamp - 15 + b - hop - top) * k, long * k, tall * k);
+        for (const [color, a, b, long, tall] of [["#2a1638", -2, -1, 4, 11], ["#ffd257", -1, 0, 2, 5], ["#ffd257", -1, 7, 2, 2]]) g.fillStyle = color, g.fillRect(jx + (Math.round(x) - 1 + a - left) * k, bar + jy + (Math.round(y) - up + b - hop - top) * k, long * k, tall * k);
       }
       g.restore();
     },
@@ -134,7 +137,16 @@ export function makeCloseUp(sea, main, isPaused) {
     if (e.type === "pointerdown" || !["Tab", "Escape"].includes(e.key)) e.preventDefault(), e.stopPropagation();
     else return;
     const last = plan.at(-1);
-    if (shown.card ? stage.since >= READS : t >= SKIPS) shown.card || !last.card ? close() : ((t = last.at), paint(), scene.hear(shown, plan));
+    if (shown.card ? stage.since < READS : t < SKIPS) return;
+    if (!shown.card && last.card) return void ((t = last.at), paint(), scene.hear(shown, plan));
+    if (e.type === "pointerdown") swallow();
+    close();
+  }
+  /** The rest of the same tap would press what was under it. */
+  function swallow() {
+    const stop = (e) => (e.preventDefault(), e.stopPropagation());
+    addEventListener("click", stop, { capture: true, once: true });
+    addEventListener("pointerup", () => setTimeout(() => removeEventListener("click", stop, true), 60), { capture: true, once: true });
   }
 
   const has = (one) => one.names.every((name) => pictures[name]);
@@ -148,7 +160,7 @@ export function makeCloseUp(sea, main, isPaused) {
       pictures[name] = null;
       try { pictures[name] = await load(name); } catch { delete pictures[name]; }
     })),
-    /** Answers whether it's there. It isn't when the pictures haven't come yet, and then the night just goes on. */
+    /** Answers whether it's there. It isn't when the pictures haven't come yet, and then the night just goes on. When it's shown `from` nothing, there's no game to look at first. */
     show(one, from, after) {
       if (t >= 0 || !has(one)) return false;
       if (!canvas) {
@@ -157,7 +169,7 @@ export function makeCloseUp(sea, main, isPaused) {
         g = canvas.getContext("2d");
       }
       [t, then, game, scene, end] = [0, after, from, one, 0];
-      plan = [...one.plan(calm.matches), ...(one.card ? [{ card: true, long: Infinity }] : [])].map((each) => ({ ...each, at: (end += each.long) - each.long }));
+      plan = [...one.plan(calm.matches).filter(({ who }) => from || !who), ...(one.card ? [{ card: true, long: Infinity }] : [])].map((each) => ({ ...each, at: (end += each.long) - each.long }));
       if (one.card) plan.at(-1).at = plan.reduce((sum, { long }) => sum + (long === Infinity ? 0 : long), 0);
       fit();
       main.append(canvas);
