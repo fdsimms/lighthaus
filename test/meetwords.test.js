@@ -3,8 +3,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { cardOf, isStillOut, MEETS, whoIsNew } from "../src/meetwords.js";
 import { PEOPLE } from "../src/people.js";
+import { staged } from "../src/staged.js";
 import { placeFor } from "../src/place.js";
-import { newGame, startNight, step } from "../src/sea.js";
+import { newGame, startNight, step, useTool } from "../src/sea.js";
 import { setUp, usual } from "../src/trying.js";
 import { seeded, WINDOWS } from "./player.js";
 
@@ -30,13 +31,29 @@ test("somebody new gets an intro once, when all of them can be seen", () => {
 });
 test("each of them is told from the others, and a boat with something of its own isn't a plain one", () => {
   const game = night(), rock = at({});
-  for (const own of [{ load: { kind: "upgrade" } }, { ferry: true }]) assert.equal(who({ ...game, boats: [at(own)] }), undefined);
+  assert.equal(who({ ...game, boats: [at({ load: "rope" })] }), "load");
+  assert.equal(who({ ...game, boats: [at({ ferry: true })] }), "ferry");
+  assert.equal(who({ ...game, boats: [at({ ferry: true, y: place.horizon + 10 })] }), undefined);
   assert.equal(who({ ...game, boats: [at({ fishing: true })] }), "fishing");
   assert.equal(who({ ...game, pirates: [at({})] }), "pirates");
   for (const [id, { boat }] of Object.entries(PEOPLE)) assert.equal(who({ ...game, [boat ? "boats" : "drift"]: [at({ who: id })] }), id);
   assert.equal(who({ ...game, drift: [at({ who: "cook" })] }), undefined);
   assert.equal(who({ ...game, sirens: { rock, t: 0, lit: 0, gone: 0, nextNote: 0 } }), undefined);
   assert.equal(who({ ...game, sirens: { rock, t: 9, lit: 0, gone: 0, nextNote: 0 } }), "sirens");
+});
+test("the player's own boats get theirs once they're out, and a powder keg isn't a boat", () => {
+  const game = night(), own = (more) => who({ ...game, specials: [at(more)] });
+  for (const kind of ["dynamite", "rescue", "decoy", "lightship"]) assert.equal(own({ kind }), kind);
+  for (const none of [{ kind: "battleship" }, { kind: "dynamite", keg: true }, { kind: "decoy", takenBy: {} }]) assert.equal(own(none), undefined);
+  // The lightship sails out in the evening, and there's enough to look at then.
+  assert.equal(who({ ...game, dusk: 2, specials: [at({ kind: "lightship" })] }), undefined);
+});
+test("everybody can be seen on the test page, in a night of their own", () => {
+  for (const [w, h] of Object.values(WINDOWS)) for (const id of MEETS) {
+    const { game, at: one } = staged(id, placeFor(w, h), seeded(3)) ?? {};
+    assert.ok(one, `${id} ${w}`);
+    assert.ok(cardOf(id, game, one).says.length);
+  }
 });
 test("a sea monster gets its intro while there are only bubbles, and not once it's a friend", () => {
   const game = night(), monster = (t) => ({ ...game, monsters: [at({ t, rise: 4, stay: 3 })] });
@@ -64,12 +81,13 @@ test("nobody gets in the way of the fight, or of the morning", () => {
 });
 test("on nights with everything, all of them turn up", () => {
   const met = new Set();
-  for (const [w, h] of Object.values(WINDOWS)) for (let n = 0; n < 12 && met.size < MEETS.length; n++) {
+  for (const [w, h] of Object.values(WINDOWS)) for (let n = 0; n < 24 && met.size < MEETS.length; n++) {
     const game = newGame(placeFor(w, h), seeded(n + 1));
     const many = n % 2 ? 0 : 2; // One night with every danger, and then one with everybody who can move in.
-    setUp(game, { night: 6, from: "night", dangers: { ...usual(6), monsters: many, pirates: many, sirens: many, squid: many / 2 }, people: many ? {} : Object.fromEntries(Object.keys(PEOPLE).map((id) => [id, "comes"])), ends: "never" });
+    setUp(game, { night: 6, from: "night", has: n % 4 > 1 ? ["dynamite", "rescue", "decoy", "lightship"] : [], dangers: { ...usual(6), monsters: many, pirates: many, sirens: many, squid: many / 2, load: 1, ship: 1 }, people: many ? {} : Object.fromEntries(Object.keys(PEOPLE).map((id) => [id, "comes"])), ends: "never" });
     startNight(game);
     for (let i = 0; i < 60 * 30 && game.mode === "play"; i++) {
+      if (game.tools.boat && i % 90 === 0) useTool(game, "boat");
       step(game, 1 / 30);
       const one = whoIsNew(game, met);
       if (one) met.add(one.who);
@@ -90,12 +108,14 @@ test("a card says what's true of the light there is", () => {
   for (const id of ["boat", "fishing", "monster", "squid", "pirates", "sirens"]) assert.notDeepEqual(cardOf(id, warning), cardOf(id), id);
   assert.deepEqual(cardOf("boat", night()), cardOf("boat"));
   assert.match(cardOf("sirens", Object.assign(night(), { has: { wax: 1 } })).says.join(" "), /can't hear/);
+  assert.match(cardOf("load", null, { load: "rope" }).says[0], /: /);
+  assert.notDeepEqual(cardOf("dynamite", Object.assign(night(), { has: { dynamite: 1, blast: 1 } })), cardOf("dynamite", night()));
   for (const id of MEETS) for (const line of [...cardOf(id).says, ...cardOf(id, warning).says]) assert.ok(line.length < 100 && !/[—·]/.test(line), line);
 });
 test("every picture that's named is there", () => {
-  const read = (name) => readFileSync(new URL(`../src/${name}.js`, import.meta.url), "utf8"), src = read("meet") + read("meetpeople"), sails = JSON.parse(/ SAILS = (.+);/.exec(read("pictures"))[1]), named = [...src.matchAll(/"(meet\/[a-z0-9-]+)"/g)].map(([, name]) => name);
+  const read = (name) => readFileSync(new URL(`../src/${name}.js`, import.meta.url), "utf8"), src = read("meet") + read("meetpeople") + read("meetboats"), sails = JSON.parse(/ SAILS = (.+);/.exec(read("pictures"))[1]), named = [...src.matchAll(/"(meet\/[a-z0-9-]+)"/g)].map(([, name]) => name);
   // The boat has one picture for each color of sail.
   const layered = [...src.matchAll(/layers\("([a-z-]+)"(, sail\(at\))?\)/g)].flatMap(([, name, colors]) => ["back", ...(colors ? sails.map((_, i) => `body${i}`) : ["body"]), "front"].map((part) => `meet/${name}-${part}`));
-  assert.ok(named.length >= 14 && layered.length === 44, `${named.length} ${layered.length}`);
+  assert.ok(named.length >= 14 && layered.length === 62, `${named.length} ${layered.length}`);
   for (const name of [...named, ...layered]) assert.ok(existsSync(new URL(`../${name}.webp`, import.meta.url)), name);
 });

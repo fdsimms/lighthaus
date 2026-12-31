@@ -1,28 +1,33 @@
 // The intros of the people who can move in (people.js, meet.js). They look odd, and they're all nice.
-import { along, bobs, bubbles, dot, drips, float, layers, shine, sings } from "./meetart.js";
+import { along, bobs, bubbles, dot, drips, float, layers, shine, sings, steam } from "./meetart.js";
 import { meetSounds as sounds } from "./meetsounds.js";
 import { calm } from "./settings.js";
 import { twinkle } from "./shipintro.js";
 
-/** Where the strips go: the nine places of what's at the back of the singer's mouth, the crab in the cook's soup with its claws up, and the rest of the carpenter's faces. */
-const SWINGS = { x: 238, y: 215, wide: 56, tall: 59 }, CRAB = { x: 237, y: 196 }, GRINS = { x: 167, y: 124, wide: 205, tall: 191 };
+/** Where the strips go: the singer's face while she sings (twice), the crab in the cook's soup with its claws up, and the rest of the carpenter's faces. */
+const HIGHS = { x: 164, y: 108, wide: 182, tall: 232 }, CRAB = { x: 237, y: 196 }, GRINS = { x: 167, y: 124, wide: 205, tall: 191 };
 
-/** Steam or smoke, from `x` and `y`. */
-function steam(stage, at, x, y, { count = 5, high = 44, side = -26, big = 7, color = "#c8d0e4" } = {}) {
-  if (calm.matches) return;
-  for (let i = 0; i < count; i++) {
-    const age = (stage.since * 0.7 + i / count) % 1, r = 2 + Math.round(age * big), wide = (row) => Math.round(Math.sqrt(r * r - row * row));
-    stage.g.globalAlpha = 0.45 * (1 - age);
-    for (let row = -r; row <= r; row++) stage.dot(at, color, x + age * side + Math.sin(age * 9 + i) * 3 - wide(row), y - age * high + row, wide(row) * 2 + 1);
-    stage.g.globalAlpha = 1;
-  }
-}
 /** A nail that falls from `x` and `y`, turning. */
 function nail(stage, at, x, y, age, nth) {
   if (age < 0 || calm.matches) return;
   const turns = 2.9 - nth * 0.25 + age * (7 + nth * 3), left = x - age * (50 - nth * 45), down = y - 40 * age + 520 * age * age, [a, b] = [Math.cos(turns), Math.sin(turns)];
   for (let i = -14; i <= 14; i++) dot(stage, at, i % 3 ? "#8a90a8" : "#d8deee", left + a * i, down + b * i, 2, 2);
   dot(stage, at, "#e8eef8", left + a * 15 - 3, down + b * 15 - 3, 7, 7);
+}
+
+/** When the singer gets to the note that she holds. */
+const HOLDS = 0.75;
+/** The moon can't take it: cracks that grow from the side that she's on. `far` goes from 0 to 1. */
+const CRACKS = [[[143, 94], [131, 91], [122, 99], [106, 93], [96, 101], [81, 96], [70, 103], [57, 99]], [[122, 99], [117, 112], [120, 118], [114, 126]], [[106, 93], [103, 80], [109, 70], [104, 58], [107, 47]], [[81, 96], [77, 83], [69, 77], [66, 64]], [[96, 101], [92, 115], [85, 118], [82, 126]]];
+function cracks(stage, at, far) {
+  if (far <= 0) return;
+  CRACKS.forEach((line, i) => {
+    const long = (Math.min(1, far) - (i ? 0.12 + i * 0.1 : 0)) / (i ? 0.45 : 0.6) * (line.length - 1);
+    for (let j = 0; j < line.length - 1; j++) for (let k = 0; k < 18 && j + k / 18 < long; k++) {
+      const x = line[j][0] + (line[j + 1][0] - line[j][0]) * k / 18, y = line[j][1] + (line[j + 1][1] - line[j][1]) * k / 18;
+      dot(stage, at, "#fffdf0", x + 1, y + 1, i ? 1 : 2, 1), dot(stage, at, "#1a1c3a", x, y, i ? 1 : 2, i ? 1 : 2);
+    }
+  });
 }
 
 export const PEOPLES = {
@@ -66,7 +71,7 @@ export const PEOPLES = {
     patch(stage) { stage.put({ x: 260, y: 172, tall: 236, across: 230 }, ["meet/pirate-face"], stage.jolt(stage.since, 4)); },
     fine(stage) { shine(stage, stage.put({ x: 292, y: 178, tall: 170, across: 200 }, ["meet/pirate-up-face"]), 322, 158, calm.matches ? 0.18 : stage.since - 0.4); },
     card(stage) {
-      const at = float(stage, { x: 247, y: 158, tall: 262, across: 232 }, "pirate", { y: bobs(stage.since, 3) });
+      const at = float(stage, { x: 216, y: 154, tall: 250, across: 232 }, "pirate", { y: bobs(stage.since, 3) });
       bubbles(stage, at, { from: 170, to: 340, y: 292, high: 18, count: 5 });
       twinkle(stage, at, [370, 262, 100, 66], 36);
     },
@@ -86,19 +91,28 @@ export const PEOPLES = {
     },
     hear: { goggles: sounds.goggles, card: sounds.balloonist },
   },
+  // A great beauty who's sure of herself, sings louder than anyone, and never hits a note (the owner's idea, 31 December 2026).
+  // It's in how sure she is, and what it does to the moon. What was in her throat was "way too gross".
   singer: {
-    look: { across: 58, low: -6, tall: 20, speck: 11 }, names: () => ["meet/singer-face", "meet/singer-uvula", ...layers("singer")],
-    cuts: [["sings", 2.4]],
+    look: { across: 58, low: -6, tall: 20, speck: 11 }, names: () => ["meet/singer-face", "meet/singer-sings", ...layers("singer")],
+    cuts: [["poses", 1.4], ["sings", 2.6]],
+    /** `nth` is 0 when she smiles, 1 when she sings, and 2 when she sings even louder. */
+    face: (stage, nth, jolt, x = 262) => stage.put({ x, y: 172, tall: 240, across: 230 }, ["meet/singer-face", ...(nth ? [{ name: "meet/singer-sings", x: HIGHS.x, y: HIGHS.y, part: [(nth - 1) * HIGHS.wide, 0, HIGHS.wide, HIGHS.tall] }] : [])], jolt),
+    poses(stage) {
+      const at = this.face(stage, 0, stage.jolt(stage.since, 3));
+      shine(stage, at, 176, 247, calm.matches ? 0.18 : stage.since - 0.5);
+    },
+    // From where she holds her note, you can see the moon too.
     sings(stage) {
-      // It swings like a bell, a little faster and faster.
-      const { since } = stage, swings = calm.matches ? 0.25 : since * 1.3 + Math.max(0, since - 0.6) * 1.2, nth = Math.round(Math.abs(((swings * 2 + 0.5) % 2) - 1) * 8), { x, y, wide, tall } = SWINGS, at = stage.put({ x: 264, y: 178, tall: 236, across: 230 }, ["meet/singer-face", { name: "meet/singer-uvula", x, y, part: [nth * wide, 0, wide, tall] }]);
-      sings(stage, at, 262, 250, { far: 220 });
+      const { since } = stage, holds = calm.matches || since > HOLDS, at = this.face(stage, holds ? 2 : 1, calm.matches || !holds ? undefined : [0, Math.round(Math.sin(since * 34))], holds ? 218 : 262);
+      cracks(stage, at, calm.matches ? 1 : (since - HOLDS - 0.25) / 1.1);
+      sings(stage, at, 262, 258, { far: 250, near: 90, count: 18, sides: true });
     },
     card(stage) {
       const y = bobs(stage.since), at = float(stage, { x: 258, y: 160, tall: 272, across: 232 }, "singer", { y });
-      sings(stage, at, 290, 150 + y, { count: 7, far: 150, size: 1, near: 60 });
+      sings(stage, at, 288, 138 + y, { count: 8, far: 150, size: 1, near: 60 });
       twinkle(stage, at, [60, 262, 100, 66], 36);
     },
-    hear: { sings: sounds.solo, card: sounds.singer },
+    hear: { poses: sounds.poses, sings: sounds.solo, card: sounds.singer },
   },
 };

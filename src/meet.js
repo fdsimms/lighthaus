@@ -2,7 +2,8 @@
 // challenger appeared!' sort of vibe"). First the little thing in the game, with a ! over it. Then a close-up that takes it far too seriously. Then a card that says what it does. Then the
 // little one again, with its name over it, which stays there for a moment in the night (nametag.js).
 // They were all built as models, like the battleship, and there's a picture of each in meet/. Only on the test page so far.
-import { along, bobs, bubbles, clamp, float, fly, glow, layers, shine, sings, spray } from "./meetart.js";
+import { along, bobs, bubbles, clamp, float, fly, glow, layers, shine, sings, spray, steam } from "./meetart.js";
+import { CRAFTS } from "./meetboats.js";
 import { PEOPLES } from "./meetpeople.js";
 import { meetSounds as sounds } from "./meetsounds.js";
 import { cardOf, isStillOut, MEETS, whoIsNew } from "./meetwords.js";
@@ -48,13 +49,7 @@ const ACTS = {
     card(stage) {
       const at = float(stage, { x: along(stage, stage.wide ? 263 : 330, 246, 263), y: 158, tall: 262, across: 232 }, "fishing", { y: bobs(stage.since) });
       twinkle(stage, at, [340, 250, 100, 70], 36);
-      // What comes out of its funnel.
-      if (!calm.matches) for (let i = 0; i < 4; i++) {
-        const age = (stage.since * 0.8 + i / 4) % 1, r = 2 + Math.round(age * 7);
-        stage.g.globalAlpha = 0.5 * (1 - age);
-        for (let row = -r; row <= r; row++) stage.dot(at, "#c8d0e4", 274 - age * 26 - Math.round(Math.sqrt(r * r - row * row)), 104 - age * 44 + row, Math.round(Math.sqrt(r * r - row * row)) * 2 + 1);
-        stage.g.globalAlpha = 1;
-      }
+      steam(stage, at, 274, 104, { count: 4 });
     },
     hear: { fish: sounds.fish, card: sounds.trawler },
   },
@@ -132,6 +127,7 @@ const ACTS = {
     hear: { looks: sounds.beauty, blinks: sounds.cat, sings: sounds.aria, card: sounds.sirens },
   },
   ...PEOPLES,
+  ...CRAFTS,
 };
 
 /** How far over them a name goes: just over their heads, and over the ! that a boat in danger has. */
@@ -141,7 +137,7 @@ const above = (who, game, at) => (ACTS[who].look.speck && isFarOut(game.place, a
 function sceneOf(who, game, at) {
   const act = ACTS[who], up = game && at ? above(who, game, at) : 0;
   return {
-    names: act.names(at), card: cardOf(who, game), back: at && { who: at, ...act.look, up, long: 1.4 },
+    names: act.names(at), card: cardOf(who, game, at), back: at && { who: at, ...act.look, up, long: 1.4 },
     plan: () => [...(at ? [{ who: at, ...act.look, up: up + 10, long: 1.05, alert: at.warn ? 0 : 0.3 }] : []), ...act.cuts.map(([shot, long]) => ({ shot, long }))],
     paint: (stage, one) => (one.who ? stage.look(one) : act[one.shot ?? "card"](stage, at)),
     hear: (one) => (one.name ? sounds.back() : one.who ? others.spots() : act.hear[one.shot ?? "card"]?.(one.long)),
