@@ -4,6 +4,7 @@
 // `npm run odds -- lenses` how far whole runs get with each lens, `npm run odds -- veils` what fog on the rocks does,
 // `npm run odds -- loads` what the boat with an upgrade does to whole runs, and which boat to bring in first,
 // `npm run odds -- prizes` what it does that a worse night brings something,
+// `npm run odds -- dinners` what supplies that are oil do to whole runs, and each of the cook's dinners (dinners.js),
 // and `npm run odds -- ruin` about the ruined lighthouse: what each broken thing does to a night, and how far one run after the other gets while it's repaired.
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -81,6 +82,14 @@ else if (what === "upgrades") {
     return [called, { "Sailed home": share(runs.filter((g) => g.homes).length), "Over by night 4": share(runs.filter((g) => !g.homes && g.night < 5).length), "Usual night": (runs.reduce((sum, g) => sum + g.night, 0) / RUNS).toFixed(1), "Upgrades": (runs.reduce((sum, g) => sum + Object.keys(g.has).length, 0) / RUNS).toFixed(1) }];
   }));
   console.log(`\nWhole runs with the boat with an upgrade, by a player more like a person, ${name}`);
+  console.table(table);
+} else if (what === "dinners") {
+  const RUNS = 160, share = (n) => `${Math.round((100 * n) / RUNS)}%`, oily = true;
+  const table = Object.fromEntries([["As in the game, with soup", {}], ["Oil, and he makes nothing", { oily, cooks: "nothing" }], ["Always coffee", { oily, cooks: "coffee" }], ["Always pie", { oily, cooks: "pie" }], ["Always stew", { oily, cooks: "stew" }], ["Whichever fits the night", { oily }]].map(([called, how]) => {
+    const runs = Array.from({ length: RUNS }, (_, i) => playRun({ size: WINDOWS[name], seed: i + 1, sails: true, people: ["cook"], ...how }));
+    return [called, { "Sailed home": share(runs.filter((g) => g.homes).length), "Over by night 4": share(runs.filter((g) => !g.homes && g.night < 5).length), "Usual night": (runs.reduce((sum, g) => sum + g.night, 0) / RUNS).toFixed(1) }];
+  }));
+  console.log(`\nWhole runs with the cook there, with supplies and with oil, by a player more like a person, ${name}`);
   console.table(table);
 } else if (what === "prizes") {
   const RUNS = 100, share = (n) => `${Math.round((100 * n) / RUNS)}%`, found = Object.keys(UPGRADES).filter((id) => UPGRADES[id].hidden);

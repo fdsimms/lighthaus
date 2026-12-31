@@ -55,6 +55,7 @@ export const TOOL_WORDS = {
   rope: { name: "Rope", does: "Throw a rope to the closest boat, and pull it in", did: "You're pulling the closest boat in.", couldnt: "There's no boat to throw the rope to." },
   bell: { name: "Bell", does: "Ring the bell, and every ship stops for 5 seconds", did: "Every ship stops for 5 seconds. Boats can still turn.", couldnt: "There's no boat to hear the bell." },
   boat: { name: "Boat", does: "Sends out your next boat." }, // which one that is, OWN_BOATS says
+  stew: { name: "Stew", does: "Pour leftovers into the sea where your light is, and a sea monster comes up there", couldnt: "There's no room for a sea monster there. Shine your light on open water, then press Stew." }, // what it did, `pouredOut` says (oilwords.js)
 };
 /** The player's own boats. The button is for the one that goes out next. */
 export const OWN_BOATS = {

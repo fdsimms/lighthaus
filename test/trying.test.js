@@ -30,7 +30,7 @@ function met(choice, nights = 6) {
       for (const kind of ["monsters", "pirates"]) if (g[kind].length) all.add(kind);
       if (g.sirens) all.add("sirens");
       if (g.boats.some((b) => b.ferry)) all.add("ship");
-      if (g.boats.some((b) => b.load)) all.add("load");
+      for (const { load } of g.boats) if (load) all.add(load === "food" ? "food" : "load");
       if (g.kaiju) all.add("kaiju");
     }
     // Somebody who takes no notice of the kaiju loses the fight (kaiju.test.js is about the ones who do).
@@ -41,9 +41,10 @@ function met(choice, nights = 6) {
 
 test("a danger that's picked comes on any night, and one that isn't never does", () => {
   for (const id of Object.keys(none)) for (const night of [1, 9]) {
-    const came = met({ night, dangers: { ...none, [id]: 2 } });
+    // Food only comes when supplies are oil (dinners.js).
+    const came = met({ night, dangers: { ...none, [id]: 2 }, ends: id === "food" ? "oil" : "never" });
     assert.deepEqual([...came].filter((other) => other !== id), [], `${id}, night ${night}`);
-    if (night === 9 || ["fish", "wind", "fog", "veils", "ship", "load", "kaiju"].includes(id)) assert.ok(came.has(id), `${id}, night ${night}`);
+    if (night === 9 || ["fish", "wind", "fog", "veils", "ship", "load", "food", "kaiju"].includes(id)) assert.ok(came.has(id), `${id}, night ${night}`);
   }
 });
 
@@ -53,11 +54,11 @@ test("the usual dangers of a night are the ones a run has then", () => {
 
 test("it only ends when supplies run out if that's picked", () => {
   const g = newGame(placeFor(...WINDOWS.computer), seeded(3));
-  for (const ends of ["never", "supplies"]) {
+  for (const ends of ["never", "supplies", "oil"]) {
     setUp(g, { night: 9, dangers: usual(9), ends });
     startNight(g);
     while (g.mode === "play" && g.clock < 200) step(g, 1 / 30);
-    assert.equal(g.mode, ends === "supplies" ? "over" : "ashore");
+    assert.equal(g.mode, ends === "never" ? "ashore" : "over");
     assert.equal(g.supplies === null, ends === "never");
   }
 });
@@ -66,7 +67,7 @@ test("a choice from another version of the game is made into one that works", ()
   assert.deepEqual(cleaned({ night: 99, dangers: { fog: 7 }, has: ["gone", "bell"] }), { night: TRY_NIGHTS, dangers: usual(TRY_NIGHTS), has: ["bell"], people: nobody, ends: "never", from: "night", cleared: 0, broken: [], lens: "clear" });
   assert.deepEqual([{ broken: ["dock", "gone"] }, { broken: ["dock"], ruined: false }].map((one) => cleaned(one).broken), [["dock"], []]);
   assert.deepEqual([["blast"], ["kegs"], []].map((has) => cleaned({ has, cleared: 5 })).map((c) => [c.has, c.cleared]), [[["blast", "dynamite"], 5], [["kegs", "dynamite"], 0], [[], 0]], "a part brings the boat it goes with, and rocks are only gone with a big blast");
-  assert.deepEqual([true, false, "supplies"].map((ends) => cleaned({ ends }).ends), ["never", "never", "supplies"]);
+  assert.deepEqual([true, false, "supplies", "oil"].map((ends) => cleaned({ ends }).ends), ["never", "never", "supplies", "oil"]);
   assert.deepEqual(cleaned(undefined).night, 1);
   const g = newGame(placeFor(...WINDOWS.computer), seeded(1));
   setUp(g, { night: 2, has: Object.keys(UPGRADES), ends: "supplies" });

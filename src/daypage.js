@@ -8,7 +8,8 @@ import { BITES, makeDayView } from "./dayview.js";
 import { boardOf, cameOf, DO, DOING, FOUND_LETTERS, PRIZES, SHORT, stillNeeds, talkOn, THINGS } from "./daywords.js";
 import { FOLK, lineUp, nameOf, offerOf } from "./peoplewords.js";
 import { closestOnPath, onPath, paceOf, pathLength } from "./island.js";
-import { DANGER_ICONS, ICONS, UPGRADE_ICONS } from "./pictures.js";
+import { dinnerFor, menuOf, menuWords, stockWords } from "./oilwords.js";
+import { DANGER_ICONS, DINNER_ICONS, stockIcon, UPGRADE_ICONS } from "./pictures.js";
 import { price, RUIN } from "./ruin.js";
 import { cantRepair } from "./ruinwords.js";
 import { UPGRADES } from "./upgrades.js";
@@ -58,7 +59,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
   }
   /** Once tonight's forecast is picked, or when there is none. `prize` is what it brought (prizes.js). */
   function ready(prize = null) {
-    say(mustPick(game) ? PICK_FIRST : prize ? PRIZES[prize.kind].got(game, prize) : isOver(game) ? "The sun is going down." : game.night === 2 ? `Get ready for tonight.\nYou can do ${game.day.left} things before dark.` : game.day.guest && !game.day.done.camp ? "A rescued sailor is at the camp.\nAsk him for help." : `You can do ${game.day.left} things before dark.`);
+    say(mustPick(game) ? PICK_FIRST : prize ? PRIZES[prize.kind].got(game, prize) : isOver(game) ? "The sun is going down." : game.night === 2 ? `Get ready for tonight.\nYou can do ${game.day.left} things before dark.` : game.day.guest && !game.day.done.camp ? "A rescued sailor is at the camp.\nAsk him for help." : game.oily && atCamp(game).includes("cook") && canHelp(game, "cook") ? dinnerFor(game) : `You can do ${game.day.left} things before dark.`);
     look();
     if (game.newcomers.length) welcome();
   }
@@ -100,7 +101,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     changed();
     const now = boardOf(game), was = Object.fromEntries(board.map(({ id, sorted }) => [id, sorted]));
     $("tonight").hidden = !now.length;
-    $("dangers").innerHTML = now.map(({ id, sorted, words }) => `<li class="${sorted ? `sorted${was[id] === false ? " new" : ""}` : ""}">${DANGER_ICONS[id] ?? icons[id]}<span>${words}</span></li>`).join("");
+    $("dangers").innerHTML = now.map(({ id, sorted, words }) => `<li class="${sorted ? `sorted${was[id] === false ? " new" : ""}` : ""}">${DANGER_ICONS[id] ?? DINNER_ICONS[id] ?? icons[id]}<span>${words}</span></li>`).join("");
     board = now;
     boardGoes();
     choices();
@@ -113,7 +114,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
   // It can get taller after that, once its letters are there.
   if (window.ResizeObserver) for (const id of ["top", "tonight"]) new ResizeObserver(() => s && place && boardGoes()).observe($(id));
   function show(html, taps = {}) {
-    bar.innerHTML = html;
+    bar.innerHTML = stockWords(game, html);
     for (const button of bar.querySelectorAll("[data-do]")) button.onclick = () => taps[button.dataset.do]?.(button.dataset.what);
     wordsGo();
     if (byKey) bar.querySelector(".big, .make:not(:disabled)")?.focus({ preventScroll: true });
@@ -177,8 +178,20 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
       ask(who) {
         if (who === "sailor") return begin("camp");
         if (!canHelp(game, who)) return;
+        if (who === "cook" && game.oily) return openMenu();
         greet(who);
         finish(() => askFor(game, who));
+      },
+    });
+  }
+  /** What the cook could make tonight (dinners.js). */
+  function openMenu() {
+    sounds.latch();
+    show(`<div class="makes few"><div class="head"><h2>What should he cook?</h2>${NOT_NOW}<p>${menuWords(game)}</p></div>${menuOf(game).map(({ id, name, does, can, why }) => choice("cook", id, DINNER_ICONS[id], name, why ? `${does}<em>${why}</em>` : does, can && "Cook")).join("")}</div>`, {
+      not: openCamp,
+      cook(dinner) {
+        greet("cook");
+        finish(() => askFor(game, "cook", dinner));
       },
     });
   }
@@ -213,7 +226,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     sounds.latch();
     say("");
     const all = brokenAt(game, id), can = all.filter((one) => canRepair(game, one)), ease = canEase(game, id), cost = price(game);
-    const costs = `<span class="cost" role="img" aria-label="${cost} supplies">${ICONS.crate}${cost}</span>`;
+    const costs = `<span class="cost" role="img" aria-label="${cost} supplies">${stockIcon(game)}${cost}</span>`;
     show(`<div class="makes few${(all.length + (ease ? 1 : 0)) % 2 ? "" : " two"}"><div class="head more"><h2>${ease ? "What now?" : can.length ? "Repair something" : "You can't repair these yet"}</h2>${early}${NOT_NOW}</div>${ease ? choice("start", id, icons[id], DO[id].name, DO[id].does(game), DO[id].go) : ""}${[...can, ...all.filter((one) => !can.includes(one))].map((one) => choice("repair", one, wrecks[one], RUIN[one].name, can.includes(one) ? RUIN[one].does : `${RUIN[one].does}<em>${cantRepair(game, cost)}</em>`, can.includes(one) && "Repair", costs)).join("")}</div>`, {
       not: choices, night: leave, start: () => begin(id),
       repair(one) {

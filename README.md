@@ -44,7 +44,7 @@ found, the people who live on the island, your longest run and how many times yo
 The keeper's log counts what you've done in every run, and has 23 feats to go for. Some of them are worth another coat for the keeper or another color for the lighthouse. None of them makes a
 night any easier.
 
-`test.html` is for trying things out. "Start the fight" is a fight with a kaiju that swims around, closer and closer to the lighthouse. A battleship comes to help: lead it into the ring around the kaiju with your light, and keep it there until its guns have locked on and fire. It takes six hits. For any other night, pick a night, how much of each danger there is, any upgrades and boats, and who lives on the island or is out there, and play that night, or the day before it. Nothing ends it early, or you can go on from there until your supplies run out, as in the game. Two upgrades are only there so far, to find out whether they make a night play another way: a giant lamp that eats oil, and boats that bring twice as much and are slow to turn. So are two parts for the dynamite boat. One gets you a powder keg from every pirate ship you wreck, and the other makes a blast so big that it
+`test.html` is for trying things out. "Start an oil run" is a run where supplies are oil, so running out means that the light goes out. The cook makes one dinner a day out of food that boats bring, and you pick which: strong coffee, burnt pie or fish stew. "Start the fight" is a fight with a kaiju that swims around, closer and closer to the lighthouse. A battleship comes to help: lead it into the ring around the kaiju with your light, and keep it there until its guns have locked on and fire. It takes six hits. For any other night, pick a night, how much of each danger there is, any upgrades and boats, and who lives on the island or is out there, and play that night, or the day before it. Nothing ends it early, or you can go on from there until your supplies run out, as in the game. Two upgrades are only there so far, to find out whether they make a night play another way: a giant lamp that eats oil, and boats that bring twice as much and are slow to turn. So are two parts for the dynamite boat. One gets you a powder keg from every pirate ship you wreck, and the other makes a blast so big that it
 takes everything around it along, but with fewer rocks more pirates come. "Start a dynamite run" gives you the boat and lets the shed offer both. It doesn't touch what's kept from the game.
 
 
@@ -79,6 +79,7 @@ npm run odds -- upgrades   # what each upgrade is worth
 npm run odds -- runs       # which night whole runs end on
 npm run odds -- forecasts  # what more or less of each danger does to a night
 npm run odds -- prizes     # what it does to whole runs that a worse night brings something
+npm run odds -- dinners    # whole runs where supplies are oil, with each of the cook's dinners
 npm run odds -- ice        # the nights on the icy sea
 npm run odds -- lenses     # how whole runs go with each lens
 npm run odds -- veils      # what fog on the rocks does, with and without minding what the light shows
@@ -112,6 +113,8 @@ npm run odds -- ruin       # what each broken thing does in the ruined lighthous
 | `src/forecasts.js` | The two forecasts before a night. What more or none of each danger means is in `sea.js` |
 | `src/prizes.js` | What a worse night brings: supplies, parts or time |
 | `src/supplies.js` | The supplies that boats bring and nights use, and when a run is lost |
+| `src/dinners.js` | The cook's three dinners, and the food for them, when supplies are oil. Only on `test.html` so far |
+| `src/oilwords.js`, `src/dinnerart.js` | What's said about oil and dinners, and how they look at night |
 | `src/trying.js` | What a night that was set up on `test.html` does to the game |
 | `src/trypage.js` | What there is to pick there |
 | `src/lens.js` | The lenses to pick from before a run |

@@ -1,5 +1,6 @@
 // Who gets an intro (meet.js) the first time that they turn up, and what the card at the end of it says. That's where it's explained what they do (the owner's idea, 31 December 2026).
 import { COOKED } from "./day.js";
+import { COOKS_DINNER, inOil } from "./oilwords.js";
 import { isFighting } from "./kaiju.js";
 import { isWarning } from "./lens.js";
 import { LANTERNS, singing } from "./sea.js";
@@ -48,4 +49,8 @@ const CARDS = {
   singer: () => ({ name: "Singer", says: ["She's louder than any siren.", "Bring her boat in, and she'll live on your island.", "By day you can ask her to sing from the rocks, and then only boats close to the sirens hear them."] }),
 };
 export const MEETS = Object.keys(CARDS);
-export const cardOf = (who, game = null) => CARDS[who](!!game && isWarning(game), !!game && has(game, "wax"));
+export function cardOf(who, game = null) {
+  const card = CARDS[who](!!game && isWarning(game), !!game && has(game, "wax"));
+  if (!game?.oily) return card;
+  return { ...card, says: who === "cook" ? [...card.says.slice(0, -1), COOKS_DINNER] : card.says.map(inOil) };
+}

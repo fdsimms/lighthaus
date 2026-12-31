@@ -2,6 +2,8 @@
 import { DARK } from "./brush.js";
 import { blowing, drawFlag, drawGrass, drawLaundry, drawSmoke } from "./breeze.js";
 import { daylightFor } from "./daylight.js";
+import { drawCans, drawPie, drawScraps, drawSick, drawSteam } from "./dinnerart.js";
+import { SMELL } from "./dinners.js";
 import { boarded, CRACK, drips } from "./decay.js";
 import { LEAVING, shipIsIn } from "./home.js";
 import { copyRow, fine, fineBox, finePaper, readyFor, setSteps } from "./fine.js";
@@ -301,7 +303,7 @@ export function makeView(canvas, icy = false) {
 
   /** Sailors holding on to a ring, waving. They blink when there isn't much time left. */
   function drawSailors(p, game, { x, y, crews, t }, isLit) {
-    const { clock } = game;
+    const { clock } = game, floats = floatsOf(game);
     if (ADRIFT - t < 7 && Math.sin(clock * 9) > 0.35) return;
     const many = Math.min(3, crews + 1), at = fine(x - many * 3), water = fine(y + Math.sin(clock * 2 + x) * 0.8);
     for (let i = 0; i < many; i++) {
@@ -312,9 +314,11 @@ export function makeView(canvas, icy = false) {
       p.fillStyle = isLit ? "#5a3a30" : "#3a2a3a";
       p.fillRect(hx, water - 5, 3, 1);
     }
-    drawRing(p, at, water, many, isLit);
+    floats(p, at, water, many, isLit);
   }
 
+  /** What they're holding on to: a ring, or what was on their boat when supplies are oil. */
+  const floatsOf = ({ oily }) => (oily ? drawCans : drawRing);
   /** Every other part of it is white. */
   function drawRing(p, at, water, many, isLit) {
     for (let i = 0; i < many * 3; i++) {
@@ -364,7 +368,7 @@ export function makeView(canvas, icy = false) {
   /** The boat throws a rope, pulls them over to its side, and they jump up onto it one after the other. */
   function drawBoarding(p, game, one, isLit) {
     if (one.who) return drawFetched(p, game, one, isLit);
-    const { clock } = game, { x, y, crews, boat, t } = one;
+    const { clock } = game, { x, y, crews, boat, t } = one, floats = floatsOf(game);
     const many = Math.min(3, crews + 1), side = x < boat.x ? -1 : 1, thrown = calm.matches ? 1 : ease(t, 0, 0.25), pulled = calm.matches ? 0 : ease(t, 0.25, 0.8);
     const cx = x + (boat.x + side * 13 - x) * pulled, water = fine(y + (boat.y + 3 - y) * pulled + Math.sin(clock * 2 + x) * 0.8), at = fine(cx - many * 3), { x: middle, y: deck } = deckOf(game, boat, isLit);
     const gone = ease(t, BOARDING - (calm.matches ? 1.4 : 0.4), BOARDING);
@@ -375,7 +379,7 @@ export function makeView(canvas, icy = false) {
       p.fillRect(fine(rx), fine(ry), 1, 1);
     }
     p.globalAlpha = 1 - gone;
-    drawRing(p, at, water, many, isLit);
+    floats(p, at, water, many, isLit);
     p.globalAlpha = 1;
     for (let i = 0; i < many; i++) {
       const from = at + i * 6 + 1, to = middle + SEATS[i], jump = calm.matches ? 0 : ease(t, 0.75 + i * 0.25, 1.15 + i * 0.25);
@@ -396,7 +400,8 @@ export function makeView(canvas, icy = false) {
   }
 
   /** They let go and slip under one after the other, an arm last. The ring floats on without them, and drifts out of sight. */
-  function drawDrowning(p, { clock }, { x, y, crews, t }, isLit) {
+  function drawDrowning(p, { clock, oily }, { x, y, crews, t }, isLit) {
+    const floats = floatsOf({ oily });
     const many = Math.min(3, crews + 1), at = fine(x - many * 3), water = fine(y + Math.sin(clock * 2 + x) * 0.8);
     p.globalAlpha = 1 - (calm.matches ? ease(t, 0, UNDER) : ease(t, UNDER - 0.7, UNDER));
     for (let i = 0; i < many; i++) {
@@ -412,7 +417,7 @@ export function makeView(canvas, icy = false) {
       p.fillStyle = isLit ? "#dff1ff" : "#a9c4ee";
       for (let k = 0; k < 3; k++) if ((since * 3 + k / 3) % 1 < 0.6) p.fillRect(hx + ((k * 2 + Math.floor(since * 3)) % 4), water - 3 - k, 1, 1);
     }
-    drawRing(p, at, water, many, isLit);
+    floats(p, at, water, many, isLit);
     p.globalAlpha = 1;
   }
 
@@ -514,6 +519,8 @@ export function makeView(canvas, icy = false) {
         if (t < 0.7) p.fillRect(x + (w >> 1) + Math.round(side * (4 + t * 11)), y + h - 5 - Math.round(Math.sin((t / 0.7) * Math.PI) * 6), 1, 1);
       }
     }
+    if (game.eased.coffee && !boat.kind && !boat.pirates && !boat.docked && w > 9) drawSteam(p, game.clock, x + (w >> 1) - (boat.left ? -3 : 3), y + h - 6, boat.rocking);
+    if (boat.sick > 0) drawSick(p, game.clock, x + (w >> 1), y + 6, boat);
     if (boat.ferry) drawOnShip(p, game, boat, isLit, { x, y, w });
     p.globalAlpha = 1;
     if (boat.kind === "dynamite") {
@@ -1025,6 +1032,12 @@ export function makeView(canvas, icy = false) {
     }
     drawReach(game.place, dock, DOCK_LAMP);
   }
+  /** The burnt pie on the dock, and how far away pirates can smell it (dinners.js). */
+  function drawSmell({ place, clock, dusk }) {
+    drawPie(g, place, clock);
+    g.fillStyle = "#e8a27c";
+    if (!dusk) drawReach(place, place.dock, SMELL, 0.55, 1, 2);
+  }
   /** A ring of dots as far as a lamp shines, or dynamite or guns reach. `much` of it is drawn, from the top on, and `tall` is how thick the dots are. */
   function drawReach(place, at, far, bright = 0.5, much = 1, tall = 1) {
     g.globalAlpha = bright;
@@ -1161,6 +1174,7 @@ export function makeView(canvas, icy = false) {
     }
     if (dawn < 1 && !evening) drawFog(g, game);
     if (glow > 0.02) drawLight(game);
+    for (const m of game.monsters) if (m.eats) drawScraps(g, m, clock);
     for (const m of game.monsters) drawBubbles(m, game.tamed, stays);
     if (game.kaiju && !evening) {
       if (game.kaiju.blow) drawBubbles(game.kaiju.blow, false);
@@ -1176,6 +1190,7 @@ export function makeView(canvas, icy = false) {
     drawLand(game, day);
     drawLamp(game, day);
     if (!evening && !dawn) drawDockLamp(game);
+    if (game.eased.pie && !dawn) drawSmell(game);
     if (!evening && !dawn) drawLightship(game);
     if (!evening && !dawn) drawLed(game);
     drawWayIn(game, clock);
