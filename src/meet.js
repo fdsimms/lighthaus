@@ -24,8 +24,8 @@ const SINGS = { x: 159, y: 114, wide: 208, tall: 226 };
 /** The same on her card, where she sings too (the owner's point, 31 December 2026: the notes came out of a closed mouth). First the one for when she takes a breath, then the one for the loud notes. */
 const MOUTHS = { x: 229, y: 122, wide: 48, tall: 55 };
 
-/** What moves on the whale's face: the squid's arm that hangs out of her mouth, on its way in, and her eye, when she looks at it and when she blinks. Then her eyelids from close up. */
-const ARM = { name: "meet/whale-arm", x: 232, y: 203, wide: 78, tall: 130 }, LOOKS = { name: "meet/whale-looks", x: 53, y: 180, wide: 56, tall: 56 }, LIDS = { name: "meet/whale-lids", x: 108, y: 110, wide: 184, tall: 189 };
+/** What moves on the whale's face: her mouth with the squid's arm in it, which she chews on and sucks in until it's shut, and her eye, when she looks at it and when she blinks. Then her eyelids from close up. */
+const ARM = { name: "meet/whale-arm", x: 126, y: 217, wide: 248, tall: 107 }, LOOKS = { name: "meet/whale-looks", x: 58, y: 181, wide: 50, tall: 36 }, LIDS = { name: "meet/whale-lids", x: 108, y: 110, wide: 184, tall: 189 };
 /** One picture of a strip like that, where it belongs. */
 const nth = ({ name, x, y, wide, tall }, i) => ({ name, x, y, part: [i * wide, 0, wide, tall] });
 
@@ -95,7 +95,7 @@ const ACTS = {
     look: { across: 66, low: -4, tall: 9, speck: 6 }, names: () => ["meet/whale-shut", "meet/whale-lids", "meet/whale-face", "meet/whale-arm", "meet/whale-looks", ...layers("whale")],
     cuts: [["sleeps", 1.1], ["wakes", 0.8], ["hangs", 1.15], ["slurps", 1.4]],
     eye: (stage, lids) => stage.put({ x: 212, y: 178, tall: 236, across: 226 }, ["meet/whale-shut", ...(lids === null ? [] : [nth(LIDS, lids)])], stage.jolt(stage.since, 2)),
-    /** `arm` is which of the pictures of it, or null for all of it hanging still, and `looks` the same for her eye. Both are in it on a phone that's upright, too. */
+    /** `arm` is which of the pictures of her mouth, or null for all of it hanging still, and `looks` the same for her eye. Both are in it on a phone that's upright, too. */
     face: (stage, arm, looks, jolt) => stage.put({ x: stage.wide ? 250 : 181, y: 214, tall: 236, across: 228 }, ["meet/whale-face", ...(arm === null ? [] : [nth(ARM, arm)]), ...(looks === null ? [] : [nth(LOOKS, looks)])], jolt),
     sleeps(stage) { this.eye(stage, null); },
     wakes(stage) { this.eye(stage, stage.since < 0.12 || (stage.since > 0.5 && stage.since < 0.6) ? 0 : 1); },
