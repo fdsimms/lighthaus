@@ -11,6 +11,7 @@ import { whereFoggy } from "./veil.js";
 import { drawWhale } from "./whales.js";
 import { CLIMB, isAt, onPath } from "./island.js";
 import { isLitUp } from "./kaiju.js";
+import { drawWay } from "./kaijuway.js";
 import { drawAim, drawGuns, drawKaiju, drawShells, drawTail, kickOf, sculptNext } from "./kaijuart.js";
 import { goBy, pace } from "./pace.js";
 import { adriftOn, blinded, boatPicture, cargoes, catches, isFarOut, keeperOf, leaping, bigMonster, monster, notes, paper, rockPicture, siren, sizeOf } from "./pictures.js";
@@ -1170,6 +1171,7 @@ export function makeView(canvas, icy = false) {
     for (const m of game.monsters) drawBubbles(m, game.tamed, stays);
     if (game.kaiju && !evening) {
       if (game.kaiju.blow) drawBubbles(game.kaiju.blow, false);
+      drawWay(g, game);
       drawAim(g, game, (...more) => drawReach(place, ...more));
       for (const own of game.specials) if (own.kind === "battleship" && !own.sunk && !own.comes) drawGuns(g, game, own);
       drawShells(g, game);

@@ -17,6 +17,10 @@ function nail(stage, at, x, y, age, nth) {
 
 /** When the singer gets to the note that she holds. */
 const HOLDS = 0.75;
+/** The light in her eye, in `pirate-up-face`. The twinkle belongs right there (the owner's point, 31 December 2026), and not beside it. */
+const EYE = [294, 157];
+/** When her hammer comes down, in seconds. Her sound has the same ones (`winks`, meetsounds.js). */
+const BLOWS = [0, 0.42, 0.84];
 /** The moon can't take it: cracks that grow from the side that she's on. `far` goes from 0 to 1. */
 const CRACKS = [[[143, 94], [131, 91], [122, 99], [106, 93], [96, 101], [81, 96], [70, 103], [57, 99]], [[122, 99], [117, 112], [120, 118], [114, 126]], [[106, 93], [103, 80], [109, 70], [104, 58], [107, 47]], [[81, 96], [77, 83], [69, 77], [66, 64]], [[96, 101], [92, 115], [85, 118], [82, 126]]];
 function cracks(stage, at, far) {
@@ -41,8 +45,8 @@ export const PEOPLES = {
       steam(stage, at, 262, 268, { high: 70 });
     },
     card(stage) {
-      const y = bobs(stage.since), at = float(stage, { x: along(stage, 330, 262, 262), y: 158, tall: 262, across: 232 }, "cook", { y });
-      steam(stage, at, 196, 74 + y);
+      const y = bobs(stage.since), at = float(stage, { x: along(stage, 360, 303, 284), y: 162, tall: 262, across: stage.wide ? 266 : 252 }, "cook", { y });
+      steam(stage, at, 193, 78 + y);
       twinkle(stage, at, [380, 262, 100, 66], 36);
     },
     hear: { soup: sounds.soup, crab: sounds.crab, card: sounds.cook },
@@ -53,14 +57,15 @@ export const PEOPLES = {
     /** `nth` is which of the pictures of her: 0 is the whole one, where she winks, and then there's a strip with only what's different: with both eyes open, and with a grin. */
     face: (stage, nth, jolt) => stage.put({ x: 256, y: 176, tall: 236, across: 230 }, ["meet/carpenter-face", ...(nth ? [{ name: "meet/carpenter-grins", x: GRINS.x, y: GRINS.y, part: [(nth - 1) * GRINS.wide, 0, GRINS.wide, GRINS.tall] }] : [])], jolt),
     // Her nails are together in one corner, between her teeth. Spread along her lips it looked "like she has her mouth nailed shut" (the owner, 31 December 2026).
-    winks(stage) { this.face(stage, 0, stage.jolt(stage.since, 3)); },
+    // She's working on something, and what it is comes at the end: a porch, an hour after her boat sank.
+    winks(stage) { this.face(stage, 0, stage.jolt(stage.since - BLOWS.filter((at) => at <= stage.since).at(-1), 4)); },
     // She grins at you, and she forgot about the nails.
     grins(stage) {
       const opens = calm.matches ? 0 : 0.5, at = this.face(stage, stage.since < opens ? 1 : 2);
       [[196, 243, 0], [200, 249, 0.05], [205, 256, 0.11]].forEach(([x, y, late], i) => nail(stage, at, x, y, stage.since - opens - late, i));
     },
     card(stage) {
-      const at = float(stage, { x: 258, y: 158, tall: 262, across: 232 }, "carpenter", { y: bobs(stage.since) });
+      const at = float(stage, { x: 258, y: stage.wide ? 150 : 155, tall: 288, across: 232 }, "carpenter", { y: bobs(stage.since) });
       twinkle(stage, at, [370, 262, 100, 66], 36);
     },
     hear: { winks: sounds.winks, grins: sounds.grins, card: sounds.carpenter },
@@ -69,7 +74,7 @@ export const PEOPLES = {
     look: { across: 54, low: -3, tall: 13 }, names: () => ["meet/pirate-face", "meet/pirate-up-face", ...layers("pirate")],
     cuts: [["patch", 1.5], ["fine", 1.6]],
     patch(stage) { stage.put({ x: 260, y: 172, tall: 236, across: 230 }, ["meet/pirate-face"], stage.jolt(stage.since, 4)); },
-    fine(stage) { shine(stage, stage.put({ x: 292, y: 178, tall: 170, across: 200 }, ["meet/pirate-up-face"]), 322, 158, calm.matches ? 0.18 : stage.since - 0.4); },
+    fine(stage) { shine(stage, stage.put({ x: 292, y: 178, tall: 170, across: 200 }, ["meet/pirate-up-face"]), ...EYE, calm.matches ? 0.18 : stage.since - 0.4); },
     card(stage) {
       const at = float(stage, { x: 216, y: 154, tall: 250, across: 232 }, "pirate", { y: bobs(stage.since, 3) });
       bubbles(stage, at, { from: 170, to: 340, y: 292, high: 18, count: 5 });
@@ -100,7 +105,7 @@ export const PEOPLES = {
     face: (stage, nth, jolt, x = 262) => stage.put({ x, y: 172, tall: 240, across: 230 }, ["meet/singer-face", ...(nth ? [{ name: "meet/singer-sings", x: HIGHS.x, y: HIGHS.y, part: [(nth - 1) * HIGHS.wide, 0, HIGHS.wide, HIGHS.tall] }] : [])], jolt),
     poses(stage) {
       const at = this.face(stage, 0, stage.jolt(stage.since, 3));
-      shine(stage, at, 176, 247, calm.matches ? 0.18 : stage.since - 0.5);
+      shine(stage, at, 173, 242, calm.matches ? 0.18 : stage.since - 0.5);
     },
     // From where she holds her note, you can see the moon too.
     sings(stage) {

@@ -51,6 +51,8 @@ const SHOTS = {
     const at = fill(stage, [640, 640], ["film/night"], { x: 330, top: 108, sees: 446 }), x = calm.matches ? 60 : 114 * t - 170, from = [302, 326];
     beam(stage, at, from, [x + 235, 172], 4, 21, WARM, 0.32), beam(stage, at, from, [x, 172], 6, 32, WARM, 0.8);
     halo(stage, at, ...from, 64, WARM, 0.85);
+    // The light goes out over the sea, away from us, so the roof is in front of it.
+    stage.over(at, part("night-top")), halo(stage, at, ...from, 34, WARM, 0.55);
     const near = t > 6.25, since = t - (near ? 6.25 : 3.5);
     if (since < 0 || (!near && since > 1.25)) return;
     const [lx, ly] = near ? [418, 199] : [431, 178];
@@ -73,7 +75,7 @@ function shines(stage, at, x, y) {
 
 export const opening = {
   tune: "opening",
-  names: ["arrive", "row0", "row1", "row2", "night", "fn0", "fn1", "fn2", "fn3"].map((name) => `film/${name}`).concat(lampNames(false, COAT)),
+  names: ["arrive", "row0", "row1", "row2", "night", "night-top", "fn0", "fn1", "fn2", "fn3"].map((name) => `film/${name}`).concat(lampNames(false, COAT)),
   plan: () => PLAN.map(([shot, long, sound]) => ({ shot, long, sound })),
   paint: (stage, { shot, from }) => SHOTS[shot](stage, stage.t - from),
   hear: ({ sound, long }) => sound?.(long),

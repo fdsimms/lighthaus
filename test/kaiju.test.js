@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { placeFor } from "../src/place.js";
-import { APART, BOATS_THEN, DIVES, FLIES, goalOf, GUNS, HITS, hurry, inRange, isComing, isFighting, isLitUp, isOnIt, isStanding, LOCKED, SIZE, showsOf, SLAMS, TAKES, wayLeft } from "../src/kaiju.js";
+import { APART, BOATS_THEN, DIVES, FLIES, goalOf, GUNS, HITS, hurry, inRange, isComing, isFighting, isLitUp, isOnIt, isStanding, isStraight, LOCKED, SIZE, showsOf, SLAMS, TAKES, wayLeft } from "../src/kaiju.js";
 import { atSea, lights, moveTo, newGame, onRocks, reachOf, startNight, step } from "../src/sea.js";
 import { setUp, usual } from "../src/trying.js";
+import { dangerOf, sceneOf } from "../src/mood.js";
+import { barLength, barOf } from "../src/tunes.js";
 import { fighter, seeded, WINDOWS } from "./player.js";
 
 const AT = 1 / 30, NONE = Object.fromEntries(Object.keys(usual(1)).map((id) => [id, 0]));
@@ -376,4 +378,23 @@ test("there's none on any night of a run", () => {
     assert.equal(g.kaiju, null);
     assert.equal(usual(night).kaiju, 0);
   }
+});
+
+test("before it gets to the lighthouse, it goes straight there for long enough to do something about it", () => {
+  for (const size of Object.keys(WINDOWS)) for (const seed of [1, 2, 3, 4]) {
+    const all = play(fight(size, seed)), at = (what) => all.filter((one) => one.what === what).map((one) => one.at);
+    const [near, straight, there] = ["kaijuNear", "goesStraight", "kaijuThere"].flatMap(at);
+    assert.equal(at("goesStraight").length, 1);
+    assert.ok(near < straight, `${near} and ${straight}`);
+    assert.ok(there - straight > 7 && there - straight < 14, `${size}, ${seed}: ${there - straight} seconds`);
+  }
+});
+
+test("its music is there once it is, and gets fuller and faster the closer it is", () => {
+  const g = fight("computer", 1), much = [];
+  assert.equal(sceneOf(g), null);
+  play(g, () => { if (isFighting(g) && !isComing(g)) assert.equal(sceneOf(g), "kaiju"), much.push(dangerOf(g)), isStraight(g) && assert.equal(dangerOf(g), 1); });
+  assert.ok(much[0] < 0.1 && much.at(-1) === 1 && much.every((one, i) => !i || one >= much[i - 1]));
+  const [far, near] = [0, 1].map((danger) => ({ notes: barOf("kaiju", 8, danger).length, long: barLength("kaiju", 8, danger) }));
+  assert.ok(near.notes > far.notes + 6 && near.long < far.long * 0.75, JSON.stringify([far, near]));
 });

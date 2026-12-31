@@ -1,5 +1,5 @@
 // What the game should sound like right now. It only looks at the game, and music.js and ambience.js play it.
-import { isComing, isFighting, isStanding } from "./kaiju.js";
+import { isComing, isFighting, isStraight, wayLeft } from "./kaiju.js";
 import { atSea, isUp, singing } from "./sea.js";
 import { isUpThere } from "./squid.js";
 
@@ -11,16 +11,17 @@ export function sceneOf(game, { day = false, title = false, won = false } = {}) 
   if (game.mode === "over") return "over";
   if (game.mode === "ashore") return game.night > 1 || game.dawn ? "dawn" : "title";
   if (isComing(game)) return null;
+  if (isFighting(game)) return "kaiju";
   // Once it's out there. Nothing has gone wrong yet when it's just the last boat's turn.
-  return isFighting(game) || game.boats.some((b) => b.ferry && !b.sunk) ? "ship" : "night";
+  return game.boats.some((b) => b.ferry && !b.sunk) ? "ship" : "night";
 }
 
 const apart = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.3);
-/** From 0 to 1: how close anything is to sinking a boat. */
+/** From 0 to 1: how close anything is to sinking a boat, or the kaiju is to the lighthouse. */
 export function dangerOf(game) {
   if (game.mode !== "play" || game.dusk) return 0;
   if (isComing(game)) return 0;
-  if (isFighting(game)) return isStanding(game.kaiju) ? 1 : 0.6;
+  if (isFighting(game)) return isStraight(game) ? 1 : 1 - wayLeft(game);
   const boats = game.boats.filter(atSea);
   let much = singing(game) && boats.length ? 0.45 : 0;
   for (const boat of boats) {

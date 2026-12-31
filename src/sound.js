@@ -248,6 +248,8 @@ export const sounds = {
     hiss(2, 3400, 1200, 0.1, { late: 0.15, attack: 0.3, far: 0.6 });
     thud(70, 0.9, 0.3);
   },
+  /** Somebody rings the bell on the dock as fast as they can. */
+  alarm: () => [0, 0.16, 0.32, 0.6, 0.76, 0.92].forEach((late, i) => (chime(i % 3 === 1 ? 1108.73 : 1174.66, 0.5, 0.06, late), chime(587.33, 0.35, 0.05, late))),
   /** Its roar: low, with something torn on top. Shorter and higher when it hurts. */
   kaiju(hurt = false) {
     const up = hurt ? 1.45 : 1, long = hurt ? 1.3 : 2.5;

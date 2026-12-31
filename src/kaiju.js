@@ -26,8 +26,11 @@ const ALL_THE_WAY = 96;
  * battleship was, which nobody could see then. While its tail is out it goes slower.
  */
 const SWIMS = 7.5, TURNS = 1, STRIKING = 0.4;
-/** This close to the end it stops going around, and goes straight for the lighthouse. */
-const STRAIGHT = 0.12;
+/**
+ * With this much left it stops going around, and goes straight for the lighthouse, for about this many seconds. That's what the last warning is for (the owner's point, 31 December 2026:
+ * "it's not clear when the kaiju is going to get to the lighthouse"). It took anything from no time at all to six seconds, depending on where it happened to be.
+ */
+const STRAIGHT = 0.2, ENDS_IN = 10;
 /** How long the ship has been close enough for its tail when the first blow of each time it comes up starts. It's less than the guns need, so somebody has to see to the ship before they fire. */
 const FIRST = 0.7;
 /** How much of the way is left at most when it comes up again. */
@@ -58,12 +61,14 @@ const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
 const between = (game, a, b) => a + game.random() * (b - a);
 const apart = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.3);
 
-export const newKaiju = () => ({ kaiju: true, x: 0, y: 0, part: "waits", t: 0, a: 0, bend: 0, to: null, since: 0, left: 1, up: 0, hits: 0, aimed: 0, locked: 0, blow: null, next: FIRST, stung: 0, hitAt: -9, shells: [], ship: TAKES.waits + TAKES.swells + TAKES.rises + ALONE, stared: 0, near: false });
+export const newKaiju = () => ({ kaiju: true, x: 0, y: 0, part: "waits", t: 0, a: 0, bend: 0, to: null, since: 0, left: 1, up: 0, hits: 0, aimed: 0, locked: 0, blow: null, next: FIRST, stung: 0, hitAt: -9, shells: [], ship: TAKES.waits + TAKES.swells + TAKES.rises + ALONE, stared: 0, near: false, straight: 0 });
 
 /** Where it wants to go: the water in front of the lighthouse. */
 export const goalOf = ({ place: { topX, top, wide } }) => ({ x: topX - (wide ? 17 : 15), y: top + 9 });
 /** How much of the way is left, from 1 to 0. That's how far from the lighthouse it goes around, next to `ringOf`. */
 export const wayLeft = (game) => clamp(game.kaiju?.left ?? 1, 0, 1);
+/** Whether it has stopped going around, and is on its way straight to the lighthouse. */
+export const isStraight = (game) => isFighting(game) && !isComing(game) && wayLeft(game) < STRAIGHT;
 const ringOf = ({ place }) => Math.max(place.W * 0.4, (goalOf({ place }).y - place.horizon - 14) * 1.3);
 
 /** Before it comes up for the first time, when there's nothing to see yet. */
@@ -208,8 +213,9 @@ function wade(game, dt, happened, lose) {
   const stage = stageOf(k), slow = (k.blow ? STRIKING : 1) * (k.stung > 0 ? STRIKING : 1);
   k.stung = Math.max(0, k.stung - dt);
   k.left = Math.max(0, k.left - (ANGER[stage].speed * dt) / ALL_THE_WAY);
-  const ends = k.left < STRAIGHT, ship = shipOf(game), others = [...(ship ? [ship] : []), ...game.boats.filter((b) => atSea(b) && !b.towed)];
+  const ends = isStraight(game), ship = shipOf(game), others = [...(ship ? [ship] : []), ...game.boats.filter((b) => atSea(b) && !b.towed)];
   if (ends) k.to = goal;
+  if (ends && !k.straight) k.straight = apart(k, goal) / ENDS_IN, happened.push({ what: "goesStraight", x: k.x, y: k.y });
   else if (!k.to || (k.since += dt) > 9 || apart(k, k.to) < 9) {
     // A good way off, and not where it would be in front of somebody.
     k.to = somewhere(game, (at) => Math.min(55, apart(at, k)) + Math.min(30, ...others.map((b) => apart(b, at))) - 30 * others.filter((b) => isBehind(game, b, 6, { ...k, ...at })).length) ?? goal;
@@ -219,7 +225,7 @@ function wade(game, dt, happened, lose) {
     goTo(k, "there");
     return void happened.push({ what: "kaijuThere", x: place.tower, y: place.top });
   }
-  const a = ends ? Math.atan2((goal.y - k.y) * 1.3, goal.x - k.x) : wayAround(game, others), by = SWIMS * (1 + stage * 0.14) * slow * dt;
+  const a = ends ? Math.atan2((goal.y - k.y) * 1.3, goal.x - k.x) : wayAround(game, others), by = (ends ? k.straight : SWIMS) * (1 + stage * 0.14) * slow * dt;
   const was = k.a;
   turn(k, k.x + Math.cos(a) * 20, k.y + (Math.sin(a) * 20) / 1.3, TURNS * (ends ? 3 : 1), dt);
   // How much its way bends for every pixel, for the tail that trails behind it.

@@ -97,6 +97,7 @@ npm run odds -- ruin       # what each broken thing does in the ruined lighthous
 | `src/upgrades.js` | The upgrades: what there is, what each is made of, what the shed can make today, what a run finds. What each one does is in `sea.js` |
 | `src/kaiju.js` | The rules of the fight with the kaiju, which is only on `test.html` so far |
 | `src/kaijuart.js` | Draws the kaiju, its tail, and the battleship's shells and aim |
+| `src/kaijuway.js` | Shows how close the kaiju is: a line at the bottom, and arrows on the water at the end |
 | `src/kaijuwords.js` | What the game says during the fight, and what it sounds like |
 | `src/closeup.js` | Shows a scene over the game: pictures that cut from one to the next, and a card with a name and what it does |
 | `src/squid.js` | The rules of the pack of squid, which is only on `test.html` so far |

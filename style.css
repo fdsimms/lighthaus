@@ -229,6 +229,88 @@ button {
   background: #d8433f;
   box-shadow: inset 0 4px 0 #ff8a78;
 }
+/* How close the kaiju is (src/kaijuway.js): it comes along the line, and at the end of it is the lighthouse. */
+.oil.foe {
+  margin-right: 0;
+}
+.way {
+  flex: 0 1 250px;
+  margin-right: auto;
+}
+.way span {
+  display: block;
+  font-size: 20px;
+  line-height: 1;
+  margin-bottom: 4px;
+  text-shadow: 0 2px 0 var(--night);
+  white-space: nowrap;
+}
+.way i {
+  display: block;
+  position: relative;
+  height: 22px;
+  margin: 0 14px 0 8px;
+  background: linear-gradient(#1a1236,#1a1236) center / 100% 14px no-repeat;
+}
+.way i::before {
+  content: "";
+  position: absolute;
+  inset: 4px 0;
+  border: 4px solid;
+  border-color: #a9713f #7d4f2c #573422 #94613a;
+}
+.way b {
+  position: absolute;
+  left: 0;
+  top: 8px;
+  height: 6px;
+  background: var(--gold);
+}
+.way u {
+  position: absolute;
+  bottom: 0;
+  text-decoration: none;
+}
+.way svg {
+  display: block;
+  shape-rendering: crispEdges;
+}
+.way .it {
+  transform: translateX(-50%);
+  bottom: 1px;
+}
+.way .it svg {
+  width: 27px;
+  height: 30px;
+}
+.way .home {
+  right: -14px;
+  bottom: -2px;
+}
+.way .home svg {
+  width: 27px;
+  height: 33px;
+}
+.way.near span {
+  color: var(--gold);
+}
+.way.near b {
+  background: #ff8a3d;
+}
+.way.straight span {
+  color: #ff8a78;
+}
+.way.straight b {
+  background: #ff4a38;
+}
+body:not(.calm) .way.straight {
+  animation: way 0.36s steps(1) infinite;
+}
+@keyframes way {
+  50% {
+    transform: translateY(-4px);
+  }
+}
 .kit {
   display: flex;
   gap: 10px;
@@ -426,6 +508,22 @@ button.card {
   .oil i {
     flex: 1;
     height: 18px;
+  }
+  .way {
+    order: -2;
+    flex: 1 0 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 6px;
+  }
+  /* As wide as the longest words, so the line stays as long as it is. */
+  .way span {
+    margin: 0;
+    min-width: 136px;
+  }
+  .way i {
+    flex: 1;
   }
   .kit:last-child {
     margin-left: auto;

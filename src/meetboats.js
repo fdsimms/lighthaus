@@ -104,7 +104,7 @@ export const CRAFTS = {
     },
     card(stage) {
       const y = bobs(stage.since, 3), at = float(stage, { x: 256, y: 158, tall: 262, across: 232 }, "lightship", { y });
-      glow(stage, at, 260, 77 + y, 30 + bobs(stage.since, 2, 5), "#fff0b0");
+      glow(stage, at, 222, 80 + y, 30 + bobs(stage.since, 2, 5), "#fff0b0");
       twinkle(stage, at, [366, 246, 100, 70], 36);
     },
     hear: { dark: sounds.hums, bright: sounds.lamp, card: sounds.lightship },

@@ -349,16 +349,23 @@ const guests = {
 };
 /** Everybody, and what they're holding on to in the water, with something on it that glows. `body` is where in the picture they are, and `arm` what they wave with. */
 const DRIFTING = {
-  carpenter: { body: [3, 0, 6, 7], arm: [2, 4], rows: [
-    "....GGG.........",
-    "...GGGGDD.......",
-    "...hfkfk........",
-    "...hffff....ll..",
-    ".....ff.....ll..",
-    "...wcwwcf...m...",
-    "...wwwww.f..m...",
+  // A porch, like in her intro (meet/).
+  carpenter: { body: [6, 5, 6, 6], arm: [6, 3], rows: [
+    ".......GG.......",
+    ".....GGooGG.....",
+    "...GGoorrooGG...",
+    ".GGooooooooooGG.",
+    ".WWWWWWWWWWWWWW.",
+    "..Wll..GGG...W..",
+    "..Wll.GGGGD..W..",
+    "..Wrr.hfkfk..W..",
+    "..Wrr.hffff..W..",
+    "..Wdr..ff....W..",
+    "..Wrr.cwwwc..W..",
+    "..Wrr.WWWWWWWW..",
+    "..Wrr.WmWmWmWW..",
     "tttttttttttttttt",
-    ".bbtbbbbbbtbbbb.",
+    ".bbtbbbbbbbtbbb.",
     "...tttttttttt...",
   ] },
   pirate: { body: [2, 0, 7, 7], arm: [2, 4], rows: [
@@ -702,8 +709,9 @@ function newRock(r, kind) {
 
 // ===== What's on the buttons =====
 const INK = { r: "#e0604f", d: "#8a2f3f", t: "#d2a56b", b: "#a87a45", g: "#ffd257", o: "#bd8a2c", c: "#f3e6b8", s: "#8fc4e8", w: "#5d7fb8", m: "#6c6380", n: "#5fc0b0" };
-const icon = (rows) => {
-  const dots = rows.flatMap((row, y) => [...row].map((k, x) => (INK[k] ? `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${INK[k]}"/>` : "")));
+/** Rows of letters as a small picture for a page. */
+export const icon = (rows, colors = INK) => {
+  const dots = rows.flatMap((row, y) => [...row].map((k, x) => (colors[k] ? `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${colors[k]}"/>` : "")));
   return `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" aria-hidden="true">${dots.join("")}</svg>`;
 };
 const DYNAMITE = icon([".......gg...", "......c..g..", ".....c......", "..rrrrrrrr..", "..rrrrrrrr..", "..cccccccc..", "..rrrrrrrr..", "tttttttttttt", ".bbbbbbbbbb.", "ss..ss..ss.."]);

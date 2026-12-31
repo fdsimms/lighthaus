@@ -1,5 +1,5 @@
 // What the fight with the kaiju (kaiju.js) says, shows and sounds like. main.js puts it with the rest of `tell`.
-import { HITS, inRange } from "./kaiju.js";
+import { HITS, inRange, isStraight } from "./kaiju.js";
 import { eyesOf } from "./kaijuart.js";
 import { shipIntro } from "./shipintro.js";
 import { stare } from "./stare.js";
@@ -43,12 +43,20 @@ export function kaijuTell({ game, say, sounds, view, feel, finish, first, closeU
     stomps({ much }) {
       sounds.stomp(much);
       if (much > 0.6) feel.hit(0.8 + much);
+      if (isStraight(game)) sounds.alarm();
     },
     shrugs() {
       sounds.kaiju(true);
       say("It doesn't mind the light at all.");
     },
     kaijuNear: () => say("The kaiju is almost at the lighthouse."),
+    /** It doesn't go around anymore. There are about ten seconds left from here (kaiju.js). */
+    goesStraight({ x, y }) {
+      sounds.kaiju();
+      sounds.alarm();
+      boom("bigsplash", x, y, 4);
+      say(`The kaiju is coming straight for the lighthouse!\n${game.specials.some((s) => s.kind === "battleship" && !s.sunk) ? "Hit it now, or it's over." : "It's almost over."}`);
+    },
     crushed({ rocks }) {
       sounds.crash();
       for (const { x, y } of rocks) view.burst("rubble", x, y);

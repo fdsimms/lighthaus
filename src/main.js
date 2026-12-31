@@ -22,6 +22,7 @@ import { HITS, hurry, isComing, isFighting } from "./kaiju.js";
 import { makeMeets } from "./meet.js";
 import { makeNameTag } from "./nametag.js";
 import { EXPLAINS } from "./meetwords.js";
+import { makeWay } from "./kaijuway.js";
 import { KAIJU_NIGHT, kaijuTell, SCENES } from "./kaijuwords.js";
 import { showLenses } from "./lenspage.js";
 import { openLetter, openLog } from "./logpage.js";
@@ -258,6 +259,7 @@ function showHeld() {
   $("held").innerHTML = list.map((id) => `<i role="img" aria-label="${name(id)}">${UPGRADE_ICONS[id]}</i>`).join("");
 }
 
+const showWay = makeWay($("low"));
 let shown = "";
 /** How much oil there is. No oil is used while a kaiju is out there, so then it's how much more that can take. */
 function showOil() {
@@ -944,6 +946,7 @@ function frame(now) {
   if (day.isOpen) return;
   menu.move(dt, calm.matches);
   showOil();
+  showWay(game);
   showStart();
   if (hinted && game.night > 1) hinted = false;
   view.draw(game, hinted && !nth ? hintFor(game) : null);
