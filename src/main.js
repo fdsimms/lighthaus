@@ -16,8 +16,8 @@ import { isAt, walk, walkTo } from "./island.js";
 import { hasCoat, note } from "./log.js";
 import { isBroken } from "./ruin.js";
 import { canPick, isWarning, LENSES } from "./lens.js";
-import { hurry, isFighting } from "./kaiju.js";
-import { KAIJU_NIGHT, kaijuTell } from "./kaijuwords.js";
+import { HITS, hurry, isComing, isFighting } from "./kaiju.js";
+import { KAIJU_NIGHT, kaijuTell, SCENES } from "./kaijuwords.js";
 import { showLenses } from "./lenspage.js";
 import { openLetter, openLog } from "./logpage.js";
 import { makeMenu } from "./menu.js";
@@ -243,15 +243,17 @@ function showHeld() {
   $("held").innerHTML = list.map((id) => `<i role="img" aria-label="${name(id)}">${UPGRADE_ICONS[id]}</i>`).join("");
 }
 
-let shown = -1;
+let shown = "";
+/** How much oil there is. No oil is used while a kaiju is out there, so then it's how much more that can take. */
 function showOil() {
   // The last bit isn't rounded down to none, or it wouldn't be drawn again when it really runs out.
-  const full = Math.ceil(game.oil);
-  if (full === shown) return;
-  shown = full;
+  const foe = isFighting(game) && !isComing(game), full = foe ? 100 * (1 - game.kaiju.hits / HITS) : Math.ceil(game.oil);
+  if (`${foe} ${full}` === shown) return;
+  shown = `${foe} ${full}`;
   $("oilbar").style.width = `${full}%`;
-  $("oil").classList.toggle("none", game.oil <= 0);
-  $("oilword").textContent = game.oil > 0 ? "Oil" : "Out of oil";
+  $("oil").classList.toggle("none", !foe && game.oil <= 0);
+  $("oil").classList.toggle("foe", foe);
+  $("oilword").textContent = foe ? "Kaiju" : game.oil > 0 ? "Oil" : "Out of oil";
 }
 
 /** What losing a boat means. */
@@ -668,7 +670,7 @@ function goDark(dusk) {
   const { night, tonight } = game, wrong = brokenTonight(game, told);
   // Somebody's very first night starts with what to do. After that, these lines come instead of it.
   if (wrong && !hinted && !told.includes("boats")) told.push("boats");
-  if (game.kaiju) closeUp.prepare();
+  if (game.kaiju) closeUp.prepare(...SCENES);
   if (game.kaiju && told.includes("face")) hurry(game.kaiju);
   say((isFighting(game) ? KAIJU_NIGHT : null) ?? whatsLit(hinted ? null : wrong) ?? whatsTried() ?? (oneNight() ? "Guide the boats in." : tonight?.set && night > 1 ? `Tonight uses ${needs(game)} supplies.\nA boat that gets in brings ${perBoat(game)}.` : icy ? ICE_TONIGHT[night - 1] : night === LAST_NIGHT ? "The last boat tonight is your ship home. Get it to the dock." : whatsNew() ?? lightshipOut() ?? "Guide the boats in."));
   if (dusk) feel.nightCard(`Night ${night}`, icy ? [] : Object.keys(DANGERS).filter((id) => isOn(game, id) && much(game, id) > 0).map((id) => DANGER_ICONS[id]), game);
@@ -917,14 +919,14 @@ function start(was) {
   if (from) run = from;
   if (testing) {
     setup = tryPage($("setup"), (choice, again) => {
-      told = again ? ["face"] : [];
+      told = again ? ["face", "ship"] : [];
       setUp(game, choice);
       fitView();
       game.day ? openDay() : goDark(0);
     });
     setup.show();
     showTop();
-    closeUp.prepare();
+    closeUp.prepare(...SCENES);
   } else if (from) goOn();
   else showMenu();
   addEventListener("resize", () => {

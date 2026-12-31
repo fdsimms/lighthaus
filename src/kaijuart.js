@@ -2,7 +2,7 @@
 // how the shape under it is turned to the light, which comes from the left like everywhere else. Each pose is worked out once, for the dark and for the light.
 import { glow as shine } from "./sky.js";
 import { fine } from "./fine.js";
-import { APART, FLIES, GUNS, inRange, isStanding, SCALE, showsOf, SIZE, SLAMS, SMASHES, strideOf, TAKES } from "./kaiju.js";
+import { APART, AT, DIVES, FLIES, GUNS, inRange, isStanding, SCALE, showsOf, SIZE, SLAMS, SMASHES, stageOf, strideOf, STUNG, TAKES } from "./kaiju.js";
 import { paper } from "./pictures.js";
 import { reachOf } from "./sea.js";
 import { calm } from "./settings.js";
@@ -41,7 +41,7 @@ function arm(side, up, swing) {
 }
 
 /** All of it in one pose. `low` and `high` are how far up its left and right arm are, `jaw` how far its mouth is open, `step` which way it leans while it walks, and `look` which way it looks. */
-function shapes({ low = 0, high = 0, jaw = 0, step = 0, head = 0, bow = 0, look = 0 }) {
+function shapes({ low = 0, high = 0, jaw = 0, step = 0, head = 0, bow = 0, look = 0 }, stage) {
   // What's in the middle of its face moves over more than the rest of its head.
   const hx = M + 2 + step * 1.6 + head + look * 5, hy = 33 + bow, j = jaw * 7.5, x = (v) => hx + v, y = (v) => hy + v, f = (v) => hx + look * 5 + v;
   return [
@@ -56,20 +56,26 @@ function shapes({ low = 0, high = 0, jaw = 0, step = 0, head = 0, bow = 0, look 
     limb("skin", [f(-12), y(-7), 19], [f(-2.5), y(-2), 26], 3.3, 2.4), limb("skin", [f(12), y(-7), 19], [f(2.5), y(-2), 26], 3.3, 2.4),
     // Horns.
     limb("bone", [x(-10), y(-6), 14], [x(-18), y(-13), 10], 4, 3), limb("bone", [x(-18), y(-13), 10], [x(-19), y(-24), 8], 3, 0.7),
-    limb("bone", [x(10), y(-6), 14], [x(18), y(-13), 10], 4, 3), limb("bone", [x(18), y(-13), 10], [x(19), y(-24), 8], 3, 0.7), limb("bone", [f(0), y(3), 28], [f(0), y(-3), 30], 2.2, 0.7),
+    limb("bone", [x(10), y(-6), 14], [x(18), y(-13), 10], 4, 3), ...(stage ? [] : [limb("bone", [x(18), y(-13), 10], [x(19), y(-24), 8], 3, 0.7)]), limb("bone", [f(0), y(3), 28], [f(0), y(-3), 30], 2.2, 0.7),
     ...arm(-1, low, step * 2), ...arm(1, high, -step * 2),
   ];
 }
 /** The plates on its back, behind everything: where each starts, how wide it is, and its tip. */
 const PLATES = [[-31, 46, 9, -44, 34], [-23, 40, 11, -35, 20], [-12, 32, 13, -20, 5], [2, 28, 14, 3, -1], [16, 32, 13, 24, 5], [26, 40, 11, 37, 20], [33, 46, 9, 45, 34]].map((plate) => plate.map((v) => v * SCALE));
 
+/** What's broken for how bad it is (`stageOf`): a horn, and how much of each of its plates is gone. */
+const BROKEN = [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0.45, 0, 0.3], [0.35, 0.5, 0, 0.3, 0.45, 0.6, 0.3]];
+/** Where its skin is open by then, from one place to another. */
+const GASHES = [[], [[24, 32, 28, 39], [44, 37, 41, 44]], [[24, 32, 28, 39], [44, 37, 41, 44], [30, 40, 38, 47], [17, 38, 21, 46], [36, 30, 40, 34]]];
 /** Answers with the pose in the light and in the dark, and where its eyes and mouth are. */
-function sculpt(pose) {
-  const all = shapes(pose), high = new Float32Array(W * H).fill(-99), of = new Array(W * H), px = (x, y) => y * W + x, step = (pose.step ?? 0) * SCALE, bow = (pose.bow ?? 0) * SCALE, jaw = pose.jaw ?? 0, hx = MID + (2 + (pose.head ?? 0) + (pose.look ?? 0) * 10) * SCALE + step * 1.6, hy = 33 * SCALE + bow;
-  for (const [x, y, half, tx, ty] of PLATES) for (let py = Math.max(0, Math.floor(ty + bow * 0.4)); py < y + 8; py++) {
+function sculpt(pose, stage) {
+  const all = shapes(pose, stage), high = new Float32Array(W * H).fill(-99), of = new Array(W * H), px = (x, y) => y * W + x, step = (pose.step ?? 0) * SCALE, bow = (pose.bow ?? 0) * SCALE, jaw = pose.jaw ?? 0, hx = MID + (2 + (pose.head ?? 0) + (pose.look ?? 0) * 10) * SCALE + step * 1.6, hy = 33 * SCALE + bow;
+  for (const [nth, [x, y, half, tx, ty]] of PLATES.entries()) for (let py = Math.max(0, Math.floor(ty + bow * 0.4)); py < y + 8; py++) {
     // It gets narrower toward its tip, and its edge is notched.
     const t = clamp((py - ty - bow * 0.4) / (y - ty)), wide = (half * t ** 0.8) * (0.9 + 0.16 * Math.sin(py * 1.9 + x)), mid = MID + step + mix(tx, x, t);
-    for (let qx = Math.ceil(mid - wide); qx <= mid + wide; qx++) if (qx >= 0 && qx < W && py < H) {
+    // Broken off, in splinters.
+    const gone = BROKEN[stage][nth];
+    for (let qx = Math.ceil(mid - wide); qx <= mid + wide; qx++) if (qx >= 0 && qx < W && py < H && !(gone && t < gone + 0.13 * Math.sin(qx * 2.1 + nth))) {
       const across = (qx - mid) / (wide + 0.01), h = -26 + 7 * (1 - Math.abs(across)) + (Math.abs(across) < 0.12 ? 1.4 : 0) - t * 2;
       if (h > high[px(qx, py)]) high[px(qx, py)] = h, of[px(qx, py)] = "fin";
     }
@@ -91,6 +97,11 @@ function sculpt(pose) {
     if (of[i] === "belly") { const arc = y - ((x - MID - 1) / 6) ** 2 * 1.5; bumps[i] += (((arc % 5) + 5) % 5) / 5 * 1.9; }
     if (of[i] === "bone") bumps[i] += Math.sin(y * 1.7 + x * 0.5) * 0.25;
     if (of[i] === "fin") bumps[i] += Math.sin((x - MID) * 0.9 + y * 0.25) * 0.8;
+  }
+  for (const [ax, ay, bx, by] of GASHES[stage]) for (let y = ay - 2; y <= by + 2; y++) for (let x = Math.min(ax, bx) - 3; x <= Math.max(ax, bx) + 3; x++) {
+    const i = px(x, y), long = Math.hypot(bx - ax, by - ay), t = clamp(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / long ** 2), far = Math.hypot(x - mix(ax, bx, t), y - mix(ay, by, t)) - 1.5 * Math.sin(Math.PI * clamp(t, 0.1, 0.9));
+    if (far < 0.35 && ["skin", "belly"].includes(of[i])) of[i] = "mouth", bumps[i] -= 1.6;
+    else if (far < 1.3 && of[i]) bumps[i] += 0.7;
   }
   const at = (list, x, y) => (x < 0 || y < 0 || x >= W || y >= H ? -99 : list[px(x, y)]);
   const shade = new Float32Array(W * H);
@@ -157,11 +168,11 @@ const POSES = {
   hurt: { jaw: 1, head: -5, bow: 3, low: 0.35, high: 0.3, step: -1 },
 };
 const done = {};
-const poseOf = (name) => (done[name] ??= sculpt(POSES[name]));
-/** Works out one pose that isn't there yet. All of them at once would hold up a phone for half a second. Answers whether there was one left. */
+const poseOf = (name, stage) => (done[name + stage] ??= sculpt(POSES[name], stage));
+/** Works out one pose that isn't there yet. All of them at once would hold up a phone for a second or two. Answers whether there was one left. */
 export function sculptNext() {
-  const name = Object.keys(POSES).find((one) => !done[one]);
-  if (name) poseOf(name);
+  const [name, stage] = [0, 1, 2].flatMap((stage) => Object.keys(POSES).map((name) => [name, stage])).find(([name, stage]) => !done[name + stage]) ?? [];
+  if (name) poseOf(name, stage);
   return !!name;
 }
 
@@ -174,6 +185,8 @@ function nowOf({ kaiju: k, clock }) {
   if (k.part === "there") return k.t < 0.5 ? "raises" : k.t < SMASHES ? "high" : "slams";
   if (k.blow) { const { t, rise } = k.blow; return t < 0.35 ? "raises" : t < rise - 0.05 ? "high" : t < rise + 0.7 ? "slams" : `walk1${look}`; }
   if (k.part === "wades" && k.t < 1.1) return "roars";
+  // A hit makes it jerk back, and then it's angry.
+  if (k.stung > 0) return k.stung > STUNG - 0.32 ? "hurt" : "roars";
   return `walk${calm.matches ? 1 : [0, 1, 2, 1][Math.floor(strideOf(clock)) % 4]}${look}`;
 }
 /** How much of it is over the water, from 0 to 1: it comes up, and it goes under. */
@@ -208,7 +221,7 @@ export const tallOf = (game) => Math.round(SIZE.y * showsOf(game) * outOf(game.k
 const rowsOf = (game, out = outOf(game.kaiju)) => Math.min(H, Math.round((H - (FOOT - SIZE.y)) * showsOf(game) * out + (FOOT - SIZE.y) * Math.min(1, out * 2)));
 /** Where it looks from, between its eyes. */
 export function eyesOf(game) {
-  const { kaiju: k } = game, [a, b] = poseOf(nowOf(game)).eyes;
+  const { kaiju: k } = game, [a, b] = poseOf(nowOf(game), stageOf(k)).eyes;
   return { x: k.x - MID + (a[0] + b[0]) / 2, y: k.y - rowsOf(game) + (a[1] + b[1]) / 2 };
 }
 export function drawKaiju(p, game, isLit) {
@@ -216,16 +229,11 @@ export function drawKaiju(p, game, isLit) {
   drawSwell(p, game, isLit);
   if (!isStanding(k)) return;
   drawBehind(p, game, isLit, false);
-  const pose = poseOf(nowOf(game)), out = outOf(k), rows = rowsOf(game, out), still = calm.matches, y = fine(k.y), [foam, thin] = FOAM(isLit);
+  const pose = poseOf(nowOf(game), stageOf(k)), out = outOf(k), rows = rowsOf(game, out), still = calm.matches, y = fine(k.y), [foam, thin] = FOAM(isLit);
   if (rows < 1) return;
-  const shake = still ? 0 : k.part === "hurt" ? Math.sin(clock * 45) * 1.6 : k.part === "rises" ? Math.sin(clock * 30) * 0.6 : 0, x = fine(k.x - MID + shake), top = fine(k.y - rows + (still ? 0 : Math.abs(Math.sin(clock * 1.8)) * 0.9));
+  const shake = still ? 0 : k.part === "hurt" ? Math.sin(clock * 45) * 1.6 : k.stung > STUNG - 0.3 ? Math.sin(clock * 45) : k.part === "rises" ? Math.sin(clock * 30) * 0.6 : 0, x = fine(k.x - MID + shake), top = fine(k.y - rows + (still ? 0 : Math.abs(Math.sin(clock * 1.8)) * 0.9));
   p.drawImage(pose[isLit ? "lit" : "dark"], 0, 0, W, Math.ceil(y - top), x, top, W, Math.ceil(y - top));
-  // Where it was hit, it glows from inside.
-  for (let i = 0; i < k.hits; i++) {
-    const wx = x + MID + [-8, 9, 0][i], wy = top + [35, 32, 42][i];
-    if (wy > y - 2) continue;
-    for (const [dx, dy, w, h, color] of [[-2, -2, 5, 5, "#2a0a14"], [-1, -1, 3, 3, "#c43b2e"], [0, 0, 1, 1, "#ffd257"], [-3, 0, 2, 1, "#c43b2e"], [2, -2, 2, 1, "#c43b2e"], [0, 2, 1, 3, "#c43b2e"]]) p.fillStyle = color, p.fillRect(wx + dx, wy + dy, w, Math.min(h, Math.max(0, y - wy - dy)));
-  }
+  drawMarks(p, game, x, y);
   drawEyes(p, k, pose, x, top, y, isLit);
   // Water runs off it as it comes up.
   if (["rises", "wades"].includes(k.part) && (k.part === "rises" || k.t < 2) && !still) for (let i = 0; i < 26; i++) {
@@ -243,6 +251,34 @@ export function drawKaiju(p, game, isLit) {
   p.fillStyle = foam;
   p.fillRect(Math.round(k.x - wide), Math.round(y) - 1, Math.round(wide * 2), 1);
   drawBehind(p, game, isLit, true);
+  if (!still) drawSmoke(p, game, y);
+}
+
+/** Where every shell hit it: soot that glows for a moment, and from the third time on a wound that doesn't stop glowing. */
+function drawMarks(p, { kaiju: k, clock, place }, x, y) {
+  const tall = SIZE.y * showsOf({ kaiju: k, place });
+  for (let nth = 0; nth < k.hits; nth++) for (const [i, [dx, up]] of AT[nth % AT.length].entries()) {
+    const mx = Math.round(x + MID + dx * 0.9), my = Math.round(k.y - tall * up), deep = nth >= DIVES - 1 && i !== 1, hot = nth === k.hits - 1 ? clamp(1 - (clock - k.hitAt) / 2.6) : 0;
+    if (my > y - 3) continue;
+    const dot = (color, ox, oy, w = 1, h = 1) => (p.fillStyle = color, p.fillRect(mx + ox, my + oy, w, h));
+    for (const [ox, oy, w, h] of [[-1, -1, 3, 2], [-2, 0, 2, 1], [1, 1, 2, 1], [0, -2, 1, 1]]) dot("#120a1c", ox, oy, w, h);
+    if (deep) dot("#8c2430", -1, 0, 2, 1), dot("#e0502e", 0, 0), dot("#ffb347", 0, 0, hot > 0.4 || Math.sin(clock * 3 + nth + i) > 0.2 ? 1 : 0, 1);
+    else if (hot) dot(hot > 0.6 ? "#ffd257" : hot > 0.3 ? "#ff7a3c" : "#8c2430", 0, 0), dot(hot > 0.5 ? "#ff7a3c" : "#6b2030", -1, -1);
+  }
+}
+/** The smoke of the shells, all over its chest. Then it clears, and there it still is. */
+function drawSmoke(p, { kaiju: k, clock, place }, y) {
+  const t = clock - k.hitAt, long = 1.9;
+  if (t < 0 || t > long || k.part === "under") return;
+  const tall = SIZE.y * showsOf({ kaiju: k, place });
+  for (let i = 0; i < 26; i++) {
+    const [dx, up] = AT[(k.hits - 1) % AT.length][i % 3], old = clamp(t / (long * (0.6 + 0.4 * hash(i, 1)))), big = Math.round(3 + 5 * hash(i, 2) + old * 4), sx = k.x + dx + (hash(i, 3) - 0.5) * (12 + old * 22), sy = k.y - tall * up + (hash(i, 4) - 0.5) * 12 - old * (7 + 9 * hash(i, 5));
+    if (old >= 1 || sy + big / 2 > y) continue;
+    p.globalAlpha = 0.85 * (1 - old) ** 0.8;
+    p.fillStyle = old < 0.14 ? ["#fff3c0", "#ffd257", "#ff8a3d"][i % 3] : old < 0.24 ? "#b8604a" : i % 3 ? "#565a7c" : "#8b90b0";
+    p.fillRect(fine(sx - big / 2), fine(sy - big / 2), big, big);
+  }
+  p.globalAlpha = 1;
 }
 
 /** The fins on its tail, which trails behind it in the water and shows which way it's going. `front` is for the part that's closer than its body. */
@@ -266,10 +302,10 @@ function drawBehind(p, { kaiju: k, clock }, isLit, front) {
   }
 }
 
-/** They glow in the dark, and get redder with every hit. */
+/** They glow in the dark, and get redder the worse it is. */
 function drawEyes(p, k, { eyes }, x, top, y, isLit) {
   // Its head is as bright as they are in the light, so they get redder there.
-  const color = EYES[Math.min(k.hits + isLit, 2)], shut = ["hurt", "sinks"].includes(k.part) || (k.part === "falls" && k.t > 1.6);
+  const color = EYES[Math.min(stageOf(k) + isLit, 2)], shut = ["hurt", "sinks"].includes(k.part) || (k.part === "falls" && k.t > 1.6);
   for (const [i, [ex, ey]] of eyes.entries()) {
     const at = [Math.round(x + ex), Math.round(top + ey)];
     if (at[1] > y - 2) continue;

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { placeFor } from "../src/place.js";
-import { APART, FLIES, goalOf, GUNS, HITS, hurry, inRange, isComing, isLitUp, isOnIt, isStanding, LOCKED, SIZE, showsOf, SLAMS, TAKES, wayLeft } from "../src/kaiju.js";
-import { lights, moveTo, newGame, onRocks, reachOf, startNight, step } from "../src/sea.js";
+import { APART, BOATS_THEN, DIVES, FLIES, goalOf, GUNS, HITS, hurry, inRange, isComing, isFighting, isLitUp, isOnIt, isStanding, LOCKED, SIZE, showsOf, SLAMS, TAKES, wayLeft } from "../src/kaiju.js";
+import { atSea, lights, moveTo, newGame, onRocks, reachOf, startNight, step } from "../src/sea.js";
 import { setUp, usual } from "../src/trying.js";
 import { fighter, seeded, WINDOWS } from "./player.js";
 
@@ -58,7 +58,9 @@ function ready(size = "computer", far = 60) {
   g.rocks = [];
   g.due = [];
   const [ship] = g.specials;
-  Object.assign(ship, { x: g.kaiju.x, y: g.kaiju.y + far / 1.3 });
+  // Far enough out that there's water below it.
+  g.kaiju.y = Math.min(g.kaiju.y, g.place.low - 6 - far / 1.3);
+  Object.assign(ship, { x: g.kaiju.x, y: g.kaiju.y + far / 1.3, was: undefined, going: undefined });
   g.kaiju.next = 99;
   return { g, ship };
 }
@@ -68,14 +70,14 @@ const at = (g, o) => Object.assign(g.aim, { x: o.x, y: o.y });
 const keep = (g, ship, far) => Object.assign(ship, { x: g.kaiju.x, y: g.kaiju.y + far / 1.3 });
 
 test("the guns lock on by themselves while the ship is in the ring, in the dark as well, and then fire three shells", () => {
-  const { g, ship } = ready("computer", GUNS - 8), all = play(g, () => g.kaiju.shells.length || keep(g, ship, GUNS - 8), 9);
+  const { g, ship } = ready("computer", GUNS - 8), all = play(g, () => g.kaiju.shells.length || keep(g, ship, GUNS - 8), 6);
   assert.ok(!g.shining);
   assert.deepEqual(["canShoot", "locked", "fires", "shellHit", "kaijuHit"].map((what) => count(all, what)), [1, 1, 3, 2, 1]);
   const [begins, locks, fires, hits] = ["canShoot", "locked", "fires", "kaijuHit"].map((what) => all.find((one) => one.what === what).at);
-  assert.ok(locks - begins > 4.8 && locks - begins < 5.2, `${locks - begins}`);
+  assert.ok(locks - begins > 3.2 && locks - begins < 3.6, `${locks - begins}`);
   assert.ok(Math.abs(fires - locks - LOCKED) < 0.1 && Math.abs(hits - fires - FLIES - 2 * APART) < 0.1, `${fires - locks}, ${hits - fires}`);
   // Each beep comes sooner after the one before, so it can be heard getting there.
-  const beeps = all.filter((one) => one.what === "aims").map((one) => one.at), gaps = beeps.slice(1).map((one, i) => one - beeps[i]);
+  const beeps = all.filter((one) => one.what === "aims" && one.at < fires).map((one) => one.at), gaps = beeps.slice(1).map((one, i) => one - beeps[i]);
   assert.ok(beeps.length > 6 && gaps[0] > gaps.at(-1) * 2, `${gaps}`);
 });
 
@@ -84,7 +86,7 @@ test("outside the ring the guns never lock on, whatever the light is on, and los
   g.shining = true;
   const all = play(g, () => (keep(g, ship, GUNS + 6), at(g, { x: k.x, y: k.y - 30 })), 8);
   assert.deepEqual([inRange(g), k.aimed, count(all, "locked"), count(all, "fires")], [false, 0, 0, 0]);
-  play(g, () => keep(g, ship, GUNS - 8), 3);
+  play(g, () => keep(g, ship, GUNS - 8), 2);
   const had = k.aimed;
   assert.ok(had > 0.5 && had < 0.7, `${had}`);
   assert.equal(count(play(g, () => keep(g, ship, GUNS + 6), 1), "tooFar"), 1);
@@ -126,50 +128,80 @@ test("the light is on it anywhere from its feet to its head", () => {
   assert.ok(!isLitUp(g));
 });
 
-test("each hit but the last sends it under, and it comes up closer", () => {
+test("it keeps coming after most hits, goes under once, halfway, and comes up closer", () => {
   for (const size of Object.keys(WINDOWS)) for (let seed = 1; seed <= 6; seed++) {
-    const g = fight(size, seed), ways = [];
-    const all = [];
-    while (g.mode === "play" && g.clock < 200) {
-      const { kaiju: k } = g, was = wayLeft(g);
-      if (k.part === "wades" && k.t > 1) k.shells = [0, 1, 2].map(() => ({ t: FLIES, from: { x: 0, y: 0 }, to: { x: k.x, y: k.y - 20 } }));
+    const g = fight(size, seed), { kaiju: k } = g, hits = [];
+    let [under, before, after] = [0, 0, 0];
+    while (g.mode === "play" && g.clock < 240) {
+      const was = wayLeft(g);
+      if (k.part === "wades" && k.t > 1 && !k.shells.length && g.clock - k.hitAt > 3) k.shells = [0, 1, 2].map(() => ({ t: FLIES, from: { x: 0, y: 0 }, to: { x: k.x, y: k.y - 20 } }));
       for (const one of step(g, AT)) {
-        all.push(one);
-        if (one.what === "kaijuHit") ways.push(was);
-        if (one.what === "rose") {
-          ways.push(wayLeft(g));
-          assert.ok(k.x > 10 && k.x < goalOf(g).x + 8 && k.y > g.place.horizon + 10 && k.y < g.place.low - 10, `${size}: ${k.x}, ${k.y}`);
-          assert.ok(Math.hypot(k.x - g.specials[0]?.x, (k.y - g.specials[0]?.y) * 1.3) > 18 || !g.specials.length);
+        if (one.what === "kaijuHit") {
+          hits.push(one);
+          assert.deepEqual([one.hits, one.dives, one.falls], [hits.length, hits.length === DIVES, hits.length === HITS]);
+          assert.equal(k.part, one.falls ? "falls" : one.dives ? "hurt" : "wades");
         }
+        if (one.what === "goesUnder") under++, (before = was);
+        if (one.what !== "rose" || !hits.length) continue;
+        after = wayLeft(g);
+        const [ship] = g.specials.filter((s) => !s.sunk);
+        assert.ok(k.x > 10 && k.x < goalOf(g).x + 8 && k.y > g.place.horizon + 10 && k.y < g.place.low - 10, `${size}: ${k.x}, ${k.y}`);
+        assert.ok(!ship || Math.hypot(k.x - ship.x, (k.y - ship.y) * 1.3) > 18);
       }
     }
-    assert.ok(won(g));
-    assert.equal(count(all, "kaijuGone"), 1);
-    for (let i = 1; i < ways.length; i++) assert.ok(ways[i] < ways[i - 1] + 0.02, `${size}: ${ways}`);
-    assert.ok(ways.at(-1) > 0.25, `${size}: ${ways}`);
+    assert.ok(won(g) && hits.length === HITS && under === 1);
+    assert.ok(after < before && after > 0.35, `${size}: ${before} and then ${after}`);
   }
 });
 
-test("its tail can be seen coming for long enough to lead the ship away, and gets it otherwise", () => {
-  for (const hits of [0, 1, 2]) {
-    const { g, ship } = ready("computer", 55);
-    Object.assign(g.kaiju, { hits, next: 0 });
-    const all = play(g, null, 6);
-    assert.deepEqual([count(all, "churns"), count(all, "slams"), count(all, "shipSunk")], [1, 1, 1]);
-    assert.ok(all.find((one) => one.what === "slams").at - all.find((one) => one.what === "churns").at > 2.4);
-    const { g: other, ship: led } = ready("computer", 55);
-    Object.assign(other.kaiju, { hits, next: 0 });
-    // Somebody needs a moment to see it, and to bring the light back.
-    let since = 0;
-    const got = play(other, () => {
-      since += other.kaiju.blow ? AT : 0;
-      other.shining = since > 0.9;
-      at(other, { x: led.x - 20, y: led.y + 6 });
-    }, 5);
-    assert.equal(count(got, "slams"), 1);
-    assert.equal(count(got, "shipSunk"), 0);
-    assert.ok(ship.sunk && !led.sunk);
+test("a hit slows it down for a moment, and it gets faster the worse it is", () => {
+  const goes = (hits, stung) => {
+    const { g } = ready("computer", 70), left = wayLeft(g);
+    Object.assign(g.kaiju, { hits, stung });
+    const { x, y } = g.kaiju;
+    play(g, null, 1);
+    return { far: Math.hypot(g.kaiju.x - x, g.kaiju.y - y), left: left - wayLeft(g) };
+  };
+  assert.ok(goes(1, 1).far < goes(1, 0).far * 0.6);
+  assert.ok(goes(0, 0).left < goes(DIVES, 0).left && goes(DIVES, 0).left < goes(HITS - 1, 0).left);
+});
+
+test("its tail can be seen coming for long enough to turn the ship away, and nearly always gets it otherwise", () => {
+  for (const hits of [0, DIVES, HITS - 1]) {
+    const got = { false: 0, true: 0 };
+    for (const turns of [false, true]) for (let i = 0; i < 8; i++) {
+      const { g, ship } = ready("computer", 55), { kaiju: k } = g;
+      Object.assign(k, { hits, next: 0 });
+      ship.a = (i * Math.PI) / 4;
+      // Somebody needs a moment to see it, and to bring the light back. Then they lead it away from where the water churns.
+      let since = 0;
+      const all = play(g, () => {
+        since += k.blow ? AT : 0;
+        g.shining = turns && since > 0.9;
+        if (!g.shining || !k.blow) return;
+        const a = Math.atan2(ship.y - k.blow.y || 1, ship.x - k.blow.x);
+        at(g, { x: ship.x + Math.cos(a) * 20, y: ship.y + Math.sin(a) * 14 });
+      }, 5);
+      const [churns, slams] = ["churns", "slams"].map((what) => all.find((one) => one.what === what));
+      assert.ok(slams.at - churns.at > 2.9, `${slams.at - churns.at}`);
+      assert.equal(slams.gets, count(all, "shipSunk") === 1);
+      got[turns] += slams.gets;
+    }
+    assert.ok(got[false] >= 5 && got[true] <= 1, `${hits} hits: ${got[false]} of 8, and ${got[true]} when it's led away`);
   }
+});
+
+test("the churning water goes after the ship at first, and then stays where it is", () => {
+  const { g, ship } = ready("computer", 55), { kaiju: k } = g, was = [];
+  k.next = 0;
+  play(g, () => {
+    if (k.blow && k.blow.t < k.blow.rise) was.push({ x: k.blow.x, y: k.blow.y, part: k.blow.t / k.blow.rise });
+    // Straight down, faster than it thought.
+    ship.y += 9 * AT;
+  }, 3.2);
+  const moves = (from, to) => { const [a, b] = [was.find((o) => o.part >= from), was.findLast((o) => o.part <= to)]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  assert.ok(moves(0, 0.5) > 4, `${moves(0, 0.5)}`);
+  assert.equal(moves(0.52, 1), 0);
 });
 
 test("it goes around on the water about as fast as a boat, turns like one, and gets closer to the lighthouse all the time", () => {
@@ -217,33 +249,63 @@ test("the ship and the boats are never behind it for long, where nobody could se
 });
 
 test("a light on its body isn't on the water, so the ship doesn't follow it there", () => {
-  const { g, ship } = ready("computer", 40);
-  Object.assign(ship, { x: ship.x - 34 });
-  g.shining = true;
-  const was = { x: ship.x, y: ship.y };
-  play(g, () => at(g, { x: g.kaiju.x, y: g.kaiju.y - 20 }), 1.5);
-  assert.ok(isOnIt(g, g.aim) && isLitUp(g));
-  assert.deepEqual({ x: ship.x, y: ship.y }, was);
-  play(g, () => at(g, { x: was.x, y: was.y + 14 }), 1.5);
-  assert.ok(ship.y > was.y + 4);
+  const ways = [false, true].map((shining) => {
+    const { g, ship } = ready("computer", 40);
+    Object.assign(ship, { x: ship.x - 34, seen: 0 });
+    g.shining = shining;
+    play(g, () => at(g, { x: g.kaiju.x, y: g.kaiju.y - 20 }), 1.5);
+    assert.ok(!shining || (isOnIt(g, g.aim) && isLitUp(g)));
+    return { x: ship.x, y: ship.y, seen: ship.seen };
+  });
+  assert.deepEqual(ways[0], ways[1]);
 });
 
-test("after the ship is sunk another one comes", () => {
-  const { g, ship } = ready("computer", 55);
-  g.kaiju.next = 0;
-  const all = play(g, null, 40);
-  assert.equal(count(all, "shipSunk"), 1);
-  assert.ok(ship.sunk && count(all, "shipHere") >= 1);
-  const sunk = all.find((one) => one.what === "shipSunk").at, here = all.find((one) => one.what === "shipHere").at;
-  assert.ok(here - sunk > 5 && here - sunk < 12, `${here - sunk}`);
+test("the lighthouse is alone with it at first, then the ship comes, and another one after that's sunk", () => {
+  const g = fight("computer", 2), all = play(g, null, 60), when = (what) => all.filter((one) => one.what === what).map((one) => one.at);
+  const [rose] = when("rose"), comes = when("shipComes"), sunk = when("shipSunk");
+  assert.ok(comes[0] - rose > 6 && comes[0] - rose < 8, `${comes[0] - rose}`);
+  assert.deepEqual(all.filter((one) => one.what === "shipComes").slice(0, 2).map((one) => one.first), [true, false]);
+  assert.ok(comes[1] - sunk[0] > 4 && comes[1] - sunk[0] < 8, `${comes[1] - sunk[0]}`);
 });
 
-test("the battleship follows the light like any other boat, waits in the dark, and finds its own way around rocks", () => {
+test("the light does nothing to it, and it says so once, before there's a ship", () => {
+  const g = fight("computer", 1), on = (g) => ((g.shining = true), at(g, { x: g.kaiju.x, y: g.kaiju.y - 20 }));
+  const all = play(g, on, TAKES.waits + TAKES.swells + TAKES.rises + 6);
+  assert.deepEqual([count(all, "shrugs"), g.kaiju.stung, g.kaiju.hits], [1, 0, 0]);
+  const { g: later } = ready();
+  assert.equal(count(play(later, on, 4), "shrugs"), 0);
+});
+
+test("a ship that was pushed up against a rock gets away from it, with the light and without", () => {
+  for (const shining of [false, true]) for (let i = 0; i < 12; i++) {
+    const { g, ship } = ready("computer", 70), rock = { x: 60, y: 125, r: 8 }, a = (i * Math.PI) / 6;
+    // Far from here, for as long as this takes.
+    Object.assign(g.kaiju, { x: 190, y: 90 });
+    g.rocks = [rock];
+    Object.assign(ship, { x: rock.x + Math.cos(a) * 11, y: rock.y + Math.sin(a) * 6.2, a: a + Math.PI });
+    assert.ok(onRocks(g, ship.x, ship.y, 3.5));
+    Object.assign(g, { shining });
+    play(g, () => at(g, { x: 105, y: 122 }), 4);
+    assert.ok(!onRocks(g, ship.x, ship.y, 3.4) && Math.hypot(ship.x - rock.x, ship.y - rock.y) > 16, `${i}, ${shining}: ${ship.x}, ${ship.y}`);
+  }
+});
+
+test("nobody else is out there until it's beaten, and then they come", () => {
+  for (const size of Object.keys(WINDOWS)) {
+    const g = fight(size, 3, { boats: 3 }), { kaiju: k } = g;
+    while (k.part !== "gone") {
+      if (k.part === "wades") k.hits = HITS - 1, (k.shells = [{ t: FLIES, from: { x: 0, y: 0 }, to: { x: k.x, y: k.y } }]);
+      step(g, AT);
+      assert.ok(!isFighting(g) || !g.boats.some(atSea), size);
+    }
+    const all = play(g, null, BOATS_THEN[1] + 1);
+    assert.ok(g.boats.length > 0 && all.length > 0, `${size}: nobody came`);
+  }
+});
+
+test("the battleship follows the light like any other boat, and finds its own way around rocks", () => {
   const { g, ship } = ready("computer", 70);
   Object.assign(ship, { x: 50, y: 120, a: 0 });
-  const was = { ...ship };
-  play(g, null, 3);
-  assert.deepEqual([ship.x, ship.y], [was.x, was.y]);
   g.rocks = [{ x: 85, y: 121, r: 8 }];
   g.shining = true;
   let hit = false;
@@ -254,6 +316,25 @@ test("the battleship follows the light like any other boat, waits in the dark, a
   assert.ok(!hit && !ship.sunk && Math.abs(ship.x - 125) < 6, `${ship.x}, ${ship.y}`);
   const [light] = lights(g);
   assert.ok(Math.hypot(ship.x - light.x, ship.y - light.y) < 6);
+});
+
+test("without the light the battleship sails on by itself: it never stops, and keeps off the rocks and out of the way of the kaiju", () => {
+  for (const size of Object.keys(WINDOWS)) for (let seed = 1; seed <= 8; seed++) {
+    const g = fight(size, seed, { rocks: 2 }), { kaiju: k } = g;
+    let [was, since, all, stuck] = [null, 0, 0, 0];
+    while (g.mode === "play" && g.clock < 80) {
+      k.next = 99;
+      step(g, AT);
+      const ship = g.specials.find((s) => !s.comes);
+      if (!ship) continue;
+      assert.ok(!ship.sunk && !onRocks(g, ship.x, ship.y, 2), `${size}, ${seed}: ${ship.sunk ? "it was run over" : "it's on a rock"} at ${g.clock}`);
+      assert.ok(ship.x > 3 && ship.x < g.place.edge && ship.y > g.place.horizon && ship.y < g.place.low + 1);
+      if ((since += AT) < 2) continue;
+      if (was) all++, (stuck += Math.hypot(ship.x - was.x, ship.y - was.y) < 5);
+      [was, since] = [{ x: ship.x, y: ship.y }, 0];
+    }
+    assert.ok(all > 15 && stuck <= all * 0.25, `${size}, ${seed}: it hardly moved in ${stuck} of ${all}`);
+  }
 });
 
 test("it walks over rocks, and sinks a boat that's under its feet or its tail", () => {

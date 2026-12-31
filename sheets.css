@@ -815,7 +815,7 @@
   }
 }
 
-/* He and the kaiju look at each other (closeup.js), over everything but a pause. */
+/* What's shown over the game (closeup.js), over everything but a pause. */
 #closeup {
   position: fixed;
   inset: 0;
@@ -823,4 +823,79 @@
   width: 100%;
   height: 100%;
   touch-action: none;
+}
+/* Who has just turned up, under a picture of it: its name, and what it does. */
+.meets {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 14px 28px;
+  padding: 16px var(--r) calc(var(--b) + 6px) var(--l);
+  background: var(--night);
+  border-top: 3px solid var(--gold);
+  touch-action: none;
+}
+.meets > div {
+  flex: 1 1 300px;
+}
+.meets h2 {
+  margin: 0 0 8px;
+  color: var(--gold);
+  font-size: clamp(44px, 13vw, 76px);
+  font-weight: 400;
+  line-height: .8;
+  text-transform: uppercase;
+  text-shadow: 0 3px 0 #94601f, 0 6px 0 #000;
+}
+.meets p {
+  margin: 0 0 4px;
+  max-width: 34em;
+  font-size: 22px;
+  line-height: 1.05;
+}
+.meets .big {
+  flex: none;
+}
+@media (min-aspect-ratio: 1/1) {
+  .meets {
+    inset: 0 0 0 auto;
+    width: clamp(280px, 36vw, 520px);
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: start;
+    justify-content: center;
+    padding: 14px max(24px, var(--r)) 14px 24px;
+    border-top: 0;
+    border-left: 3px solid var(--gold);
+  }
+  .meets > div {
+    flex: none;
+  }
+  .meets h2 {
+    font-size: clamp(38px, 5.4vw, 84px);
+  }
+  .meets p {
+    font-size: clamp(20px, 2vw, 28px);
+    margin-bottom: 8px;
+  }
+}
+@media (max-height: 460px) {
+  .meets p {
+    font-size: 19px;
+    margin-bottom: 2px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .meets h2 {
+    animation: slam .28s steps(4) both;
+  }
+}
+@keyframes slam {
+  from {
+    transform: translateX(-60vw);
+  }
 }

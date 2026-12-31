@@ -253,6 +253,47 @@ export const sounds = {
   },
   /** The battleship's horn, shorter and higher than a passenger ship's. */
   hoot: () => [0, 0.42].forEach((late, i) => [146.83, 220].forEach((pitch) => tone(pitch, 0.3 + i * 0.5, "sawtooth", 0.075, 0, { late, attack: 0.03, hold: 0.18 + i * 0.4, under: 700, far: 0.7 }))),
+  // ===== The battleship turns up (shipintro.js), all of it in D =====
+  /** The same horn, so far away that it's mostly echo. */
+  farHorn: () => [0, 0.5].forEach((late, i) => [73.42, 146.83, 220].forEach((pitch) => tone(pitch, 0.4 + i * 0.7, "sawtooth", 0.034, 0, { late, attack: 0.09, hold: 0.2 + i * 0.5, under: 420, far: 1.2 }))),
+  /** All of it goes past: engines far down, and low brass that waits for something. */
+  passes(long) {
+    thud(58, 1.2, 0.4);
+    for (let at = 0; at < long - 0.1; at += 0.21) thud(48, 0.17, 0.16, at);
+    for (const [pitch, loud] of [[36.71, 0.17], [73.42, 0.1], [110, 0.06], [146.83, 0.035]]) tone(pitch, long, "sawtooth", loud, 0, { under: 300, attack: 0.3, hold: long - 0.5, far: 0.4 });
+    hiss(long, 340, 520, 0.09, { attack: 0.4, far: 0.4 });
+  },
+  /** Its bow comes at you. The brass goes up to F, the water breaks on it, and the lamps clank on. */
+  bow(long) {
+    thud(64, 1, 0.5);
+    for (const [pitch, loud] of [[43.65, 0.17], [87.31, 0.11], [130.81, 0.07], [174.61, 0.05], [220, 0.03]]) tone(pitch, long, "sawtooth", loud, 0, { under: 520, attack: 0.08, hold: long - 0.3, far: 0.4 });
+    for (const late of [0.05, 1.2]) hiss(1.1, 1500, 380, 0.24, { late, attack: 0.09, far: 0.5 });
+    for (const late of [0.55, 0.83]) hiss(0.05, 2600, 1900, 0.22, { late, sharp: 4, attack: 0.001 }), tone(1174.66, 0.6, "triangle", 0.03, 0, { late });
+  },
+  /** The guns turn, in steps: iron on iron at every one, and a motor that gets higher in between. */
+  turret(steps, long) {
+    thud(70, 0.7, 0.45);
+    tone(55, steps.at(-1) ?? 0.4, "sawtooth", 0.1, 55, { under: 480, attack: 0.05, hold: (steps.at(-1) ?? 0.4) - 0.1 });
+    for (const [i, late] of (steps.length ? steps : [0]).entries()) {
+      const last = i === steps.length - 1;
+      thud(last ? 70 : 105, last ? 0.9 : 0.25, last ? 0.6 : 0.42, late);
+      hiss(0.06, 1700 - i * 130, 700, last ? 0.4 : 0.26, { late, sharp: 3, attack: 0.001 });
+      tone([293.66, 277.18, 220, 174.61, 146.83][i] ?? 146.83, last ? 0.9 : 0.12, "square", 0.02, 0, { late, under: 1500, far: 0.5 });
+    }
+    for (const pitch of [55, 110, 164.81]) tone(pitch, long, "sawtooth", 0.07, 0, { under: 330, attack: 0.4, hold: long - 0.6, far: 0.3 });
+  },
+  /** They look into the camera. There's only the wind, and something that drips. */
+  muzzles(long) {
+    thud(52, 1.2, 0.5);
+    hiss(long, 560, 430, 0.045, { attack: 0.3, sharp: 5, far: 0.3 });
+    tone(1174.66, 0.09, "sine", 0.05, 500, { late: long * 0.6, far: 0.7 });
+  },
+  /** Its name: all of the brass at once, D with an A in it. */
+  brass() {
+    thud(60, 1.6, 0.6), thud(140, 0.4, 0.5);
+    hiss(0.9, 5200, 2600, 0.13, { attack: 0.002, far: 0.6 });
+    for (const [late, notes, long] of [[0, [73.42, 146.83, 220, 293.66], 0.2], [0.2, [73.42, 146.83, 220, 293.66], 0.16], [0.36, [73.42, 146.83, 220, 293.66, 369.99, 440, 587.33], 1.7]]) for (const pitch of notes) for (const off of [-5, 5]) tone(pitch, long, "sawtooth", 0.034, 0, { late, attack: 0.018, hold: long * 0.55, under: 2100, dull: 700, far: 0.5, detune: off });
+  },
   /** The guns lock on: a beep, higher and shorter the further along they are. It ends on an A, which wants to go up to the D of `locked`. */
   aim: (much) => (hiss(0.03, 2100, 1500, 0.1, { sharp: 5, attack: 0.001 }), tone([293.66, 349.23, 440, 587.33, 880][Math.min(4, Math.floor(much * 5))], 0.11 - much * 0.05, "square", 0.045, 0, { under: 2600, hold: 0.03 })),
   /** They're locked on. */

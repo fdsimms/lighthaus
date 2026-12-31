@@ -44,7 +44,7 @@ found, the people who live on the island, your longest run and how many times yo
 The keeper's log counts what you've done in every run, and has 23 feats to go for. Some of them are worth another coat for the keeper or another color for the lighthouse. None of them makes a
 night any easier.
 
-`test.html` is for trying things out. "Start the fight" is a fight with a kaiju that swims around, closer and closer to the lighthouse: lead a battleship into the ring around it with your light, and keep it there until its guns have locked on and fire. For any other night, pick a night, how much of each danger there is, any upgrades and boats, and who lives on the island or is out there, and play that night, or the day before it. Nothing ends it early, or you can go on from there until your supplies run out, as in the game. Two upgrades are only there so far, to find out whether they make a night play another way: a giant lamp that eats oil, and boats that bring twice as much and are slow to turn. So are two parts for the dynamite boat. One gets you a powder keg from every pirate ship you wreck, and the other makes a blast so big that it
+`test.html` is for trying things out. "Start the fight" is a fight with a kaiju that swims around, closer and closer to the lighthouse. A battleship comes to help: lead it into the ring around the kaiju with your light, and keep it there until its guns have locked on and fire. It takes six hits. For any other night, pick a night, how much of each danger there is, any upgrades and boats, and who lives on the island or is out there, and play that night, or the day before it. Nothing ends it early, or you can go on from there until your supplies run out, as in the game. Two upgrades are only there so far, to find out whether they make a night play another way: a giant lamp that eats oil, and boats that bring twice as much and are slow to turn. So are two parts for the dynamite boat. One gets you a powder keg from every pirate ship you wreck, and the other makes a blast so big that it
 takes everything around it along, but with fewer rocks more pirates come. "Start a dynamite run" gives you the boat and lets the shed offer both. It doesn't touch what's kept from the game.
 
 
@@ -97,7 +97,9 @@ npm run odds -- ruin       # what each broken thing does in the ruined lighthous
 | `src/kaiju.js` | The rules of the fight with the kaiju, which is only on `test.html` so far |
 | `src/kaijuart.js` | Draws the kaiju, its tail, and the battleship's shells and aim |
 | `src/kaijuwords.js` | What the game says during the fight, and what it sounds like |
-| `src/closeup.js`, `face/` | The scene before the fight: he and the kaiju look at each other, closer and closer, and then there's his face. The pictures of that are in `face/` |
+| `src/closeup.js` | Shows a scene over the game: pictures that cut from one to the next, and a card with a name and what it does |
+| `src/stare.js`, `face/` | The scene before the fight: he and the kaiju look at each other, closer and closer, and then there's his face |
+| `src/shipintro.js`, `meet/` | The battleship's intro |
 | `src/veil.js` | The fog on every rock from night 2, and how the light cuts through all the fog there is |
 | `src/fog.js` | The fog that drifts in as well, from night 7 |
 | `src/forecasts.js` | The two forecasts before a night. What more or none of each danger means is in `sea.js` |

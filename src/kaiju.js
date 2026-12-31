@@ -1,18 +1,26 @@
 // The kaiju, and the battleship that comes to help (the owner's idea, 31 December 2026: "steer some kind of battleship around in a fight against a kaiju"). Only on the
-// test page so far. It goes around on the water like a boat, closer to the lighthouse all the time, and the fight is lost if it gets there. The battleship goes like any of the player's own boats (sea.js): it follows the
-// light, and waits in the dark. Its guns lock on by themselves for as long as it's inside the ring around the kaiju, so the fight is about getting it there and keeping it there
+// test page so far. It goes around on the water like a boat, closer to the lighthouse all the time, and the fight is lost if it gets there. The battleship sails like any other boat (sea.js): it goes
+// to the light, and where it was going without one. Its guns lock on by themselves for as long as it's inside the ring around the kaiju, so the fight is about getting it there and keeping it there
 // (the owner's choice, 31 December 2026, over having to shine the light on the kaiju as well). Like sea.js, which calls this at every step, it never draws or touches the page.
 import { atSea, lights, pool, reachOf, turn } from "./sea.js";
 
-/** How many hits it takes. After each but the last it goes under, and comes up again closer to the lighthouse, faster and angrier. */
-export const HITS = 3;
+/**
+ * How many hits it takes, each of them three shells. It hardly feels the first ones and keeps coming, and what they do to it adds up. Only after `DIVES` of them does it go
+ * under, once, and comes up again closer, faster and angrier (the owner's choice, 31 December 2026, over going under after each of three: "you shouldn't be able to do that
+ * much visible damage to it after one strike").
+ */
+export const HITS = 6, DIVES = 3;
+/** How bad it is, from 0 to 2. */
+export const stageOf = ({ hits }) => (hits < DIVES ? 0 : hits < HITS - 1 ? 1 : 2);
+/** How long a hit that it takes standing slows it down. */
+export const STUNG = 1.1;
 /** How many seconds each part takes: until the first one, the water rising over it, coming up, being hit, going under, how long it's under, and going down for good. */
 export const TAKES = { waits: 6.2, swells: 2.6, rises: 1.5, hurt: 1.3, sinks: 1.3, under: 1.6, falls: 4.5 };
 /** When its steps can be heard before anything can be seen, louder every time. The first time it comes up only. */
 const THUDS = [1.9, 3.5, 4.9];
-/** For each hit it has taken: how fast it gets closer (1 is all the way from where it first came up in `ALL_THE_WAY` seconds), how long until its next blow, and how long that can be seen coming. */
-const ANGER = [{ speed: 1, again: 6, warns: 3.4 }, { speed: 1.2, again: 5, warns: 3.2 }, { speed: 1.4, again: 4, warns: 3 }];
-const ALL_THE_WAY = 90;
+/** For how bad it is: how fast it gets closer (1 is all the way from where it first came up in `ALL_THE_WAY` seconds), how long until its next blow, and how long that can be seen coming. */
+const ANGER = [{ speed: 1, again: 4.5, warns: 3.3 }, { speed: 1.2, again: 4, warns: 3.1 }, { speed: 1.35, again: 3.5, warns: 3 }];
+const ALL_THE_WAY = 96;
 /**
  * How fast it swims and turns, which is about like a boat (the owner's idea, 31 December 2026). It used to wade straight to the lighthouse, half as big again, and stood where the
  * battleship was, which nobody could see then. While its tail is out it goes slower.
@@ -21,24 +29,28 @@ const SWIMS = 7.5, TURNS = 1, STRIKING = 0.4;
 /** This close to the end it stops going around, and goes straight for the lighthouse. */
 const STRAIGHT = 0.12;
 /** How long the ship has been close enough for its tail when the first blow of each time it comes up starts. It's less than the guns need, so somebody has to see to the ship before they fire. */
-const FIRST = 1.2;
+const FIRST = 0.7;
 /** How much of the way is left at most when it comes up again. */
-const CLOSER = [1, 0.7, 0.5];
+const CLOSER = 0.62;
 /** How far the guns reach, which is the ring around it, and how far its tail does. That's farther, so a ship that can shoot is never safe. */
 export const GUNS = 58, TAIL = 78;
 /** How many seconds the ship has to be in the ring for the guns to lock on, how fast they lose it outside, how long they're locked on before they fire, how far apart the three shells are, and how long they fly. */
-const AIMS = 5, FORGETS = 0.3;
-export const LOCKED = 0.85, APART = 0.24, FLIES = 0.75;
+const AIMS = 3.4, FORGETS = 0.3;
+export const LOCKED = 0.8, APART = 0.24, FLIES = 0.75;
 /** How much of it is done at each beep. They come faster and faster. */
 const BEEPS = [0.02, 0.22, 0.4, 0.55, 0.67, 0.77, 0.85, 0.92, 0.97];
 /** How long a new battleship takes to come after one sank, and how far in from the edge it stops. One blow sinks it: when it took two, taking no notice of the tail won nearly every fight. */
 const NEXT_SHIP = 5, COMES_TO = 26;
+/** How long the lighthouse is alone with it before the first one comes, and how long the light has to be on it to see that it doesn't mind. */
+const ALONE = 7, SHRUGS = 0.7;
 /** How long after it got to the lighthouse its fist comes down on it. */
 export const SMASHES = 1.3;
+/** For how much of the warning its tail still goes after the ship under water, and how fast. Then it stays where it is, and that's the time to turn away. */
+const FOLLOWS = 0.5, CHASES = 24;
 /** How long its tail is up. */
 export const SLAMS = 1.3;
-/** The boats that come on a night with a kaiju, and when. It's fewer than on another night like it. */
-export const BOATS_THEN = [24, 48];
+/** The boats that come on a night with a kaiju, and how long after it's beaten. Nobody sails in before that: with the light on the battleship nobody could lead them (the owner's point, 31 December 2026). */
+export const BOATS_THEN = [2, 11];
 /** How close to it anything is under its feet. */
 const FEET = { x: 14, y: 6.5 };
 
@@ -46,7 +58,7 @@ const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
 const between = (game, a, b) => a + game.random() * (b - a);
 const apart = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.3);
 
-export const newKaiju = () => ({ kaiju: true, x: 0, y: 0, part: "waits", t: 0, a: 0, bend: 0, to: null, since: 0, left: 1, up: 0, hits: 0, aimed: 0, locked: 0, blow: null, next: FIRST, shells: [], ship: TAKES.waits + TAKES.swells + TAKES.rises + 1, seen: false, near: false });
+export const newKaiju = () => ({ kaiju: true, x: 0, y: 0, part: "waits", t: 0, a: 0, bend: 0, to: null, since: 0, left: 1, up: 0, hits: 0, aimed: 0, locked: 0, blow: null, next: FIRST, stung: 0, hitAt: -9, shells: [], ship: TAKES.waits + TAKES.swells + TAKES.rises + ALONE, stared: 0, near: false });
 
 /** Where it wants to go: the water in front of the lighthouse. */
 export const goalOf = ({ place: { topX, top, wide } }) => ({ x: topX - (wide ? 17 : 15), y: top + 9 });
@@ -59,7 +71,7 @@ export const isComing = ({ kaiju: k }) => !!k && !k.hits && ["waits", "swells", 
 /** For somebody who has seen all of that before. */
 export function hurry(k) {
   k.t += TAKES.waits - 1;
-  k.ship -= TAKES.waits - 1;
+  k.ship -= TAKES.waits - 1 + ALONE - 1;
 }
 
 /** Whether the fight is still going on, and whether it's lost. */
@@ -138,7 +150,10 @@ export function moveKaiju(game, dt, happened, lose) {
   if (ship) ship.warn = !ship.comes && isNearKaiju(game, ship);
   if (k.t >= TAKES[k.part]) next(game, happened);
   if (k.part === "wades") wade(game, dt, happened, lose);
+  // Before the ship is there, somebody tries what works on everything else.
+  if (k.part === "wades" && !k.shipsBefore && k.stared < SHRUGS && isLitUp(game) && (k.stared += dt) >= SHRUGS) happened.push({ what: "shrugs" });
   washAside(game, dt);
+  if (ship) clock(ship, dt);
   strike(game, ship, dt, happened, lose);
   aim(game, ship, dt, happened);
   for (const [i, shell] of k.shells.entries()) {
@@ -153,7 +168,7 @@ export function moveKaiju(game, dt, happened, lose) {
 function next(game, happened) {
   const { kaiju: k } = game, { x, y } = k;
   if (k.part === "waits" || k.part === "under") {
-    k.left = Math.min(k.left * 0.92, CLOSER[k.hits]);
+    k.left = Math.min(k.left * 0.92, CLOSER);
     if (!k.up) k.left = 1;
     Object.assign(k, comesUp(game), { to: null });
     k.a = Math.atan2(goalOf(game).y - k.y, goalOf(game).x - k.x);
@@ -168,7 +183,14 @@ function next(game, happened) {
     happened.push({ what: "rose", hits: k.hits, x, y });
   } else if (k.part === "hurt") goTo(k, "sinks"), happened.push({ what: "goesUnder", x, y });
   else if (k.part === "sinks") goTo(k, "under");
-  else if (k.part === "falls") goTo(k, "gone"), happened.push({ what: "kaijuGone", x, y });
+  else if (k.part === "falls") {
+    goTo(k, "gone");
+    happened.push({ what: "kaijuGone", x, y });
+    // Now the boats come that were waiting.
+    const later = (at) => at && at + game.clock;
+    Object.assign(game, { due: game.due.map(later), shipAt: later(game.shipAt) });
+    if (game.load) game.load.at = later(game.load.at);
+  }
 }
 
 const isUnder = (kaiju, o, room = 0) => ((o.x - kaiju.x) / (FEET.x + room)) ** 2 + ((o.y - kaiju.y) / (FEET.y + room)) ** 2 < 1;
@@ -183,7 +205,9 @@ function crush(game, happened) {
 /** Around on the water, closer all the time, and at the end straight to the lighthouse. */
 function wade(game, dt, happened, lose) {
   const { kaiju: k, place } = game, goal = goalOf(game);
-  k.left = Math.max(0, k.left - (ANGER[k.hits].speed * dt) / ALL_THE_WAY);
+  const stage = stageOf(k), slow = (k.blow ? STRIKING : 1) * (k.stung > 0 ? STRIKING : 1);
+  k.stung = Math.max(0, k.stung - dt);
+  k.left = Math.max(0, k.left - (ANGER[stage].speed * dt) / ALL_THE_WAY);
   const ends = k.left < STRAIGHT, ship = shipOf(game), others = [...(ship ? [ship] : []), ...game.boats.filter((b) => atSea(b) && !b.towed)];
   if (ends) k.to = goal;
   else if (!k.to || (k.since += dt) > 9 || apart(k, k.to) < 9) {
@@ -195,7 +219,7 @@ function wade(game, dt, happened, lose) {
     goTo(k, "there");
     return void happened.push({ what: "kaijuThere", x: place.tower, y: place.top });
   }
-  const a = ends ? Math.atan2((goal.y - k.y) * 1.3, goal.x - k.x) : wayAround(game, others), by = SWIMS * (1 + k.hits * 0.12) * (k.blow ? STRIKING : 1) * dt;
+  const a = ends ? Math.atan2((goal.y - k.y) * 1.3, goal.x - k.x) : wayAround(game, others), by = SWIMS * (1 + stage * 0.14) * slow * dt;
   const was = k.a;
   turn(k, k.x + Math.cos(a) * 20, k.y + (Math.sin(a) * 20) / 1.3, TURNS * (ends ? 3 : 1), dt);
   // How much its way bends for every pixel, for the tail that trails behind it.
@@ -243,17 +267,35 @@ function washAside(game, dt) {
   }
 }
 
-/** Its tail comes up where the ship is, after a warning that's long enough to lead the ship away. Anything else that's there gets it, too. */
+/**
+ * Where the ship is by the time the tail comes up, if nobody leads it anywhere else. It used to come up where the ship was, and since a battleship sails on by itself (sea.js),
+ * taking no notice of the tail won most of the fights.
+ */
+function comesTo({ place }, ship, long) {
+  const { x, y } = ship.going ?? { x: 0, y: 0 };
+  return { x: clamp(ship.x + x * long * 0.9, 8, place.edge - 6), y: clamp(ship.y + y * long * 0.9, place.horizon + 8, place.low - 4) };
+}
+/** How fast it has been going for the last second or so, and which way. One that goes around and around the light goes nowhere. */
+function clock(ship, dt) {
+  const { was = ship, going = { x: 0, y: 0 } } = ship, part = Math.min(1, dt * 1.6);
+  ship.going = { x: going.x + ((ship.x - was.x) / dt - going.x) * part, y: going.y + ((ship.y - was.y) / dt - going.y) * part };
+  ship.was = { x: ship.x, y: ship.y };
+}
+/** Its tail comes up where the ship is going, after a warning that's long enough to lead the ship away. Anything else that's there gets it, too. */
 function strike(game, ship, dt, happened, lose) {
-  const { kaiju: k } = game, { again, warns } = ANGER[Math.min(k.hits, HITS - 1)];
+  const { kaiju: k } = game, { again, warns } = ANGER[stageOf(k)];
   if (!k.blow) {
     if (k.part !== "wades" || !ship || ship.comes || apart(ship, k) > TAIL) return;
     if ((k.next -= dt) > 0) return;
-    k.blow = { x: ship.x, y: ship.y, t: 0, rise: warns, stay: SLAMS, big: true, tail: true };
-    return void happened.push({ what: "churns", x: ship.x, y: ship.y });
+    k.blow = { ...comesTo(game, ship, warns), t: 0, rise: warns, stay: SLAMS, big: true, tail: true };
+    return void happened.push({ what: "churns", x: k.blow.x, y: k.blow.y });
   }
   const { blow } = k, was = blow.t < blow.rise;
   blow.t += dt;
+  if (blow.t < warns * FOLLOWS && ship) {
+    const to = comesTo(game, ship, warns - blow.t), far = apart(to, blow), by = Math.min(1, (CHASES * dt) / (far || 1));
+    Object.assign(blow, { x: blow.x + (to.x - blow.x) * by, y: blow.y + (to.y - blow.y) * by });
+  }
   if (was && k.part !== "wades") k.blow = null; // It was hit before it could.
   else if (was && blow.t >= blow.rise) {
     const reach = reachOf(blow), there = (o) => ((o.x - blow.x) / reach.x) ** 2 + ((o.y - blow.y) / reach.y) ** 2 < 1, gets = !!ship && there(ship);
@@ -269,14 +311,14 @@ function sink(game, ship, happened) {
   happened.push({ what: "shipSunk", x: ship.x, y: ship.y });
 }
 
-/** It sails in by itself, and from there on it only goes where the light is. */
+/** It sails in from the left, and from there on it goes by the light, or on by itself without one (`cruise`, sea.js). */
 function sendShip(game, dt, happened) {
   const { kaiju: k, place } = game;
   let ship = shipOf(game);
   if (!ship && k.part !== "falls" && (k.ship -= dt) <= 0) {
     ship = { kind: "battleship", comes: true, x: -20, y: awayFrom(game), a: 0, left: false, speed: 11, age: 0, seen: 0, sunk: 0, aboard: 0, guests: [], rocking: 0, gone: false, fired: -9 };
     game.specials.push(ship);
-    happened.push({ what: "shipComes" });
+    happened.push({ what: "shipComes", first: !k.shipsBefore });
   }
   if (!ship?.comes) return;
   ship.x += 15 * dt;
@@ -296,6 +338,8 @@ function awayFrom(game) {
   return best;
 }
 
+/** Where the three shells of each time hit it: how far to the side, and how much of the way up. The marks stay there (kaijuart.js). */
+export const AT = [[[-7, 0.42], [8, 0.55], [1, 0.34]], [[9, 0.36], [-9, 0.56], [-2, 0.5]], [[-5, 0.62], [6, 0.44], [10, 0.7]], [[-10, 0.44], [3, 0.4], [-4, 0.3]], [[6, 0.3], [11, 0.5], [-7, 0.52]], [[-3, 0.45], [5, 0.58], [0, 0.66]]];
 /** The guns: they lock on while the ship is in the ring, and lose it bit by bit outside. Once they're locked on they fire, wherever the ship is by then. */
 function aim(game, ship, dt, happened) {
   const { kaiju: k } = game, can = inRange(game, ship) && !k.shells.length;
@@ -306,7 +350,7 @@ function aim(game, ship, dt, happened) {
     k.locked = k.aimed = 0;
     ship.fired = game.clock;
     const tall = SIZE.y * showsOf(game);
-    k.shells = [0, 1, 2].map((i) => ({ t: -i * APART - dt / 2, from: { x: ship.x + (ship.left ? -1 : 1) * [13, 7, 13][i], y: ship.y - 9 }, to: { x: k.x + [-7, 8, 0][i], y: k.y - tall * [0.42, 0.55, 0.66][i] } }));
+    k.shells = [0, 1, 2].map((i) => ({ t: -i * APART - dt / 2, from: { x: ship.x + (ship.left ? -1 : 1) * [13, 7, 13][i], y: ship.y - 9 }, to: { x: k.x + AT[k.hits % AT.length][i][0], y: k.y - tall * AT[k.hits % AT.length][i][1] } }));
     return;
   }
   if (k.shells.length) return;
@@ -325,9 +369,11 @@ function aim(game, ship, dt, happened) {
 /** The shells always hit: getting them fired was the hard part. */
 function land(game, happened) {
   const { kaiju: k } = game, { to } = k.shells.at(-1);
-  Object.assign(k, { shells: [], hits: k.hits + 1, aimed: 0, locked: 0 });
-  goTo(k, k.hits >= HITS ? "falls" : "hurt");
-  happened.push({ what: "kaijuHit", hits: k.hits, x: to.x, y: to.y });
+  Object.assign(k, { shells: [], hits: k.hits + 1, aimed: 0, locked: 0, hitAt: game.clock });
+  const falls = k.hits >= HITS, dives = k.hits === DIVES;
+  if (falls || dives) goTo(k, falls ? "falls" : "hurt");
+  else k.stung = STUNG;
+  happened.push({ what: "kaijuHit", hits: k.hits, dives, falls, x: to.x, y: to.y });
 }
 
 /** Whether a boat is about to be under its feet, or under its tail. */

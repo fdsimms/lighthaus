@@ -1,101 +1,128 @@
-// Before the fight, once: he and the kaiju look at each other, closer at every cut, out of the game's own big pixels. Then it cuts to his face, in far too many small ones (the owner's idea,
-// 31 December 2026: "like one of those spongebob images", and "extremely detailed pixel art"). The way there is what makes it funny: everything gets quiet, the cuts get faster, and he's
-// at his simplest and it's at its quietest right before it. The night waits for as long as it takes, and a press skips it.
+// Shows what isn't the game for a moment, over all of it: the keeper and the kaiju looking at each other (stare.js), and somebody who has just turned up (shipintro.js). The night
+// waits for as long as it takes. A press skips to the end, which is a card with a name and what it does if there is one, so nobody misses that. Everything in it cuts.
 import { eyesOf } from "./kaijuart.js";
 import { calm } from "./settings.js";
-import { sounds } from "./sound.js";
 
 const clamp = (v, low = 0, high = 1) => Math.max(low, Math.min(high, v));
-/** Who, how many of the game's pixels fit in the shorter side of the picture, and for how many seconds. */
-const LOOKS = [["both", 0, 0.9], ["kaiju", 72, 1.2], ["keeper", 48, 1.1], ["kaiju", 33, 0.85], ["keeper", 26, 0.8], ["kaiju", 15, 0.6], ["keeper", 11, 1.25]];
-/** The pictures in face/, and for how long each: his head, in his hat, then his face, and then his eyes, with what he sees in them. One of them twitches, and then he has seen enough. */
-const FACES = [["head", 1.3], ["face1", 0.95], ["face2", 0.85], ["eyes1", 1], ["eyes2", 0.08], ["eyes1", 0.1], ["eyes2", 0.09], ["eyes1", 0.3], ["eyes3", 0.8]];
-const NAMES = [...new Set(FACES.map(([name]) => name))], kindOf = (name) => name.replace(/\d/, "");
-/** Where the middle of it is in each picture, and how many of its pixels should fit, down on a wide screen and across on a phone that's upright. There's room for one eye on that. */
-const SHOTS = { head: { x: 352, y: 172, tall: 284, across: 228 }, face: { x: 238, y: 214, tall: 228, across: 161 }, eyes: { x: 220, y: 174, tall: 209, across: 264 }, eye: { x: 140, y: 174, tall: 280, across: 128 } };
-/** How a drop of sweat goes down his face, in seconds and in the picture's pixels: from between his brows to the end of his nose. It hangs there, and falls. */
-const DROP = [[0.2, 235, 135], [0.45, 233, 173], [0.6, 234, 184], [0.85, 231, 232], [1.05, 229, 254], [1.45, 229, 257], [1.8, 229, 345]];
 /** It can't be skipped right away. Whoever was just pressing somewhere else would miss it. */
-const SKIPS = 1;
+const SKIPS = 1, READS = 0.7;
 
 const load = (name) => new Promise((ok, no) => {
   const image = new Image();
   image.onload = () => image.decode().then(() => ok(image), () => ok(image));
   image.onerror = no;
-  image.src = new URL(`../face/${name}.webp`, import.meta.url).href;
+  image.src = new URL(`../${name}.webp`, import.meta.url).href;
 });
 
-/** Everything that's shown, in order. With less motion there are fewer cuts, and nothing twitches. */
-function planOf(still) {
-  const plan = [];
-  let at = 0;
-  const add = (one) => (plan.push({ ...one, at }), (at += one.long));
-  for (const [i, [who, across, long]] of LOOKS.entries()) if (!still || i < 3 || i === 6) add({ who, across, long, nth: i });
-  for (const [name, long] of FACES) if (!still || long > 0.5) {
-    const last = plan.at(-1), same = last.name && kindOf(last.name) === kindOf(name);
-    add({ name, long, since: same ? last.since : at });
-  }
-  return { plan, end: at };
-}
-
-/** `sea` is what the game is drawn on, `main` is what it's put over, and `isPaused` whether there's a panel over that. */
+/**
+ * `sea` is what the game is drawn on, `main` is what it's put over, and `isPaused` whether there's a panel over that. What's shown is a scene: `names` of its pictures, `plan(still)` for
+ * everything in it in order, each with how `long` it is, `paint(stage, one)` and `hear(one, plan)`, and maybe a `card` of `{ name, says }` at the end that waits for a press.
+ */
 export function makeCloseUp(sea, main, isPaused) {
-  let canvas = null, g = null, pictures = null, t = -1, then = null, game = null, plan = [], end = 0, shown = null;
-  const shotAt = (when) => plan.findLast(({ at }) => at <= when);
+  const pictures = {};
+  let canvas = null, g = null, card = null, t = -1, then = null, game = null, scene = null, plan = [], end = 0, shown = null;
+
   function fit() {
     const dots = devicePixelRatio || 1;
     Object.assign(canvas, { width: Math.round(innerWidth * dots), height: Math.round(innerHeight * dots) });
     g.imageSmoothingEnabled = false;
   }
-  /** A jolt right after a cut, in whole steps of `size`. */
-  const jolt = (since, much, size) => (calm.matches ? [0, 0] : [Math.sin(since * 90), Math.cos(since * 77)].map((v) => Math.round(v * much * Math.max(0, 1 - since / 0.25)) * size));
+  /** How much room there is for the picture. A card is under it, or on a wide screen beside it. */
+  function room() {
+    const { width: w, height: h } = canvas;
+    if (!shown.card || !card) return [w, h];
+    const { left, top } = card.getBoundingClientRect(), dots = w / innerWidth;
+    return left > 0 ? [Math.round(left * dots), h] : [w, Math.round(top * dots)];
+  }
 
-  /** A part of the game, bigger, with a bar over and under it. */
-  function paintLook({ who, across, nth, at }) {
-    const { width: w, height: h } = canvas, { place } = game, bar = Math.round(h * (w > h ? 0.11 : 0.15)), tall = h - bar * 2, sharp = sea.width / place.W;
-    g.fillStyle = "#000";
-    g.fillRect(0, 0, w, h);
-    if (who === "both") {
-      // The night as it was, and where it was unless he would be behind the bar at the top.
-      const k = w / innerWidth, { width, height } = sea.getBoundingClientRect(), top = Math.max((h - height * k) / 2, bar - (place.lamp - 27) * place.size * k);
+  /** What a scene draws with. */
+  const stage = {
+    get g() { return g; },
+    get t() { return t; },
+    get since() { return t - shown.at; },
+    get game() { return game; },
+    get wide() {
+      const [w, h] = room();
+      return w > h;
+    },
+    clear() {
+      g.fillStyle = "#000";
+      g.fillRect(0, 0, canvas.width, canvas.height);
+    },
+    /** A jolt right after a cut, in whole steps of `size`. */
+    jolt: (since, much, size = 1) => (calm.matches ? [0, 0] : [Math.sin(since * 90), Math.cos(since * 77)].map((v) => Math.round(v * much * Math.max(0, 1 - since / 0.25)) * size)),
+    /** A part of the game, bigger, with a bar over and under it. `across` is how many of its pixels fit in the shorter side, 0 for all of it, and `low` how far below their eyes the middle is. */
+    look({ who, across, low = 0, at, alert }) {
+      const { width: w, height: h } = canvas, { place } = game, bar = Math.round(h * (w > h ? 0.11 : 0.15)), tall = h - bar * 2, sharp = sea.width / place.W;
+      stage.clear();
       g.save();
       g.beginPath(), g.rect(0, bar, w, tall), g.clip();
-      g.drawImage(sea, (w - width * k) / 2, top, width * k, height * k);
-      return g.restore();
-    }
-    const k = (Math.min(w, tall) / across) * (1 + (calm.matches ? 0 : 0.035 * (t - at))), [wide, high] = [w / k, tall / k], eyes = eyesOf(game);
-    const [x, y] = who === "keeper" ? [place.tower - 9, place.lamp + (across > 40 ? 6 : across > 20 ? 2 : 0)] : nth === 1 ? [eyes.x, eyes.y + 17] : [eyes.x, eyes.y + (nth === 3 ? 4 : 0)];
-    const left = clamp(x - wide / 2, 0, place.W - wide), top = clamp(y - high / 2, 0, place.H - high), [jx, jy] = jolt(t - at, 3, Math.ceil(w / 400));
-    g.save();
-    g.beginPath(), g.rect(0, bar, w, tall), g.clip();
-    g.drawImage(sea, left * sharp, top * sharp, wide * sharp, high * sharp, jx, bar + jy, w, tall);
-    g.restore();
+      if (!across) {
+        // The night as it was, and where it was unless he would be behind the bar at the top.
+        const k = w / innerWidth, { width, height } = sea.getBoundingClientRect(), top = Math.max((h - height * k) / 2, bar - (place.lamp - 27) * place.size * k);
+        g.drawImage(sea, (w - width * k) / 2, top, width * k, height * k);
+        return g.restore();
+      }
+      const k = (Math.min(w, tall) / across) * (1 + (calm.matches ? 0 : 0.035 * (t - at))), [wide, high] = [w / k, tall / k], [x, y] = who === "keeper" ? [place.tower - 9, place.lamp] : [eyesOf(game).x, eyesOf(game).y];
+      const left = clamp(x - wide / 2, 0, place.W - wide), top = clamp(y + low - high / 2, 0, place.H - high), [jx, jy] = stage.jolt(t - at, 3, Math.ceil(w / 400));
+      g.drawImage(sea, left * sharp, top * sharp, wide * sharp, high * sharp, jx, bar + jy, w, tall);
+      // Over his head, like over a boat that's in trouble.
+      if (alert && t - at > alert) {
+        const hop = calm.matches ? 0 : Math.max(0, 1 - (t - at - alert) / 0.16) * 3;
+        for (const [color, a, b, long, tall] of [["#2a1638", -2, -1, 4, 11], ["#ffd257", -1, 0, 2, 5], ["#ffd257", -1, 7, 2, 2]]) g.fillStyle = color, g.fillRect(jx + (place.tower - 10 + a - left) * k, bar + jy + (place.lamp - 15 + b - hop - top) * k, long * k, tall * k);
+      }
+      g.restore();
+    },
+    /**
+     * Pictures that lie over each other, each of their pixels as big as a whole number of the screen's own, so they're all the same. `x` and `y` are what's in the middle, `tall` and `across`
+     * how many pixels should fit, down on a wide screen and across on a phone that's upright. What's left on a very tall screen stays black, unless it `floats`. Answers where the picture is.
+     */
+    put({ x, y, tall, across, floats }, [first, ...others], [jx, jy] = [0, 0]) {
+      const [w, h] = room(), [, , width, height] = first.part ?? [0, 0, pictures[first.name ?? first].width, pictures[first.name ?? first].height], covers = floats ? 1 : Math.max(Math.ceil(w / width), Math.ceil(h / height)), size = Math.max(1, Math.min(Math.floor(w / across), Math.max(covers, Math.round(h / tall))));
+      const at = (middle, long, room, by) => (room > long ? Math.round((room - long) / 2) : -Math.round(clamp(middle + by - room / 2, 0, long - room))) * size, left = at(x, width, w / size, jx), top = at(y, height, h / size, jy);
+      stage.clear();
+      g.save();
+      g.beginPath(), g.rect(Math.max(0, left), Math.max(0, top), Math.min(w, width * size), Math.min(h, height * size)), g.clip();
+      for (const one of [first, ...others]) if (one) stage.over({ left, top, size }, one);
+      g.restore();
+      return { left, top, size };
+    },
+    /** One more over them: a name, or `{ name, x, y, part, dim }`. `part` is the `[x, y, wide, tall]` of it that's used. */
+    over({ left, top, size }, one) {
+      const of = pictures[one.name ?? one], { x = 0, y = 0, part, dim = 1 } = one, [px, py, wide, tall] = part ?? [0, 0, of.width, of.height];
+      g.globalAlpha = dim;
+      g.drawImage(of, px, py, wide, tall, left + Math.round(x) * size, top + Math.round(y) * size, wide * size, tall * size);
+      g.globalAlpha = 1;
+    },
+    dot({ left, top, size }, color, x, y, wide = 1, tall = 1) {
+      g.fillStyle = color;
+      g.fillRect(left + Math.round(x) * size, top + Math.round(y) * size, wide * size, tall * size);
+    },
+  };
+  function paint() {
+    shown = plan.findLast(({ at }) => at <= t);
+    if (shown.card && !card) openCard();
+    scene.paint(stage, shown);
   }
 
-  /** One of the pictures, each of its pixels as big as a whole number of the screen's own, so they're all the same. */
-  function paintFace({ name, since: from }) {
-    const { width: w, height: h } = canvas, picture = pictures[name], since = t - from, kind = kindOf(name), shot = SHOTS[kind === "eyes" && w < h ? "eye" : kind];
-    // His head has the night around it, so it's all right when that ends somewhere. The others go up to the edges.
-    const covers = kind === "head" ? 1 : Math.max(Math.ceil(w / picture.width), Math.ceil(h / picture.height)), size = Math.max(1, Math.min(Math.floor(w / shot.across), Math.max(covers, Math.round(h / shot.tall))));
-    const [jx, jy] = jolt(since, 4, 1), shakes = calm.matches || name !== "eyes3" ? 0 : Math.floor(t * 24) % 2;
-    // Never past the edge of the picture. What's left on a very tall screen stays black.
-    const put = (middle, long, room, by) => (room > long ? Math.round((room - long) / 2) : -Math.round(clamp(middle + by - room / 2, 0, long - room))) * size;
-    const x = put(shot.x, picture.width, w / size, jx + shakes), y = put(shot.y, picture.height, h / size, jy);
-    g.fillStyle = "#000";
-    g.fillRect(0, 0, w, h);
-    g.drawImage(picture, x, y, picture.width * size, picture.height * size);
-    if (kind !== "face" || calm.matches) return;
-    const next = DROP.findIndex(([at]) => at > since), [was, to] = [DROP[next - 1], DROP[next]];
-    if (!was || !to) return;
-    const part = (since - was[0]) / (to[0] - was[0]), falls = to === DROP.at(-1), way = falls ? part ** 2 : part, dx = Math.round(was[1] + (to[1] - was[1]) * way), dy = Math.round(was[2] + (to[2] - was[2]) * way);
-    const box = (color, a, b, long, high) => ((g.fillStyle = color), g.fillRect(x + (dx + a) * size, y + (dy + b) * size, long * size, high * size));
-    for (const [color, a, b, long, high] of [["#4a1c34", -2, 0, 4, 3], ["#4a1c34", -1, -2, 2, 6], ["#8fb8d8", -1, 0, 2, 2], ["#d8f0ff", 0, 1, 1, 1], ["#ffffff", -1, -1, 1, 2]]) box(color, a, b, long, high);
+  /** Who it is, and what it does. It waits until somebody has read it. */
+  function openCard() {
+    const { name, says } = scene.card;
+    card = Object.assign(document.createElement("div"), { className: "meets", innerHTML: `<div><h2></h2>${says.map(() => "<p></p>").join("")}</div><button class="big">Go on</button>` });
+    card.setAttribute("role", "dialog");
+    card.setAttribute("aria-label", name);
+    card.querySelector("h2").textContent = name;
+    card.querySelectorAll("p").forEach((p, i) => (p.textContent = says[i]));
+    card.addEventListener("pointerdown", skip);
+    main.append(card);
+    card.querySelector("button").focus({ preventScroll: true });
   }
-  const paint = () => ((shown = shotAt(t)), shown.name ? paintFace(shown) : paintLook(shown));
 
   function quit() {
     t = -1;
     canvas?.remove();
+    card?.remove();
+    card = null;
     removeEventListener("keydown", skip, true);
   }
   function close() {
@@ -103,43 +130,40 @@ export function makeCloseUp(sea, main, isPaused) {
     then();
   }
   function skip(e) {
-    if (e.repeat || t < SKIPS || isPaused()) return;
-    e.preventDefault();
-    e.stopPropagation();
-    close();
+    if (e.repeat || isPaused()) return;
+    if (e.type === "pointerdown" || !["Tab", "Escape"].includes(e.key)) e.preventDefault(), e.stopPropagation();
+    else return;
+    const last = plan.at(-1);
+    if (shown.card ? stage.since >= READS : t >= SKIPS) shown.card || !last.card ? close() : ((t = last.at), paint(), scene.hear(shown, plan));
   }
-  /** What a cut sounds like. */
-  function hear(one) {
-    if (!one.name) return sounds.look(one.who, one.nth, one.long);
-    const nth = ["head", "face1", "eyes1"].indexOf(one.name), long = plan.filter(({ since }) => since === one.since).reduce((sum, { long }) => sum + long, 0);
-    if (nth >= 0 && one.at === one.since) sounds.face(long, nth);
-  }
+
+  const has = (one) => one.names.every((name) => pictures[name]);
   return {
     get isOpen() { return t >= 0; },
     /** How long it has been going, for as long as the game is still what's shown. Then the sea keeps moving. */
-    get looks() { return t >= 0 && !shown?.name ? t : null; },
+    get looks() { return t >= 0 && shown?.who ? t : null; },
     quit,
-    /** The pictures are only loaded for a fight. */
-    async prepare() {
-      if (pictures) return;
-      pictures = {};
-      try { pictures = Object.fromEntries(await Promise.all(NAMES.map(async (name) => [name, await load(name)]))); } catch { pictures = null; }
-    },
-    /** Answers whether it's there. It isn't when the pictures haven't come yet, and then the fight just goes on. */
-    show(from, after) {
-      if (!pictures?.[NAMES.at(-1)] || t >= 0) return false;
+    /** Pictures are only loaded when somebody may see them soon. One that doesn't come is asked for again the next time. */
+    prepare: (...scenes) => Promise.all(scenes.flatMap(({ names }) => names).filter((name) => !(name in pictures)).map(async (name) => {
+      pictures[name] = null;
+      try { pictures[name] = await load(name); } catch { delete pictures[name]; }
+    })),
+    /** Answers whether it's there. It isn't when the pictures haven't come yet, and then the night just goes on. */
+    show(one, from, after) {
+      if (t >= 0 || !has(one)) return false;
       if (!canvas) {
         canvas = Object.assign(document.createElement("canvas"), { id: "closeup" });
         canvas.addEventListener("pointerdown", skip);
         g = canvas.getContext("2d");
       }
-      [t, then, game] = [0, after, from];
-      ({ plan, end } = planOf(calm.matches));
+      [t, then, game, scene, end] = [0, after, from, one, 0];
+      plan = [...one.plan(calm.matches), ...(one.card ? [{ card: true, long: Infinity }] : [])].map((each) => ({ ...each, at: (end += each.long) - each.long }));
+      if (one.card) plan.at(-1).at = plan.reduce((sum, { long }) => sum + (long === Infinity ? 0 : long), 0);
       fit();
-      paint();
       main.append(canvas);
+      paint();
       addEventListener("keydown", skip, true);
-      hear(shown);
+      one.hear(shown, plan);
       return true;
     },
     /** Moves it on, once for every picture. */
@@ -149,7 +173,7 @@ export function makeCloseUp(sea, main, isPaused) {
       if (t >= end) return close();
       const was = shown;
       paint();
-      if (shown !== was) hear(shown);
+      if (shown !== was) scene.hear(shown, plan);
     },
     fit() {
       if (t < 0) return;

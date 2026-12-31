@@ -111,6 +111,24 @@ test("losing too many boats ends the run", () => {
   assert.equal(all.at(-1).what, "over");
 });
 
+test("a boat that has just sailed in has time before the first rock, and doesn't turn to one right away", () => {
+  for (const [name, size] of Object.entries(WINDOWS)) for (const night of [2, 5, 8]) {
+    let [came, wrecked] = [0, 0];
+    for (let seed = 1; seed <= 25; seed++) {
+      const g = newGame(placeFor(...size), seeded(seed));
+      Object.assign(g, { night, endless: true });
+      startNight(g);
+      const known = new Set();
+      while (g.mode === "play" && g.clock < 60) {
+        const afloat = g.boats.filter((b) => !b.sunk), all = step(g, 1 / 30);
+        for (const b of g.boats) if (!known.has(b)) known.add(b), came++;
+        if (all.some((e) => e.what === "wrecked" && !["monster", "pirate", "boat"].includes(e.by))) wrecked += afloat.filter((b) => b.sunk && b.age < 3).length;
+      }
+    }
+    assert.ok(came > 40 && wrecked <= came * 0.04, `${name}, night ${night}: ${wrecked} of ${came}`);
+  }
+});
+
 test("boats stay on the water at every size", () => {
   for (const size of Object.values(WINDOWS)) for (let seed = 1; seed <= 15; seed++) playNight({ night: 6, size, seed, play: (g) => leads(g), watch: (g) => {
     for (const b of g.boats.filter(atSea)) if (!b.towed) assert.ok(b.x <= g.place.edge && b.y >= g.place.horizon && b.y <= g.place.low + 4);
