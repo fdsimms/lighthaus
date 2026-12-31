@@ -9,7 +9,7 @@ import { breakIce, freeze, freezesAt, iceNight, ICE_NIGHTS, isShut, moveIce, ref
 import { NOTHING_YET } from "./day.js";
 import { getReady, LAST_NIGHT, moveShip, shipBerth } from "./home.js";
 import { comingTonight, moveIn, PEOPLE } from "./people.js";
-import { BOATS_THEN, isFighting, isNearKaiju, moveKaiju, newKaiju, partsOf } from "./kaiju.js";
+import { BOATS_THEN, isFighting, isNearKaiju, isOnIt, moveKaiju, newKaiju, partsOf } from "./kaiju.js";
 import { isWarning, knownLens, WARNS } from "./lens.js";
 import { beside, DRIPS, isBroken, knownBroken, swingOn, TURNED, UNLOADS } from "./ruin.js";
 import { boatsOn, bring, cargo, counted, drop, isLost, needs, startsWith } from "./supplies.js";
@@ -33,7 +33,6 @@ export function moveTo(game, place) {
     thing.x *= place.W / was.W;
     thing.y *= place.H / was.H;
   }
-  if (game.kaiju) game.kaiju.all *= Math.hypot(place.W, place.H) / Math.hypot(was.W, was.H);
   // The dock didn't move by as much as the water did, and boats that are in stay where they are at it.
   for (const boat of game.boats) if (boat.berth) {
     boat.berth = { x: boat.berth.x + place.dock.x - was.dock.x, y: boat.berth.y + place.dock.y - was.dock.y };
@@ -457,7 +456,7 @@ function newBoat(game) {
 
 /** How fast a boat with full holds turns, next to one without. */
 const HEAVY = 0.3;
-function turn(boat, x, y, rate, dt) {
+export function turn(boat, x, y, rate, dt) {
   if (boat.heavy) rate *= HEAVY;
   const by = Math.atan2((y - boat.y) * 1.3, x - boat.x) - boat.a;
   boat.a += clamp(Math.atan2(Math.sin(by), Math.cos(by)), -rate * dt, rate * dt);
@@ -1009,14 +1008,16 @@ function fish(game, boat, dt, happened) {
 }
 
 /** A light close enough to be seen, by boats and pirates alike. */
-const seesLight = (game, boat) => game.lit && offFrom(game, boat, closestLight(game, boat)) < 1;
+const seesLight = (game, boat) => game.lit && onSea(game).some((at) => offFrom(game, boat, at) < 1);
+/** The lights that are on the water. One on the kaiju is on it, and nothing follows it there. */
+const onSea = (game) => (game.kaiju ? lights(game).filter((at) => !isOnIt(game, at)) : lights(game));
 /** How far off a light is, next to how far away it can be seen. */
 function offFrom(game, boat, at) {
   const far = seenFrom(game);
   return ((boat.x - at.x) / far.x) ** 2 + ((boat.y - at.y) / far.y) ** 2;
 }
 /** With two of them, everything out there goes by the one that's closer to it. */
-const closestLight = (game, boat) => lights(game).reduce((best, at) => (offFrom(game, boat, at) < offFrom(game, boat, best) ? at : best));
+const closestLight = (game, boat) => (onSea(game).length ? onSea(game) : lights(game)).reduce((best, at) => (offFrom(game, boat, at) < offFrom(game, boat, best) ? at : best));
 
 /** Where the light makes something go: right to it, or straight away from a warning lens. */
 function goalOf(game, boat) {

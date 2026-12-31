@@ -32,7 +32,7 @@ export function tryPage(root, start) {
   const yesNo = (id, name) => `<button class="pick" data-yes="${id}">${name}</button>`;
   const trials = (ids) => `<div class="picks trials">${ids.map((id) => `<button class="pick" data-has="${id}">${UPGRADE_ICONS[id]}<span><b>${UPGRADES[id].name}</b>${UPGRADES[id].does}</span></button>`).join("")}</div>`;
   root.innerHTML = `<div class="setup"><h2>Test a night</h2>
-<h3>A kaiju fight</h3><p class="why">A kaiju wades to the lighthouse. Lead a battleship to it with your light, and then shine the light on the kaiju, so the guns can hit it.</p>
+<h3>A kaiju fight</h3><p class="why">A kaiju swims around, closer and closer to the lighthouse. Lead a battleship to it with your light, and then shine the light on the kaiju, so the guns can hit it.</p>
 <button class="big" id="tryfight">Start the fight</button>
 <h3>Any other night</h3>
 <div class="line"><span>Night</span><div class="seg"><button data-by="-1" aria-label="An earlier night">−</button><output id="trynight"></output><button data-by="1" aria-label="A later night">+</button></div></div>

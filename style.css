@@ -116,7 +116,7 @@ button {
 #stock[hidden] ~ #say {
   margin-top: 15px;
 }
-/* The sky is light until it's dark, so the words get an edge all the way around. */
+/* The sky is light until it's dark, and the kaiju can be behind the words, so they get an edge all the way around. */
 .top.light :is(h1, p) {
   text-shadow: 0 2px 0 var(--night), 0 -2px 0 var(--night), 2px 0 0 var(--night), -2px 0 0 var(--night), 2px 2px 0 var(--night), -2px 2px 0 var(--night), 2px -2px 0 var(--night), -2px -2px 0 var(--night);
 }

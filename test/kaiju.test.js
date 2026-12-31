@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { placeFor } from "../src/place.js";
-import { FLIES, goalOf, GUNS, HITS, inRange, isLitUp, SIZE, showsOf, SLAMS, wayLeft } from "../src/kaiju.js";
+import { FLIES, goalOf, GUNS, HITS, inRange, isLitUp, isOnIt, isStanding, SIZE, showsOf, SLAMS, wayLeft } from "../src/kaiju.js";
 import { lights, moveTo, newGame, onRocks, reachOf, startNight, step } from "../src/sea.js";
 import { setUp, usual } from "../src/trying.js";
 import { fighter, seeded, WINDOWS } from "./player.js";
@@ -135,6 +135,62 @@ test("its tail can be seen coming for long enough to lead the ship away, and get
   }
 });
 
+test("it goes around on the water about as fast as a boat, turns like one, and gets closer to the lighthouse all the time", () => {
+  for (const size of Object.keys(WINDOWS)) for (let seed = 1; seed <= 4; seed++) {
+    const g = fight(size, seed), goal = goalOf(g), { kaiju: k } = g, far = () => Math.hypot(k.x - goal.x, (k.y - goal.y) * 1.3), early = [], late = [];
+    let turned = 0, was = null;
+    while (g.kaiju.part !== "there") {
+      step(g, AT);
+      if (k.part !== "wades") continue;
+      if (was) {
+        assert.ok(Math.hypot(k.x - was.x, k.y - was.y) < 14 * AT, `${size}: it jumps`);
+        turned += Math.abs(Math.atan2(Math.sin(k.a - was.a), Math.cos(k.a - was.a)));
+      }
+      was = { x: k.x, y: k.y, a: k.a };
+      if (k.left > 0.6) early.push(far());
+      else if (k.left < 0.35) late.push(far());
+    }
+    const mean = (list) => list.reduce((sum, v) => sum + v, 0) / list.length;
+    assert.ok(turned > Math.PI * 2, `${size}: it only turned by ${turned}`);
+    assert.ok(mean(late) < mean(early) * 0.75, `${size}: ${mean(early)} and then ${mean(late)}`);
+  }
+});
+
+test("the ship and the boats are never behind it for long, where nobody could see them", () => {
+  for (const size of Object.keys(WINDOWS)) {
+    let [all, hidden] = [0, 0];
+    for (let seed = 1; seed <= 12; seed++) for (const flees of [true, false]) {
+      const g = fight(size, seed), act = fighter({ flees });
+      let long = 0;
+      while (g.mode === "play" && g.clock < 240) {
+        act(g);
+        step(g, AT);
+        const { kaiju: k } = g, ship = g.specials.find((s) => !s.sunk && !s.comes);
+        if (!ship || !isStanding(k) || ["sinks", "falls"].includes(k.part)) continue;
+        const covered = ship.y < k.y && Math.abs(ship.x - k.x) < SIZE.x * 0.5 && ship.y - 4 > k.y - SIZE.y * showsOf(g);
+        all++;
+        hidden += covered;
+        long = covered ? long + AT : 0;
+        assert.ok(long < 2.5, `${size}, ${seed}: the ship was behind it for ${long} seconds`);
+      }
+    }
+    // It was a fifth of the time on an upright phone when it waded straight to the lighthouse, twice as big.
+    assert.ok(hidden < all * 0.01, `${size}: ${hidden} of ${all}`);
+  }
+});
+
+test("a light on its body isn't on the water, so the ship doesn't follow it there", () => {
+  const { g, ship } = ready("computer", 40);
+  Object.assign(ship, { x: ship.x - 34 });
+  g.shining = true;
+  const was = { x: ship.x, y: ship.y };
+  play(g, () => at(g, { x: g.kaiju.x, y: g.kaiju.y - 20 }), 1.5);
+  assert.ok(isOnIt(g, g.aim) && isLitUp(g));
+  assert.deepEqual({ x: ship.x, y: ship.y }, was);
+  play(g, () => at(g, { x: was.x, y: was.y + 14 }), 1.5);
+  assert.ok(ship.y > was.y + 4);
+});
+
 test("after the ship is sunk another one comes", () => {
   const { g, ship } = ready("computer", 55);
   g.kaiju.next = 0;
@@ -165,9 +221,12 @@ test("the battleship follows the light like any other boat, waits in the dark, a
 
 test("it walks over rocks, and sinks a boat that's under its feet or its tail", () => {
   const { g } = ready();
-  const { kaiju: k } = g, goal = goalOf(g), far = Math.hypot(goal.x - k.x, goal.y - k.y);
-  g.rocks = [{ x: k.x + ((goal.x - k.x) / far) * 24, y: k.y + ((goal.y - k.y) / far) * 24, r: 6 }];
-  const all = play(g, null, 20);
+  const { kaiju: k } = g;
+  g.specials = [];
+  k.ship = 99;
+  Object.assign(k, { to: { x: k.x, y: k.y + 40 }, since: 0, a: Math.PI / 2 });
+  g.rocks = [{ x: k.x + 2, y: k.y + 22, r: 6 }];
+  const all = play(g, null, 7);
   assert.equal(count(all, "crushed"), 1);
   assert.equal(g.rocks.length, 0);
   const { g: two } = ready();

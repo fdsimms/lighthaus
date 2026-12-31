@@ -14,7 +14,7 @@ export function kaijuTell({ game, say, sounds, view, feel, finish, first, closeU
   function roars({ x, y, hits }) {
     sounds.kaiju();
     boom("bigsplash", x, y, 4);
-    say(hits ? "The kaiju is closer now, and faster." : "A kaiju is wading to your lighthouse.\nDon't let it get there.");
+    say(hits ? "The kaiju is closer now, and faster." : "A kaiju is coming for your lighthouse.\nDon't let it get there.");
   }
   return {
     swells() {

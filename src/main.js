@@ -158,7 +158,7 @@ function showTop() {
   $("low").hidden = ashore || game.dusk > 0;
   $("pause").hidden = ashore && !day.isOpen && !free;
   $("top").classList.toggle("ashore", ashore);
-  $("top").classList.toggle("light", ashore || game.dusk > 0);
+  $("top").classList.toggle("light", ashore || game.dusk > 0 || !!game.kaiju);
   if (!ashore) $("night").textContent = `Night ${game.night}`;
   $("use-bell").hidden = !has(game, "bell");
   showBoat();
