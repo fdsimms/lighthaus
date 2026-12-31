@@ -168,6 +168,8 @@ build step: keep it that way unless the owner says otherwise.
 
 - **Anything new can be tried on `test.html`** (the owner's idea, 28 December 2026), the day before a night included. Upgrades and dangers show up there by themselves, from `UPGRADES` and `DANGERS`. Anything
   else that only comes on some nights goes in `usual` (`src/trying.js`), and whether it comes is asked with `isOn` (`src/forecasts.js`), not with the night's number.
+- **Fishing up close is only on the test page** (`src/fishingart.js`; the owner's idea, 31 December 2026: "making the lighthaus fishing mini game look like the cutscenes"). When to pull is the same as in the game (`src/fishing.js`), and only a few steps are added: the pull, each fish, his face when he pulled too early, and
+  the monster's eye. Without its pictures it looks as it does in the game. His coat is yellow in its pictures, so before it goes in the game it needs `src/dye.js`, as his other close-ups have.
 - **A run ends when supplies run out** (`src/supplies.js`; the owner's idea and choice, 28 December 2026, over three lost boats). Whether it's lost is asked with `isLost`, never by
   counting `lost`, and it is as soon as the boats that are left can't bring enough for the night, so nobody plays on in a lost run. With the ship home in, too little left
   still gets him home. After a change to what boats bring or nights use, look at `npm run odds -- runs`: 1 less a night was enough to make it much easier. On the icy sea it's
