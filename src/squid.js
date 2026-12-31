@@ -7,6 +7,7 @@
 import { isEaten } from "./cachalot.js";
 import { isAlone } from "./kaiju.js";
 import { isWarning } from "./lens.js";
+import { comesTo, foresee, hasCome, isDue } from "./puffins.js";
 import { atSea, lights, seenFrom } from "./sea.js";
 
 /** How many there are in a pack. */
@@ -96,25 +97,33 @@ function fleeing(pack, at) {
   return { x: pack.x + ((pack.x - at.x) / long) * 40, y: pack.y + ((pack.y - at.y) / long) * 40 };
 }
 
-/** Somewhere out on the water that's far from every boat. `many` is how many of them the whale has left. Answers whether there was a place. */
-function sendPack(game, many) {
-  const { edge, horizon, low, dock } = game.place, others = [...boatsOf(game).filter(atSea), ...game.packs];
+const isRoomy = (game, at) => [...boatsOf(game).filter(atSea), ...game.packs].every((b) => Math.hypot(b.x - at.x, b.y - at.y) >= SQUID_ROOM);
+/** Somewhere out on the water that's far from every boat, or null when there's no place. */
+function packAt(game) {
+  const { edge, horizon, low, dock } = game.place;
   for (let tries = 0; tries < 40; tries++) {
     const at = { x: between(game, 14, edge - 16), y: between(game, horizon + 16, low - 12) };
-    if (apart(at, dock) < SHALLOWS + 24 || others.some((b) => Math.hypot(b.x - at.x, b.y - at.y) < SQUID_ROOM)) continue;
-    const squid = Array.from({ length: many }, (_, i) => ({ x: at.x + Math.cos((i / many) * TAU) * 11, y: at.y + Math.sin((i / many) * TAU) * 7, a: between(game, 0, TAU), beat: between(game, 0, TAU), on: null, slips: 0 }));
-    // `met` is whether they've been near a boat, `off` how long they've been far from all of them since, `far` whether that's long enough, `last` where the light was that they follow and `went` how far it just moved, and `gone` how long they've been on their way down.
-    game.packs.push({ ...at, t: 0, drawn: false, met: false, off: 0, far: false, last: null, went: 0, gone: 0, squid });
-    return true;
+    if (apart(at, dock) >= SHALLOWS + 24 && isRoomy(game, at)) return at;
   }
-  return false;
+  return null;
+}
+/** `many` is how many of them the whale has left. Answers whether there was a place. */
+function sendPack(game, many) {
+  const at = comesTo(game, "squid", (spot) => isRoomy(game, spot), () => packAt(game));
+  if (!at) return false;
+  hasCome(game, "squid", at);
+  const squid = Array.from({ length: many }, (_, i) => ({ x: at.x + Math.cos((i / many) * TAU) * 11, y: at.y + Math.sin((i / many) * TAU) * 7, a: between(game, 0, TAU), beat: between(game, 0, TAU), on: null, slips: 0 }));
+  // `met` is whether they've been near a boat, `off` how long they've been far from all of them since, `far` whether that's long enough, `last` where the light was that they follow and `went` how far it just moved, and `gone` how long they've been on their way down.
+  game.packs.push({ x: at.x, y: at.y, t: 0, drawn: false, met: false, off: 0, far: false, last: null, went: 0, gone: 0, squid });
+  return true;
 }
 
 /** `sink` takes a boat under, and pirates too. */
 export function movePacks(game, dt, happened, sink) {
   const { clock } = game;
+  if (game.duePacks.length) foresee(game, "squid", Math.min(...game.duePacks.map(({ at }) => at)), () => packAt(game));
   // With no place far enough from every boat, they wait for one.
-  game.duePacks = game.duePacks.filter(({ at, many }) => isAlone(game) || at > game.clock || !(sendPack(game, many) && happened.push({ what: "squid" })));
+  game.duePacks = game.duePacks.filter(({ at, many }) => isAlone(game) || at > game.clock || !isDue(game, "squid") || !(sendPack(game, many) && happened.push({ what: "squid" })));
   for (const pack of game.packs) movePack(game, pack, dt, happened);
   game.packs = game.packs.filter((pack) => pack.gone < DOWN);
   for (const boat of boatsOf(game)) {

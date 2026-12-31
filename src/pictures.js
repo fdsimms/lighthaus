@@ -671,10 +671,16 @@ const threw = inCoats([
   ".bB....bB..",
   "Kkk....Kkk.",
 ]);
+// At work, from the side, so that he's turned to what he's hammering (the owner's point, 31 December 2026: "the keeper doesn't turn towards what he's hammering"). The hammer is drawn on its own (dayview.js),
+// or the knit hat would cover it.
+const SIDE = ["...YYyy......", "..Yyyyyo.....", ".YyyyyyyO....", "..ffffkf.....", "..fffffff...."], LEGS_AT_WORK = ["...YyyyO.....", "...YyyyO.....", "...OooOO.....", "...bB.bB.....", "..bB...bB....", "..Kkk..Kkk..."];
+const UP = ["..OyyyyOyyff.", "..YyyyyyyO...", "..YyyyyO....."], ON_KNEES = ["..OooobBb....", ".bBBb..bB....", "KkbBb..Kkk..."], RAISED = [...SIDE.slice(0, 3), "..ffffkf..ff.", "..fffffff.y..", "..OyyyyOyyO..", "..YyyyyyyO...", "..YyyyyO....."];
+const DOWN = [...SIDE, "..OyyyyO.....", "..YyyyyyyO...", "..YyyyyOyff.."];
+const atWork = { raised: inCoats([...RAISED, ...LEGS_AT_WORK]), down: inCoats([...DOWN, ...LEGS_AT_WORK]), wall: inCoats([...SIDE, ...UP, ...LEGS_AT_WORK]), kneelRaised: inCoats([...RAISED, ...ON_KNEES]), kneelDown: inCoats([...DOWN, ...ON_KNEES]) };
 /** How the keeper looks, with 1 more at the top and the sides for the line around him. `ago` is 1 for the one who's on his way home, once the next one is there. */
 export const keeperOf = (game, ago = 0) => {
   const coat = coatOf(game, ago), inHat = game.keepsakes?.hat ? inKnitHat : (picture) => picture;
-  return { still: inHat(keeper[coat]), away: inHat(away[coat], { back: true }), waving: inHat(waving[coat], { handsUp: true }), threw: inHat(threw[coat], { right: 1 }), walking: walking.map((step) => inHat(step[coat])) };
+  return { still: inHat(keeper[coat]), away: inHat(away[coat], { back: true }), waving: inHat(waving[coat], { handsUp: true }), threw: inHat(threw[coat], { right: 1 }), walking: walking.map((step) => inHat(step[coat])), atWork: (how) => inHat(atWork[how][coat]) };
 };
 
 // ===== Killer whales =====

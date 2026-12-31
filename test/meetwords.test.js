@@ -99,7 +99,7 @@ test("on nights with everything, all of them turn up", () => {
   for (const [w, h] of Object.values(WINDOWS)) for (let n = 0; n < 24 && met.size < MEETS.length; n++) {
     const game = newGame(placeFor(w, h), seeded(n + 1));
     const many = n % 2 ? 0 : 2; // One night with every danger, and then one with everybody who can move in.
-    setUp(game, { night: 6, from: "night", has: n % 4 > 1 ? ["dynamite", "rescue", "decoy", "lightship"] : [], dangers: { ...usual(6), monsters: many, pirates: many, sirens: many, squid: many / 2, whale: 1, load: 1, ship: 1 }, people: many ? {} : Object.fromEntries(Object.keys(PEOPLE).map((id) => [id, "comes"])), ends: "never" });
+    setUp(game, { night: 6, from: "night", puffins: !!many, has: n % 4 > 1 ? ["dynamite", "rescue", "decoy", "lightship"] : [], dangers: { ...usual(6), monsters: many, pirates: many, sirens: many, squid: many / 2, whale: 1, load: 1, ship: 1 }, people: many ? {} : Object.fromEntries(Object.keys(PEOPLE).map((id) => [id, "comes"])), ends: "never" });
     startNight(game);
     for (let i = 0; i < 60 * 30 && game.mode === "play"; i++) {
       if (game.tools.boat && i % 90 === 0) useTool(game, "boat");
@@ -133,7 +133,7 @@ test("every picture that's named is there", () => {
   const read = (name) => readFileSync(new URL(`../src/${name}.js`, import.meta.url), "utf8"), src = read("meet") + read("meetpeople") + read("meetboats"), sails = JSON.parse(/ SAILS = (.+);/.exec(read("pictures"))[1]), named = [...src.matchAll(/"(meet\/[a-z0-9-]+)"/g)].map(([, name]) => name);
   // The boat has one picture for each color of sail.
   const layered = [...src.matchAll(/layers\("([a-z-]+)"(, sail\(at\))?\)/g)].flatMap(([, name, colors]) => ["back", ...(colors ? sails.map((_, i) => `body${i}`) : ["body"]), "front"].map((part) => `meet/${name}-${part}`));
-  assert.ok(named.length >= 14 && layered.length === 65, `${named.length} ${layered.length}`);
+  assert.ok(named.length >= 14 && layered.length === 68, `${named.length} ${layered.length}`);
   for (const name of [...named, ...layered]) assert.ok(existsSync(new URL(`../${name}.webp`, import.meta.url)), name);
 });
 test("while a boat is about to hit something only a danger gets an intro, because its card says what to do", () => {

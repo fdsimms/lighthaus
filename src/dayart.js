@@ -21,6 +21,7 @@ export const icons = {
   camp: svg(["......r.....", ".....rr.....", ".....rgr....", "....rggr.r..", "...rrggrrr..", "...rgggggr..", "..rrgccggr..", "..rggcccgr..", "...rgcccr...", ".bb.gccg.bb.", "..ttbbbbtt..", ".bbtt..ttbb."]),
   garden: svg(["...g.g.g..", "..gggggg..", ".gghhhhgg.", "..ghhhhg..", ".gghhhhgg.", "..gggggg..", "...gGGg...", "..G.GG....", ".GGGGG.GG.", "....GGGG..", "....GG...."]),
   shed: svg(["..iiiii.....", ".iiiiiii....", ".IIIIIIiii..", "....tt......", "....tt......", "....tt......", "tttttttttttt", "bbbbbbbbbbbb", ".bb......bb.", ".bb......bb."]),
+  puffins: svg(["...kkkkk....", "..kkWWWWk...", "..kWWkWWvg..", ".kkWWWWWvgr.", ".kkWWWWWvgrr", ".kkkWWWkvgr.", ".kkkkkkk.r..", ".kkkWWWWk...", ".kkWWWWWk...", ".kkWWWWWk...", "..kkWWWk....", "...R...R...."]),
   beach: svg(["......tt....", "....ttb.....", "..ttb....pp.", ".tb.....pppp", "..........p.", "cccccccccccc", "cctccccctccc", "ssscccccccss", ".sssssssss..", "...WWWWW...."]),
   plank: svg(PLANK), iron: svg(IRON), glass: svg(GLASS), bottle: svg(BOTTLE), rope: ICONS.rope,
 };

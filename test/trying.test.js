@@ -69,7 +69,7 @@ test("it only ends when supplies run out if that's picked", () => {
 });
 
 test("a choice from another version of the game is made into one that works", () => {
-  assert.deepEqual(cleaned({ night: 99, dangers: { fog: 7 }, has: ["gone", "bell"] }), { night: TRY_NIGHTS, dangers: usual(TRY_NIGHTS), has: ["bell"], people: nobody, ends: "never", from: "night", cleared: 0, broken: [], lens: "clear", keepsakes: nothingLeft(), intros: false });
+  assert.deepEqual(cleaned({ night: 99, dangers: { fog: 7 }, has: ["gone", "bell"] }), { night: TRY_NIGHTS, dangers: usual(TRY_NIGHTS), has: ["bell"], people: nobody, ends: "never", from: "night", cleared: 0, broken: [], lens: "clear", keepsakes: nothingLeft(), intros: false, puffins: false });
   assert.deepEqual([{ broken: ["dock", "gone"] }, { broken: ["dock"], ruined: false }].map((one) => cleaned(one).broken), [["dock"], []]);
   assert.deepEqual([["blast"], ["kegs"], []].map((has) => cleaned({ has, cleared: 5 })).map((c) => [c.has, c.cleared]), [[["blast", "dynamite"], 5], [["kegs", "dynamite"], 0], [[], 0]], "a part brings the boat it goes with, and rocks are only gone with a big blast");
   assert.deepEqual([true, false, "supplies", "oil"].map((ends) => cleaned({ ends }).ends), ["never", "never", "supplies", "oil"]);
@@ -86,7 +86,7 @@ test("a choice from another version of the game is made into one that works", ()
 test("the day before any night can be tried, with everything a day can have", () => {
   for (const [night, ends] of [[1, "never"], [7, "never"], [9, "supplies"]]) {
     const g = newGame(placeFor(...WINDOWS.computer), seeded(night));
-    setUp(g, { night, ends, from: "day", dangers: { ...none, monsters: 1, fog: 1 } });
+    setUp(g, { night, ends, from: "day", puffins: true, dangers: { ...none, monsters: 1, fog: 1 } });
     assert.deepEqual(JOBS.filter((id) => isThere(g, id)), JOBS.filter((id) => id !== "garden" || ends === "supplies"));
     assert.ok(askFor(g, "sailor") && doJob(g, "lighthouse"));
     assert.equal(doJob(g, "dock").tamed, true);

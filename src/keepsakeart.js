@@ -1,5 +1,6 @@
 // Draws what keepers left behind (keepsakes.js), by day and at night, and how the lighthouse is painted. Things on the rock go under what the run left there (traces.js), and the others over
 // everything else on the island but the people. What never changes is drawn once and kept.
+import { ASLEEP, PUFFIN, PUFFINS } from "./puffinart.js";
 import { box, mix } from "./brush.js";
 import { boarded, sagOf } from "./decay.js";
 import { fine, fineBox } from "./fine.js";
@@ -67,9 +68,6 @@ const HEAD = [
   ".......bbbbbb",
 ];
 const HEADS = { h: "#ffd257", H: "#c98a2c", f: "#f7cfa8", k: "#2b1c33", r: "#d6604f", t: "#5fc0b0", T: "#2f8086", g: "#ffe49a", w: "#c08a52", W: "#9a6840", s: "#7a4d30", b: "#6a4228" };
-const PUFFIN = ["..kkk...", ".kwwwbr.", ".kwkwborr", ".kkwwyor", "..kkkk..", ".kkwwwk.", ".kkwwwk.", "..kwww..", "..O.O..."].map((row) => row.padEnd(9, "."));
-const ASLEEP = [".........", ".........", "..kkkk...", ".kkkkkk..", ".kkwwbrk.", ".kkwwwok.", ".kkwwwk..", "..kwww...", "..OO....."];
-const PUFFINS = { k: "#2e2b48", w: "#fbf6ea", b: "#5a7fc0", y: "#ffd257", o: "#ff9a3d", r: "#e8503c", O: "#ff8a3d" };
 const VANE = [
   "....cc.............",
   "..ccccc....cc...cc.",

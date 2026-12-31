@@ -41,6 +41,19 @@ export function ground({ top, slope, sand, beach }, x) {
   return top + (beach - top) * t * t * (3 - 2 * t);
 }
 
+/** Where they live: in the wall of rock under the keeper's feet when he's at its end (the owner's choice, 31 December 2026, over in the grass on the slope). How far from the start of the slope each of
+ *  them is, and how far down the wall, from 0 for as high as there's room to 1 for as low. High and low take turns, so nobody's ledge is on somebody else's head, however low the wall is. */
+const LEDGES = [[-60, 0.1], [-43, 0.95], [-26, 0], [-9, 0.55], [8, 1]];
+/** They need this much under the grass, and this much over the sand. */
+const HEAD_ROOM = 17, FOOT_ROOM = 4;
+/** Where each of them stands, a bit to the right of its burrow. */
+export const burrowsOf = (isle) => LEDGES.map(([far, down]) => {
+  const x = isle.slope + far, high = isle.top + HEAD_ROOM, low = footAt(isle, x) - FOOT_ROOM;
+  return { x, y: Math.round(high + (low - high) * down) };
+});
+/** Whether that's one of the puffins, or its burrow. */
+export const isPuffin = (isle, x, y) => burrowsOf(isle).some((one) => x > one.x - 14 && x < one.x + 9 && y > one.y - 13 && y < one.y + 4);
+
 /** Where the keeper stands for each thing there is to do (JOBS, day.js). */
 const SPOTS = {
   dock: (p) => [p.dock.x + 6, p.dock.y],
@@ -48,6 +61,7 @@ const SPOTS = {
   camp: (p) => [p.camp - 7, p.top],
   garden: (p) => [p.garden - 24, p.top],
   shed: (p) => [p.shed - 4, p.top],
+  puffins: (p) => [p.slope + 7, ground(p, p.slope + 7)], // At the end of the wall that they live in.
   beach: (p) => [p.sand + 8, p.beach],
 };
 export const spotOf = (isle, id) => closestOnPath(isle, ...SPOTS[id](isle));
@@ -60,6 +74,6 @@ export function homeOf(isle, who, there, gathered) {
   return HOMES[who](isle) + (who === "cook" && there.includes("sailor") ? 11 : 0);
 }
 /** Where the arrow over each of them points: the middle of it, and how high it is there. */
-export const signOf = ({ dock, tower, top, camp, garden, shed, sand, beach }, id) => ({
-  dock: [dock.x + 6, dock.y - 20], lighthouse: [tower, top - 21], camp: [camp + 1, top - 26], garden: [garden, top - 31], shed: [shed, top - 42], beach: [sand + 40, beach - 21],
+export const signOf = ({ dock, tower, top, camp, garden, shed, slope, sand, beach }, id) => ({
+  dock: [dock.x + 6, dock.y - 20], lighthouse: [tower, top - 21], camp: [camp + 1, top - 26], garden: [garden, top - 31], shed: [shed, top - 42], puffins: [slope + 7, top - 24], beach: [sand + 40, beach - 21],
 })[id];
