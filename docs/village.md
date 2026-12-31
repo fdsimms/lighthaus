@@ -18,6 +18,8 @@ Everything else on this page is a proposal, and can be changed without asking.
 - **Somebody who's lost can be gone for good, but not always.** "sometimes they COULD come back, like you think they're dead but wash back up on shore".
 - **Pixel art for playing, clay for the scenes that matter.** "the main gameplay is in the normal pixel art style but then we dip into the "claymation" style for important scenes and maybe stuff like sitting around the campfire".
 - **Night 8 stays chaotic, and an ordinary night doesn't risk the whole village.** "i'm worried about it losing the kind of fun chaos of night 8, like we can't make so every single night you're risking killing 8 villagers right?"
+- **It goes on past night 8.** "i think we probably need to extend past night 8 anyway right?"
+- **Scenes stay, and cards that explain somebody go.** About the intro of the balloonist, with his name in big letters and what he does: "that feels very arcadey. the scenes themselves are fine but we shouldn't like, say how they work like this so plainly".
 
 ## Why not supplies
 
@@ -50,6 +52,18 @@ It has to be for something you want. If staying in costs something every night, 
 
 A villager in a boat works like the player's own boats do now: it follows the light, and stays where it is without it.
 
+## Finding out what people are like
+
+**The game never says what somebody is good or bad at.** The table under "Who lives there" is for whoever builds it, and none of it is ever on the screen. You find out like this:
+
+- **From what they say.** The carpenter says "I'd be there before your coffee's cold. It only leaks a little", and not "Fast, but leaks".
+- **From what the others say about them**, at the campfire.
+- **From what happens.** The boat fills up, and you see it.
+
+A first scene is the clay pictures and nothing else: no big name, no colors shooting out from behind it, no lines about what they do and no "Go on". It ends by itself, or with a press anywhere. You hear somebody's name when they've moved in and say it, or another villager does.
+
+The same goes for dangers. The first time, somebody on the island or a letter says something about it, and the rest can be seen on the water. **What's about to go wrong still has to be plain to see**: not explaining somebody isn't the same as not warning anybody, and a boat that's in trouble says so as it does now.
+
 ## Chaos without risking everybody
 
 **Most nights one or two villagers are out, or nobody.** What makes a night busy is boats that are passing by, and the dangers around them. They're in trouble and you want to save them, but they aren't people you live with. They bring parts, letters and
@@ -67,6 +81,8 @@ game says so before you pick. The battleship can still win it without that job, 
 ## Who lives there
 
 The five from `src/people.js` come first, because they have pictures, words and an intro already.
+
+Never shown to the player:
 
 | Who | Good at | Bad at | When you send them |
 |---|---|---|---|
@@ -136,7 +152,7 @@ Playing is in pixel art: the sea, the island, walking around. Clay is for when i
 
 There's no counter, and running out of something never ends it. At worst everybody is gone, and it's how it was at the start: you, alone with the light. Then one night there's a lamp out there.
 
-**The kaiju ends a chapter.** Everybody on the island comes out to help, so the more you've brought home, the better it goes, and the more chaotic it gets. After that a ship comes, and the keeper can sail home. The village stays, and the next keeper takes over.
+**The kaiju ends a chapter**, and it comes when the village is big enough, not on a night with a number. About 8 people is a first guess, and that would take 15 to 20 nights. There has to be time to know somebody, lose them and get them back. "Night 8" on this page means that night, whenever it is. Everybody on the island comes out to help, so the more you've brought home, the better it goes, and the more chaotic it gets. After that a ship comes, and the keeper can sail home. The village stays, and the next keeper takes over.
 
 ## What it would change
 
@@ -149,9 +165,11 @@ These are decisions the owner has made that this goes against. Each is asked abo
 | Once somebody has moved in, they stay for good | They can be lost |
 | Nobody who could move in ever drowns | Before they've moved in, that's still true |
 | A run is never kept in the middle of a night | Who's out and who's missing is |
+| Night 8 is the kaiju and the first ship home | Both come when the village is big enough |
+| Whoever turns up for the first time gets an intro with a card that says what they do | Only the scene |
 | Every run starts without upgrades | Open: a village that goes on might keep what it has built |
 
-**What stays:** the light and how boats follow it, the fog, the dangers, the ruin, the kaiju, the intros, what keepers leave behind, the opening and the goodbye.
+**What stays:** the light and how boats follow it, the fog, the dangers, the ruin, the kaiju, the pictures in the intros, what keepers leave behind, the opening and the goodbye.
 
 **What needs a new job:** the garden (dinner, or flowers to give), forecasts that bring supplies, the boats that bring them, and feats that count them. The cook's dinners from the oil run (`dinners.md`) fit well: he makes something for whoever goes out.
 
@@ -162,7 +180,7 @@ These are decisions the owner has made that this goes against. Each is asked abo
 - **What if the kaiju wins?** One way: the lighthouse is a ruin again (`src/ruin.js`), and everybody has to help repair it. Nobody is lost because of a fight that they weren't sent into.
 - **How many boats pass by?** Enough that the light is always needed somewhere, and few enough to look after a friend. The nights in the game now are the place to start.
 - **What does it cost to lose a passing boat?** What was on it, for now. If that's too little to care about, somebody on the island could know them.
-- **Is it still nights 1 to 8?** A village may need longer than that to matter. The kaiju could come after a number of rescues instead.
+- **How do nights stay different for that long?** Now each one is harder than the one before until night 8. A longer chapter needs quiet nights, and nights that are about somebody, in between.
 - **How sad can it be?** The jokes should make it hurt more, and not make it a game about not caring.
 
 ## The test
@@ -191,7 +209,7 @@ What it takes:
 
 - A set of rules of its own (`src/village.js`): who lives there, who's out, who's missing, and when they come back. It never draws or touches the page, it uses `game.random`, and it has tests.
 - Villagers in boats, on top of what the player's own boats do in `src/sea.js`.
-- An evening panel to pick who goes, and the words for all of it. The panel gets a mock first.
+- An evening panel to pick who goes, and the words for all of it. The panel gets a mock first. Nobody's strengths are on it.
 - A chair, a window that's lit or dark, and somebody washed up on the beach.
 - `npm run odds -- village`, with a simulated player more like a person. To start with, it should lose somebody in about 1 of 6 trips when it's careful, and sending the right one should work clearly better than sending anybody.
 
