@@ -6,7 +6,7 @@ import { stare } from "./stare.js";
 export const KAIJU_NIGHT = "Something huge is out there tonight.";
 const TIMES = ["You didn't hit it.", "You hit it once.", "You hit it twice."];
 /** What each hit did to it. */
-const HURTS = ["The shells hit it, but they hardly hurt it.\nKeep the ship in the ring.", "That's two hits.\nIt's still coming.", "That hurt it. One of its horns broke off.", "Another hit.\nTwo more should beat it.", "It's badly hurt.\nOne more hit should beat it.", "That did it.\nThe kaiju is going down."];
+const HURTS = ["The shells hit it, but they hardly hurt it.\nKeep the ship in the ring.", "That's two hits.\nIt's still coming.", "That hurt it.\nThe mast on its back broke off.", "Another hit.\nTwo more should beat it.", "It's badly hurt.\nOne more hit should beat it.", "That did it.\nThe kaiju is going down."];
 
 /** What's shown during the fight that isn't the game. */
 export const SCENES = [stare, shipIntro];

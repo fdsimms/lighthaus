@@ -1,4 +1,6 @@
-// The kaiju and the battleship, drawn (kaiju.js says what they do). It's too big for letters, so it's put together from round shapes, and every pixel gets its shade from
+// The kaiju and the battleship, drawn (kaiju.js says what they do). The kaiju is an anglerfish as big as an island, with the light that it lures ships with on its forehead, crab's claws and a
+// lobster's tail, in a shell with coral and somebody's mast on it. It has to stay a creature of its own: the first one stood upright and had a lizard's head and a row of plates down its back,
+// which was too close to Godzilla (the owner's point, 31 December 2026). It's too big for letters, so it's put together from round shapes, and every pixel gets its shade from
 // how the shape under it is turned to the light, which comes from the left like everywhere else. Each pose is worked out once, for the dark and for the light.
 import { glow as shine } from "./sky.js";
 import { fine } from "./fine.js";
@@ -15,8 +17,11 @@ const W = 70, H = 65, MID = 35, FOOT = 63, M = MID / SCALE;
 const RAMPS = {
   skin: [["#141c26", "#22343a", "#35544e", "#4f7761", "#739b72", "#a3c287", "#dbe6a8"], ["#080c26", "#0f1739", "#18264e", "#233863", "#345078", "#4b6f93", "#78a0b8"]],
   belly: [["#2b2a2c", "#4d4640", "#786a56", "#a38f6c", "#c9b487", "#e6d6a6", "#fbf3cf"], ["#0e1230", "#1a2146", "#29355f", "#3b4b78", "#52678f", "#6f88a9", "#97b0c4"]],
+  claw: [["#1f1420", "#3c2030", "#63303c", "#8f4742", "#bb6a4e", "#dd9a68", "#f8cf98"], ["#0b0d2a", "#161c42", "#26305c", "#3a4778", "#526394", "#7385b2", "#a4b4d6"]],
   bone: [["#33262c", "#5d4744", "#8d7360", "#b99d7c", "#dcc69c", "#f3e6c0", "#fffbe6"], ["#141636", "#252a52", "#3b4470", "#56638e", "#7685aa", "#9aaac6", "#c6d3e2"]],
   fin: [["#2a1026", "#4f1a34", "#7e2a3e", "#b04345", "#d96a4c", "#f29a62", "#ffd08c"], ["#0d0b2a", "#1a1640", "#2b2356", "#41346e", "#5b4a87", "#7a67a0", "#a291bd"]],
+  shell: [["#24121f", "#43212f", "#6b3641", "#97534f", "#bf7a5e", "#dfa678", "#f8d7a0"], ["#0b0a26", "#181538", "#29244f", "#3d3566", "#564b80", "#75689c", "#a295c2"]],
+  wood: [["#1e1210", "#3a221a", "#5e3a28", "#865638", "#ae7a4c", "#d2a46a", "#f0d49a"], ["#0a0a20", "#161632", "#262646", "#3a395c", "#525074", "#706e90", "#9a98b6"]],
   mouth: [["#1c0710", "#340b18", "#561222", "#7d1d2c", "#a53338", "#c9534a", "#e47c62"], ["#0a0518", "#150a24", "#241033", "#361a42", "#4b2752", "#633a63", "#7e5277"]],
 };
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16 - 0.5);
@@ -33,53 +38,54 @@ const limb = (of, from, to, ...sizes) => {
   return { of, top: Math.min(ay, by) - most, end: Math.max(ay, by) + most, at(px, py) { const t = clamp(((px - ax) * dx + (py - ay) * dy) / long), r = mix(ra, rb, t), d = r * r - (px - ax - dx * t) ** 2 - (py - ay - dy * t) ** 2; return d > 0 ? mix(az, bz, t) + Math.sqrt(d) : -99; } };
 };
 
-/** One arm, from how far up it is: 0 is in the water, and 1 over its head. `side` is -1 for the one on the left. */
+/** One arm, from how far up it is: 0 is in the water, and 1 over its head. `side` is -1 for the one on the left, which is the small one. The other claw is as big as its head. */
 function arm(side, up, swing) {
-  const x = (v) => M + side * v, s = [x(22), 53, 9], e = [x(mix(31, 36, up)), mix(71, 45, up) + swing, mix(13, 10, up)], h = [x(mix(27, 31, up)), mix(91, 19, up) + swing * 1.6, mix(18, 14, up)];
-  const way = up > 0.5 ? -1 : 1, claws = [-5, -1.7, 1.7, 5].map((off, i) => limb("bone", [h[0] + off, h[1] + way * 3, h[2] + 3], [h[0] + off * 1.45 + side * -1.5, h[1] + way * (9.5 - Math.abs(i - 1.5)), h[2] + 2], 1.7, 0.6));
-  return [limb("skin", s, e, 9.5, 7.6), limb("skin", e, h, 7.8, 5.6), ball("skin", h[0], h[1], h[2], 6.8, 5.6, 6), ball("skin", e[0] + side * 1.5, e[1], e[2] + 1, 7, 6.6, 7), limb("bone", [e[0] + side * 5, e[1] - 2, e[2]], [e[0] + side * 12, e[1] - 8, e[2] - 3], 2.6, 0.7), ...claws];
+  const x = (v) => M + side * v, big = side > 0 ? 1 : 0.62, s = [x(23), 66, 9], e = [x(mix(35, 36, up)), mix(side > 0 ? 80 : 86, 48, up) + swing, mix(14, 10, up)], h = [x(mix(32, 27, up)), mix(side > 0 ? 71 : 84, 25, up) + swing * 1.6, mix(20, 14, up)];
+  // A claw: a thick hand, a finger that doesn't move, and one that does.
+  const c = (dx, dy, dz = 0) => [h[0] + side * dx * big, h[1] - dy * big, h[2] + dz], open = 2 + up * 4;
+  return [
+    limb("skin", s, e, 8, 5.5), ball("claw", ...e, 6, 6, 6), limb("claw", e, h, 5, 7.5 * big), ball("claw", ...c(0, 3), 10.5 * big, 9.5 * big, 9),
+    limb("claw", c(5, 8), c(8 + open * 0.4, 18), 5.6 * big, 3.4 * big), limb("claw", c(8 + open * 0.4, 18), c(3 + open * 0.4, 26), 3.4 * big, 0.9), limb("claw", c(-6, 7, 1), c(-7 - open * 0.5, 15, 1), 4.2 * big, 2.8 * big), limb("claw", c(-7 - open * 0.5, 15, 1), c(-2 - open * 0.5, 22, 1), 2.8 * big, 0.8),
+  ];
 }
+/** Its legs on one side, like a crab's: up out of the water, a knee, and down again. */
+const legs = (side, step) => [0, 1].flatMap((i) => {
+  const knee = [M + side * (38 + i * 7), 67 + i * 10 - step * side * (i ? -1.5 : 1.5), -8 - i];
+  return [limb("claw", [M + side * 22, 78, -6], knee, 4.4, 3.2), limb("claw", knee, [M + side * (42 + i * 8), 101, -8], 3.2, 1.2)];
+});
 
+/** Where its head is: right under the edge of the shell, with no neck. */
+const HEAD = 48;
 /** All of it in one pose. `low` and `high` are how far up its left and right arm are, `jaw` how far its mouth is open, `step` which way it leans while it walks, and `look` which way it looks. */
 function shapes({ low = 0, high = 0, jaw = 0, step = 0, head = 0, bow = 0, look = 0 }, stage) {
   // What's in the middle of its face moves over more than the rest of its head.
-  const hx = M + 2 + step * 1.6 + head + look * 5, hy = 33 + bow, j = jaw * 7.5, x = (v) => hx + v, y = (v) => hy + v, f = (v) => hx + look * 5 + v;
+  const hx = M + 1 + step * 1.6 + head + look * 4, hy = HEAD + bow, j = jaw * 9, x = (v) => hx + v, y = (v) => hy + v, f = (v) => hx + look * 5 + v, sx = M + step, sy = bow * 0.4;
+  const coral = (color, ...branches) => branches.map(([ax, ay, bx, by, ra, rb]) => limb(color, [sx + ax, ay + sy, -14], [sx + bx, by + sy, -15], ra, rb));
   return [
-    ball("skin", M, 86, -2, 25, 27, 17), ball("skin", M, 62, 0, 25, 19, 17), ball("skin", M - 1 + step, 46 + bow * 0.5, -4, 21, 15, 13),
-    ball("skin", M - 23, 51 + step * 1.4, 0, 13, 11.5, 12), ball("skin", M + 23, 51 - step * 1.4, 0, 13, 11.5, 12),
-    // What's in front of its chest and its belly, in plates.
-    ball("belly", M + 1 + look * 4, 66, 3, 15, 15, 16), ball("belly", M + 1 + look * 4, 88, 3, 16, 25, 14),
-    limb("skin", [M, 52, 6], [x(0), y(5), 12], 14, 11),
-    // Its head: the skull, the cheeks, the jaw, the mouth, the snout and the brows.
-    ball("skin", x(0), y(-1), 12, 14, 10.5, 12), ball("skin", x(-9), y(4 + j * 0.3), 13, 6, 6.5, 8), ball("skin", x(9), y(4 + j * 0.3), 13, 6, 6.5, 8),
-    ball("mouth", f(0), y(8 + j * 0.45), 17, 10, 2.6 + j * 0.62, 6), ball("skin", f(0), y(11.5 + j), 15, 10.5, 4.6, 12), ball("skin", f(0), y(4), 18, 10.5, 5.4, 11),
-    limb("skin", [f(-12), y(-7), 19], [f(-2.5), y(-2), 26], 3.3, 2.4), limb("skin", [f(12), y(-7), 19], [f(2.5), y(-2), 26], 3.3, 2.4),
-    // Horns.
-    limb("bone", [x(-10), y(-6), 14], [x(-18), y(-13), 10], 4, 3), limb("bone", [x(-18), y(-13), 10], [x(-19), y(-24), 8], 3, 0.7),
-    limb("bone", [x(10), y(-6), 14], [x(18), y(-13), 10], 4, 3), ...(stage ? [] : [limb("bone", [x(18), y(-13), 10], [x(19), y(-24), 8], 3, 0.7)]), limb("bone", [f(0), y(3), 28], [f(0), y(-3), 30], 2.2, 0.7),
+    // The shell, higher on one side, and what grows on it and sticks in it. That breaks off first.
+    ball("shell", sx + 1, 56 + sy, -14, 38, 34, 25), ball("shell", sx + 12, 41 + sy, -13, 24, 21, 21),
+    ...coral("fin", [-19, 34, -25, 19, 3.6, 2.6], ...(stage > 1 ? [] : [[-25, 19, -23, 5, 2.6, 1.3], [-25, 20, -34, 11, 2.2, 1.2]]), ...(stage ? [] : [[-29, 15, -30, 5, 1.7, 1]]), [-27, 40, -38, 29, 3, 1.8], [-34, 33, -35, 23, 1.9, 1.1], [-13, 28, -13, 16, 2.6, 1.4]),
+    ...coral("wood", ...(stage > 1 ? [[17, 26, 19, 17, 1.9, 1.7]] : stage ? [[17, 26, 22, 8, 1.9, 1.5]] : [[17, 26, 25, -2, 1.9, 1.3], [12, 8, 35, 13, 1.2, 1.1]])),
+    ball("shell", sx + 33, 33 + sy, -13, 6, 8, 7), ball("shell", sx + 2, 23 + sy, -13, 5, 6, 6),
+    ...legs(-1, step), ...legs(1, step),
+    ball("skin", M, 86, -2, 27, 25, 17), ball("belly", M + 1 + look * 4, 90, 2, 19, 22, 15),
+    // The fins behind its cheeks.
+    ball("fin", x(-23), y(3), 5, 7, 11, 3), ball("fin", x(23), y(3), 5, 7, 11, 3),
+    // Its head is nearly all mouth: the skull, the cheeks, the lower jaw that sticks out in front of the upper one, the mouth and the brows.
+    ball("skin", x(0), y(0), 9, 21, 14.5, 15), ball("skin", x(-14), y(7 + j * 0.4), 11, 7, 9, 9), ball("skin", x(14), y(7 + j * 0.4), 11, 7, 9, 9),
+    ball("mouth", f(0), y(9 + j * 0.5), 17, 15.5, 3.2 + j * 0.62, 9), ball("skin", f(0), y(16.5 + j), 16, 17.5, 5.6, 12), ball("skin", f(0), y(3), 17, 14.5, 5.6, 10),
+    limb("skin", [f(-13), y(-8), 20], [f(-2.5), y(-2.5), 27], 3.6, 2.4), limb("skin", [f(13), y(-8), 20], [f(2.5), y(-2.5), 27], 3.6, 2.4),
+    // What the light hangs from, up from its forehead and over to one side.
+    ...[[[1, -9, 24], [-1, -20, 26], 2.3, 1.7], [[-1, -20, 26], [-8, -27, 26], 1.7, 1.4], [[-8, -27, 26], [-15, -25, 26], 1.4, 1.2], [[-15, -25, 26], [-17, -20, 26], 1.2, 1.2]].map(([a, b, ...r]) => limb("skin", [f(a[0]), y(a[1]), a[2]], [f(b[0]), y(b[1]), b[2]], ...r)),
     ...arm(-1, low, step * 2), ...arm(1, high, -step * 2),
   ];
 }
-/** The plates on its back, behind everything: where each starts, how wide it is, and its tip. */
-const PLATES = [[-31, 46, 9, -44, 34], [-23, 40, 11, -35, 20], [-12, 32, 13, -20, 5], [2, 28, 14, 3, -1], [16, 32, 13, 24, 5], [26, 40, 11, 37, 20], [33, 46, 9, 45, 34]].map((plate) => plate.map((v) => v * SCALE));
 
-/** What's broken for how bad it is (`stageOf`): a horn, and how much of each of its plates is gone. */
-const BROKEN = [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0.45, 0, 0.3], [0.35, 0.5, 0, 0.3, 0.45, 0.6, 0.3]];
-/** Where its skin is open by then, from one place to another. */
-const GASHES = [[], [[24, 32, 28, 39], [44, 37, 41, 44]], [[24, 32, 28, 39], [44, 37, 41, 44], [30, 40, 38, 47], [17, 38, 21, 46], [36, 30, 40, 34]]];
+/** Where it's cracked open for how bad it is (`stageOf`), from one place to another. */
+const GASHES = [[], [[18, 24, 21, 31], [48, 20, 44, 27]], [[18, 24, 21, 31], [21, 31, 17, 36], [48, 20, 44, 27], [44, 27, 49, 32], [33, 17, 36, 22], [27, 49, 32, 54], [41, 52, 45, 47]]];
 /** Answers with the pose in the light and in the dark, and where its eyes and mouth are. */
 function sculpt(pose, stage) {
-  const all = shapes(pose, stage), high = new Float32Array(W * H).fill(-99), of = new Array(W * H), px = (x, y) => y * W + x, step = (pose.step ?? 0) * SCALE, bow = (pose.bow ?? 0) * SCALE, jaw = pose.jaw ?? 0, hx = MID + (2 + (pose.head ?? 0) + (pose.look ?? 0) * 10) * SCALE + step * 1.6, hy = 33 * SCALE + bow;
-  for (const [nth, [x, y, half, tx, ty]] of PLATES.entries()) for (let py = Math.max(0, Math.floor(ty + bow * 0.4)); py < y + 8; py++) {
-    // It gets narrower toward its tip, and its edge is notched.
-    const t = clamp((py - ty - bow * 0.4) / (y - ty)), wide = (half * t ** 0.8) * (0.9 + 0.16 * Math.sin(py * 1.9 + x)), mid = MID + step + mix(tx, x, t);
-    // Broken off, in splinters.
-    const gone = BROKEN[stage][nth];
-    for (let qx = Math.ceil(mid - wide); qx <= mid + wide; qx++) if (qx >= 0 && qx < W && py < H && !(gone && t < gone + 0.13 * Math.sin(qx * 2.1 + nth))) {
-      const across = (qx - mid) / (wide + 0.01), h = -26 + 7 * (1 - Math.abs(across)) + (Math.abs(across) < 0.12 ? 1.4 : 0) - t * 2;
-      if (h > high[px(qx, py)]) high[px(qx, py)] = h, of[px(qx, py)] = "fin";
-    }
-  }
+  const all = shapes(pose, stage), high = new Float32Array(W * H).fill(-99), of = new Array(W * H), px = (x, y) => y * W + x, step = (pose.step ?? 0) * SCALE, bow = (pose.bow ?? 0) * SCALE, jaw = pose.jaw ?? 0, hx = MID + (1 + (pose.head ?? 0) + (pose.look ?? 0) * 9) * SCALE + step * 1.6, hy = HEAD * SCALE + bow;
   for (const part of all) for (let y = Math.max(0, Math.floor(part.top)); y < Math.min(H, part.end + 1); y++) for (let x = 0; x < W; x++) {
     const h = part.at(x + 0.5, y + 0.5), i = px(x, y);
     if (h < -90) continue;
@@ -88,19 +94,20 @@ function sculpt(pose, stage) {
     if (h > high[i]) high[i] = h, of[i] = part.of;
     high[i] += (near * near) / 10;
   }
-  // Scales, plates and lines in the bone, a little higher or lower than what's around them.
-  const bumps = high.slice();
+  // Warts, and how the shell grew, ring by ring: a little higher or lower than what's around them.
+  const bumps = high.slice(), apex = [MID + 9, 12];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = px(x, y);
     if (!of[i]) continue;
-    if (of[i] === "skin") { const row = Math.floor(y / 4), u = ((x + (row % 2) * 2.5) % 5) - 2, v = (y % 4) - 1.5; bumps[i] += 0.6 - 0.16 * (u * u + v * v) + (hash(Math.floor((x + (row % 2) * 2.5) / 5), row) - 0.5) * 1.1; }
-    if (of[i] === "belly") { const arc = y - ((x - MID - 1) / 6) ** 2 * 1.5; bumps[i] += (((arc % 5) + 5) % 5) / 5 * 1.9; }
-    if (of[i] === "bone") bumps[i] += Math.sin(y * 1.7 + x * 0.5) * 0.25;
-    if (of[i] === "fin") bumps[i] += Math.sin((x - MID) * 0.9 + y * 0.25) * 0.8;
+    if (of[i] === "skin" || of[i] === "claw") { const cx = Math.floor(x / 4), cy = Math.floor(y / 4), wart = hash(cx, cy) > (of[i] === "skin" ? 0.45 : 0.7), u = x - cx * 4 - 1 - 2 * hash(cx, cy + 9), v = y - cy * 4 - 1 - 2 * hash(cx + 9, cy); bumps[i] += wart ? Math.max(0, 1.7 - 0.7 * (u * u + v * v)) : (hash(x, y) - 0.5) * 0.5; }
+    if (of[i] === "belly") bumps[i] += Math.sin(y * 1.1 + ((x - MID) / 9) ** 2) * 0.7;
+    if (of[i] === "shell") { const far = Math.hypot(x - apex[0], (y - apex[1]) * 0.9), a = Math.atan2(y - apex[1], x - apex[0]); bumps[i] += ((far / 5.2 + 0.12 * Math.sin(a * 7)) % 1) * 2.4 + Math.sin(a * 17) * 0.55; }
+    if (of[i] === "fin") bumps[i] += Math.sin((x - MID) * 0.9 + y * 0.8) * 0.6;
+    if (of[i] === "wood") bumps[i] += (hash(x, y >> 1) - 0.5) * 0.6;
   }
   for (const [ax, ay, bx, by] of GASHES[stage]) for (let y = ay - 2; y <= by + 2; y++) for (let x = Math.min(ax, bx) - 3; x <= Math.max(ax, bx) + 3; x++) {
     const i = px(x, y), long = Math.hypot(bx - ax, by - ay), t = clamp(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / long ** 2), far = Math.hypot(x - mix(ax, bx, t), y - mix(ay, by, t)) - 1.5 * Math.sin(Math.PI * clamp(t, 0.1, 0.9));
-    if (far < 0.35 && ["skin", "belly"].includes(of[i])) of[i] = "mouth", bumps[i] -= 1.6;
+    if (far < 0.35 && ["skin", "belly", "shell"].includes(of[i])) of[i] = "mouth", bumps[i] -= 1.6;
     else if (far < 1.3 && of[i]) bumps[i] += 0.7;
   }
   const at = (list, x, y) => (x < 0 || y < 0 || x >= W || y >= H ? -99 : list[px(x, y)]);
@@ -132,30 +139,30 @@ function sculpt(pose, stage) {
     detail(p, dark, { hx, hy, jaw, of, px });
     return p.canvas;
   });
-  return { lit: pictures[0], dark: pictures[1], eyes: [[hx - 4.4, hy - 1.4], [hx + 4.4, hy - 1.4]] };
+  return { lit: pictures[0], dark: pictures[1], eyes: [[hx - 4.4, hy - 1.8], [hx + 4.4, hy - 1.8]], lamp: [hx - 17 * SCALE, hy - 18.5 * SCALE] };
 }
 
 /** Teeth, nostrils, barnacles and weed: single pixels, on top. */
 function detail(p, dark, { hx, hy, jaw, of, px }) {
   const [bone, , shadow] = dark ? ["#c6d3e2", "", "#0a0d28"] : ["#fffbe6", "", "#1a1418"], dot = (color, x, y, w = 1, h = 1) => { p.fillStyle = color; p.fillRect(Math.round(x), Math.round(y), w, h); };
-  for (let i = -3; i <= 3; i++) {
-    const x = hx + i * 1.9, down = 4.8 - (i * i) / 9;
-    // The upper ones hang down over the lower ones.
-    dot(bone, x, hy + down, 1, i % 2 ? 1 : 2);
-    if (jaw > 0.2 && Math.abs(i) < 3) dot(bone, x + 1, hy + 5.4 + jaw * 4.6 - (i * i) / 9, 1, 1);
+  // Teeth like needles, no two as long. The lower ones stand up in front of its lip, and that's what it looks so grim with.
+  for (let i = -5; i <= 5; i++) {
+    const x = hx + i * 1.75, curve = (i * i) / 14, low = 8.2 + jaw * 5.6 - curve, up = [2, 3, 1, 3, 2, 1, 3, 2, 3, 1, 2][i + 5];
+    for (let k = 0; k <= up; k++) dot(k === up && up > 1 ? (dark ? "#8fa3bf" : "#d9c79c") : bone, x, hy + low - k);
+    if (i % 2 && Math.abs(i) < 5) dot(bone, x + 0.9, hy + 4 - curve * 0.4, 1, jaw > 0.2 ? 3 : 1);
   }
-  for (const side of [-1, 1]) dot(shadow, hx + side * 2 - (side > 0 ? 0 : 1), hy + 2, 1, 1);
+  for (const side of [-1, 1]) dot(shadow, hx + side * 2 - (side > 0 ? 0 : 1), hy + 1.6, 1, 1);
   const [shell, hole] = dark ? ["#8fa3bf", "#1a2146"] : ["#efe3c8", "#6b5648"];
-  for (let i = 0; i < 20; i++) {
-    // In patches, on what stays in the water longest.
-    const patch = i % 5, [cx, cy] = [[MID - 16, 29], [MID + 12, 36], [MID - 12, 50], [MID + 17, 29], [MID + 14, 54]][patch], x = Math.round(cx + (hash(i, 3) - 0.5) * 9), y = Math.round(cy + (hash(i, 7) - 0.5) * 7);
-    if (y < 1 || y > H - 3 || of[px(x, y)] !== "skin") continue;
+  for (let i = 0; i < 26; i++) {
+    // In patches, all over the shell.
+    const patch = i % 5, [cx, cy] = [[MID - 12, 22], [MID + 17, 23], [MID - 18, 36], [MID + 4, 17], [MID + 20, 33]][patch], x = Math.round(cx + (hash(i, 3) - 0.5) * 9), y = Math.round(cy + (hash(i, 7) - 0.5) * 7);
+    if (y < 1 || y > H - 3 || of[px(x, y)] !== "shell") continue;
     dot(shell, x, y, 2, 1);
     dot(hole, x, y + 1, 1, 1);
   }
   const weed = dark ? ["#1d4a5a", "#2c6570"] : ["#3f7a3a", "#7cae4c"];
   for (let i = 0; i < 16; i++) {
-    const x = Math.round(MID - 22 + i * 2.9), start = [...Array(H).keys()].find((y) => of[px(x, y)] === "skin"), long = 2 + Math.round(hash(i, 5) * 7);
+    const x = Math.round(MID - 22 + i * 2.9), start = [...Array(H).keys()].find((y) => of[px(x, y)] === "shell"), long = 2 + Math.round(hash(i, 5) * 7);
     if (start === undefined || hash(i, 9) < 0.35 || Math.abs(x - hx) < 10) continue;
     for (let k = 0; k < long; k++) { const wx = x + Math.round(Math.sin(k * 0.6 + i) * 0.8), wy = start + 2 + k; if (wy < H && of[px(wx, wy)]) dot(weed[(k + i) % 3 ? 0 : 1], wx, wy); }
   }
@@ -235,6 +242,7 @@ export function drawKaiju(p, game, isLit) {
   p.drawImage(pose[isLit ? "lit" : "dark"], 0, 0, W, Math.ceil(y - top), x, top, W, Math.ceil(y - top));
   drawMarks(p, game, x, y);
   drawEyes(p, k, pose, x, top, y, isLit);
+  drawLure(p, game, pose, x, top, y);
   // Water runs off it as it comes up.
   if (["rises", "wades"].includes(k.part) && (k.part === "rises" || k.t < 2) && !still) for (let i = 0; i < 26; i++) {
     const at = (clock * (1 + (i % 4) * 0.22) + i * 0.29) % 1, dx = -21 + ((i * 29) % 43), from = top + 10 + Math.abs(dx) * 0.7;
@@ -250,6 +258,8 @@ export function drawKaiju(p, game, isLit) {
   }
   p.fillStyle = foam;
   p.fillRect(Math.round(k.x - wide), Math.round(y) - 1, Math.round(wide * 2), 1);
+  // And where its legs go in.
+  if (rows > 26) for (const dx of [-25, -21, 23, 27]) p.fillStyle = dx % 2 ? foam : thin, p.fillRect(Math.round(k.x + dx - 2 + (still ? 0 : Math.sin(clock * 2.6 + dx))), Math.round(y) - 1, 5, 1);
   drawBehind(p, game, isLit, true);
   if (!still) drawSmoke(p, game, y);
 }
@@ -281,25 +291,42 @@ function drawSmoke(p, { kaiju: k, clock, place }, y) {
   p.globalAlpha = 1;
 }
 
-/** The fins on its tail, which trails behind it in the water and shows which way it's going. `front` is for the part that's closer than its body. */
+/** The rings of its tail, which trails behind it in the water and shows which way it's going. `front` is for the part that's closer than its body. */
 function drawBehind(p, { kaiju: k, clock }, isLit, front) {
   if (k.part !== "wades" || k.blow) return;
-  const ramp = RAMPS.fin[isLit ? 0 : 1], [foam, thin] = FOAM(isLit), shown = ease(k.t / 1.5);
+  const ramp = RAMPS.claw[isLit ? 0 : 1], fan = RAMPS.fin[isLit ? 0 : 1], [foam, thin] = FOAM(isLit), shown = ease(k.t / 1.5);
   let { x, y, a } = k;
   for (let far = 3; far <= 46; far += 1) {
     // Back along the way it came. It swings from side to side a little.
     a = k.a - (k.bend ?? 0) * far + (calm.matches ? 0 : Math.sin(clock * 2.2 - far * 0.13) * 0.012 * far);
     x -= Math.cos(a), y -= Math.sin(a) * 0.78;
     if (far < 17 || far % (Math.abs(Math.sin(k.a)) > 0.75 ? 9 : 6) !== 5 || y > k.y !== front) continue;
-    const tall = Math.round((9 - far * 0.13) * shown), fx = Math.round(x), fy = Math.round(y), back = Math.cos(a) > 0 ? -1 : 1;
-    for (let j = 0; j < tall; j++) {
-      const wide = 1 + Math.round((j / tall) * 4), from = fx + Math.round(back * (1 - j / tall) * 2);
-      p.fillStyle = ramp[3], p.fillRect(from - (wide >> 1), fy - tall + j, wide, 1);
-      p.fillStyle = ramp[5], p.fillRect(from - (wide >> 1), fy - tall + j, 1, 1);
+    // A round back for each ring, and the fan at the end.
+    const last = far > 40, half = Math.max(3, Math.round(8 - far * 0.09)), tall = Math.round((last ? 7 : 6 - far * 0.06) * shown), fx = Math.round(x), fy = Math.round(y), back = Math.cos(a) > 0 ? -1 : 1;
+    if (last) for (const [i, lean] of [-0.9, 0, 0.9].entries()) for (let j = 0; j < tall; j++) {
+      const w = 1 + Math.round(Math.sin((j / tall) * 2.6) * 2), from = fx + Math.round(back * j * 0.5 + lean * j * 0.7) - (w >> 1);
+      p.fillStyle = fan[3 + (i === 1)], p.fillRect(from, fy - j - 1, w, 1);
+      p.fillStyle = fan[5], p.fillRect(from, fy - j - 1, 1, 1);
     }
-    p.fillStyle = foam, p.fillRect(fx - 3, fy, 6, 1);
-    p.fillStyle = thin, p.fillRect(fx - 5 + (Math.floor(clock * 4 + far) % 2), fy + 1, 9, 1);
+    else for (let j = 0; j < tall; j++) {
+      const w = Math.round(half * Math.sqrt(1 - (j / tall) ** 2));
+      p.fillStyle = ramp[j > tall - 3 ? 4 : 2], p.fillRect(fx - w, fy - j - 1, w * 2, 1);
+      p.fillStyle = ramp[j > tall - 3 ? 6 : 5], p.fillRect(fx - w, fy - j - 1, Math.max(1, w >> 1), 1);
+    }
+    p.fillStyle = foam, p.fillRect(fx - half, fy, half * 2, 1);
+    p.fillStyle = thin, p.fillRect(fx - half - 2 + (Math.floor(clock * 4 + far) % 2), fy + 1, half * 2 + 3, 1);
   }
+}
+
+/** The light on its forehead, that it lures ships with. It goes out while it's hurt, and flickers the worse it is. */
+function drawLure(p, { kaiju: k, clock }, { lamp }, x, top, y) {
+  const stage = stageOf(k), swing = calm.matches ? 0 : Math.sin(clock * 1.7) * 0.8, lx = fine(x + lamp[0] + swing), ly = fine(top + lamp[1]), out = ["hurt", "sinks"].includes(k.part) || (k.part === "falls" && k.t > 1.2) || (k.stung > STUNG - 0.4) || (stage > 0 && !calm.matches && hash(Math.floor(clock * 9), 3) < stage * 0.12);
+  if (ly > y - 3) return;
+  const dot = (color, dx, dy, w, h) => (p.fillStyle = color, p.fillRect(lx + dx, ly + dy, w, h));
+  if (!out) shine(p, Math.round(lx + 0.5), Math.round(ly), 13, "#7dffd0", 0.55 + (calm.matches ? 0 : 0.12 * Math.sin(clock * 3.1)));
+  dot("#0b2a33", -2, -1, 5, 3), dot("#0b2a33", -1, -2, 3, 5);
+  dot(out ? "#1f5a58" : "#6ff2c4", -1, -1, 3, 3);
+  if (!out) dot("#f4fff0", -1, -1, 2, 2);
 }
 
 /** They glow in the dark, and get redder the worse it is. */
@@ -324,7 +351,7 @@ function drawEyes(p, k, { eyes }, x, top, y, isLit) {
   }
 }
 
-/** Its tail, up out of the water where the ship was, over it, and down. It goes by `blow`. */
+/** Its tail, like a lobster's, up out of the water where the ship was, over it, and down. It goes by `blow`. */
 export function drawTail(p, game, isLit) {
   const { blow } = game.kaiju;
   if (!blow) return;
@@ -336,13 +363,22 @@ export function drawTail(p, game, isLit) {
     for (let j = -Math.floor(tall); j <= tall; j++) { const half = Math.round(reach.x * much * Math.sqrt(1 - (j / (tall + 0.5)) ** 2)); p.fillRect(Math.round(blow.x - half), Math.round(blow.y + j), half * 2, 1); }
     return;
   }
-  const t = blow.t - blow.rise, up = ease((t + 0.35) / 0.3) * (1 - ease((t - 0.75) / (SLAMS - 0.8))), over = ease((t - 0.12) / 0.3), ramp = RAMPS.skin[isLit ? 0 : 1], fin = RAMPS.fin[isLit ? 0 : 1], [foam, thin] = FOAM(isLit), side = blow.x > game.kaiju.x ? 1 : -1, y0 = blow.y + 3;
+  const t = blow.t - blow.rise, up = ease((t + 0.35) / 0.3) * (1 - ease((t - 0.75) / (SLAMS - 0.8))), over = ease((t - 0.12) / 0.3), ramp = RAMPS.claw[isLit ? 0 : 1], fin = RAMPS.fin[isLit ? 0 : 1], [foam, thin] = FOAM(isLit), side = blow.x > game.kaiju.x ? 1 : -1, y0 = blow.y + 3;
   const N = 46, at = (u) => ({ x: blow.x - side * 13 + side * (u * 12 + over * u * u * 26), y: y0 - up * (Math.sin(u * (1.5 + over * 1.5)) * (46 - over * 16)) });
+  const dot = (color, x, y, w, h = 1) => { const top = Math.round(y), rows = Math.min(h, Math.round(y0) - top + 1); if (rows > 0) p.fillStyle = color, p.fillRect(Math.round(x), top, Math.max(1, Math.round(w)), rows); };
+  // The fan at its end is behind the last ring.
+  const end = at(1), before = at(0.93), way = Math.atan2(end.y - before.y, end.x - before.x);
+  for (const lean of [-0.95, 0.95, -0.5, 0.5, 0]) for (let k = 0; k < 17; k++) {
+    const a = way + lean, w = 2 + Math.sin((k / 17) * 2.7) * 4.4, x = end.x + Math.cos(a) * k, y = end.y + Math.sin(a) * k * 0.9;
+    dot(fin[k > 14 ? 6 : lean ? 4 : 5], x - w / 2, y - w * 0.3, w, Math.max(1, Math.round(w * 0.6)));
+    if (k < 13) dot(fin[2], x, y, 1);
+  }
   for (let i = 0; i <= N; i++) {
-    const u = i / N, { x, y } = at(u), r = 7.5 * (1 - u * 0.78);
+    // Each ring is thicker where the next one starts, with an edge that catches the light, and a leg that hangs from it.
+    const u = i / N, { x, y } = at(u), ring = (i % 7) / 7, r = 8.6 * (1 - u * 0.5) * (0.86 + 0.2 * ring);
     if (y - r > y0) continue;
-    if (i % 6 === 3) { const n = at(u + 0.02), a = Math.atan2(n.y - y, n.x - x) - (side * Math.PI) / 2; for (let k = 0; k < r + 4; k++) p.fillStyle = fin[3 + (k > r ? 1 : 0)], p.fillRect(Math.round(x + Math.cos(a) * k), Math.round(Math.min(y0, y + Math.sin(a) * k)), Math.max(1, Math.round(3 - (k - r) * 0.6)), 1); }
-    for (let k = -Math.round(r); k <= r; k++) { const row = Math.round(y + k * 0.8), v = clamp(0.62 - (k / r) * 0.42 + BAYER[((row % 4) + 4) % 4 * 4 + (i % 4)] * 0.25) * 6; if (row <= y0) p.fillStyle = ramp[Math.round(v)], p.fillRect(Math.round(x - r * 0.55), row, Math.max(1, Math.round(r * 1.1)), 1); }
+    if (i % 7 === 3) { const n = at(u + 0.02), a = Math.atan2(n.y - y, n.x - x) + (side * Math.PI) / 2; for (let k = 0; k < r + 5; k++) dot(ramp[k > r + 2 ? 1 : 3], x + Math.cos(a) * k, y + Math.sin(a) * k, k > r + 2 ? 1 : 2); }
+    for (let k = -Math.round(r); k <= r; k++) { const row = Math.round(y + k * 0.8), v = clamp((ring > 0.8 ? 0.95 : ring < 0.1 ? 0.12 : 0.66) - (k / r) * 0.4 + BAYER[((row % 4) + 4) % 4 * 4 + (i % 4)] * 0.22) * 6; if (row <= y0) dot(ramp[Math.round(v)], x - r * 0.55, row, r * 1.1); }
   }
   for (let i = 0; i < 30; i++) { const a = (i / 30) * Math.PI * 2, r = 0.7 + 0.35 * clamp(t * 2); if (Math.sin(a) < -0.5 && up > 0.4) continue; p.fillStyle = i % 2 ? foam : thin; p.fillRect(Math.round(blow.x + Math.cos(a) * 22 * r), Math.round(blow.y + 2 + Math.sin(a) * 12.5 * r), 3, 1); }
 }

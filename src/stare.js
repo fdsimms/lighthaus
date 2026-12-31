@@ -5,7 +5,7 @@ import { calm } from "./settings.js";
 import { sounds } from "./sound.js";
 
 /** Who, how many of the game's pixels fit in the shorter side of the picture, for how many seconds, and how far below their eyes the middle of it is. */
-const LOOKS = [["both", 0, 0.9], ["kaiju", 72, 1.2, 17], ["keeper", 48, 1.1, 6], ["kaiju", 33, 0.85, 4], ["keeper", 26, 0.8, 2], ["kaiju", 15, 0.6], ["keeper", 11, 1.25]];
+const LOOKS = [["both", 0, 0.9], ["kaiju", 74, 1.2, 3], ["keeper", 48, 1.1, 6], ["kaiju", 33, 0.85, 4], ["keeper", 26, 0.8, 2], ["kaiju", 15, 0.6], ["keeper", 11, 1.25]];
 /** The pictures in face/, and for how long each: his head, in his hat, then his face, and then his eyes, with what he sees in them. One of them twitches, and then he has seen enough. */
 const FACES = [["head", 1.3], ["face1", 0.95], ["face2", 0.85], ["eyes1", 1], ["eyes2", 0.08], ["eyes1", 0.1], ["eyes2", 0.09], ["eyes1", 0.3], ["eyes3", 0.8]];
 const kindOf = (name) => name.replace(/\d/, "");

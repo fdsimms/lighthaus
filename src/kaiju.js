@@ -338,8 +338,8 @@ function awayFrom(game) {
   return best;
 }
 
-/** Where the three shells of each time hit it: how far to the side, and how much of the way up. The marks stay there (kaijuart.js). */
-export const AT = [[[-7, 0.42], [8, 0.55], [1, 0.34]], [[9, 0.36], [-9, 0.56], [-2, 0.5]], [[-5, 0.62], [6, 0.44], [10, 0.7]], [[-10, 0.44], [3, 0.4], [-4, 0.3]], [[6, 0.3], [11, 0.5], [-7, 0.52]], [[-3, 0.45], [5, 0.58], [0, 0.66]]];
+/** Where the three shells of each time hit it: how far to the side, and how much of the way up. The marks stay there (kaijuart.js), so they keep off its eyes and its mouth. */
+export const AT = [[[-14, 0.55], [13, 0.72], [2, 0.18]], [[10, 0.8], [-17, 0.4], [-5, 0.22]], [[-9, 0.76], [15, 0.42], [7, 0.15]], [[-16, 0.62], [4, 0.84], [10, 0.27]], [[17, 0.56], [-12, 0.3], [1, 0.71]], [[-6, 0.86], [13, 0.31], [-10, 0.16]]];
 /** The guns: they lock on while the ship is in the ring, and lose it bit by bit outside. Once they're locked on they fire, wherever the ship is by then. */
 function aim(game, ship, dt, happened) {
   const { kaiju: k } = game, can = inRange(game, ship) && !k.shells.length;
