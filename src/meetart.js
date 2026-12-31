@@ -31,6 +31,16 @@ export function spray(stage, at, since, from, { y, high = 90, count = 60, again 
     if (up > -3) dot(stage, at, FOAM[i % 3], x + (hash(i, 3) - 0.5) * wide + (way * (0.3 + hash(i, 4)) + (hash(i, 5) - 0.5) * 0.7) * age * high, y - up, big, Math.max(1, big - (i % 2)));
   }
 }
+/** A whale's breath, `age` seconds after it came out of her at `x` and `y`: forward and up, and then it drifts off. */
+export function breath(stage, at, x, y, age) {
+  for (let i = 0; i < 900; i++) {
+    const own = hash(i, 1), late = own * 0.42, t = age - late, long = 0.7 + hash(i, 2) * 0.75;
+    if (t < 0 || t > long) continue;
+    const up = (1 - (1 - Math.min(1, t / 0.75)) ** 2) * (0.25 + hash(i, 3) * 0.75), wide = (hash(i, 4) - 0.5) * (6 + up * up * 62), big = t < 0.3 || i % 4 === 0 ? 3 : 1 + (i % 2);
+    if (hash(i, 5) > 1.25 - t / long) continue;
+    dot(stage, at, FOAM[i % 5 ? i % 2 : 2], x + up * 26 + wide + t * t * 9, y - up * 104 + t * t * 16, big, big);
+  }
+}
 /** Bubbles on their way up, rings with a light on them. */
 export function bubbles(stage, at, { from, to, y, high, count }) {
   for (let i = 0; i < count; i++) {

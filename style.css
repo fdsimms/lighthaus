@@ -626,6 +626,13 @@ button.card {
   height: 28px;
   flex: none;
 }
+.setup canvas {
+  position: static;
+  flex: none;
+  width: 42px;
+  height: 33px;
+  image-rendering: pixelated;
+}
 .seg {
   display: flex;
   align-items: stretch;
@@ -662,8 +669,11 @@ button.card {
 .setup .why {
   margin: 0 0 10px;
 }
-.setup .picks + .why {
-  margin-top: 10px;
+.setup :is(.picks, .big) + .why {
+  margin-top: 12px;
+}
+.picks.pictured {
+  grid-template-columns: repeat(auto-fill,minmax(170px,1fr));
 }
 .picks.trials {
   grid-template-columns: repeat(auto-fill,minmax(210px,1fr));

@@ -12,6 +12,7 @@ import { dinnerFor, menuOf, menuWords, stockWords } from "./oilwords.js";
 import { DANGER_ICONS, DINNER_ICONS, stockIcon, UPGRADE_ICONS } from "./pictures.js";
 import { price, RUIN } from "./ruin.js";
 import { cantRepair } from "./ruinwords.js";
+import { shedBoard, slots } from "./shedboard.js";
 import { UPGRADES } from "./upgrades.js";
 
 /** Faster than on the way to the lighthouse, because it's farther. */
@@ -40,9 +41,9 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
 
   // ===== Beginning and ending =====
   function open() {
-    place = view.fit(game.place, paint(), game.broken);
+    place = view.fit(game.place, paint(), game.broken, game.keepsakes?.pattern);
     const { far, left, away } = game.keeper;
-    s = { far, to: far, dip: 0, dipTo: 0, left, away, walked: 0, stopped: true, hour: 0, scene: null, going: null, led: false, taken: [], room: CARRY, picked: 0, fetching: null, leaving: false };
+    s = { far, to: far, dip: 0, dipTo: 0, left, away, walked: 0, stopped: true, hour: 0, scene: null, going: null, led: false, taken: [], less: [], room: CARRY, picked: 0, fetching: null, leaving: false };
     // A new day starts where the night ended, and the sun comes up.
     s.hour = hourNow() || (calm.matches ? 0 : -1);
     view.open(game);
@@ -204,10 +205,6 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     say(lines[s.chats % lines.length]);
   }
 
-  const needs = (id, bag) => {
-    const got = parts({ bag, day: game.day }, id);
-    return `<span class="needs">${UPGRADES[id].needs.map((what, i) => icons[what].replace("<svg", `<svg class="${got[i] ? "" : "no"}" role="img" aria-label="${SHORT[what]}${got[i] ? "" : ", missing"}"`)).join("")}</span>`;
-  };
   /**
    * One of a few to choose from. What can be had right now is bright, with `go` on it, and the rest is gray and says why it can't. They used to be told apart by
    * the color of the frame alone, and nobody saw that (the owner's point, 30 December 2026).
@@ -217,7 +214,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     sounds.latch();
     const can = game.offer.filter((id) => canMake(game, id)), all = [...can, ...game.offer.filter((id) => !can.includes(id))];
     const lacks = (id) => { const got = parts(game, id); return UPGRADES[id].needs.filter((_, i) => !got[i]); };
-    show(`<div class="makes"><div class="head"><h2>${can.length ? "Build one of these" : "You can't build these yet"}</h2>${NOT_NOW}${!can.length && canDo(game, "beach") ? "<p>The missing parts wash up on the beach.</p>" : ""}</div>${all.map((id) => choice("make", id, UPGRADE_ICONS[id], UPGRADES[id].name, can.includes(id) ? UPGRADES[id].does : `${UPGRADES[id].does}<em>${stillNeeds(lacks(id))}</em>`, can.includes(id) && "Build", needs(id, game.bag))).join("")}</div>`, { not: choices, make: (id) => { s.making = id; begin("shed"); } });
+    show(`<div class="makes"><div class="head"><h2>${can.length ? "Build one of these" : "You can't build these yet"}</h2>${NOT_NOW}${!can.length && canDo(game, "beach") ? "<p>The missing parts wash up on the beach.</p>" : ""}</div>${all.map((id) => choice("make", id, UPGRADE_ICONS[id], UPGRADES[id].name, can.includes(id) ? UPGRADES[id].does : `${UPGRADES[id].does}<em>${stillNeeds(lacks(id))}</em>`, can.includes(id) && "Build", slots(id, parts(game, id)))).join("")}</div>`, { not: choices, make: (id) => { s.making = id; begin("shed"); } });
     say("");
   }
 
@@ -242,7 +239,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     const did = repair(game, what);
     if (!did) return null;
     repaired(what);
-    place = view.look(game.place, paint(), game.broken);
+    place = view.look(game.place, paint(), game.broken, game.keepsakes?.pattern);
     const { tower, lamp, top, dock } = place, onDock = what === "dock";
     for (let i = 0; i < 14; i++) view.spark(onDock ? dock.x + (i * (dock.to - dock.x)) / 13 : tower, onDock ? dock.y - 3 : lamp + (i * (top - lamp)) / 13);
     return did;
@@ -257,7 +254,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
       say("Wait until the float goes under. Then pull.");
       show(`<button class="big" data-do="pull">Pull</button>`, { pull });
     } else if (id === "beach") {
-      say("Tap what you want to carry.\n3 more.");
+      say(`Pick ${s.room} things to carry to the shed.`);
       onBeach();
     } else if (id === "camp") {
       s.left = false;
@@ -279,9 +276,24 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
   function onBeach() {
     const bag = { ...game.bag };
     for (const i of s.taken) if (game.day.beach[i] in bag) bag[game.day.beach[i]]++;
-    show(`<div class="row">${game.offer.length ? `<div class="wants" aria-label="What the shed can make">${game.offer.map((id) => `<span>${UPGRADE_ICONS[id].replace("<svg", `<svg role="img" aria-label="${UPGRADES[id].name}"`)}${needs(id, bag)}</span>`).join("")}</div>` : ""}<div class="kit" style="--many:${game.day.beach.length}">${game.day.beach.map((what, i) => square("take", i, icons[what], SHORT[what], s.taken.includes(i) ? "did" : "", s.taken.includes(i) || !s.room)).join("")}</div></div>`, { take: (i) => fetch(+i) });
+    show(`<div class="row">${game.offer.length ? shedBoard(game, bag) : ""}<div class="kit" style="--many:${game.day.beach.length}">${game.day.beach.map((what, i) => square("take", i, icons[what], SHORT[what], s.taken.includes(i) ? "did" : "", s.taken.includes(i) || !s.room)).join("")}</div></div>`, { take: (i) => fetch(+i) });
     const wants = bar.querySelector(".wants");
-    if (wants) lift(wants, place.beach - 20);
+    if (wants) putBoard(wants);
+  }
+  /** Over his head, or to the left of the sand on a wide window, with the buttons next to it. When there isn't enough room under the words, it leaves out what each of them does, and then its name goes next to the words. */
+  function putBoard(wants) {
+    if (place.wide) {
+      const { left, right } = bar.getBoundingClientRect(), kit = wants.nextElementSibling;
+      const wide = (view.across({ ...s, far: closestOnPath(place, place.finds[0].x - 5, place.beach), dip: 0 }) - 9) * place.size - left;
+      wants.style.width = `${wide}px`;
+      wants.classList.toggle("small", wide < 270);
+      const by = wants.getBoundingClientRect().right + 10 - kit.getBoundingClientRect().left;
+      if (by > 0) kit.style.translate = `${Math.round(Math.min(by, right - kit.getBoundingClientRect().right))}px 0`;
+    }
+    const over = (place.wide ? $("say").parentElement : $("say")).getBoundingClientRect().bottom + 26, isIn = () => (place.wide || lift(wants, place.beach - 20), wants.getBoundingClientRect().top >= over);
+    // What was left out stays out, or the board would change with every word that's said.
+    for (const less of ["short", "beside"]) if (s.less.includes(less) || !isIn()) s.less.push(less), wants.classList.add(less);
+    isIn();
   }
   function fetch(i) {
     if (s.scene?.id !== "beach" || s.taken.includes(i) || !s.room || s.fetching !== null) return;
@@ -295,7 +307,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     s.taken.push(i);
     s.room--;
     sounds.oil();
-    if (s.room && s.taken.length < game.day.beach.length) return say(`${words[0].toUpperCase()}${words.slice(1)}.\n${s.room} more.`), onBeach();
+    if (s.room && s.taken.length < game.day.beach.length) return say(`${words[0].toUpperCase()}${words.slice(1)}. Pick ${s.room} more.`), onBeach();
     Object.assign(s, { dipTo: 0, to: spotOf(place, "beach") });
     finish(() => comb(game, s.taken));
   }
@@ -488,13 +500,15 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     },
     fit() {
       const was = place;
-      place = view.fit(game.place, paint(), game.broken);
+      place = view.fit(game.place, paint(), game.broken, game.keepsakes?.pattern);
       Object.assign(s, { far: (s.far * pathLength(place)) / pathLength(was), dip: 0, dipTo: 0, fetching: null, stopped: true });
       if (s.scene && s.scene.id !== "garden") s.far = spotOf(place, s.scene.at ?? s.scene.id);
       s.to = s.far;
       boardGoes();
       wordsGo();
       if (bar.querySelector(".job, .makes") && !s.scene) choices();
+      s.less = [];
+      if (s.scene?.id === "beach") onBeach();
     },
   };
 }

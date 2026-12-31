@@ -28,13 +28,13 @@ export function makeDayView(canvas, calm) {
   const g = canvas.getContext("2d");
   let place, light, board = {}, cam = 0, clock = 0, hearts = [], sparks = [], there = {}, off = [];
 
-  function fit(night, paint, broken) {
+  function fit(night, ...looks) {
     there = {};
-    return look(night, paint, broken);
+    return look(night, ...looks);
   }
   /** After something was repaired (ruin.js), with everybody still where they were. */
-  function look(night, paint, broken) {
-    light = daylightFor(night, paint, broken);
+  function look(night, paint, broken, pattern) {
+    light = daylightFor(night, paint, broken, pattern);
     return (place = light.isle);
   }
   /** From the left, where the night's window is, with everything where the night left it. Its boats sail off now, but for the ones that stay out there. */
@@ -347,7 +347,7 @@ export function makeDayView(canvas, calm) {
     light.tinted(g, s.hour, cam, (p) => drawLand(p, game, s));
     g.save();
     g.translate(x, 0);
-    light.drawLights(g, clamp((s.hour - 2.4) * 1.7, 0, 1));
+    light.drawLights(g, game, clamp((s.hour - 2.4) * 1.7, 0, 1));
     g.restore();
     light.tinted(g, s.hour, cam, (p) => drawPeople(p, game, s));
     g.save();

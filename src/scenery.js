@@ -4,6 +4,7 @@ import { drawCoast } from "./coast.js";
 import { decay } from "./decay.js";
 import { addDetails } from "./details.js";
 import { ground } from "./dayplace.js";
+import { drawTentacle, painted } from "./keepsakeart.js";
 import { paintOf } from "./paint.js";
 import { paper } from "./pictures.js";
 import { MOON, skyOf } from "./sky.js";
@@ -13,13 +14,14 @@ import { drawWater } from "./water.js";
 const MOONS = [{ moon: "#ffc98a", spots: "#eba468" }, { moon: "#f3e6b8", spots: "#dcc98f" }];
 /**
  * `icy` is the frozen place, with snow on it and a blue tower. Anywhere else the tower is in `paint` (paint.js), and `isle` is the whole island
- * (dayplace.js): every stone of it has to be where the day has it, because one goes over into the other. `broken` is what is (ruin.js).
+ * (dayplace.js): every stone of it has to be where the day has it, because one goes over into the other. `broken` is what is (ruin.js), and `pattern`
+ * how the paint goes around it (keepsakes.js).
  */
-export function drawScenery(place, icy = false, paint = undefined, isle = place, broken = []) {
+export function drawScenery(place, icy = false, paint = undefined, isle = place, broken = [], pattern = "bands") {
   const lit = paper(place.W, place.H);
   drawWater(lit, place, place.W, "lit");
   const [skies, seas] = [skyOf, sea].map((drawn) => Object.fromEntries(["dawn", "sunset", "twilight", "night"].map((name) => [name, drawn(place, name)])));
-  return { skies, seas, moons: MOONS.map(moonPicture), lit: lit.canvas, land: land(isle, icy, paintOf(icy ? "blue" : paint, "night"), broken) };
+  return { skies, seas, moons: MOONS.map(moonPicture), lit: lit.canvas, land: land(isle, icy, paintOf(icy ? "blue" : paint, "night"), broken, pattern) };
 }
 
 function moonPicture(colors) {
@@ -42,7 +44,7 @@ function sea(place, name) {
 }
 
 const GRASS = ["#6fae6a", "#3f7a55"], SNOW = ["#e6eefc", "#a9bce4"];
-function land(place, icy, paint, broken) {
+function land(place, icy, paint, broken, pattern) {
   const { W, H, top, topX, dock } = place, p = paper(W, H), any = same(31);
   const fill = (color, x, y, w, h) => {
     p.fillStyle = color;
@@ -78,19 +80,20 @@ function land(place, icy, paint, broken) {
     fill("#8b5b52", left + x + 3, top - 16, 1, 7);
   }
   fill("#3a2430", left + 12, top - 14, 6, 13);
-  lighthouse(place, fill, paint);
-  addDetails(p, place, icy ? "icy" : "night");
+  lighthouse(place, fill, paint, pattern);
+  addDetails(p, place, icy ? "icy" : "night", pattern);
   decay(p, place, "night", broken);
+  if (pattern === "tentacle") drawTentacle(p, place, "night", paint);
   return p.canvas;
 }
 
-function lighthouse({ tower, lamp, top }, fill, paint) {
+function lighthouse({ tower, lamp, top }, fill, paint, pattern) {
   const foot = lamp + 14;
   for (let y = foot; y < top; y++) {
-    const half = 6 + ((y - foot) * 5) / 68, red = Math.floor((y - foot) / 14) % 2;
+    const half = 6 + ((y - foot) * 5) / 68;
     for (let x = Math.round(tower - half); x <= Math.round(tower + half); x++) {
       const t = (x - tower) / half;
-      fill((red ? paint : ["#f6efdc", "#ddd3bd", "#a99fae"])[t < -0.25 ? 0 : t < 0.45 ? 1 : 2], x, y, 1, 1);
+      fill((painted(pattern, x - tower, y - foot, half) ? paint : ["#f6efdc", "#ddd3bd", "#a99fae"])[t < -0.25 ? 0 : t < 0.45 ? 1 : 2], x, y, 1, 1);
     }
   }
   // The balcony reaches out as far as the keeper stands on it.

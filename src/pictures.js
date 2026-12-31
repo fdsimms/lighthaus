@@ -2,6 +2,7 @@
 
 import { COATS, coatOf } from "./coats.js";
 import { mix } from "./brush.js";
+import { inKnitHat } from "./knithat.js";
 
 export function paper(w, h) {
   const canvas = document.createElement("canvas");
@@ -672,8 +673,8 @@ const threw = inCoats([
 ]);
 /** How the keeper looks, with 1 more at the top and the sides for the line around him. `ago` is 1 for the one who's on his way home, once the next one is there. */
 export const keeperOf = (game, ago = 0) => {
-  const coat = coatOf(game, ago);
-  return { still: keeper[coat], away: away[coat], waving: waving[coat], threw: threw[coat], walking: walking.map((step) => step[coat]) };
+  const coat = coatOf(game, ago), inHat = game.keepsakes?.hat ? inKnitHat : (picture) => picture;
+  return { still: inHat(keeper[coat]), away: inHat(away[coat], { back: true }), waving: inHat(waving[coat], { handsUp: true }), threw: inHat(threw[coat], { right: 1 }), walking: walking.map((step) => inHat(step[coat])) };
 };
 
 // ===== Killer whales =====

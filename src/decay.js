@@ -188,6 +188,8 @@ export function drips(p, { tower: x0, top }, name, t) {
   }
 }
 
+/** How far the cottage's roof hangs down in the middle, which is as far as it hangs down anywhere. */
+export const sagOf = (broken) => (broken.length > 1 ? Math.round(broken.length - 0.6) : 0);
 /** The cottage's roof hangs down in the middle. */
 function sag(p, { cottage: left, top }, much) {
   const from = left - 6, to = left + 34, y = top - 41, tall = 17, was = document.createElement("canvas");

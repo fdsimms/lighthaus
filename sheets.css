@@ -395,6 +395,15 @@
 .log .not svg {
   filter: brightness(0) invert(.33);
 }
+.log li canvas {
+  position: static;
+  flex: none;
+  width: 56px;
+  height: 44px;
+}
+.log .not canvas {
+  opacity: .45;
+}
 .letters {
   display: flex;
   flex-wrap: wrap;
@@ -452,6 +461,11 @@
 }
 .look:disabled canvas {
   filter: brightness(0) invert(.28);
+}
+/* These have a background, so their shape says nothing. */
+.look[data-look=pattern]:disabled canvas {
+  filter: none;
+  opacity: .45;
 }
 
 /* ===== The settings ===== */
@@ -537,6 +551,34 @@
   width: 44px;
   height: 44px;
   shape-rendering: crispEdges;
+}
+
+/* ===== What a keeper leaves behind ===== */
+.keepsakes .cards {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+.keepsakes .card canvas {
+  position: static;
+  flex: none;
+  width: 84px;
+  height: 66px;
+  image-rendering: pixelated;
+}
+/* A phone that's held sideways has room for them beside each other, and not for all three below each other. */
+@media (max-height:520px) and (min-width:600px) {
+  .sheet.keepsakes {
+    width: min(760px,100%);
+  }
+  .keepsakes .cards {
+    grid-template-columns: repeat(3,1fr);
+  }
+  .keepsakes .card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
 }
 
 /* ===== What's broken in the ruined lighthouse ===== */

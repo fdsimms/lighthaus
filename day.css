@@ -301,17 +301,35 @@
   font-size: 21px;
   line-height: 1;
 }
+/* A part that's there is on teal with a check mark, and one that isn't has an empty place, but it's as easy to see. */
 .needs {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
+}
+.needs > span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 28px;
+  background: #1f8174;
+}
+.needs .no {
+  outline: 2px dashed #ffb9a6;
+  outline-offset: -2px;
+  background: rgb(12 6 30 / .55);
 }
 .needs svg {
-  width: 22px;
-  height: 22px;
-  padding: 2px;
-  background: #2f6f67;
   shape-rendering: crispEdges;
+}
+.needs i {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 16px;
+  height: 14px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 7' shape-rendering='crispEdges'%3E%3Cpath fill='%23221034' d='M5 0h3v3H7v1H6v1H5v1H4v1H2V6H1V5H0V2h3v1h1V2h1z'/%3E%3Cpath fill='%23ffd257' d='M6 1h1v2H6v1H5v1H4v1H2V5H1V3h1v1h2V3h1V2h1z'/%3E%3C/svg%3E");
 }
 /* What a repair costs. */
 .cost {
@@ -326,45 +344,96 @@
   height: 20px;
   shape-rendering: crispEdges;
 }
-/* Where a missing part goes: an empty place. */
-.needs .no {
-  outline: 2px dashed #ff8a70;
-  outline-offset: -2px;
-  background: none;
-}
-.needs .no > * {
-  opacity: .28;
-}
-/* On the beach: what's still missing for each of them, over what there is to pick up. */
 .row {
   display: grid;
   justify-items: center;
   gap: 9px;
   width: 100%;
 }
+/* On the beach: what the shed can make, and what's still missing for each of them, over what there is to pick up (src/shedboard.js). */
 .wants {
-  display: flex;
-  gap: 7px;
+  position: relative;
+  width: min(440px,100%);
+  padding: 23px 20px 13px;
 }
-.wants > span {
-  display: flex;
+.wants h2 {
+  position: absolute;
+  left: 50%;
+  top: -18px;
+  translate: -50% 0;
+  margin: 0;
+  padding: 8px 16px 11px;
+  font-size: 22px;
+  line-height: 1;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.wants ul {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wants li {
+  display: grid;
+  grid-template-columns: 26px minmax(0,1fr) auto;
   align-items: center;
-  gap: 5px;
-  padding: 4px 5px;
-  border: 2px solid #a9713f;
-  background: var(--panel);
+  gap: 2px 9px;
 }
-.wants > span > svg {
-  width: 24px;
-  height: 24px;
+.wants li > svg {
+  justify-self: center;
   shape-rendering: crispEdges;
 }
-.wants .needs {
-  gap: 2px;
+.wants b {
+  font-size: 22px;
+  line-height: 1;
+  font-weight: 400;
 }
-.wants .needs svg {
-  width: 19px;
-  height: 19px;
+.wants .all b {
+  color: #7fe0c8;
+}
+.wants .does {
+  grid-column: 2/-1;
+  font-size: 17px;
+  line-height: 1;
+  color: #d3cde6;
+}
+.wants.short .does {
+  display: none;
+}
+.wants.beside h2 {
+  left: auto;
+  right: 10px;
+  translate: none;
+}
+/* Next to the sand on a small phone on its side there's room for the names and the parts, and nothing else. */
+.wants.small {
+  padding: 21px 14px 11px;
+}
+.wants.small li {
+  grid-template-columns: minmax(0,1fr) auto;
+  column-gap: 4px;
+}
+.wants.small li > svg, .wants.small .does {
+  display: none;
+}
+.wants.small b {
+  font-size: 17px;
+  line-height: .9;
+}
+.wants.small h2 {
+  font-size: 18px;
+}
+.wants.small .needs {
+  gap: 1px;
+}
+.wants.small .needs > span {
+  width: 26px;
+}
+/* A plank or a rope is as brown as the button. */
+#bar .row .kit button:not(:disabled) .sq {
+  --paint: var(--navy);
 }
 
 @media (min-width:800px) {
@@ -398,6 +467,13 @@
     flex-direction: row-reverse;
     justify-content: space-between;
   }
+  /* Over the rock wall, next to where he walks on the sand. */
+  .wants {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    max-width: 440px;
+  }
   /* So that nothing on the sand is behind them. */
   #bar .row .kit {
     --size: 44px;
@@ -416,6 +492,13 @@
     width: calc(100vw - var(--l) - var(--r));
     margin-top: 32px;
     padding: 23px 20px 12px;
+  }
+  /* The day is over it here, and a rope went right over the word (the owner's point, 31 December 2026). So it hangs from the crate and the button, and without a crate it has no ropes. */
+  .top #tonight::after {
+    height: 52px;
+  }
+  #stock[hidden] ~ #tonight::after {
+    content: none;
   }
   #tonight ul {
     grid-template-columns: repeat(2,minmax(0,1fr));
@@ -495,10 +578,10 @@
     font-size: 22px;
   }
   /* Two parts next to each other, and a third under them. */
-  .needs {
+  .makes .needs {
     flex-wrap: wrap;
     justify-content: flex-end;
-    max-width: 50px;
+    max-width: 69px;
   }
   /* What's missing goes all the way across, under the parts. */
   .make:disabled .side {
@@ -506,7 +589,7 @@
     margin-top: 4px;
   }
   .make em {
-    margin: 2px -62px 0 0;
+    margin: 2px -81px 0 0;
   }
   .makes.few .make em {
     margin-right: 0;
@@ -558,17 +641,11 @@
     gap: 5px;
     font-size: 17px;
   }
-  .wants > span {
-    padding: 3px;
-    gap: 3px;
+  .wants {
+    padding: 20px 15px 11px;
   }
-  .wants > span > svg {
-    width: 20px;
-    height: 20px;
-  }
-  .wants .needs svg {
-    width: 17px;
-    height: 17px;
+  .wants h2 {
+    font-size: 19px;
   }
 }
 /* A phone on its side has hardly any height. */
@@ -583,14 +660,18 @@
   #bar .row .kit {
     --size: 38px;
   }
+  .wants {
+    padding: 21px 18px 9px;
+  }
+  .wants ul {
+    gap: 6px;
+  }
   #tonight {
     top: 18px;
     right: 62px;
     padding: 20px 20px 10px;
   }
-  /* There's nothing over it to hang from. */
-  #tonight::after {
-    height: 40px;
+  .top #tonight::after {
     inset-inline: 14px;
   }
   #tonight ul {
@@ -645,10 +726,10 @@
     grid-template-columns: repeat(2,minmax(0,1fr));
   }
   .makes .needs {
-    gap: 2px;
+    gap: 3px;
   }
-  .makes .needs svg {
-    width: 18px;
-    height: 18px;
+  .makes .needs > span {
+    width: 28px;
+    height: 24px;
   }
 }

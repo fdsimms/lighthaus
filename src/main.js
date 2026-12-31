@@ -7,6 +7,7 @@ import { PRIZES } from "./daywords.js";
 import { FEATS } from "./feats.js";
 import { makeCloseUp } from "./closeup.js";
 import { coatOf } from "./coats.js";
+import { daylightFor } from "./daylight.js";
 import { makeFeel } from "./feel.js";
 import { DANGERS, isOn, much, pickForecast } from "./forecasts.js";
 import { hintFor } from "./hint.js";
@@ -16,15 +17,18 @@ import { ICE_TITLE, ICE_TONIGHT, ICE_WORDS, iceTell } from "./icewords.js";
 import { goodbye } from "./goodbye.js";
 import { goHome, LAST_NIGHT, LEAVING, shipIsIn, stay } from "./home.js";
 import { isAt, walk, walkTo } from "./island.js";
-import { hasCoat, note } from "./log.js";
+import { hasCoat, keepsakesIn, note } from "./log.js";
 import { isBroken } from "./ruin.js";
+import { keepsakeAt } from "./keepsakeart.js";
+import { showKeepsakes } from "./keepsakepage.js";
+import { leaveBehind, offerKeepsakes, wordsFor } from "./keepsakes.js";
 import { canPick, isWarning, LENSES } from "./lens.js";
 import { HITS, hurry, isComing, isFighting } from "./kaiju.js";
 import { makeMeets } from "./meet.js";
 import { makeNameTag } from "./nametag.js";
 import { EXPLAINS, FOES } from "./meetwords.js";
 import { makeWay } from "./kaijuway.js";
-import { AFTER_IT, kaijuNight, kaijuTell, SCENES } from "./kaijuwords.js";
+import { AFTER_IT, kaijuNight, kaijuTell, scenesIn } from "./kaijuwords.js";
 import { showLenses } from "./lenspage.js";
 import { openLetter, openLog } from "./logpage.js";
 import { isFirst, opening } from "./opening.js";
@@ -32,6 +36,7 @@ import { makeMenu } from "./menu.js";
 import { dangerOf, sceneOf } from "./mood.js";
 import { playMusic } from "./music.js";
 import { DYNAMITE, GIFTS, LIGHTSHIP_OUT, LOADED, NEW, OWN_BOATS, PUSHED, sirenWords, STILL_LED, TOOL_WORDS, TRIED, VEILED, WELCOME } from "./nightwords.js";
+import { pace } from "./pace.js";
 import { FOLK, isAboard, isAfloat, isGone, isIn, nameOf } from "./peoplewords.js";
 import { placeFor } from "./place.js";
 import { takePrize } from "./prizes.js";
@@ -66,13 +71,13 @@ const saves = makeSaves({ kind: icy ? "ice-" : "", nothing: testing });
 const log = saves.log(), logs = !icy && !testing;
 let lasting = saves.kept(), run = testing ? null : saves.run(); // what every run has, and the one that can be gone on with
 /** A game that hasn't started. */
-const fresh = () => newGame(here(), Math.random, { ...lasting, icy, coat: logs && log.coat && hasCoat(log, lasting.homes, log.coat) ? log.coat : null });
+const fresh = () => newGame(here(), Math.random, { ...lasting, icy, keepsakes: logs ? keepsakesIn(log, lasting.keepsakes) : null, coat: logs && log.coat && hasCoat(log, lasting.homes, log.coat) ? log.coat : null });
 const game = fresh();
-/** What lasts from one run to the next: the longest night, how many keepers sailed home, the upgrades and letters that were found, and the people who moved in.
- * What's still broken only changes when something is repaired: a run from before the lighthouse was a ruin has nothing broken in it (saves.js). */
+/** What lasts from one run to the next: the longest night, how many keepers sailed home, the upgrades and letters that were found, the people who moved in, and what
+ * keepers left behind. What's still broken only changes when something is repaired: a run from before the lighthouse was a ruin has nothing broken in it (saves.js). */
 function keep() {
-  const { best, homes, letters, found, people, newcomers } = game;
-  lasting = structuredClone({ best, homes, letters, found, people, newcomers, broken: lasting.broken });
+  const { best, homes, letters, found, people, newcomers, keepsakes: left } = game;
+  lasting = structuredClone({ best, homes, letters, found, people, newcomers, broken: lasting.broken, keepsakes: left && { things: left.things, painted: left.painted } });
   saves.keep(lasting);
 }
 /** Where the run would go on: in the morning, and after everything that's done by day, but never in the middle of a night. */
@@ -125,7 +130,7 @@ function whatsNew() {
   return whatsNew();
 }
 function sayOwed() {
-  if (!meets.isReady(owed.id)) say(owed.words);
+  if (!meets.isReady(owed.id, game)) say(owed.words);
   owed = null;
 }
 /** Said the first time it's out, when there's nothing more important to say. */
@@ -550,7 +555,7 @@ function later(ms, act) {
   setTimeout(() => mine === waits && act(), ms);
 }
 const paint = () => (logs ? log.paint : undefined);
-const fitView = () => view.fit(game.place, paint(), game.broken);
+const fitView = () => view.fit(game.place, paint(), game.broken, game.keepsakes?.pattern);
 /** One of the long scenes, and then what comes after it, right away if there's nothing to show. */
 function film(scene, after) {
   if (!scene) return after();
@@ -559,7 +564,7 @@ function film(scene, after) {
   closeUp.show(scene, null, after) || after();
 }
 /** For the keeper who has gone on board, or who still might when it's `early`. The icy sea has another lighthouse. */
-const farewell = (early = 0) => (icy ? null : goodbye({ coat: coatOf(game, 1 - early), next: coatOf(game, -early), paint: paint() }));
+const farewell = (early = 0) => (icy ? null : goodbye({ coat: coatOf(game, 1 - early), next: coatOf(game, -early), paint: paint(), keepsakes: game.keepsakes }));
 /** Whatever was going on is put away, and it's evening on the island again, with nobody playing. */
 function clear() {
   waits++;
@@ -592,17 +597,18 @@ function showMenu() {
     title: icy ? ICE_TITLE : "Lighthaus", paint: icy ? null : log.paint, words: record || words,
     buttons: [
       ...(run ? [[run.ship ? "Continue" : `Continue ${run.island.day ? "day" : "night"} ${run.night}`, goOn], ["New run", askNew]] : [["Play", newRun]]),
-      ...(logs && (log.runs || homes || best) ? [["Log", () => openLog(sheets, { log, kept: lasting, sounds, looks })]] : []),
+      ...(logs && (log.runs || homes || best) ? [["Log", () => openLog(sheets, { log, kept: lasting, sounds, looks, island: () => daylightFor(game.place, paint(), []) })]] : []),
       ["Settings", () => openSettings(sheets, { sounds, erase })],
     ],
   });
   showTop();
   if (logs && isFirst(log, lasting)) closeUp.prepare(opening);
 }
-/** Another coat or paint was picked in the log. */
+/** Another coat, hat or paint was picked in the log. */
 function looks() {
   saves.keepLog(log);
   game.coat = log.coat;
+  game.keepsakes = keepsakesIn(log, lasting.keepsakes);
   fitView();
   menu.paint(log.paint);
 }
@@ -682,14 +688,33 @@ function toShip() {
   sea.focus({ preventScroll: true });
 }
 
-/** With a ship in, home from the dock, or another night from the lighthouse. */
-function leaveOrStay() {
-  const goes = isAt(game) === "dock";
+/** Before he sails home he leaves something behind (keepsakes.js), and it's seen before he goes. `ids` are the ones he can pick from. */
+function leaveSomething(ids) {
+  letGo();
+  showKeepsakes(sheets, ids, daylightFor(game.place, paint(), []), paint(), (id) => {
+    leaveBehind(game, id);
+    game.keepsakes.fell = { id, at: pace.time };
+    setup?.keepThem(game.keepsakes);
+    fitView();
+    free = false;
+    sounds.ding();
+    const { x, y } = keepsakeAt(id, game.place), { name, says } = wordsFor(id);
+    tellAshore(name, [says]);
+    setTimeout(() => view.burst("cheer", x, y), calm.matches ? 0 : 400);
+    later(2600, () => leaveOrStay(true));
+  });
+}
+
+/** With a ship in, home from the dock, or another night from the lighthouse. `left` is whether he has left something behind already. */
+function leaveOrStay(left = false) {
+  const goes = isAt(game) === "dock", ids = goes && !left && !icy ? offerKeepsakes(game) : [];
+  if (ids.length) return leaveSomething(ids);
   if (!(goes ? goHome(game) : isAt(game) === "lighthouse" && stay(game))) return;
   sounds.horn();
   if (goes) {
     // Kept right away, for a page that's closed on the way.
     keep();
+    if (logs) log.pattern = game.keepsakes.pattern, saves.keepLog(log);
     dropRun();
     free = false;
     if (!icy) closeUp.prepare(farewell());
@@ -746,7 +771,7 @@ function goDark(dusk) {
   const { night, tonight } = game, wrong = brokenTonight(game, told);
   // Somebody's very first night starts with what to do. After that, these lines come instead of it.
   if (wrong && !hinted && !told.includes("boats")) told.push("boats");
-  if (game.kaiju) closeUp.prepare(...FOES.filter((who) => !introduced().includes(who)).map((who) => SCENES[who]));
+  if (game.kaiju) closeUp.prepare(...FOES.filter((who) => !introduced().includes(who)).map((who) => scenesIn(game)[who]));
   if (!icy && game.shipAt) closeUp.prepare(farewell(1));
   if (game.kaiju && introduced().includes("kaiju")) hurry(game.kaiju);
   say((game.kaiju ? kaijuNight(game, introduced().includes("kaiju")) : null) ?? whatsLit(hinted ? null : wrong) ?? whatsTried() ?? (oneNight() ? "Guide the boats in." : tonight?.set && night > 1 ? `Tonight uses ${needs(game)} supplies.\nA boat that gets in brings ${perBoat(game)}.` : icy ? ICE_TONIGHT[night - 1] : night === LAST_NIGHT ? "The last boat tonight is your ship home. Get it to the dock." : whatsNew() ?? lightshipOut() ?? "Guide the boats in."));
@@ -780,7 +805,7 @@ function setUpAgain() {
   setup.show();
 }
 /** The buttons after a night on the test page. */
-const tryNext = () => (game.kaiju ? [["Fight again", () => (clear(), setup.again())], ["Pick another night", setUpAgain, "ghost"]] : [["Pick another night", setUpAgain]]);
+const tryNext = () => (won ? [["Sail home again", () => (clear(), setup.sailHome())], ["Pick another night", setUpAgain, "ghost"]] : game.kaiju ? [["Fight again", () => (clear(), setup.again())], ["Pick another night", setUpAgain, "ghost"]] : [["Pick another night", setUpAgain]]);
 
 /** How it went, on a panel. Each button closes it, and does what it says. */
 function count(what, buttons) {
@@ -1045,22 +1070,26 @@ function start(was) {
   const from = cleanRun(was?.run ?? was, icy);
   if (from) run = from;
   if (testing) {
-    const films = { opening, goodbye: goodbye({ coat: "yellow", next: "teal" }) };
+    const films = { opening: () => opening, goodbye: (keepsakes) => goodbye({ coat: "yellow", next: "teal", keepsakes }) };
     setup = tryPage($("setup"), (choice, again) => {
       introduces = choice.intros;
       told = [...(introduces ? Object.keys(EXPLAINS) : []), ...(again ? FOES : [])];
       setUp(game, choice);
       fitView();
-      game.day ? openDay() : goDark(0);
-    }, async (who) => {
-      const scene = films[who];
-      if (!scene) return meets.show(who, game.place);
+      game.day ? openDay() : shipIsIn(game) ? toShip() : goDark(0);
+    }, async (who, keepsakes) => {
+      const scene = films[who]?.(keepsakes);
+      if (!scene) {
+        game.keepsakes = keepsakes;
+        fitView();
+        return meets.show(who, game.place, keepsakes);
+      }
       await closeUp.prepare(scene);
       return closeUp.isOpen || closeUp.show(scene, null, () => {});
-    });
+    }, daylightFor(game.place, paint(), game.broken));
     setup.show();
     showTop();
-    meets.prepare().then(() => closeUp.prepare(...Object.values(films)));
+    meets.prepare().then(() => closeUp.prepare(...Object.values(films).map((scene) => scene())));
   } else if (from) goOn();
   else showMenu();
   addEventListener("resize", () => {
