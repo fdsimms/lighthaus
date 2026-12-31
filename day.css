@@ -733,3 +733,33 @@
     height: 24px;
   }
 }
+
+/* ===== Fishing up close (fishingart.js), so far only on the test page. What's pressed goes through it to what's under it ===== */
+#fishing {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.fishes :is(#night, #tonight, #stock) {
+  display: none;
+}
+.fishes .top.day #say {
+  margin-top: 0;
+  max-width: 13em;
+  text-shadow: 0 2px 0 var(--night), 0 -2px 0 var(--night), 2px 0 0 var(--night), -2px 0 0 var(--night), 2px 2px 0 var(--night), -2px 2px 0 var(--night), 2px -2px 0 var(--night), -2px -2px 0 var(--night);
+}
+@media (orientation:landscape) {
+  .fishes .top.day > div:first-child {
+    padding: 0;
+    background: none;
+    mask: none;
+    box-shadow: none;
+  }
+  /* Next to him, and not over his back. */
+  .fishes #bar {
+    justify-content: flex-end;
+  }
+}

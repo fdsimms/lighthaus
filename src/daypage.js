@@ -4,8 +4,10 @@ import { much } from "./forecasts.js";
 import { askFor, atCamp, brokenAt, canDo, canEase, canHelp, canMake, canRepair, CARRY, comb, doJob, isOver, isThere, JOBS, make, mustPick, parts, repair } from "./day.js";
 import { faces, icons, wrecks } from "./dayart.js";
 import { spotOf } from "./dayplace.js";
-import { BITES, makeDayView } from "./dayview.js";
+import { makeDayView } from "./dayview.js";
 import { boardOf, cameOf, DO, DOING, FOUND_LETTERS, PRIZES, SHORT, stillNeeds, talkOn, THINGS } from "./daywords.js";
+import { CATCH, CLOSE, fishOn, pullIn, startFishing } from "./fishing.js";
+import { meetSounds } from "./meetsounds.js";
 import { FOLK, lineUp, nameOf, offerOf } from "./peoplewords.js";
 import { closestOnPath, onPath, paceOf, pathLength } from "./island.js";
 import { dinnerFor, menuOf, menuWords, stockWords } from "./oilwords.js";
@@ -26,8 +28,9 @@ const between = (a, b) => a + Math.random() * (b - a), clamp = (v, low, high) =>
 /**
  * `say` puts words on the page, `changed` shows the supplies and keeps what there is to keep, `noted` is told what was done, and answers with the feats that
  * were, `paint` is what the lighthouse is painted in, `askForecast` puts up the two forecasts and `night` starts it. `repaired` is told when something is.
+ * `fishing` is how fishing looks up close (fishingart.js), which only the test page has.
  */
-export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, askForecast, night, repaired }) {
+export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, askForecast, night, repaired, fishing }) {
   const view = makeDayView(sea, calm), $ = (id) => document.getElementById(id);
   const bar = Object.assign(document.createElement("div"), { id: "bar", hidden: true });
   sea.parentElement.append(bar);
@@ -81,6 +84,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
   }
   const greet = (who) => { for (let i = 0; i < 3; i++) view.heart((view.folkAt(who) ?? place.camp) - 4 + i * 4, place.top - 17, i * 0.25); };
   function close() {
+    fishing?.close();
     s = null;
     wordsGo();
     bar.hidden = true;
@@ -250,9 +254,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     if (!(brokenAt(game, id).length ? canEase : canDo)(game, id)) return choices();
     s.scene = { id, t: 0 };
     if (id === "dock") {
-      Object.assign(s.scene, { state: "cast", since: 0, caught: 0, big: much(game, "monsters") > 1 && !game.tamed, wait: between(1.2, 2.4) });
-      say("Wait until the float goes under. Then pull.");
-      show(`<button class="big" data-do="pull">Pull</button>`, { pull });
+      startToFish();
     } else if (id === "beach") {
       say(`Pick ${s.room} things to carry to the shed.`);
       onBeach();
@@ -312,19 +314,23 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     finish(() => comb(game, s.taken));
   }
 
+  const caughtOne = () => (sounds.splash(), say(s.scene.caught < CATCH ? `Got one. ${CATCH - s.scene.caught} more.` : "That's three. Something big has smelled them."));
   function pull() {
-    const { scene } = s;
-    if (scene?.id !== "dock" || !["wait", "bite"].includes(scene.state)) return;
-    if (scene.state === "wait") {
-      say("Too early. Wait until the float goes under.");
-      return void Object.assign(scene, { state: "cast", since: 0, wait: between(1.2, 2.4) });
-    }
-    scene.caught++;
-    sounds.splash();
-    say(scene.caught < 3 ? `Got one. ${3 - scene.caught} more.` : "That's three. Something big has smelled them.");
-    Object.assign(scene, { state: scene.caught < 3 ? "land" : "feed", since: 0 });
-    if (scene.state === "feed") show("");
+    const { scene } = s, did = scene?.id === "dock" && pullIn(scene, between);
+    if (did === "early") say("Too early. Wait until the float goes under.");
+    if (did !== "caught") return;
+    // Up close nothing is said before the fish is there to see.
+    if (!scene.close) caughtOne();
+    if (scene.close || scene.caught === CATCH) show("");
   }
+  function startToFish() {
+    const close = !!fishing?.isReady;
+    s.scene = startFishing(between, { big: much(game, "monsters") > 1 && !game.tamed, close });
+    if (close) fishing.open();
+    say("Wait until the float goes under. Then pull.");
+    showPull();
+  }
+  const showPull = () => show(`<button class="big" data-do="pull">Pull</button>`, { pull });
 
   /** It's done, and the day moves on. */
   function finish(act) {
@@ -362,22 +368,19 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     } else if (scene.id === "repair") {
       every(0.4, 0.9, 3.4, () => { scene.up ? sounds.polish() : sounds.latch(); view.spark(scene.up ? place.tower : view.feet(s).x + 7, scene.up ? place.lamp : view.feet(s).y - 7); });
       if (scene.t > 4) finish(() => mend(scene.fixes));
-    } else if (scene.id === "dock") fishOn(scene, dt);
+    } else if (scene.id === "dock") for (const one of fishOn(scene, dt, between)) FISHING[one]();
   }
-  function fishOn(scene, dt) {
-    scene.since += dt;
-    const to = (state) => Object.assign(scene, { state, since: 0 }), now = (t) => scene.since >= t && scene.since - dt < t;
-    if (scene.state === "cast" && scene.since > 0.6) to("wait"), sounds.bubble();
-    else if (scene.state === "wait" && scene.since > scene.wait) to("bite"), sounds.bubble();
-    else if (scene.state === "bite" && scene.since > 1.3) to("wait"), say("It got away. Wait for the next one.");
-    else if (scene.state === "land" && scene.since > 0.8) scene.wait = between(1, 2.2), to("cast");
-    else if (scene.state === "feed") {
-      if (now(0.9)) sounds.roar(scene.big);
-      if (BITES.some(now)) sounds.crash(), scene.caught--;
-      if (now(3)) for (let i = 0; i < 3; i++) view.heart(place.dock.x - 22 + i * 7, place.dock.y - 16, i * 0.25);
-      if (scene.since > 5) finish(() => doJob(game, "dock"));
-    }
-  }
+  const FISHING = {
+    bubble: () => sounds.bubble(), away: () => say("It got away. Wait for the next one."), shown: caughtOne, again: () => s.scene.close && showPull(),
+    asleep: () => (say(""), meetSounds.asleep(CLOSE.asleep)), awake: () => meetSounds.opens(), roar: () => sounds.roar(s.scene.big), bites: () => (sounds.crash(), s.scene.caught--),
+    happy() { if (!s.scene.close) for (let i = 0; i < 3; i++) view.heart(place.dock.x - 22 + i * 7, place.dock.y - 16, i * 0.25); },
+    fed() {
+      fishing?.close();
+      // From its button on the test page it can be done again and again. It has only been fed once.
+      finish(() => (s.tries && s.fed) || (s.fed = doJob(game, "dock")));
+      if (s.tries) show(`<div class="last"><button class="big plain" data-do="on">Go on</button><button class="big" data-do="again">Fish again</button></div>`, { on: choices, again: startToFish });
+    },
+  };
 
   // ===== Walking =====
   const canWalk = () => !s.scene && !s.leaving && !game.forecasts.length;
@@ -439,6 +442,13 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     get fire() { return s && atCamp(game).length ? Math.max(0, 1 - Math.abs(s.far - spotOf(place, "camp")) / 90) : 0; },
     quit: close,
     open, ready,
+    /** He's on the dock right away, and starts to fish. */
+    fish() {
+      if (!canWalk() || s.tries) return;
+      const far = spotOf(place, "dock");
+      Object.assign(s, { far, to: far, stopped: true, left: true, away: false, tries: true, fed: null });
+      startToFish();
+    },
     /** Turns him around: with his back to us he looks at the sea, until he walks on. */
     look(away) { if (canWalk() && s.stopped) s.away = away; },
     /** `way` is from the arrow keys. */
@@ -450,7 +460,8 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
       const to = s.leaving ? 3 : Math.max(s.hour, hourNow());
       s.hour = calm.matches ? to : Math.min(to, s.hour + dt * (s.leaving ? 1.6 : 0.55));
       view.move(dt, s, game);
-      view.draw(game, s);
+      if (fishing?.isOpen) fishing.draw(s.scene, dt);
+      else view.draw(game, s);
       if (s.leaving && s.hour >= 3 && view.isReady()) close(), night();
     },
     /** A finger or the mouse goes down. Whether that was a tap is only known once it's up again, but he's on his way at once. */
@@ -500,6 +511,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     },
     fit() {
       const was = place;
+      fishing?.fit();
       place = view.fit(game.place, paint(), game.broken, game.keepsakes?.pattern);
       Object.assign(s, { far: (s.far * pathLength(place)) / pathLength(was), dip: 0, dipTo: 0, fetching: null, stopped: true });
       if (s.scene && s.scene.id !== "garden") s.far = spotOf(place, s.scene.at ?? s.scene.id);

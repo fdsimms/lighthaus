@@ -3,6 +3,7 @@
 import { box, clamp, DARK } from "./brush.js";
 import { atCamp, canDo, grown, isOver, JOBS } from "./day.js";
 import { balloon, cat, crab, finds as FINDS, fish, flower, folk, heart, sailor } from "./dayart.js";
+import { BITES } from "./fishing.js";
 import { HOURS } from "./dayland.js";
 import { daylightFor } from "./daylight.js";
 import { homeOf, signOf, spotOf } from "./dayplace.js";
@@ -372,5 +373,3 @@ export function makeDayView(canvas, calm) {
     spark: (x, y) => sparks.push({ x: x + between(-6, 6), y: y + between(-4, 4), t: 0 }),
   };
 }
-/** When the sea monster gets each of its three fish, in seconds. */
-export const BITES = [1.4, 2, 2.6];

@@ -26,7 +26,7 @@ const FILMS = { opening: "The opening", goodbye: "Sailing home" };
 const KEPT = "tiny-lighthouse-test-night", MUCH = ["None", "Some", "More"], WHERE_WORDS = { away: "Not there", comes: "At sea", here: "Lives here" };
 
 /**
- * `start` is given the choice, and whether it's the same one again. `introduce` shows somebody's intro, or a long scene, with what keepers left behind, and answers whether it could. `island` is what's
+ * `start` is given the choice, and whether it's the same one again, and whether it begins with fishing. `introduce` shows somebody's intro, or a long scene, with what keepers left behind, and answers whether it could. `island` is what's
  * behind that in its pictures (daylight.js). Answers with how to show the page again, and whether it's there.
  */
 export function tryPage(root, start, introduce, island) {
@@ -47,6 +47,8 @@ ${keepsakePicks()}
 <button class="big" id="trywhale">Start a night with a whale</button>
 <h3>A kaiju fight</h3><p class="why">A kaiju swims around, closer and closer to the lighthouse. A battleship comes to help. Lead it into the ring around the kaiju with your light, and keep it there until its guns fire. It takes six hits. You also have one bomb pie from the cook to throw at it, which counts as a hit. In the game it's on night 8, before all the boats.</p>
 <button class="big" id="tryfight">Start the fight</button>
+<h3>Fishing up close</h3><p class="why">Fishing with the look of the opening and the goodbye. Pull when the float goes under, three times. Every day on this page has it, and the game doesn't have it yet.</p>
+<button class="big" id="tryfish">Start fishing</button>
 <h3>Opening and goodbye</h3><p class="why">The opening plays the first time anybody starts the game. The goodbye plays when you've sailed home.</p>
 <div class="picks">${Object.entries(FILMS).map(([which, name]) => `<button class="pick" data-meet="${which}">${name}</button>`).join("")}</div>
 <h3>Intros</h3><p class="why">Press one to play it. The nights you test don't stop for intros, unless you turn that on here. The kaiju and its battleship always have theirs.</p>
@@ -112,10 +114,10 @@ ${trials(SET)}
     show();
   }
   let last = null;
-  function begin(picked, again = false) {
+  function begin(picked, again = false, fishes = false) {
     last = picked;
     root.hidden = true;
-    start(structuredClone(picked), again);
+    start(structuredClone(picked), again, fishes);
   }
   /** Its pictures can take a while, and until they're here the button says so. */
   async function meet(el) {
@@ -133,6 +135,7 @@ ${trials(SET)}
     // What's picked for the other nights stays as it is.
     const { intros } = choice;
     if (el.id === "tryfight") return begin(withThem(FIGHT));
+    if (el.id === "tryfish") return begin(withThem(SIGHTS.day), false, true);
     if (el.id === "trysquid") return begin(withThem(SQUID_NIGHT));
     if (el.id === "trywhale") return begin(withThem(WHALE_NIGHT));
     if (el.id === "tryoil") return begin(withThem(OIL_RUN));
