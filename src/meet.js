@@ -21,6 +21,8 @@ const sail = (at) => `body${at ? sailOf(at) : 1}`;
 
 /** Where the strip of her singing goes on her face, and how big each picture in it is. */
 const SINGS = { x: 159, y: 114, wide: 208, tall: 226 };
+/** The hermit crab that lives in one of her shells, side by side: only its eyes, out and looking at you, looking up at her, and with its claws up. When each of them starts, in seconds, and it's in again at the end. */
+const CRAB = { x: 216, y: 162, wide: 48, tall: 41 }, PEEKS = [[0.8, 0], [1.3, 1], [2.5, 2], [3.5, 1], [3.8, 3], [3.95, 1], [4.1, 3], [4.25, 1], [4.4, 3], [4.9, 1], [5.3, 0], [5.6, -1]], AGAIN = 10;
 
 /** How each is shown: how much of the game around it, how tall it is there (`speck` far out), then the cuts and how long each is, and what the card has behind it. Each `y` and `x` is what's in the middle. */
 const ACTS = {
@@ -105,7 +107,7 @@ const ACTS = {
   // Beautiful, and something's wrong with her. She blinks, and has a cat's eyes after that ("that was good"), and then her mouth goes much too far (the owner's choice, 31 December 2026: "drop dead
   // beautiful but in a weird way", with nothing about her too angular).
   sirens: {
-    look: { across: 58, low: -12, tall: 22 }, names: () => ["meet/siren-face", "meet/siren-sings", ...layers("siren")],
+    look: { across: 58, low: -12, tall: 22 }, names: () => ["meet/siren-face", "meet/siren-sings", "meet/siren-crab", ...layers("siren")],
     cuts: [["looks", 1.25], ["blinks", 0.95], ["sings", 2.5]],
     /** `nth` is which of the pictures of her: 0 is the whole one, and the rest are in a strip, with only the part that changes. */
     face: (stage, nth, y) => stage.put({ x: 259, y, tall: 236, across: 230 }, ["meet/siren-face", ...(nth ? [{ name: "meet/siren-sings", x: SINGS.x, y: SINGS.y, part: [(nth - 1) * SINGS.wide, 0, SINGS.wide, SINGS.tall] }] : [])]),
@@ -120,7 +122,9 @@ const ACTS = {
       if (holds > 0 || calm.matches) sings(stage, at, 258, 270, { far: 230 });
     },
     card(stage) {
-      const at = float(stage, { x: 256, y: 160, tall: 262, across: 232 }, "siren");
+      const at = float(stage, { x: 256, y: 160, tall: 262, across: 232 }, "siren"), peeks = calm.matches ? 1 : PEEKS.findLast(([from]) => stage.since % AGAIN >= from)?.[1] ?? -1;
+      // The crab was the owner's pick (31 December 2026), out of mismatched shells, a chipped one, and this.
+      if (peeks >= 0) stage.over(at, { name: "meet/siren-crab", x: CRAB.x, y: CRAB.y, part: [peeks * CRAB.wide, 0, CRAB.wide, CRAB.tall] });
       sings(stage, at, 251, 159, { count: 7, far: 170, size: 1, near: 78 });
       twinkle(stage, at, [370, 262, 100, 66], 36);
     },

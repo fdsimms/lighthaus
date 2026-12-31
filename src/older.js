@@ -4,5 +4,6 @@ const add = (on, name, value) => name in on || Object.defineProperty(on, name, {
 
 add(Object, "hasOwn", (all, name) => Object.prototype.hasOwnProperty.call(all, name));
 for (const kind of [Array, String]) add(kind.prototype, "at", function (i) { return this[i < 0 ? this.length + i : i]; });
+add(Array.prototype, "findLast", function (is) { for (let i = this.length - 1; i >= 0; i--) if (is(this[i], i, this)) return this[i]; });
 /** Only plain things are copied here, the same ones that are saved as JSON. */
 add(globalThis, "structuredClone", (value) => (value === undefined ? value : JSON.parse(JSON.stringify(value))));
