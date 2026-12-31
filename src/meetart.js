@@ -48,9 +48,9 @@ export function shine(stage, at, x, y, age) {
 }
 const NOTE = ["...##", "...#.#", "...#", "...#", ".###", "####", ".##"], HEART = [".#.#.", "#####", "#####", ".###.", "..#.."];
 /** Notes and hearts that come out of a mouth at `x` and `y`, or appear `near` it, so that they never cover a small face. */
-export function sings(stage, at, x, y, { count = 14, far = 170, size = 2, near = 0 } = {}) {
+export function sings(stage, at, x, y, { count = 14, far = 170, size = 2, near = 0, sides = false } = {}) {
   for (let i = 0; i < count; i++) {
-    const age = calm.matches ? 0.2 + hash(i, 4) * 0.7 : (stage.since * 0.55 + i / count) % 1, way = -Math.PI * (0.04 + 0.92 * hash(i, Math.floor(calm.matches ? 0 : stage.since * 0.55 + i / count))), out = near + age * (far - near), sx = x + Math.cos(way) * out, sy = y + Math.sin(way) * out * 0.8 + Math.sin(age * 14 + i) * 5;
+    const age = calm.matches ? 0.2 + hash(i, 4) * 0.7 : (stage.since * 0.55 + i / count) % 1, any = hash(i, Math.floor(calm.matches ? 0 : stage.since * 0.55 + i / count)), way = -Math.PI * (sides ? (any < 0.5 ? any * 0.5 : 0.5 + any * 0.5) : 0.04 + 0.92 * any), out = near + age * (far - near), sx = x + Math.cos(way) * out, sy = y + Math.sin(way) * out * 0.8 + Math.sin(age * 14 + i) * 5;
     if (!calm.matches && stage.since * 0.55 + i / count < 1 && age > stage.since * 0.55) continue;
     for (const [dx, dy, color] of [[1, 1, "#2a1638"], [0, 0, i % 3 ? ["#ffd257", "#a5f0dc", "#ffc3d6"][i % 3] : "#ff6f91"]]) (i % 3 ? NOTE : HEART).forEach((row, b) => [...row].forEach((one, a) => one === "#" && dot(stage, at, color, sx + a * size + dx, sy + b * size + dy, size, size)));
   }

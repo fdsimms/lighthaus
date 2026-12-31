@@ -316,6 +316,8 @@ const specials = {
 
 // ===== Whoever could move in (people.js) =====
 const FOLK = { f: "#f0b48a", k: "#2b1c33", h: "#7a4a30", r: "#e0604f", d: "#8a2f3f", W: "#f6efdc", c: "#f3e6b8", w: "#5d7fb8", o: "#bd8a2c", b: "#8a5a3c", t: "#d2a56b", n: "#5fc0b0", N: "#2f8086", G: "#7fb06a", D: "#4c7048", p: "#8f5fb0", P: "#5e3a86", l: "#ffd257", m: "#4a3a52", g: "#ffd257", j: "#5f3b2a", q: "#46296a", e: "#d98c68", V: "#c2b8c8", L: "#a8855c", M: "#c8743a", x: "#ffa040" };
+/** The singer's own: her skin, and the flower in her hair. */
+const HERS = { ...FOLK, f: "#d8996c", e: "#ff9db4", i: "#54346a" };
 /** The boats of the ones who have their own: a houseboat with a cook in it, and one with a singer under strings of lanterns. */
 const guests = {
   cook: { near: both([
@@ -345,27 +347,27 @@ const guests = {
     "........m........",
     ".......mmm.......",
     "......l.m.l......",
-    "....l...m...l....",
-    "...l....m....l...",
-    "..l.....m.kkk.l..",
+    "....l...m.kkl....",
+    "...l....m.kiki...",
+    "..l.....m.eikkl..",
     ".l......m.kfk..l.",
-    "l.......m..nN...l",
-    "p.......m.nnnN..p",
+    "l.......m.WfWf..l",
+    "p.......mfWnWN..p",
     "pp......m.nnnN.pp",
     "ppppppppppppppppp",
     ".PgPgPgPgPgPgPgP.",
     "..PPPPPPPPPPPPP..",
     "...qqqqqqqqqqq...",
-  ], FOLK, 0.4), far: both([
+  ], HERS, 0.4), far: both([
     ".....m.....",
-    "...l.m.l...",
-    ".l...m...l.",
-    "l....m.k..l",
-    "p....m.n..p",
+    "...l.m.k...",
+    ".l...m.i.l.",
+    "l....m.f..l",
+    "p....m.WN.p",
     "ppppppppppp",
     ".PgPgPgPgP.",
     "..PPPPPPP..",
-  ], FOLK, 0.4) },
+  ], HERS, 0.4) },
 };
 /** Everybody, and what they're holding on to in the water, with something on it that glows. `body` is where in the picture they are, and `arm` what they wave with. */
 const DRIFTING = {
@@ -427,23 +429,25 @@ const DRIFTING = {
     "..wwwwwwwwwww..",
     "...wwwwwwwww...",
   ] },
-  singer: { body: [1, 0, 6, 7], arm: [0, 4], rows: [
-    "..kkkkp.........",
-    ".kkkkkpp........",
-    ".kkfkfk.....l...",
-    ".kkffff....l.l..",
-    ".kk.nn....l...l.",
-    "..nnnnf..l..m..l",
-    "..nnnn.f....m...",
+  singer: { body: [1, 0, 6, 9], arm: [0, 6], colors: HERS, rows: [
+    "...kkk..........",
+    "..kikik.........",
+    "..eeiik.........",
+    "..eekkkk........",
+    "..fkfkk.....l...",
+    "..ffffk....l.l..",
+    "..WrrWW...l...l.",
+    ".WnnnNW..l..m..l",
+    ".WnnnNW.....m...",
     "pppppppppppppppp",
     ".PgPgPgPgPgPgPg.",
     "...PPPPPPPPPP...",
   ] },
 };
 /** `raft` is what's left once they've been picked up, and `person` who sits on the boat then. */
-export const adriftOn = Object.fromEntries(Object.entries(DRIFTING).map(([who, { body: [x, y, w, h], arm, rows }]) => {
+export const adriftOn = Object.fromEntries(Object.entries(DRIFTING).map(([who, { body: [x, y, w, h], arm, rows, colors = FOLK }]) => {
   const inside = (i, j) => i >= x && i < x + w && j >= y && j < y + h, some = (keep) => rows.map((row, j) => [...row].map((k, i) => (keep(i, j, k) ? k : ".")).join(""));
-  return [who, { body: [x, y], arm, ...both(rows, FOLK, 0.35), lamp: Math.max(...rows.map((row) => row.lastIndexOf("ll"))) + 1 || 12, raft: both(some((i, j, k) => !inside(i, j) && k !== "f"), FOLK, 0.35), person: both(some(inside).slice(y, y + h).map((row) => row.slice(x, x + w)), FOLK, 0.35) }];
+  return [who, { body: [x, y], arm, skin: colors === HERS ? ["#d8996c", "#a5776a"] : ["#f0b48a", "#b98d80"], ...both(rows, colors, 0.35), lamp: Math.max(...rows.map((row) => row.lastIndexOf("ll"))) + 1 || 12, raft: both(some((i, j, k) => !inside(i, j) && k !== "f"), colors, 0.35), person: both(some(inside).slice(y, y + h).map((row) => row.slice(x, x + w)), colors, 0.35) }];
 }));
 
 /** A boat far out is drawn smaller. */
@@ -564,9 +568,10 @@ export const siren = both([
   ".tpcfefcPt.....",
   "f.pfqrqfP......",
   "f.hpfffpP......",
-  ".fhgggggP......",
-  "..hpgfffP......",
-  "..h.ggg.P......",
+  ".fhfffffP......",
+  "..hggfggP......",
+  "..h.fff.P......",
+  "..h.fefeP......",
   "..httTtt...u.u.",
   "..uttTttt..uttt",
   ".uttTtttTt..tT.",
@@ -584,9 +589,10 @@ export const blinded = both([
   ".tpffffffffe...",
   "..pfkkkfP.f....",
   "..hpfkfpP.f....",
-  "..hggggggf.....",
-  "..hpggggP......",
-  "..h.ggg.P......",
+  "..hffffffff....",
+  "..hggfggP......",
+  "..h.fff.P......",
+  "..h.fefeP......",
   "..httTtt...u.u.",
   "..uttTttt..uttt",
   ".uttTtttTt..tT.",

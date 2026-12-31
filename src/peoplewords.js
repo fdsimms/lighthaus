@@ -41,7 +41,7 @@ export const FOLK = {
     seen: "A singer is out there, and she's louder than any siren.\nBring her boat in.",
     first: "She sang at breakfast. Even the gulls were quiet.",
     does: "Only boats close to the sirens hear them tonight.", did: "She'll sing from the rocks tonight.\nOnly boats close to the sirens will hear them.", useless: "There are no sirens tonight.",
-    chat: ["\"They only know one song,\" the singer says about the sirens.", "The singer hums something. You'll have it in your head all night.", "\"The tower has a lovely echo,\" the singer says."],
+    chat: ["\"They only know one song,\" the singer says about the sirens.", "\"People cry when I sing,\" the singer says. She sounds proud.", "\"The tower has a lovely echo,\" the singer says."],
   },
 };
 export const nameOf = (who) => PEOPLE[who]?.name ?? FOLK[who].name;
