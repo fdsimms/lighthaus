@@ -1,5 +1,6 @@
 // What's said about the people who move in (people.js): when they show up at sea, on their first morning, and at the camp.
 import { atCamp, canHelp, COOKED } from "./day.js";
+import { cookOffers } from "./oilwords.js";
 import { PEOPLE } from "./people.js";
 import { LANTERNS } from "./sea.js";
 import { has } from "./upgrades.js";
@@ -47,6 +48,7 @@ export const nameOf = (who) => PEOPLE[who]?.name ?? FOLK[who].name;
 
 /** What asking them would do today, or why it wouldn't. */
 export function offerOf(game, who) {
+  if (who === "cook" && game.oily) return cookOffers(game);
   if (canHelp(game, who)) return FOLK[who].does;
   if (game.day.resting === who) return `${PEOPLE[who].he} helped yesterday.`;
   if (who === "singer" && has(game, "wax")) return "Your boats can't hear sirens.";

@@ -3,6 +3,7 @@
 //
 // The first night of a run has no day before it, and neither does any night on the icy sea.
 import { isOn, much } from "./forecasts.js";
+import { canCook, DINNERS, serve } from "./dinners.js";
 import { knownPeople, whoComes } from "./people.js";
 import { price, RUIN } from "./ruin.js";
 import { counted, isShort, missing } from "./supplies.js";
@@ -20,7 +21,7 @@ export const TAMED = 3;
 /** How many letters from the keeper before there are to find, one at a time. What they say is in daywords.js. */
 export const LETTERS = 6;
 
-/** How many supplies the cook makes last longer. With 2 he brought almost twice as many runs home as nobody, and more than anybody else at the camp. */
+/** How many supplies the cook makes last longer. With 2 he brought almost twice as many runs home as nobody, and more than anybody else at the camp. When supplies are oil he makes dinner instead (dinners.js). */
 export const COOKED = 1;
 
 /** What there is less of tonight once these have been done. */
@@ -75,6 +76,8 @@ export const atCamp = (game) => [...(game.day?.guest ? ["sailor"] : []), ...game
 
 /** Whether that one is any help today. Nobody helps two days in a row, so each one who moves in is worth something. */
 export function canHelp(game, who) {
+  // How much food there is says how often he can cook.
+  if (who === "cook" && game.oily) return DINNERS.some((id) => canCook(game, id));
   if (game.day.resting === who) return false;
   if (who === "cook") return counted(game);
   if (who === "carpenter") return game.day.left > 0 && isThere(game, "shed") && !game.day.done.shed;
@@ -157,12 +160,19 @@ export function repair(game, what) {
 /**
  * Asks one of them at the camp to help. It takes no time, but only one of them can each day, so having more of them there is more to choose from. When
  * breakfast with the sailor took time and supplies, and he stayed for days, it was never worth it: a rescue comes after a bad night, with nothing to spare.
+ * `dinner` is what the cook should make (dinners.js).
  */
-export function askFor(game, who) {
+export function askFor(game, who, dinner = null) {
   if (!canDo(game, "camp") || !atCamp(game).includes(who) || !canHelp(game, who)) return null;
-  const did = { what: "camp", who };
+  const did = { what: "camp", who }, cooks = who === "cook" && game.oily;
+  if (cooks) {
+    if (!canCook(game, dinner)) return null;
+    game.food--;
+    serve(game, dinner);
+    did.dinner = dinner;
+  }
   if (who === "sailor") game.day.left++, game.day.time++;
-  if (who === "cook") game.supplies += did.supplies = COOKED;
+  if (who === "cook" && !cooks) game.supplies += did.supplies = COOKED;
   if (who === "carpenter") game.day.spare = true;
   if (HELPS[who]) game.eased[HELPS[who]] = 1;
   game.day.done.camp = who;
@@ -201,6 +211,7 @@ export function knownDay(kept) {
 /**
  * What a run starts with, but for the people: `people` live on the island, and stay from one run to the next. `newcomers` are the ones who haven't been met by day yet,
  * and `joined` is whether one of them moved in during this run.
+ * `food` is how many dinners there's food for (dinners.js).
  * `visitor` could move in tonight, `helped` was asked today, and `quiet` is how many nights in a row nobody has come (people.js).
  */
-export const NOTHING_YET = () => ({ day: null, bag: { plank: 0, rope: 0, iron: 0, glass: 0 }, ripe: 0, fed: 0, wasFed: false, tamed: false, rescued: 0, wrecks: 0, eased: {}, people: [], newcomers: [], joined: false, helped: null, visitor: null, quiet: 0 });
+export const NOTHING_YET = () => ({ day: null, bag: { plank: 0, rope: 0, iron: 0, glass: 0 }, ripe: 0, fed: 0, wasFed: false, tamed: false, rescued: 0, wrecks: 0, eased: {}, people: [], newcomers: [], joined: false, helped: null, visitor: null, quiet: 0, food: 0 });

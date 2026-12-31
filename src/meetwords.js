@@ -1,6 +1,7 @@
 // Who gets an intro (meet.js) the first time that they turn up, and what the card at the end of it says. That's where it's explained what they do (the owner's idea, 31 December 2026).
 import { COOKED } from "./day.js";
 import { isOn, much } from "./forecasts.js";
+import { COOKS_DINNER, inOil } from "./oilwords.js";
 import { isFighting } from "./kaiju.js";
 import { isWarning } from "./lens.js";
 import { isDragged, LANTERNS, singing } from "./sea.js";
@@ -23,7 +24,8 @@ const WHERE = {
   pirates: (game) => out(game, game.pirates),
   sirens: (game) => singing(game) && game.sirens.rock,
   cook: comes("cook", true), carpenter: comes("carpenter"), pirate: comes("pirate"), balloonist: comes("balloonist"), singer: comes("singer", true),
-  load: (game) => !singing(game) && out(game, game.boats.filter((b) => b.load)),
+  // The one with food for the cook has no upgrade to show. What it brings is said when it comes (`FOOD_BOAT`, oilwords.js).
+  load: (game) => !singing(game) && out(game, game.boats.filter((b) => b.load && b.load !== "food")),
   // As soon as it's more than a speck on the horizon.
   ferry: (game) => !singing(game) && out(game, game.boats.filter((b) => b.ferry && b.y > game.place.horizon + 13)),
   dynamite: own("dynamite"), rescue: own("rescue"), decoy: own("decoy"), lightship: own("lightship"),
@@ -79,4 +81,8 @@ const CARDS = {
 };
 export const MEETS = Object.keys(CARDS);
 /** `at` is the one that it's about, when there is one. */
-export const cardOf = (who, game = null, at = null) => CARDS[who](!!game && isWarning(game), !!game && has(game, "wax"), at, !!game && isDragged(game, { kind: who }));
+export function cardOf(who, game = null, at = null) {
+  const card = CARDS[who](!!game && isWarning(game), !!game && has(game, "wax"), at, !!game && isDragged(game, { kind: who }));
+  if (!game?.oily) return card;
+  return { ...card, says: who === "cook" ? [...card.says.slice(0, -1), COOKS_DINNER] : card.says.map(inOil) };
+}

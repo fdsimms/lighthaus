@@ -314,7 +314,7 @@ test("boats steer clear of the balloonist's lanterns, with the light and without
 test("their help saves boats, over a whole night", () => {
   const lost = (tonight, eased) => {
     let sum = 0;
-    for (const size of Object.values(WINDOWS)) for (let seed = 1; seed <= 40; seed++) {
+    for (const size of Object.values(WINDOWS)) for (let seed = 1; seed <= 120; seed++) {
       const game = newGame(placeFor(...size), seeded(seed));
       Object.assign(game, { night: 7, endless: true, eased, tonight });
       startNight(game);

@@ -2,6 +2,7 @@
 // lost. `makeTraces` keeps what's there now, because crates come and go one at a time, and a wreck only washes up by the next day.
 import { box, clamp, DARK, mix } from "./brush.js";
 import { footAt } from "./coast.js";
+import { drawPair } from "./dinnerart.js";
 import { shore } from "./place.js";
 
 /** How many supplies are in one crate, and the most of them there's room for. */
@@ -15,7 +16,7 @@ export function pileFor(place, end = place.W) {
 }
 
 export function makeTraces() {
-  let crates = null, marks = 0, wreck = false;
+  let crates = null, marks = 0, wreck = false, oily = false;
   const goals = ({ supplies, night }) => ({ crates: Math.max(0, Math.ceil((supplies ?? 0) / IN_ONE)), marks: night - 1 });
   /** What's there right now, with nothing on its way. */
   function settle(game) {
@@ -26,6 +27,7 @@ export function makeTraces() {
     settle,
     /** `isNight` is while boats are out: one that's lost then isn't on the beach yet. */
     move(game, dt, isNight) {
+      oily = !!game.oily;
       if (crates === null) return settle(game);
       const to = goals(game), toward = (now, goal, speed) => now + clamp(goal - now, -speed * dt, speed * dt);
       crates = toward(crates, to.crates, 5);
@@ -36,7 +38,7 @@ export function makeTraces() {
       const dim = name === "day" ? (c) => c : (c) => mix(c, "#2a2a5e", 0.5), chalk = name === "day" ? "#fffaf0" : "#b9c0ea";
       drawMarks(p, place, chalk, marks);
       if (name === "icy") return;
-      drawPile(p, place, dim, crates ?? 0);
+      drawPile(p, place, dim, crates ?? 0, oily ? drawPair : drawCrate);
       if (wreck) drawWreck(p, place, dim, name === "day" ? "#f4dca4" : "#7b6d86");
     },
   };
@@ -45,15 +47,16 @@ export function makeTraces() {
 /** What there is now, day and night. */
 export const traces = makeTraces();
 
-function drawPile(p, place, dim, crates) {
+/** `drawOne` is a crate, or cans when supplies are oil. */
+function drawPile(p, place, dim, crates, drawOne) {
   const { spots, left, ground, wide } = pileFor(place, place.slope), full = Math.min(spots.length, Math.floor(crates));
   if (crates > 0) box(p, DARK(0.28), left - 1, ground, Math.min(wide, Math.ceil(crates) * WIDE) + 1, 1);
-  spots.slice(0, full).forEach(({ x, y }, i) => drawCrate(p, dim, x, y, i));
+  spots.slice(0, full).forEach(({ x, y }, i) => drawOne(p, dim, x, y, i));
   // The last one is on its way down onto the pile, or up from it.
   const part = crates - Math.floor(crates);
   if (part < 0.02 || full >= spots.length) return;
   p.globalAlpha = clamp(part * 2, 0, 1);
-  drawCrate(p, dim, spots[full].x, spots[full].y - Math.round((1 - part) ** 2 * 12), full);
+  drawOne(p, dim, spots[full].x, spots[full].y - Math.round((1 - part) ** 2 * 12), full);
   p.globalAlpha = 1;
 }
 /** A crate, a barrel now and then, and something green in some of the crates. */

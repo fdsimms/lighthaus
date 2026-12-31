@@ -194,7 +194,7 @@ function next(game, happened) {
     // Now the boats come that were waiting.
     const later = (at) => at && at + game.clock;
     Object.assign(game, { due: game.due.map(later), shipAt: later(game.shipAt) });
-    if (game.load) game.load.at = later(game.load.at);
+    for (const own of [game.load, game.meal]) if (own) own.at = later(own.at);
   }
 }
 

@@ -178,6 +178,29 @@ const loaded = { near: both([
   "..JJJJJJJ..",
 ], LOADED, 0.4) };
 
+// The boat with food for the cook (dinners.js): the same kind of boat with a green lamp, but what's on it is out in the open, two crates of fish and vegetables.
+const FOOD = { ...LOADED, s: "#9fd0ee", S: "#eef8ff", o: "#ff9a5c", n: "#69c07a", m: "#6c6380", M: "#a9a0c0" };
+const food = { near: both([
+  "............kk...",
+  "...n........rd...",
+  "..nno.sSs.bbbbbb.",
+  ".onono.SsSswyywv.",
+  ".ppppp.pppppyywv.",
+  ".pPPPp.pPPPpwwwvl",
+  ".ppppp.pppppwwwvl",
+  "ggggggggggggggggg",
+  ".GGoGGGGoGGGGoGG.",
+  "..JJJJJJJJJJJJJ..",
+], FOOD, 0.4), far: both([
+  "........k..",
+  ".no.sSbbbb.",
+  "nonosSwyyv.",
+  "pPpPpPwwwvl",
+  "ggggggggggg",
+  ".GGoGGGoGG.",
+  "..JJJJJJJ..",
+], FOOD, 0.4) };
+
 /** The fish on the fishing boat, behind its cabin: a bigger pile the fuller its net got, from nothing to all of it. */
 const FISH = { s: "#9fd0ee", c: "#eef8ff", w: "#5d7fb8", o: "#ff9a5c", k: "#2b1c33" };
 const PILE = ["...s.s..", "..scsw..", ".wcsoos.", ".sscwsc.", "socsswcs", "wsswocsw"];
@@ -446,7 +469,7 @@ export function boatPicture(boat, size) {
   if (boat.pirates) return pirates;
   if (boat.kind) return specials[boat.keg ? "keg" : boat.kind];
   if (boat.who) return guests[boat.who][size === "near" ? "near" : "far"];
-  if (boat.load) return loaded[size === "near" ? "near" : "far"];
+  if (boat.load) return (boat.load === "food" ? food : loaded)[size === "near" ? "near" : "far"];
   if (boat.fishing) return trawler;
   if (boat.steam) return steamer;
   return sailboats[sailOf(boat)][size === "near" ? "near" : "far"];
@@ -630,10 +653,27 @@ const waving = inCoats([
   "...bB.bB..",
   "..Kkk.Kkk.",
 ]);
+/** Both arms are out in front of him, for what he has just thrown (dinnerart.js). */
+const threw = inCoats([
+  "....YYyy...",
+  "...Yyyyyo..",
+  "..YyyyyyyO.",
+  "...ffkfke..",
+  "...fffffe..",
+  "..OyyyyyOff",
+  "..YyyyyyyO.",
+  "..YyyOyOff.",
+  "..YyyyyO...",
+  "..YyOyO....",
+  "..OooOO....",
+  "..bB..bB...",
+  ".bB....bB..",
+  "Kkk....Kkk.",
+]);
 /** How the keeper looks, with 1 more at the top and the sides for the line around him. `ago` is 1 for the one who's on his way home, once the next one is there. */
 export const keeperOf = (game, ago = 0) => {
   const coat = coatOf(game, ago);
-  return { still: keeper[coat], away: away[coat], waving: waving[coat], walking: walking.map((step) => step[coat]) };
+  return { still: keeper[coat], away: away[coat], waving: waving[coat], threw: threw[coat], walking: walking.map((step) => step[coat]) };
 };
 
 // ===== Killer whales =====
@@ -725,6 +765,16 @@ export const ICONS = {
   medal: icon(["rr......rr", ".rr....rr.", "..rr..rr..", "...gggg...", "..gccggg..", ".gcggggog.", ".gcggggog.", ".gggggoog.", "..ggooog..", "...gggg..."]),
   pause: icon(["ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc", "ccc..ccc"]),
 };
+/** What stands for the supplies, wherever there's a number of them. */
+export const stockIcon = (game) => (game.oily ? ICONS.oil : ICONS.crate);
+/** The cook's dinners, and food for them (dinners.js). */
+export const DINNER_ICONS = {
+  food: icon([".....n......", "..n.nnn.ss..", ".nnooo.scss.", "nnoooosssssc", "tttttttttttt", "tbbbbbbbbbbt", "tttttttttttt", "tbbbbbbbbbbt", "tbbbbbbbbbbt", "tttttttttttt"]),
+  coffee: icon(["...c...c....", "....c...c...", "...c...c....", "............", "ccccccccc...", "cbbbbbbbccc.", "cccccccccc.c", "cscccccccc.c", "cscccccccccc", ".cccccccc...", "..cccccc....", "ssssssssss.."]),
+  pie: icon([".........g..", ".......mgcg.", "......m..g..", "......m.....", "...trtrtr...", "..trtrtrtrt.", ".trtrtrtrtrt", "bbbbbbbbbbbb", ".tbtbtbtbtb.", "..bbbbbbbb..", "..ssssssss..", "...wwwwww..."]),
+  stew: icon(["....c..c....", "...c..c.....", "............", "..nn.oo.ss..", ".noosssonns.", "mmmmmmmmmmmm", ".mcmmmmmmmw.", "mmcmmmmmmmwm", "mmcmmmmmmmwm", ".mmmmmmmmww.", ".mmmmmmmmww.", "..mmmmmmww.."]),
+};
+Object.assign(ICONS, { stew: DINNER_ICONS.stew, pie: DINNER_ICONS.pie });
 /** One for each danger in a forecast (forecasts.js). */
 export const DANGER_ICONS = {
   monsters: icon(["...nnn......", "..nn.nn.....", "..n...n..nn.", ".....nn.nn.n", "....nn..n...", "...nn..nn...", "...nn..nn...", "...nnn.nnn..", "ss.nnn.nnn.s", "..ss..ss..ss"]),
