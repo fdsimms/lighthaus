@@ -373,8 +373,18 @@ export function spendDay(game, first = ["camp", "make", "need", "dock", "lightho
   while (game.day?.left) if (!first.some((what) => (things[what] ?? (() => doJob(game, what)))())) break;
 }
 
+/** Which of the two forecasts to pick. `always` and `never` are about the one that brings something (prizes.js), and `needed` takes it when it's what the run is short of. */
+export const PICKS = {
+  always: (game) => game.forecasts.find((id) => game.brings?.[id]) ?? game.forecasts[0],
+  never: (game) => game.forecasts.find((id) => !game.brings?.[id]),
+  needed(game) {
+    const id = PICKS.always(game), short = game.supplies < needs(game) - 6;
+    return game.brings && short === (game.brings[id].kind !== "parts") ? id : PICKS.never(game);
+  },
+};
+
 /** Plays a whole run, spending its days as `day` says, and answers which night it ended on. `found` are the upgrades earlier runs added, and `people` who moved in during them. */
-export function playRun({ size, seed, found = [], day = undefined, forecast = (game) => game.forecasts[0], people = [], has: held = {}, broken = [], lens = "clear", veiled = true, hauls = true, prizes = false, play = person(), longest = 30, sails = false, watch = () => {} }) {
+export function playRun({ size, seed, found = [], day = undefined, forecast = PICKS.needed, people = [], has: held = {}, broken = [], lens = "clear", veiled = true, hauls = true, prizes = true, play = person(), longest = 30, sails = false, watch = () => {} }) {
   const game = newGame(placeFor(...size), seeded(seed), { found, people, broken, lens, veiled, hauls, prizes });
   Object.assign(game.has, held);
   while (game.mode !== "over" && game.night < longest) {

@@ -1,6 +1,6 @@
-// A night that's worse brings something, so that it can still be the better pick (only on the test page so far, 31 December 2026). In the game one of the two forecasts
-// is simply less bad, whatever the run needs. Here one of them is the quiet night, as it is in the game: the other danger stays away. With the one that brings
-// something, the other danger comes as well, as much as on any night. Like day.js, this never draws or touches the page.
+// A night that's worse brings something, so that it can still be the better pick (the owner's choice, 31 December 2026, after a run with it on the test page). Before that, one of the
+// two forecasts was simply less bad, whatever the run needed. Now one of them is the quiet night: the other danger stays away. With the one that brings something, the
+// other danger comes as well, as much as on any night. Like day.js, this never draws or touches the page.
 //
 // He gets it as soon as he has picked, so it already helps with that night, the last one included.
 import { counted } from "./supplies.js";
@@ -25,4 +25,11 @@ export function takePrize(game, id) {
   if (prize?.kind === "parts") for (const thing of UPGRADES[prize.for].needs) game.bag[thing]++;
   if (prize?.kind === "time") game.day.left++, game.day.time++;
   return prize;
+}
+
+/** Only what can come with one of these forecasts, for what was kept by another version of the game. */
+export function knownPrizes(brings, forecasts, offer) {
+  const id = forecasts.find((one) => KINDS.includes(brings?.[one]?.kind)), { kind, for: made } = brings?.[id] ?? {};
+  if (!id || (kind === "parts" && !offer.includes(made))) return null;
+  return { [id]: kind === "parts" ? { kind, for: made } : { kind } };
 }

@@ -3,6 +3,7 @@
 // and `npm run odds -- forecasts` what more or none of each danger does to a night. `npm run odds -- ice` is about the icy sea,
 // `npm run odds -- lenses` how far whole runs get with each lens, `npm run odds -- veils` what fog on the rocks does,
 // `npm run odds -- loads` what the boat with an upgrade does to whole runs, and which boat to bring in first,
+// `npm run odds -- prizes` what it does that a worse night brings something,
 // and `npm run odds -- ruin` about the ruined lighthouse: what each broken thing does to a night, and how far one run after the other gets while it's repaired.
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -12,7 +13,7 @@ import { LENSES } from "../src/lens.js";
 import { RUIN } from "../src/ruin.js";
 import { UPGRADES } from "../src/upgrades.js";
 import { shareLostOnIce } from "./onice.js";
-import { leads, person, playRun, shareLost, WINDOWS } from "./player.js";
+import { leads, person, PICKS, playRun, shareLost, WINDOWS } from "./player.js";
 
 const [what = "nights", name] = process.argv.slice(2);
 if (!name) for (const window of Object.keys(WINDOWS)) spawn(process.execPath, [fileURLToPath(import.meta.url), what, window], { stdio: "inherit" });
@@ -80,6 +81,14 @@ else if (what === "upgrades") {
     return [called, { "Sailed home": share(runs.filter((g) => g.homes).length), "Over by night 4": share(runs.filter((g) => !g.homes && g.night < 5).length), "Usual night": (runs.reduce((sum, g) => sum + g.night, 0) / RUNS).toFixed(1), "Upgrades": (runs.reduce((sum, g) => sum + Object.keys(g.has).length, 0) / RUNS).toFixed(1) }];
   }));
   console.log(`\nWhole runs with the boat with an upgrade, by a player more like a person, ${name}`);
+  console.table(table);
+} else if (what === "prizes") {
+  const RUNS = 100, share = (n) => `${Math.round((100 * n) / RUNS)}%`, found = Object.keys(UPGRADES).filter((id) => UPGRADES[id].hidden);
+  const table = Object.fromEntries([["Neither brings anything", { prizes: false }], ["Never takes it", { forecast: PICKS.never }], ["Always takes it", { forecast: PICKS.always }], ["Takes it when it's needed", {}]].map(([called, how]) => {
+    const runs = Array.from({ length: RUNS }, (_, i) => playRun({ size: WINDOWS[name], seed: i + 1, found, sails: true, ...how }));
+    return [called, { "Sailed home": share(runs.filter((g) => g.homes).length), "Usual night": (runs.reduce((sum, g) => sum + g.night, 0) / RUNS).toFixed(1) }];
+  }));
+  console.log(`\nWhole runs by what comes with a forecast, by a player more like a person, ${name}`);
   console.table(table);
 } else if (what === "runs") {
   const hidden = Object.keys(UPGRADES).filter((id) => UPGRADES[id].hidden), people = Object.keys(PEOPLE);
