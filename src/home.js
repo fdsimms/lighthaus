@@ -3,6 +3,7 @@
 import { newDay } from "./day.js";
 import { offerForecasts } from "./forecasts.js";
 import { comeOut } from "./island.js";
+import { offerPrizes } from "./prizes.js";
 import { canStay } from "./supplies.js";
 import { findNew, offerThree } from "./upgrades.js";
 
@@ -22,9 +23,10 @@ export const shipIsIn = (game) => game.mode === "ashore" && game.boats.some((b) 
 
 /** The day before the next night. With a ship in, that waits until the keeper has said they're staying. */
 export function getReady(game) {
-  Object.assign(game, { offer: [], forecasts: [], tonight: null, eased: {}, day: null });
+  Object.assign(game, { offer: [], forecasts: [], brings: null, tonight: null, eased: {}, day: null });
   if (shipIsIn(game)) return;
   Object.assign(game, { offer: offerThree(game), forecasts: offerForecasts(game) });
+  game.brings = offerPrizes(game);
   newDay(game);
 }
 

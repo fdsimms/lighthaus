@@ -4,15 +4,15 @@
 
 /**
  * `from` is the night each one first comes on. It's only in a forecast after that, because the player has to have met it to choose.
- * `does` is what more of it means, and `none` what it's like without any.
+ * `does` is what more of it means, and `none` what it's like without any. `too` is for a night that brings something (prizes.js), when it comes along with the other one.
  * There are always some sea monsters: a night with none was so much easier that they were never the ones to pick.
  */
 export const DANGERS = {
-  monsters: { name: "Sea monsters", from: 2, does: "Big ones come up tonight.", none: "Fewer sea monsters." },
-  pirates: { name: "Pirates", from: 3, does: "More of their ships come.", none: "No pirates." },
-  wind: { name: "Strong wind", from: 5, does: "It blows the boats in fast.", none: "No wind." },
-  sirens: { name: "Sirens", from: 6, does: "They come early and return.", none: "No sirens." },
-  fog: { name: "Thick fog", from: 7, does: "It closes again sooner.", none: "Fog only on the rocks." },
+  monsters: { name: "Sea monsters", from: 2, does: "Big ones come up tonight.", none: "Fewer sea monsters.", too: "Some sea monsters too." },
+  pirates: { name: "Pirates", from: 3, does: "More of their ships come.", none: "No pirates.", too: "Some pirates too." },
+  wind: { name: "Strong wind", from: 5, does: "It blows the boats in fast.", none: "No wind.", too: "Some wind too." },
+  sirens: { name: "Sirens", from: 6, does: "They come early and return.", none: "No sirens.", too: "Sirens too." },
+  fog: { name: "Thick fog", from: 7, does: "It closes again sooner.", none: "Fog only on the rocks.", too: "Some fog drifts in too." },
 };
 const IDS = Object.keys(DANGERS);
 
@@ -31,10 +31,10 @@ export function offerForecasts(game) {
   return out;
 }
 
-/** Takes one of the two, for tonight. Answers whether it was one of them. */
+/** Takes one of the two, for tonight. The other one stays away, unless this one brings something. Answers whether it was one of them. */
 export function pickForecast(game, id) {
   if (!game.forecasts.includes(id)) return false;
-  game.tonight = { more: id, none: game.forecasts.find((other) => other !== id) };
+  game.tonight = { more: id, none: game.brings?.[id] ? null : game.forecasts.find((other) => other !== id) };
   game.forecasts = [];
   return true;
 }

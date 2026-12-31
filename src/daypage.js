@@ -5,7 +5,7 @@ import { askFor, atCamp, brokenAt, canDo, canEase, canHelp, canMake, canRepair, 
 import { faces, icons, wrecks } from "./dayart.js";
 import { spotOf } from "./dayplace.js";
 import { BITES, makeDayView } from "./dayview.js";
-import { boardOf, cameOf, DO, DOING, FOUND_LETTERS, SHORT, stillNeeds, talkOn, THINGS } from "./daywords.js";
+import { boardOf, cameOf, DO, DOING, FOUND_LETTERS, PRIZES, SHORT, stillNeeds, talkOn, THINGS } from "./daywords.js";
 import { FOLK, lineUp, nameOf, offerOf } from "./peoplewords.js";
 import { closestOnPath, onPath, pathLength } from "./island.js";
 import { DANGER_ICONS, ICONS, UPGRADE_ICONS } from "./pictures.js";
@@ -56,9 +56,9 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     }
     ready();
   }
-  /** Once tonight's forecast is picked, or when there is none. */
-  function ready() {
-    say(mustPick(game) ? PICK_FIRST : isOver(game) ? "The sun is going down." : game.night === 2 ? `Get ready for tonight.\nYou can do ${game.day.left} things before dark.` : game.day.guest && !game.day.done.camp ? "A rescued sailor is at the camp.\nAsk him for help." : `You can do ${game.day.left} things before dark.`);
+  /** Once tonight's forecast is picked, or when there is none. `prize` is what it brought (prizes.js). */
+  function ready(prize = null) {
+    say(mustPick(game) ? PICK_FIRST : prize ? PRIZES[prize.kind].got(game, prize) : isOver(game) ? "The sun is going down." : game.night === 2 ? `Get ready for tonight.\nYou can do ${game.day.left} things before dark.` : game.day.guest && !game.day.done.camp ? "A rescued sailor is at the camp.\nAsk him for help." : `You can do ${game.day.left} things before dark.`);
     look();
     if (game.newcomers.length) welcome();
   }

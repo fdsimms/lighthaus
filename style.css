@@ -413,6 +413,18 @@ button:is(.card, .make):not(:disabled):active {
   height: 40px;
   shape-rendering: crispEdges;
 }
+/* What comes with a worse night (prizes.js). */
+.card .prize {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  color: var(--gold);
+}
+.card .prize svg {
+  width: 20px;
+  height: 20px;
+}
 #held {
   position: absolute;
   left: var(--l);

@@ -42,7 +42,7 @@ found, the people who live on the island, your longest run and how many times yo
 The keeper's log counts what you've done in every run, and has 23 feats to go for. Some of them are worth another coat for the keeper or another color for the lighthouse. None of them makes a
 night any easier.
 
-`test.html` is for trying things out: pick a night, how much of each danger there is, any upgrades and boats, and who lives on the island or is out there, and play that night, or the day before it. Nothing ends it early, or you can go on from there until your supplies run out, as in the game. Two upgrades are only there so far, to find out whether they make a night play another way: a giant lamp that eats oil, and boats that bring twice as much and are slow to turn. So are two parts for the dynamite boat. One gets you a powder keg from every pirate ship you wreck, and the other makes a blast so big that it
+`test.html` is for trying things out: pick a night, how much of each danger there is, any upgrades and boats, and who lives on the island or is out there, and play that night, or the day before it. Nothing ends it early, or you can go on from there until your supplies run out, as in the game. A run where one of the two forecasts brings something, and is the worse night for it, can only be started there so far. Two upgrades are only there so far, to find out whether they make a night play another way: a giant lamp that eats oil, and boats that bring twice as much and are slow to turn. So are two parts for the dynamite boat. One gets you a powder keg from every pirate ship you wreck, and the other makes a blast so big that it
 takes everything around it along, but with fewer rocks more pirates come. "Start a dynamite run" gives you the boat and lets the shed offer both. It doesn't touch what's kept from the game.
 
 
@@ -94,6 +94,7 @@ npm run odds -- ruin       # what each broken thing does in the ruined lighthous
 | `src/veil.js` | The fog on every rock from night 2, and how the light cuts through all the fog there is |
 | `src/fog.js` | The fog that drifts in as well, from night 7 |
 | `src/forecasts.js` | The two forecasts before a night. What more or none of each danger means is in `sea.js` |
+| `src/prizes.js` | What a worse night brings: supplies, parts or time. Only on the test page so far |
 | `src/supplies.js` | The supplies that boats bring and nights use, and when a run is lost |
 | `src/trying.js` | What a night that was set up on `test.html` does to the game |
 | `src/trypage.js` | What there is to pick there |

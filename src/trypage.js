@@ -17,6 +17,9 @@ const CLEARED = [["None", 0], ["Half", MOST_CLEARED / 2], ["Nearly all", MOST_CL
 /** A whole run that starts with the dynamite boat, on the first day when the shed can make what goes with it. */
 const DYNAMITE_RUN = { night: 3, from: "day", ends: "supplies", has: ["dynamite"] };
 
+/** A whole run with nights that bring something (prizes.js), from the first day with two forecasts on. Runs that get that far have about two upgrades by then. */
+const PRIZE_RUN = { night: 4, from: "day", ends: "supplies", has: ["rudder", "watch"], prizes: true };
+
 const KEPT = "tiny-lighthouse-test-night", MUCH = ["None", "Some", "More"], WHERE_WORDS = { away: "Not there", comes: "At sea", here: "Lives here" };
 
 /** `start` is given the choice. Answers with how to show the page again, and whether it's there. */
@@ -35,6 +38,8 @@ ${lensPicks()}
 ${ruinPicks()}
 <h3>New to try</h3><p class="why">Each one gives you something and takes something away. They aren't in the game yet.</p>
 ${trials(TRIALS.filter((id) => !UPGRADES[id].with))}
+<h3>Worse nights that bring something</h3><p class="why">One of the two forecasts gives you supplies, parts or more time that day. But then the other danger comes too.</p>
+<div class="picks all one"><button class="pick" id="tryprizes">Start a run with them</button></div><p class="why">It starts on the day before night 4, with New rudders and Lookouts.</p>
 <h3>A dynamite run</h3><p class="why">These go together. You can pick them for one night, or play a whole run with them.</p>
 ${trials(SET)}
 <div class="line" id="trycleared"><span>Rocks blown up before</span><div class="seg" role="group" aria-label="Rocks blown up before">${CLEARED.map(([word, many]) => `<button data-cleared="${many}">${word}</button>`).join("")}</div></div>
@@ -89,8 +94,8 @@ ${trials(SET)}
     if (cleared) choice.cleared = Number(cleared);
     if (broken) choice.broken = choice.broken.includes(broken) ? choice.broken.filter((id) => id !== broken) : [...choice.broken, broken];
     if (lens) Object.assign(choice, { lens, broken: choice.broken.filter((id) => id !== "lens") });
-    const run = el.id === "tryrun";
-    choice = cleaned(run ? DYNAMITE_RUN : choice);
+    const run = { tryrun: DYNAMITE_RUN, tryprizes: PRIZE_RUN }[el.id];
+    choice = cleaned(run ?? { ...choice, prizes: false });
     show();
     if (!run && el.id !== "trygo") return;
     try { localStorage.setItem(KEPT, JSON.stringify(choice)); } catch {}

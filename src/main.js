@@ -1,7 +1,9 @@
 // The page: what the player touches, what it says, and the clock that keeps it all going.
 import "./older.js";
 import { playAmbience } from "./ambience.js";
+import { icons } from "./dayart.js";
 import { makeDay } from "./daypage.js";
+import { PRIZES } from "./daywords.js";
 import { FEATS } from "./feats.js";
 import { makeFeel } from "./feel.js";
 import { DANGERS, isOn, much, pickForecast } from "./forecasts.js";
@@ -21,6 +23,7 @@ import { playMusic } from "./music.js";
 import { DYNAMITE, GIFTS, LOADED, NEW, OWN_BOATS, PUSHED, sirenWords, STILL_LED, TOOL_WORDS, TRIED, VEILED, WELCOME } from "./nightwords.js";
 import { FOLK, isAboard, isAfloat, isGone, isIn, nameOf } from "./peoplewords.js";
 import { placeFor } from "./place.js";
+import { takePrize } from "./prizes.js";
 import { nightTally, runTally } from "./results.js";
 import { cleanRun, makeSaves, runOf, takeUp } from "./saves.js";
 import { DUSK, isDragged, moveTo, newGame, nextSpecial, startNight, step, TOOLS, useTool } from "./sea.js";
@@ -202,6 +205,9 @@ function showStart() {
 // ===== Upgrades and forecasts =====
 const card = (id, does) => `<button class="card" data-id="${id}">${DANGER_ICONS[id]}<span><b>${DANGERS[id].name}</b> ${does}</span></button>`;
 
+/** What comes with a worse night (prizes.js). */
+const PRIZE_ICONS = { food: ICONS.crate, parts: icons.shed, time: icons.sun }, prizeLine = (prize) => `<span class="prize">${PRIZE_ICONS[prize.kind]}${PRIZES[prize.kind].on(prize)}</span>`;
+
 let forecastSince = 0; // when the two forecasts came up, and 0 while they're not there
 /** The two forecasts for tonight, before anything else there is to do by day. */
 function showForecasts() {
@@ -211,7 +217,7 @@ function showForecasts() {
   $("offer").hidden = false;
   $("offerheld").innerHTML = $("held").innerHTML;
   $("held").hidden = true;
-  $("cards").innerHTML = [[a, b], [b, a]].map(([id, other]) => card(id, `${DANGERS[id].does}<br>${DANGERS[other].none}`)).join("");
+  $("cards").innerHTML = [[a, b], [b, a]].map(([id, other]) => card(id, `${DANGERS[id].does}<br>${game.brings?.[id] ? DANGERS[other].too + prizeLine(game.brings[id]) : DANGERS[other].none}`)).join("");
 }
 
 /** A press on something else right before it can't pick one. */
@@ -221,7 +227,7 @@ function takeForecast(id) {
   $("offer").hidden = true;
   wakeSound();
   sounds.ding();
-  day.ready();
+  day.ready(takePrize(game, id));
   sea.focus({ preventScroll: true });
 }
 $("cards").addEventListener("click", (e) => takeForecast(e.target.closest("button")?.dataset.id));

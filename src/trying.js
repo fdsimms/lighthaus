@@ -1,9 +1,10 @@
 // The test page (test.html), where any night can be set up: which night, how much of each danger, and what the player has. This is what that does to
 // the game. It never touches the page, and trypage.js is what's on it. Nothing in a normal run comes here.
 import { newDay, NOTHING_YET, STUFF, TAMED } from "./day.js";
-import { DANGERS } from "./forecasts.js";
+import { DANGERS, offerForecasts } from "./forecasts.js";
 import { LAST_NIGHT } from "./home.js";
 import { LOADS } from "./sea.js";
+import { offerPrizes } from "./prizes.js";
 import { START, uses } from "./supplies.js";
 import { knownPeople, PEOPLE } from "./people.js";
 import { knownLens } from "./lens.js";
@@ -32,13 +33,13 @@ export const usual = (night) => ({
 export const WHERE = ["away", "comes", "here"];
 
 /** Only what there is to choose, for a choice that was kept by another version of the game. No lens can be picked while it's cracked. `ruined` is from one where what was broken could be picked and left out. */
-export function cleaned({ night, dangers, has, people, ends, from, cleared, broken, ruined, lens } = {}) {
+export function cleaned({ night, dangers, has, people, ends, from, cleared, broken, ruined, lens, prizes } = {}) {
   const n = Math.max(1, Math.min(TRY_NIGHTS, Math.round(night) || 1)), all = usual(n);
   const much = Object.keys(all).map((id) => [id, [0, 1, 2].includes(dangers?.[id]) ? dangers[id] : all[id]]);
   // One that goes with another doesn't do anything without it.
   const left = ruined === false ? [] : knownBroken(broken);
   const picked = known(has), held = known([...picked, ...picked.map((id) => UPGRADES[id].with)]);
-  return { night: n, dangers: Object.fromEntries(much), has: held, cleared: held.includes("blast") ? Math.max(0, Math.min(MOST_CLEARED, Math.round(cleared) || 0)) : 0, people: Object.fromEntries(Object.keys(PEOPLE).map((id) => [id, WHERE.includes(people?.[id]) ? people[id] : "away"])), ends: ENDS.includes(ends) ? ends : "never", from: FROM.includes(from) ? from : "night", broken: left, lens: left.includes("lens") ? "clear" : knownLens(lens) };
+  return { night: n, dangers: Object.fromEntries(much), has: held, cleared: held.includes("blast") ? Math.max(0, Math.min(MOST_CLEARED, Math.round(cleared) || 0)) : 0, people: Object.fromEntries(Object.keys(PEOPLE).map((id) => [id, WHERE.includes(people?.[id]) ? people[id] : "away"])), ends: ENDS.includes(ends) ? ends : "never", from: FROM.includes(from) ? from : "night", broken: left, lens: left.includes("lens") ? "clear" : knownLens(lens), prizes: !!prizes && n > 3 };
 }
 
 /** What there is on a night like that: enough to get through it with three boats. */
@@ -46,15 +47,21 @@ export const startsWith = ({ night, broken }) => Math.max(START, uses(night) - 1
 
 /**
  * Gets the game ready for that night, which `startNight` then starts, or for the day before it. That one has everything a day can have: a sailor, some
- * of each thing in the shed, and a sea monster that has been fed twice. Every upgrade can be made.
+ * of each thing in the shed, and a sea monster that has been fed twice. Every upgrade can be made. With `prizes` (prizes.js) it's a day like any other in a run, with two
+ * forecasts to pick from instead of dangers that were set. There are none before night 4.
  */
 export function setUp(game, choice) {
-  const { night, dangers, has, people, ends, from, cleared, broken, lens } = cleaned(choice), who = (where) => knownPeople(Object.keys(people).filter((id) => people[id] === where));
+  const { night, dangers, has, people, ends, from, cleared, broken, lens, prizes } = cleaned(choice), who = (where) => knownPeople(Object.keys(people).filter((id) => people[id] === where));
   Object.assign(game, {
     ...NOTHING_YET(), mode: "ashore", night, saved: 0, lost: 0, looted: 0, cleared, dawn: 0, has: Object.fromEntries(has.map((id) => [id, 1])), offer: [], forecasts: [],
-    tonight: { set: { ...dangers, guests: who("comes") } }, people: who("here"), endless: ends === "never", supplies: ends === "supplies" ? startsWith({ night, broken }) : null, broken, lens, found: Object.keys(UPGRADES), trials: true, specials: [], tools: { oil: 1, rope: 1 },
+    tonight: { set: { ...dangers, guests: who("comes") } }, people: who("here"), endless: ends === "never", supplies: ends === "supplies" ? startsWith({ night, broken }) : null, broken, lens, found: Object.keys(UPGRADES), trials: true, prizes, brings: null, specials: [], tools: { oil: 1, rope: 1 },
   });
   if (from === "night") return;
+  if (prizes) {
+    Object.assign(game, { tonight: null, ripe: 2, offer: offerThree(game), forecasts: offerForecasts(game) });
+    game.brings = offerPrizes(game);
+    return newDay(game);
+  }
   Object.assign(game, { bag: Object.fromEntries(STUFF.map((what) => [what, 1])), ripe: 1, fed: TAMED - 1, wasFed: true, rescued: 1 });
   game.offer = offerThree(game);
   newDay(game);

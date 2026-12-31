@@ -8,6 +8,7 @@ import { hasVeils } from "../src/veil.js";
 import { boatsOn, needs, perBoat } from "../src/supplies.js";
 import { askFor, canDo, canHelp, canMake, comb, doJob, make, parts, repair } from "../src/day.js";
 import { much, pickForecast } from "../src/forecasts.js";
+import { takePrize } from "../src/prizes.js";
 import { isWarning } from "../src/lens.js";
 import { EXTRA, isBroken, price } from "../src/ruin.js";
 import { has, UPGRADES } from "../src/upgrades.js";
@@ -373,8 +374,8 @@ export function spendDay(game, first = ["camp", "make", "need", "dock", "lightho
 }
 
 /** Plays a whole run, spending its days as `day` says, and answers which night it ended on. `found` are the upgrades earlier runs added, and `people` who moved in during them. */
-export function playRun({ size, seed, found = [], day = undefined, forecast = (game) => game.forecasts[0], people = [], has: held = {}, broken = [], lens = "clear", veiled = true, hauls = true, play = person(), longest = 30, sails = false, watch = () => {} }) {
-  const game = newGame(placeFor(...size), seeded(seed), { found, people, broken, lens, veiled, hauls });
+export function playRun({ size, seed, found = [], day = undefined, forecast = (game) => game.forecasts[0], people = [], has: held = {}, broken = [], lens = "clear", veiled = true, hauls = true, prizes = false, play = person(), longest = 30, sails = false, watch = () => {} }) {
+  const game = newGame(placeFor(...size), seeded(seed), { found, people, broken, lens, veiled, hauls, prizes });
   Object.assign(game.has, held);
   while (game.mode !== "over" && game.night < longest) {
     if (shipIsIn(game)) {
@@ -386,7 +387,10 @@ export function playRun({ size, seed, found = [], day = undefined, forecast = (g
       if (!stay(game)) goHome(game); // There's too little to stay.
     }
     if (game.mode === "sailing") break;
-    if (game.forecasts.length) pickForecast(game, forecast(game));
+    if (game.forecasts.length) {
+      const id = forecast(game);
+      if (pickForecast(game, id)) takePrize(game, id);
+    }
     if (game.day && day) typeof day === "function" ? day(game) : spendDay(game, day);
     else if (game.day) spendDay(game);
     watch(game);

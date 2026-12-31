@@ -5,6 +5,7 @@ import { drifts } from "./fog.js";
 import { FOLK } from "./peoplewords.js";
 import { repairedNow } from "./ruinwords.js";
 import { LANTERNS } from "./sea.js";
+import { FOOD } from "./prizes.js";
 import { isShort } from "./supplies.js";
 import { UPGRADES } from "./upgrades.js";
 import { hasVeils, isFoggy } from "./veil.js";
@@ -33,6 +34,12 @@ const COUNTED = { plank: "planks", rope: "ropes", iron: "pieces of iron", glass:
 const found = (things) => listed([...new Set(things)].filter((one) => one !== "bottle").map((one) => { const n = things.filter((other) => other === one).length; return n > 1 ? `${n} ${COUNTED[one]}` : THINGS[one]; }));
 /** Said of what can't be made yet, from what's missing. */
 export const stillNeeds = (missing) => `You still need ${found(missing)}.`;
+/** What a forecast brings (prizes.js): on its card, and once he has it. */
+export const PRIZES = {
+  food: { on: () => `You get ${FOOD} supplies.`, got: () => `You got ${FOOD} supplies.` },
+  parts: { on: ({ for: id }) => `Parts for: ${UPGRADES[id].name}`, got: (_, { for: id }) => `All the parts for this are in the shed now:\n${UPGRADES[id].name}` },
+  time: { on: () => "Do 1 more thing today.", got: (game) => `You can do ${game.day.left} things before dark.` },
+};
 const listed = (list) => (list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list.at(-1)}` : list[0]);
 
 /**

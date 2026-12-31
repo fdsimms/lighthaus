@@ -50,7 +50,7 @@ export function moveTo(game, place) {
  * upgrades that earlier runs added. `homes` is how many keepers have sailed home (home.js). `people` moved in during earlier runs, and
  * `newcomers` are the ones of them who haven't been met by day yet (people.js). `icy` is the test with the ice and the whales (ice.js).
  */
-export function newGame(place, random = Math.random, { best = 0, found = [], letters = 0, homes = 0, people = [], newcomers = [], coat = null, broken = [], lens = "clear", veiled = true, icy = false, hauls = true } = {}) {
+export function newGame(place, random = Math.random, { best = 0, found = [], letters = 0, homes = 0, people = [], newcomers = [], coat = null, broken = [], lens = "clear", veiled = true, icy = false, hauls = true, prizes = false } = {}) {
   const game = {
     place, random, best, found, homes, coat, icy,
     mode: "ashore", // ashore, play, pause, sailing (home) or over
@@ -59,6 +59,7 @@ export function newGame(place, random = Math.random, { best = 0, found = [], let
     night: 1, saved: 0, lost: 0, brought: 0,
     has: {}, offer: [], // the upgrades of this run, and the ones to pick from
     trials: false, // whether the shed can make the ones that are only on the test page (upgrades.js)
+    prizes, brings: null, // whether one of the two forecasts brings something, and what that is today (prizes.js)
     hauls, load: null, // whether a boat with an upgrade on it comes on some nights, and when it does tonight and what's on it (`sendLoad`)
     cleared: 0, // how many rocks big blasts took out of this run's sea
     forecasts: [], tonight: null, // the two to pick from, and which danger there is more of and which there is none of
