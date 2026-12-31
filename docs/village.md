@@ -1,0 +1,203 @@
+# The village
+
+A plan. None of it is in the game yet, and the game as it is stays untouched until a small version on the test page has been played (the last part of this page).
+
+It started with the owner asking whether supplies are fun, and wanting the game to be "slightly less arcadey and more like a beloved indie game" (31 December 2026).
+
+## The idea
+
+You start out alone, with a light. You rescue people and they move onto the island, until it's a village. The people you live with are also the only ones you can send out at night, and
+your light is all that protects them. Some of them don't come back.
+
+## What the owner has said
+
+Everything else on this page is a proposal, and can be changed without asking.
+
+- **You start alone, and everybody who lives there was rescued.** "you start out alone, and gradually you rescue all of the inhabitants and they move onto the island. it almost becomes like animal crossing in a way".
+- **You send them out, and it can end badly.** "you have to like send your villagers out to their doom sometimes lol".
+- **Somebody who's lost can be gone for good, but not always.** "sometimes they COULD come back, like you think they're dead but wash back up on shore".
+- **Pixel art for playing, clay for the scenes that matter.** "the main gameplay is in the normal pixel art style but then we dip into the "claymation" style for important scenes and maybe stuff like sitting around the campfire".
+- **Night 8 stays chaotic, and an ordinary night doesn't risk the whole village.** "i'm worried about it losing the kind of fun chaos of night 8, like we can't make so every single night you're risking killing 8 villagers right?"
+
+## Why not supplies
+
+- They make losing a boat matter less. A boat that sinks takes 4 supplies with it, and its crew brings back 3 when they're rescued.
+- They make the day about what can be afforded. With every boat in on nights 1 to 8, a run is still 6 short, so some of the day goes to paying for the night.
+- They don't stand for anything. The owner, about the oil run: "just a unit that doesn't mean anything".
+
+Three lost boats, which is how a run ended before, was clearer. But one boat was like any other, and the day had nothing to do with it. Both are a counter that ends the run.
+
+## How a day goes
+
+1. **Day.** There's time for three things, as now, but they're for the island and the people on it. Nothing by day is ever a race.
+2. **Evening.** A board says what's out there tonight. You pick who goes, or that nobody does.
+3. **Night.** You lead them out and back with the light, between the rocks and whatever else is in the water.
+4. **Morning.** Somebody new is at breakfast, or a chair is empty.
+
+## Why anybody would be sent
+
+It has to be for something you want. If staying in costs something every night, that's supplies again.
+
+| What's out there | What it's for |
+|---|---|
+| Somebody adrift | The only way the village grows: you risk a friend for a stranger |
+| Something a villager wants, on a wreck | They do something new with it by day, and it stays on the island |
+| The kaiju, on its night | Everybody comes along, and one of them can take the dangerous job |
+
+- **Nobody has to go.** You hear in the morning what came of it: "The light out there went out around three." Somebody adrift may come by again, as now.
+- **A job needs somebody in particular.** Otherwise players send whoever they like least, every time. That's funny once.
+- **Now and then somebody goes without being asked.** It's always said in the evening, so there's time to lead them.
+
+A villager in a boat works like the player's own boats do now: it follows the light, and stays where it is without it.
+
+## Chaos without risking everybody
+
+**Most nights one or two villagers are out, or nobody.** What makes a night busy is boats that are passing by, and the dangers around them. They're in trouble and you want to save them, but they aren't people you live with. They bring parts, letters and
+things for the island, and the light has to choose between them and your friend.
+
+| | Who's out | What can happen to them |
+|---|---|---|
+| Most nights | Passing boats, and nobody or one or two villagers | A villager who sinks and isn't picked up goes missing |
+| A quiet night, now and then | Nobody you know | Nothing |
+| Night 8 | Everybody, all at once | Whoever sinks is fished out by the others, and is only out of the fight |
+
+**So night 8 can be a mess without wiping out the village.** Losing boats makes the fight harder, and that's what's at stake. Only somebody you pick for a really dangerous job, such as taking the bomb pie right up to the kaiju, can go missing that night, and the
+game says so before you pick. The battleship can still win it without that job, or it would be no choice.
+
+## Who lives there
+
+The five from `src/people.js` come first, because they have pictures, words and an intro already.
+
+| Who | Good at | Bad at | When you send them |
+|---|---|---|---|
+| The cook | Feeds whoever he picks up, so they hold on longer | Slow: his boat is full of pots | Packs a lunch for everybody, in case |
+| The carpenter | Her boat is fast | It leaks, so she can't stay out for long | Says that this one won't sink |
+| The pirate | Pirates let her go once a night | Won't go near a whirl of bubbles | Sleeps with her boots on, so she's ready |
+| The balloonist | Sees rocks through the fog | Drifts when there's wind | Says that he's been in worse |
+| The singer | Isn't called by sirens, and drowns them out for others | Everything else hears her too | Has written a will, and you're not in it |
+
+If people can be lost for good, five isn't enough. It takes 10 to 12, and each needs a picture, an intro, a way to get there and a lot of words. **That's most of the work in this plan**, and it's why the test comes first with three.
+
+They aren't only useful. Each has a place to live, something they do by day, something they want, and somebody they don't get along with.
+
+## Missing
+
+**The game never says that somebody is dead. It says that they're missing.** There's a dark window, and a reason to look at the beach every morning.
+
+What happens when a boat goes down:
+
+1. **They're in the water first.** Another boat can still get them that night. Losing somebody takes two mistakes, or a choice.
+2. **If nobody does, they're missing.** The game decides then and there whether they'll come back, and when. It never tells.
+3. **Signs wash up**, for the ones who come back and for the ones who don't: a hat, an oar, a lunch box. A sign that only meant one of the two would give it away.
+4. **After about a week the others hold a small funeral on the beach.** The house can be kept as it was or given to somebody new.
+5. **Some wash up.** You find them yourself, by combing the beach. If their house was given away, that's an awkward morning.
+
+To start with, 1 in 4 comes back, after 2 to 20 days. Both numbers are guesses. If it happens a lot, sending somebody isn't scary anymore.
+
+**Coming back doesn't undo it.** They have a story, and something about them has changed:
+
+- The cook lived on a rock, and now he can't stop talking about seaweed.
+- The pirate went back to the pirates for a while, and has new friends there.
+- The singer missed her own funeral, and wants it done again.
+- The carpenter comes in on a better boat than any she has built for you.
+- Somebody comes back quiet, and won't go out on the water anymore. They look after the garden now.
+
+Leaving the lamp on for somebody who's missing could be one of the things to do. The game wouldn't say whether it helps, but it can't pretend either: if it does nothing, no words may hint that it does.
+
+### Closing the page
+
+A night that's left starts over now, so closing the page would bring anybody back. Instead:
+
+- Who was sent is kept as soon as they leave the dock. A night that starts over has the same people out there.
+- Somebody who goes missing is kept at that moment. A night that starts over goes on without them.
+
+You can still close the page while they're in trouble and lead them again. That's fine: a phone that rings shouldn't cost anybody their life.
+
+## Clay and pixels
+
+Playing is in pixel art: the sea, the island, walking around. Clay is for when it's about somebody's face. The game does this already in the opening, the goodbye, the kaiju's scene and the intros.
+
+| Scene | When |
+|---|---|
+| Moving in | Once for each person |
+| Being sent out | The first time for each person, and before a dangerous job. After that it stays in pixels, or it's in the way every evening |
+| The campfire | Some evenings, before you pick who goes |
+| The funeral | Once for each person who's missing for long enough |
+| Washing back up | Every time. It's rare |
+
+**The campfire is where you get to know them**, and the last thing you see before somebody goes out. Two or three of them talk, and you only listen. When somebody is missing, their seat is empty and nobody sits there. There's a fire at the camp in the game already, and `src/campfire.js` is how it sounds.
+
+- **A scene is short and can be skipped**, and with less motion it's a still picture.
+- **The game goes on without a scene** when its pictures don't come, as it does now.
+- **The clay model isn't in this repo.** Every picture is made outside it, so each new person and each new scene is work that can't be done here. To keep that small, the campfire is one picture of the fire with each person as a piece of their own, so any of them can be there
+  or not. That way 12 people take 12 sets of pictures, and not one for every group.
+
+## What there is to lose
+
+There's no counter, and running out of something never ends it. At worst everybody is gone, and it's how it was at the start: you, alone with the light. Then one night there's a lamp out there.
+
+**The kaiju ends a chapter.** Everybody on the island comes out to help, so the more you've brought home, the better it goes, and the more chaotic it gets. After that a ship comes, and the keeper can sail home. The village stays, and the next keeper takes over.
+
+## What it would change
+
+These are decisions the owner has made that this goes against. Each is asked about before it's built outside the test page.
+
+| Now | Here |
+|---|---|
+| A run ends when supplies run out | There are no supplies, and only the kaiju could end a run |
+| Five people move in, one per run at most | 10 to 12, whenever they're rescued |
+| Once somebody has moved in, they stay for good | They can be lost |
+| Nobody who could move in ever drowns | Before they've moved in, that's still true |
+| A run is never kept in the middle of a night | Who's out and who's missing is |
+| Every run starts without upgrades | Open: a village that goes on might keep what it has built |
+
+**What stays:** the light and how boats follow it, the fog, the dangers, the ruin, the kaiju, the intros, what keepers leave behind, the opening and the goodbye.
+
+**What needs a new job:** the garden (dinner, or flowers to give), forecasts that bring supplies, the boats that bring them, and feats that count them. The cook's dinners from the oil run (`dinners.md`) fit well: he makes something for whoever goes out.
+
+**What becomes better than it was:** the player's own boats. Dynamite, the decoy and the rescue boat get somebody at the oars, so sending one is a decision.
+
+## Still open
+
+- **What if the kaiju wins?** One way: the lighthouse is a ruin again (`src/ruin.js`), and everybody has to help repair it. Nobody is lost because of a fight that they weren't sent into.
+- **How many boats pass by?** Enough that the light is always needed somewhere, and few enough to look after a friend. The nights in the game now are the place to start.
+- **What does it cost to lose a passing boat?** What was on it, for now. If that's too little to care about, somebody on the island could know them.
+- **Is it still nights 1 to 8?** A village may need longer than that to matter. The kaiju could come after a number of rescues instead.
+- **How sad can it be?** The jokes should make it hurt more, and not make it a game about not caring.
+
+## The test
+
+"Start a village" on `test.html`: five nights, about an hour of playing or less, and nothing is kept from it. It's there to answer one question: **do you feel bad when somebody in particular doesn't come back?** If not, the rest of this isn't worth building.
+
+Three people, all with pictures already: the cook, the carpenter and the pirate.
+
+| Night | Who's there | What's out there |
+|---|---|---|
+| 1 | Only you | The cook, on his houseboat. No rocks close to him, so he always can make it |
+| 2 | The cook | The carpenter, holding on to what's left of her porch. The cook is the only one to send |
+| 3 | And the carpenter | The pirate on her barrel, with a pirate ship around. The first time there's a choice of who goes |
+| 4 | And the pirate | The cook's big pot, on a wreck far out. Nobody has to go |
+| 5 | Everybody | Two people adrift at once, and one light. You can send one villager, two or nobody |
+
+- **By day** there's one short talk with each of them, the beach, and one thing that each wants. No garden, shed or forecast.
+- **The first one to go missing by night 4 always comes back**, on the morning before night 5 or after it. With 1 in 4, most people who try it would never see it happen. Nothing on the test page says so until it's over.
+- **After night 5** a last morning shows who's there and who isn't.
+- **Boats pass by from night 2**, as many as on those nights now, so that a night is as busy as in the game.
+- **One evening at the campfire**, before night 4. It's in pixels in the test, so that nothing waits for clay pictures. The intros that the three have are in clay already.
+- **No kaiju.** Whether everybody at once is as much fun as night 8 is now is a test of its own, after this one.
+- **No supplies**, and nothing ends it early.
+
+What it takes:
+
+- A set of rules of its own (`src/village.js`): who lives there, who's out, who's missing, and when they come back. It never draws or touches the page, it uses `game.random`, and it has tests.
+- Villagers in boats, on top of what the player's own boats do in `src/sea.js`.
+- An evening panel to pick who goes, and the words for all of it. The panel gets a mock first.
+- A chair, a window that's lit or dark, and somebody washed up on the beach.
+- `npm run odds -- village`, with a simulated player more like a person. To start with, it should lose somebody in about 1 of 6 trips when it's careful, and sending the right one should work clearly better than sending anybody.
+
+What to look for while playing it:
+
+- Whether you think about who to send, or always send the same one.
+- Whether you ever keep everybody at home, and whether that felt like a choice.
+- Whether you look at the beach differently once somebody is missing.
+- Whether you closed the page to save somebody.
