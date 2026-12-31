@@ -103,6 +103,16 @@ ${trials(SET)}
     root.hidden = true;
     start(structuredClone(picked), again);
   }
+  /** Its pictures can take a while, and until they're here the button says so. */
+  async function meet(el) {
+    if (el.ariaBusy) return;
+    const name = el.textContent, said = root.querySelector("#trymeetsaid");
+    [el.ariaBusy, el.textContent, said.hidden] = ["true", "Loading…", true];
+    el.closest(".picks").after(said);
+    said.hidden = await introduce(el.dataset.meet);
+    if (!said.hidden) said.scrollIntoView({ block: "center" }); // Or the bar at the bottom can be over it.
+    [el.ariaBusy, el.textContent] = [null, name];
+  }
   root.addEventListener("click", (e) => {
     const el = e.target.closest("button");
     if (!el) return;
@@ -116,7 +126,7 @@ ${trials(SET)}
       show();
       return keep();
     }
-    if (el.dataset.meet) return void introduce(el.dataset.meet).then((could) => (root.querySelector("#trymeetsaid").hidden = could));
+    if (el.dataset.meet) return void meet(el);
     const { danger, much, person, where, yes, has, ends, from, by, all, cleared, broken, lens } = el.dataset;
     // Another night has its own dangers.
     if (by) choice = cleaned({ ...choice, night: choice.night + Number(by), dangers: usual(choice.night + Number(by)) });
