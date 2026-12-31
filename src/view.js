@@ -10,6 +10,8 @@ import { drawNorthernLights, drawSnow, makeFrost } from "./frost.js";
 import { whereFoggy } from "./veil.js";
 import { drawWhale } from "./whales.js";
 import { CLIMB, isAt, onPath } from "./island.js";
+import { isLitUp } from "./kaiju.js";
+import { drawAim, drawGuns, drawKaiju, drawShells, drawTail, sculptNext } from "./kaijuart.js";
 import { goBy, pace } from "./pace.js";
 import { adriftOn, blinded, boatPicture, cargoes, catches, isFarOut, keeperOf, leaping, bigMonster, monster, notes, paper, rockPicture, siren, sizeOf } from "./pictures.js";
 import { shore } from "./place.js";
@@ -89,6 +91,7 @@ export function makeView(canvas, icy = false) {
   /** What moves without being part of the rules: the light coming on, what flies about, the keeper's arms. */
   function move(game, dt) {
     glow += (brightness(game) - glow) * Math.min(1, dt * 14);
+    if (game.kaiju) sculptNext();
     wave = Math.max(0, wave - dt);
     // The light gets wider and goes back instead of jumping.
     const now = { pool: pool(game), seen: seenFrom(game) }, part = Math.min(1, dt * 12);
@@ -141,10 +144,14 @@ export function makeView(canvas, icy = false) {
   }
 
   // ===== What's on the water =====
-  function things(p, game, isLit, list = [...game.rocks, ...game.boats, ...game.specials, ...game.pirates, ...game.monsters, ...game.adrift, ...game.drift, ...game.under, ...game.boarding, ...game.whales]) {
+  /** The kaiju, and its tail in front of what it hits (kaiju.js). */
+  const kaijuOf = ({ kaiju: k }) => (k ? [k, ...(k.blow ? [k.blow] : [])] : []);
+  function things(p, game, isLit, list = [...game.rocks, ...game.boats, ...game.specials, ...game.pirates, ...game.monsters, ...game.adrift, ...game.drift, ...game.under, ...game.boarding, ...game.whales, ...kaijuOf(game)]) {
     const deep = (o) => (o.grabbed ? o.grabbed.y + 1 : o.boat ? o.boat.y + 0.5 : o.y);
     for (const thing of list.sort((a, b) => deep(a) - deep(b))) {
-      if (thing.rise) drawMonster(p, game, thing, isLit);
+      if (thing.kaiju) drawKaiju(p, game, isLit);
+      else if (thing.tail) drawTail(p, game, isLit);
+      else if (thing.rise) drawMonster(p, game, thing, isLit);
       else if (thing.r) drawRock(p, game, thing, isLit);
       else if (thing.boat) drawBoarding(p, game, thing, isLit);
       else if (thing.whale) drawWhale(p, game, thing, isLit);
@@ -724,7 +731,7 @@ export function makeView(canvas, icy = false) {
     // What stands in the light is lit to its top, which sticks up past the edge of it.
     g.globalAlpha = glow;
     const inLight = (o) => all.some((aim) => ((o.x - aim.x) / rx) ** 2 + ((o.y - aim.y) / ry) ** 2 < 1);
-    things(g, game, true, [...game.rocks.filter((rock) => !isHidden(game, rock)), ...game.boats, ...game.specials, ...game.pirates, ...game.monsters.filter(isUp), ...game.boarding, ...game.drift, ...game.whales].filter((o) => (!o.sunk || o.grabbed) && inLight(o)));
+    things(g, game, true, [...game.rocks.filter((rock) => !isHidden(game, rock)), ...game.boats, ...game.specials, ...game.pirates, ...game.monsters.filter(isUp), ...game.boarding, ...game.drift, ...game.whales, ...kaijuOf(game)].filter((o) => (o.kaiju ? isLitUp(game) : (!o.sunk || o.grabbed) && inLight(o))));
     g.globalAlpha = 1;
   }
 
@@ -860,7 +867,7 @@ export function makeView(canvas, icy = false) {
     p.globalAlpha = 1;
     const near = ({ x, y }) => [[0, 0], [0, -10], [-9, 0], [9, 0]].some(([dx, dy]) => inFog(game, x + dx, y + dy, 1.14));
     for (const rock of game.rocks) if (near(rock)) drawOnRock(p, game, rock, isLit);
-    things(p, game, isLit || dawn > 0.5, [...game.boats, ...game.specials, ...game.pirates, ...game.monsters, ...game.adrift, ...game.drift, ...game.under, ...game.boarding].filter((o) => near(o.boat ?? o.grabbed ?? o)));
+    things(p, game, isLit || dawn > 0.5, [...game.boats, ...game.specials, ...game.pirates, ...game.monsters, ...game.adrift, ...game.drift, ...game.under, ...game.boarding, ...kaijuOf(game)].filter((o) => near(o.boat ?? o.grabbed ?? o)));
   }
 
   function railing(p, tower, lamp, isDay) {
@@ -1153,6 +1160,12 @@ export function makeView(canvas, icy = false) {
     if (dawn < 1 && !evening) drawFog(g, game);
     if (glow > 0.02) drawLight(game);
     for (const m of game.monsters) drawBubbles(m, game.tamed, stays);
+    if (game.kaiju && !evening) {
+      if (game.kaiju.blow) drawBubbles(game.kaiju.blow, false);
+      drawAim(g, game, (at, far, much) => drawReach(place, at, far, much));
+      for (const own of game.specials) if (own.fired && !own.sunk) drawGuns(g, game, own);
+      drawShells(g, game);
+    }
     if (!evening && !dawn) {
       drawFish(game);
       drawNotes(game);

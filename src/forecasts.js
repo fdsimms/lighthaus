@@ -39,8 +39,8 @@ export function pickForecast(game, id) {
   return true;
 }
 
-/** Whether a night is late enough for a danger. On the test page (trying.js) it can be any night. */
-export const isOn = ({ night, tonight }, id) => (tonight?.set ? tonight.set[id] > 0 : night >= DANGERS[id].from);
+/** Whether a night is late enough for a danger. On the test page (trying.js) it can be any night, and what's in none of them yet only comes there. */
+export const isOn = ({ night, tonight }, id) => (tonight?.set ? tonight.set[id] > 0 : night >= (DANGERS[id]?.from ?? Infinity));
 
 /**
  * How much of a danger there is tonight: 0 is none, 1 is as much as on any night like it, and 2 is more. There are fewer sea monsters once one was fed (day.js).

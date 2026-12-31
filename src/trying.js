@@ -26,6 +26,7 @@ export const usual = (night) => ({
   fish: night > 3 ? 1 : 0,
   load: LOADS.includes(night) ? 1 : 0,
   ship: night >= LAST_NIGHT ? 1 : 0,
+  kaiju: 0,
 });
 
 /** For each of the people who can move in (people.js): not there, out at sea tonight, or on the island already. */

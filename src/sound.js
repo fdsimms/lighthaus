@@ -66,10 +66,10 @@ export function wakeSound() {
 /** What music.js and ambience.js play on, once there's been a tap or a key. */
 export const soundDesk = () => desk;
 /** The music steps back while the game is paused. */
-export function duck(much) {
+export function duck(much, soon = 0.25) {
   if (!desk || desk.ducked === much) return;
   desk.ducked = much;
-  setLevels(0.25);
+  setLevels(soon);
 }
 // Nothing plays on while nobody is looking.
 globalThis.document?.addEventListener("visibilitychange", () => audio && (document.hidden ? audio.suspend() : audio.resume()));
@@ -226,6 +226,56 @@ export const sounds = {
     tone(196, 0.2, "triangle", 0.1, 110, { late: 0.2 });
   },
   latch: () => [0, 0.09].forEach((late, i) => (hiss(0.03, 3200 + i * 700, 2600, 0.2, { late, sharp: 6, attack: 0.001 }), tone(520 + i * 130, 0.09, "triangle", 0.06, 0, { late }))),
+  // ===== The fight with the kaiju =====
+  /** Something under the water, on its way up. */
+  rumble() {
+    tone(36.71, 2.9, "sawtooth", 0.26, 8, { under: 130, attack: 1.3, far: 0.4 });
+    tone(38.9, 2.9, "sawtooth", 0.18, 8, { under: 150, attack: 1.6, far: 0.4 });
+    hiss(2.8, 160, 420, 0.2, { attack: 1.6, kind: "lowpass" });
+  },
+  /** A lot of water that comes down off something, or closes over it. */
+  surge() {
+    hiss(1.6, 900, 260, 0.3, { attack: 0.12, far: 0.5 });
+    hiss(2, 3400, 1200, 0.1, { late: 0.15, attack: 0.3, far: 0.6 });
+    thud(70, 0.9, 0.3);
+  },
+  /** Its roar: low, with something torn on top. Shorter and higher when it hurts. */
+  kaiju(hurt = false) {
+    const up = hurt ? 1.45 : 1, long = hurt ? 1.3 : 2.5;
+    for (const [pitch, loud] of [[55, 0.26], [58.3, 0.2], [82.4, 0.12]]) tone(pitch * up, long, "sawtooth", loud, -20 * up, { under: 760, dull: 170, attack: 0.07, far: 0.7 });
+    for (const [pitch, off] of [[311, 0], [329.6, 14], [466, -9]]) tone(pitch * up, long * 0.8, "sawtooth", 0.045, -170 * up, { late: 0.05, under: 2400, dull: 500, attack: 0.12, far: 0.8, detune: off });
+    hiss(long, 1300 * up, 260, 0.2, { attack: 0.08, far: 0.6 });
+  },
+  /** `much` is how close it is, from 0 to 1. */
+  stomp(much) {
+    thud(62, 0.55, 0.12 + much * 0.26);
+    hiss(0.5, 420, 160, 0.05 + much * 0.1, { attack: 0.02, kind: "lowpass" });
+  },
+  /** The battleship's horn, shorter and higher than a passenger ship's. */
+  hoot: () => [0, 0.42].forEach((late, i) => [146.83, 220].forEach((pitch) => tone(pitch, 0.3 + i * 0.5, "sawtooth", 0.075, 0, { late, attack: 0.03, hold: 0.18 + i * 0.4, under: 700, far: 0.7 }))),
+  /** The guns turn toward it, a bit more every time. */
+  aim: (much) => (hiss(0.04, 2100, 1500, 0.1, { sharp: 5, attack: 0.001 }), tone(293.66 * 2 ** Math.round(much * 2 - 0.5), 0.1, "square", 0.03, 0, { under: 1800 })),
+  guns: () => [0, 0.1, 0.2].forEach((late) => (thud(120, 0.5, 0.36, late), hiss(0.5, 1800, 140, 0.3, { late, attack: 0.002, kind: "lowpass", far: 0.7 }))),
+  /** The water under the ship. It gets higher until the tail comes up. */
+  churn() {
+    tone(73.42, 2.6, "triangle", 0.16, 60, { attack: 0.5, under: 700 });
+    for (let i = 0; i < 12; i++) tone(150 + i * 13 + Math.random() * 50, 0.1, "sine", 0.1, 150, { late: i * 0.21, attack: 0.012 });
+  },
+  slam() {
+    thud(95, 0.9, 0.42);
+    hiss(1.1, 1700, 240, 0.34, { attack: 0.004, far: 0.5 });
+    hiss(1.5, 3600, 1300, 0.1, { late: 0.15, attack: 0.1, far: 0.6 });
+  },
+  /** The cut to the keeper's face, and the one to his eyes, which is `closer`. D with an E flat against it, and his heart. */
+  face(closer = false) {
+    const long = closer ? 1.15 : 2.25, much = closer ? 0.6 : 1;
+    thud(150, 1.1, 0.5 * much);
+    hiss(0.18, 1800, 900, 0.3 * much, { attack: 0.001, kind: "lowpass" });
+    for (const pitch of [73.42, 103.8, 146.83, 155.56]) tone(pitch, 1.3, "sawtooth", 0.09 * much, 0, { under: 900, dull: 130 });
+    for (const [pitch, loud] of [[36.71, 0.16], [36.95, 0.16], [73.42, 0.1], [146.83, 0.04], [155.56, 0.035]]) tone(pitch, long, "sawtooth", loud, 0, { under: 420, hold: long - 0.12, far: 0 });
+    if (closer) for (const pitch of [1174.66, 1244.5, 1251]) tone(pitch, long, "sine", 0.012, 0, { attack: 0.4, hold: 0.6, far: 0 });
+    for (const at of closer ? [0.15, 0.75] : [0.65, 1.5]) for (const [late, loud] of [[0, 0.4], [0.2, 0.26]]) tone(82, 0.2, "sine", loud, -42, { late: at + late, far: 0 });
+  },
   // ===== The page's own =====
   /** A button. */
   press: () => (thud(260, 0.09, 0.13), hiss(0.03, 2400, 1800, 0.07, { sharp: 3, attack: 0.001 })),

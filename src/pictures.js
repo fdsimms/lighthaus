@@ -203,6 +203,24 @@ export const cargoes = {
 
 /** The player's own boats (`SPECIALS`, sea.js). */
 const specials = {
+  // It comes to help against the kaiju (kaiju.js). In the dark there's a lamp at both ends of it.
+  battleship: both([
+    "..............m............",
+    ".............mmm...........",
+    "..............m....f.......",
+    "...........m..m...ff.......",
+    "...........mmmmm...m.......",
+    "......kk...wwwww...m.......",
+    "......ss...wkwkw.kk........",
+    "......ss..wwwwwww.ss.......",
+    "..ggggg.ssskskskssss.ggggg.",
+    "....ggg.sssssssssssssggg...",
+    "l...ggg.shshshshshshsggg..l",
+    "hhhhhhhhhhhhhhhhhhhhhhhhhhh",
+    ".hHhkhHhkhHhkhHhkhHhkhHhhh.",
+    "..HHHHHHHHHHHHHHHHHHHHHHH..",
+    "...rrrrrrrrrrrrrrrrrrrrr...",
+  ], { h: "#7f8aa3", H: "#59627e", s: "#9aa5bb", w: "#dfe4ea", k: "#2b2f4a", m: "#4b5270", g: "#3c4260", r: "#b8404a", l: "#ffd257", o: "#d8dde6", b: "#434a68", f: "#e0604f" }, 0.42),
   // A raft with a bundle of dynamite on it. The spark on its fuse is drawn by view.js.
   dynamite: both([
     "..........kk...",

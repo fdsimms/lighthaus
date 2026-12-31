@@ -17,6 +17,9 @@ const CLEARED = [["None", 0], ["Half", MOST_CLEARED / 2], ["Nearly all", MOST_CL
 /** A whole run that starts with the dynamite boat, on the first day when the shed can make what goes with it. */
 const DYNAMITE_RUN = { night: 3, from: "day", ends: "supplies", has: ["dynamite"] };
 
+/** The fight with the kaiju (kaiju.js), with nothing else out there but two boats. */
+const FIGHT = { night: 8, dangers: { ...Object.fromEntries(Object.keys(usual(1)).map((id) => [id, 0])), kaiju: 1 } };
+
 const KEPT = "tiny-lighthouse-test-night", MUCH = ["None", "Some", "More"], WHERE_WORDS = { away: "Not there", comes: "At sea", here: "Lives here" };
 
 /** `start` is given the choice. Answers with how to show the page again, and whether it's there. */
@@ -29,6 +32,9 @@ export function tryPage(root, start) {
   const yesNo = (id, name) => `<button class="pick" data-yes="${id}">${name}</button>`;
   const trials = (ids) => `<div class="picks trials">${ids.map((id) => `<button class="pick" data-has="${id}">${UPGRADE_ICONS[id]}<span><b>${UPGRADES[id].name}</b>${UPGRADES[id].does}</span></button>`).join("")}</div>`;
   root.innerHTML = `<div class="setup"><h2>Test a night</h2>
+<h3>A kaiju fight</h3><p class="why">A kaiju wades to the lighthouse. Lead a battleship to it with your light, and then shine the light on the kaiju, so the guns can hit it.</p>
+<button class="big" id="tryfight">Start the fight</button>
+<h3>Any other night</h3>
 <div class="line"><span>Night</span><div class="seg"><button data-by="-1" aria-label="An earlier night">−</button><output id="trynight"></output><button data-by="1" aria-label="A later night">+</button></div></div>
 <h3>Start with</h3><div class="picks"><button class="pick" data-from="night">The night</button><button class="pick" data-from="day">The day before it</button></div>
 ${lensPicks()}
@@ -73,9 +79,17 @@ ${trials(SET)}
     }[choice.ends];
     root.querySelector("#trygo").textContent = `Start ${choice.from} ${choice.night}`;
   }
+  let last = null;
+  function begin(picked) {
+    last = picked;
+    root.hidden = true;
+    start(structuredClone(picked));
+  }
   root.addEventListener("click", (e) => {
     const el = e.target.closest("button");
     if (!el) return;
+    // What's picked for the other nights stays as it is.
+    if (el.id === "tryfight") return begin(cleaned(FIGHT));
     const { danger, much, person, where, yes, has, ends, from, by, all, cleared, broken, lens } = el.dataset;
     // Another night has its own dangers.
     if (by) choice = cleaned({ ...choice, night: choice.night + Number(by), dangers: usual(choice.night + Number(by)) });
@@ -94,12 +108,13 @@ ${trials(SET)}
     show();
     if (!run && el.id !== "trygo") return;
     try { localStorage.setItem(KEPT, JSON.stringify(choice)); } catch {}
-    root.hidden = true;
-    start(structuredClone(choice));
+    begin(choice);
   });
   show();
   return {
     get open() { return !root.hidden; },
+    /** The last one that was started. */
+    again: () => begin(last),
     show() {
       root.hidden = false;
       show();

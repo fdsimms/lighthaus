@@ -368,16 +368,17 @@ test("the shed only makes what goes with the dynamite boat in a run from the tes
 /** A night with one of the player's own boats out at x, y. */
 const withOwn = (kind, x, y, more = {}) => {
   const g = quiet({ [kind]: 1 });
-  assert.ok(useTool(g, "boat"));
+  // The lightship is out there already.
+  assert.ok(kind === "lightship" ? g.specials.length : useTool(g, "boat"));
   Object.assign(g.specials[0], { x, y, a: 0 });
   return Object.assign(g, { rocks: [], ...more });
 };
 const whats = (all) => all.map((e) => e.what);
 
 test("each press sends out the next of the player's own boats, side by side at the dock", () => {
-  const g = quiet({ lightship: 1, dynamite: 1, rescue: 1 });
+  const g = quiet({ decoy: 1, dynamite: 1, rescue: 1 });
   g.rocks = [];
-  for (const kind of ["lightship", "dynamite", "rescue"]) {
+  for (const kind of ["decoy", "dynamite", "rescue"]) {
     assert.equal(nextSpecial(g), kind);
     assert.ok(useTool(g, "boat"));
     assert.equal(g.specials.at(-1).kind, kind);
@@ -386,47 +387,114 @@ test("each press sends out the next of the player's own boats, side by side at t
   assert.equal(useTool(g, "boat"), false);
   for (const a of g.specials) for (const b of g.specials) assert.ok(a === b || Math.hypot(a.x - b.x, a.y - b.y) > 9);
   startNight(g);
-  assert.equal(g.tools.boat, 2, "the lightship is still out");
+  assert.equal(g.tools.boat, 2, "the decoy is still out");
 });
 
 test("the decoy and the lightship stay out on the nights after, with no rock too close, and a lost one can be sent again", () => {
   const g = quiet({ rescue: 1, decoy: 1, lightship: 1 }, 9);
-  for (const at of [{ x: 40, y: 110 }, { x: 80, y: 110 }, { x: 120, y: 100 }]) useTool(g, "boat"), Object.assign(g.specials.at(-1), at);
+  for (const kind of ["rescue", "decoy"]) assert.equal(nextSpecial(g), kind), useTool(g, "boat");
+  for (const [kind, at] of [["rescue", { x: 40, y: 110 }], ["decoy", { x: 80, y: 110 }], ["lightship", { x: 120, y: 100 }]]) Object.assign(g.specials.find((s) => s.kind === kind), at);
   for (let night = 0; night < 20; night++) {
     startNight(g);
-    assert.deepEqual(g.specials.map(({ kind, x, y }) => [kind, x, y]), [["decoy", 80, 110], ["lightship", 120, 100]]);
+    assert.deepEqual(g.specials.map(({ kind, x, y }) => [kind, x, y]).sort(), [["decoy", 80, 110], ["lightship", 120, 100]]);
     assert.deepEqual([g.unsent, g.tools.boat], [["rescue"], 1]);
     for (const rock of g.rocks) for (const boat of g.specials) assert.ok(Math.hypot(rock.x - boat.x, rock.y - boat.y) >= 20);
   }
-  g.specials[0].sunk = 0.5;
+  for (const boat of g.specials) boat.sunk = 0.5;
   startNight(g);
   assert.deepEqual([g.unsent, g.tools.boat], [["rescue", "decoy"], 2]);
+  assert.deepEqual(g.specials.map((s) => [s.kind, s.sunk]), [["lightship", 0]], "another lightship went out by itself");
   startOver(g);
   assert.deepEqual(g.specials, []);
 });
 
-test("the lightship goes along with a light that came on at it, however far, until it goes off, and a rescue boat with any it sees", () => {
-  const g = withOwn("lightship", 60, 110, { shining: true, aim: { x: 90, y: 110 }, rocks: [{ x: 90, y: 110, r: 6 }] }), [ship] = g.specials, at = (x, y = 110) => (g.aim = { x, y });
-  run(g, 1);
-  for (const x of [80, 60, 40]) at(x), run(g, 1);
-  assert.equal(ship.x, 60, "a light that passes over it doesn't take it along");
-  g.shining = false;
-  run(g, 0.1);
-  at(66);
-  g.shining = true;
-  run(g, 0.1);
-  at(125);
-  run(g, 5);
-  assert.ok(Math.hypot(ship.x - 125, ship.y - 110) < 4 && !ship.sunk, "around the rock, to a light that's out of its sight");
-  g.shining = false;
-  run(g, 0.1);
-  at(100);
-  g.shining = true;
-  run(g, 2);
-  assert.ok(ship.x > 120, "it stays where it was let go");
-  const other = withOwn("rescue", 80, 110, { shining: true, aim: { x: 110, y: 110 } });
-  run(other, 1);
-  assert.ok(other.specials[0].x > 88);
+test("the lightship is out at sea when it gets dark, where boats can wait at it, and stays there after that", () => {
+  for (const size of Object.values(WINDOWS)) for (let seed = 1; seed <= 20; seed++) {
+    const g = newGame(placeFor(...size), seeded(seed));
+    Object.assign(g, { night: 6, has: { lightship: 1 }, endless: true });
+    startNight(g, 5);
+    const [ship] = g.specials, { dock } = g.place, far = () => Math.hypot(ship.x - dock.x, (ship.y - dock.y) * 1.3), began = far();
+    assert.ok(began < 40, `it leaves from the dock, not from ${began} away`);
+    for (const [what, much] of Object.entries(ship)) assert.ok(!Number.isNaN(much), `${what} is a number, or it can't be drawn`);
+    let most = 0;
+    while (g.dusk) {
+      const { x, y } = ship;
+      step(g, 1 / 30);
+      most = Math.max(most, Math.hypot(ship.x - x, ship.y - y));
+    }
+    assert.ok(most < 3, `it sails there, and doesn't jump ${most}`);
+    assert.ok(hasRoom(g) && far() > 60, `${far()} from the dock`);
+    assert.ok(g.rocks.every((rock) => Math.hypot(rock.x - ship.x, (rock.y - ship.y) * 1.3) > 25));
+    const { x, y } = ship;
+    for (let i = 0; i < 5 * 30; i++) step(g, 1 / 30);
+    assert.deepEqual([ship.x, ship.y], [x, y]);
+  }
+});
+
+test("a lightship that came during a night can be led out, and one that's left by the dock goes out the next evening", () => {
+  const g = quiet();
+  Object.assign(g, { has: { lightship: 1 }, unsent: ["lightship"] });
+  g.tools.boat = 1;
+  assert.ok(useTool(g, "boat"));
+  assert.ok(!hasRoom(g), "it's still by the dock");
+  startNight(g);
+  assert.ok(hasRoom(g) && g.specials.length === 1);
+});
+
+test("the player's own boats go like any other one while they see the light, and nowhere in the dark", () => {
+  const [other] = quiet().boats, sails = (kind, light, seconds) => {
+    const g = kind ? withOwn(kind, 60, 110) : Object.assign(quiet(), { rocks: [] }), boat = kind ? g.specials[0] : boatAt(g, 60, 110, { age: 9, a: 0, speed: usual });
+    Object.assign(g, light ? { shining: true, aim: { x: 0, y: 0 } } : {});
+    for (let i = 0; i < seconds * 30; i++) Object.assign(g.aim, light?.(boat)), step(g, 1 / 30);
+    return boat;
+  }, usual = withOwn("rescue", 60, 110).specials[0].speed;
+  assert.ok(!other || other.speed === usual);
+  // A light that stays ahead of it, and one that's to its side.
+  for (const light of [(b) => ({ x: b.x + 18, y: b.y }), (b) => ({ x: b.x, y: b.y + 14 })]) {
+    const like = sails(null, light, 2);
+    for (const kind of ["dynamite", "rescue", "decoy", "lightship"]) {
+      const boat = sails(kind, light, 2);
+      assert.ok(Math.hypot(boat.x - like.x, boat.y - like.y) < 2, `${kind} at ${boat.x}, ${boat.y}, and another boat at ${like.x}, ${like.y}`);
+    }
+  }
+  for (const kind of ["dynamite", "rescue", "decoy", "lightship"]) {
+    assert.equal(sails(kind, () => ({ x: 120, y: 110 }), 1).x, 60, "too far away to see it");
+    assert.equal(sails(kind, null, 9).x, 60, "it waits in the dark");
+    const there = sails(kind, () => ({ x: 84, y: 110 }), 6);
+    assert.ok(Math.hypot(there.x - 84, there.y - 110) < 4, "it stops in the middle of the light");
+  }
+});
+
+test("a light that's leading another boat past the lightship or the decoy leaves them where they are, and alone with it they come along", () => {
+  for (const kind of ["lightship", "decoy"]) {
+    const g = withOwn(kind, 90, 98), boat = boatAt(g, 40, 122, { age: 9, ferry: true }), [own] = g.specials;
+    g.rocks = [];
+    g.shining = true;
+    for (let i = 0; i < 9 * 30; i++) g.aim = { x: boat.x + 16, y: 122 }, step(g, 1 / 30);
+    assert.ok(boat.x > 100, `${kind}: ${boat.x}`);
+    assert.deepEqual([own.x, own.y], [90, 98]);
+    boat.sunk = 1;
+    g.shining = false;
+    run(g, 0.1);
+    Object.assign(g, { shining: true, aim: { x: 72, y: 108 } });
+    run(g, 5);
+    assert.ok(own.x < 80, `${kind}: ${own.x}`);
+  }
+});
+
+test("the lightship and the decoy find their own way around a rock, and stop short of one that the light is on", () => {
+  for (const kind of ["lightship", "decoy"]) {
+    const g = withOwn(kind, 60, 110, { rocks: [{ x: 90, y: 110, r: 6 }] }), [boat] = g.specials;
+    g.shining = true;
+    for (let i = 0; i < 12 * 30; i++) g.aim = { x: Math.min(125, boat.x + 22), y: 110 }, step(g, 1 / 30);
+    assert.ok(!boat.sunk && Math.abs(boat.x - 125) < 4, `${boat.x}, ${boat.y}`);
+    Object.assign(boat, { x: 64, y: 110 });
+    g.aim = { x: 90, y: 110 };
+    run(g, 5);
+    const { x, y } = boat;
+    run(g, 5);
+    assert.ok(!boat.sunk && x > 70 && x < 90 && boat.x === x && boat.y === y, `${x}, ${y}`);
+  }
 });
 
 test("losing one to a rock doesn't count, and sea monsters and boats leave them alone", () => {
@@ -511,19 +579,6 @@ test("pirates that reach a decoy leave with it, and leave one at the dock alone"
   assert.ok(!whats(run(home, 25)).includes("decoyTaken"));
 });
 
-test("the lightship is still held when the light goes out by itself, with no oil", () => {
-  const g = withOwn("lightship", 60, 110, { shining: true, oil: 0, aim: { x: 60, y: 110 } }), [ship] = g.specials;
-  g.tools.oil = 0;
-  run(g, 0.3);
-  assert.ok(ship.led);
-  g.aim = { x: 110, y: 110 };
-  run(g, 5);
-  assert.ok(ship.led && ship.x > 70);
-  g.shining = false;
-  run(g, 0.1);
-  assert.ok(!ship.led);
-});
-
 test("two boats tie up at the lightship by themselves, wait there until morning, and then come in", () => {
   const g = withOwn("lightship", 110, 110, { rocks: [{ x: 150, y: 110, r: 7 }] });
   for (const y of [100, 112]) boatAt(g, 80, y, { age: 9 });
@@ -540,6 +595,14 @@ test("two boats tie up at the lightship by themselves, wait there until morning,
   for (let i = 0; i < 30 * 25; i++) step(g, 1 / 30);
   assert.ok(a.docked && b.docked);
   assert.equal(g.brought, 2);
+});
+
+test("the light that brought a boat to the lightship doesn't take the lightship along once it has tied up", () => {
+  const g = withOwn("lightship", 110, 110), boat = boatAt(g, 70, 112, { age: 9 }), [ship] = g.specials;
+  g.shining = true;
+  for (let i = 0; i < 6 * 30; i++) g.aim = { x: Math.min(118, boat.x + 16), y: 114 }, step(g, 1 / 30);
+  assert.ok(boat.tied);
+  assert.deepEqual([ship.x, ship.y], [110, 110]);
 });
 
 test("boats at the lightship go where it goes, up to the dock", () => {

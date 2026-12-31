@@ -2,6 +2,7 @@
 import { placeFor } from "../src/place.js";
 import { atSea, blastOf, DOCK_LAMP, isDragged, isHidden, lights, newGame, nextSpecial, onRocks, reachOf, seenFrom, startNight, STAYS, step, useTool } from "../src/sea.js";
 import { goHome, shipIsIn, stay } from "../src/home.js";
+import { GUNS, inRange, showsOf, SIZE } from "../src/kaiju.js";
 import { iceAt, THIN } from "../src/ice.js";
 import { inFog } from "../src/fog.js";
 import { hasVeils } from "../src/veil.js";
@@ -180,6 +181,33 @@ export function person({ forgets = 0.2, blind = false, ...how } = {}) {
   };
 }
 
+/**
+ * The fight with the kaiju (kaiju.js), by somebody who looks up about twice a second and doesn't hold the light quite where they meant to: the battleship to where it can
+ * shoot, the light on the kaiju, and, for one who `flees`, back to the ship when the water under it churns. The other boats get the light when it needs none.
+ */
+export function fighter({ flees = true } = {}) {
+  let next = 0, last = 0;
+  return (game) => {
+    if (game.clock < last) next = 0;
+    last = game.clock;
+    if (game.clock < next) return;
+    next = game.clock + 0.4 + game.random() * 0.4;
+    const { kaiju: k, place, aim } = game, ship = game.specials.find((s) => s.kind === "battleship" && !s.sunk && !s.comes), reach = reachOf({ big: true });
+    const to = (x, y) => (Object.assign(aim, { x: x + (game.random() - 0.5) * 8, y: y + (game.random() - 0.5) * 6 }), (game.shining = true));
+    if (!ship || !["wades", "swells", "rises"].includes(k.part)) return void (game.boats.some(atSea) ? leads(game) : (game.shining = false));
+    const { blow } = k, apart = Math.hypot(k.x - ship.x, (k.y - ship.y) * 1.3);
+    if (flees && blow && blow.t < blow.rise && Math.hypot((ship.x - blow.x) / (reach.x + 5), (ship.y - blow.y) / (reach.y + 4)) < 1) {
+      // Whichever way is the longest way from it and from the kaiju, on the water.
+      const ways = Array.from({ length: 12 }, (_, i) => ({ x: ship.x + Math.cos((i * Math.PI) / 6) * 20, y: ship.y + Math.sin((i * Math.PI) / 6) * 14 })).filter((at) => at.x > 8 && at.x < place.edge - 6 && at.y > place.horizon + 8 && at.y < place.low - 4 && !onRocks(game, at.x, at.y, 6));
+      const good = (at) => Math.hypot(at.x - blow.x, (at.y - blow.y) * 1.7) + Math.min(40, Math.hypot(at.x - k.x, (at.y - k.y) * 1.3)) * 0.5, [way] = ways.sort((a, b) => good(b) - good(a));
+      return void to(way?.x ?? ship.x - 20, way?.y ?? ship.y);
+    }
+    if (inRange(game, ship)) return void to(k.x, k.y - SIZE.y * showsOf(game) * 0.5);
+    if (apart > GUNS - 6) return void to(ship.x + ((k.x - ship.x) / apart) * 20, ship.y + ((k.y - ship.y) / apart) * 20);
+    game.shining = false;
+  };
+}
+
 /** The bell when a boat that isn't in the light is about to hit something, the rope when the closest one is, the oil when it helps. */
 function useTools(game) {
   const { dock } = game.place, far = (b) => Math.hypot(b.x - dock.x, b.y - dock.y), sailing = game.boats.filter((b) => atSea(b) && !b.towed && b.x > 6);
@@ -221,7 +249,8 @@ function leadSpecials(game, sailing, meets) {
   const ship = own("lightship");
   // Only with nobody else to lead, which is mostly before the first boat.
   if (!ship || sailing.length) return false;
-  ship.spot ??= lightshipAt(game);
+  // It sails out by itself in the evening. One that came on a boat during the night has to be led.
+  ship.spot ??= away(ship, dock) > 60 ? { x: ship.x, y: ship.y } : lightshipAt(game);
   return lead(ship, ship.spot, 8);
 }
 

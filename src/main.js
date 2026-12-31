@@ -5,6 +5,7 @@ import { icons } from "./dayart.js";
 import { makeDay } from "./daypage.js";
 import { PRIZES } from "./daywords.js";
 import { FEATS } from "./feats.js";
+import { makeCloseUp } from "./closeup.js";
 import { makeFeel } from "./feel.js";
 import { DANGERS, isOn, much, pickForecast } from "./forecasts.js";
 import { hintFor } from "./hint.js";
@@ -15,12 +16,14 @@ import { isAt, walk, walkTo } from "./island.js";
 import { hasCoat, note } from "./log.js";
 import { isBroken } from "./ruin.js";
 import { canPick, isWarning, LENSES } from "./lens.js";
+import { isFighting } from "./kaiju.js";
+import { KAIJU_NIGHT, kaijuTell } from "./kaijuwords.js";
 import { showLenses } from "./lenspage.js";
 import { openLetter, openLog } from "./logpage.js";
 import { makeMenu } from "./menu.js";
 import { dangerOf, sceneOf } from "./mood.js";
 import { playMusic } from "./music.js";
-import { DYNAMITE, GIFTS, LOADED, NEW, OWN_BOATS, PUSHED, sirenWords, STILL_LED, TOOL_WORDS, TRIED, VEILED, WELCOME } from "./nightwords.js";
+import { DYNAMITE, GIFTS, LIGHTSHIP_OUT, LOADED, NEW, OWN_BOATS, PUSHED, sirenWords, STILL_LED, TOOL_WORDS, TRIED, VEILED, WELCOME } from "./nightwords.js";
 import { FOLK, isAboard, isAfloat, isGone, isIn, nameOf } from "./peoplewords.js";
 import { placeFor } from "./place.js";
 import { takePrize } from "./prizes.js";
@@ -45,7 +48,7 @@ const $ = (id) => document.getElementById(id);
 const icy = document.body.dataset.place === "ice";
 /** On test.html any night can be set up (trying.js), and nothing is kept from it. */
 const testing = document.body.dataset.place === "test";
-const sea = $("sea"), main = sea.parentElement, view = makeView(sea, icy), feel = makeFeel(sea, main), menu = makeMenu(main), sheets = makeSheets(main);
+const sea = $("sea"), main = sea.parentElement, view = makeView(sea, icy), feel = makeFeel(sea, main), menu = makeMenu(main), sheets = makeSheets(main), closeUp = makeCloseUp(main, () => paused);
 const here = () => placeFor(innerWidth, innerHeight, devicePixelRatio || 1);
 const many = (n, what) => `${n} ${what}${n === 1 ? "" : "s"}`;
 
@@ -108,6 +111,8 @@ function whatsNew() {
   told.push(id);
   return id === "sirens" ? sirens().tonight : (isWarning(game) && PUSHED[id]) || NEW[id];
 }
+/** Said the first time it's out, when there's nothing more important to say. */
+const lightshipOut = () => (game.specials.some((s) => s.kind === "lightship") && !told.includes("lightship") && told.push("lightship") ? LIGHTSHIP_OUT : null);
 const sirens = () => sirenWords(!has(game, "wax"), isWarning(game));
 /** What to do with it is only said the first time. */
 function leftKeg() {
@@ -179,7 +184,7 @@ function showStock() {
 let boatShown;
 /** Which of the player's own boats goes out next. The last one stays on the button after it has left. */
 function showBoat() {
-  const own = Object.keys(game.has).filter((id) => id in OWN_BOATS), next = nextSpecial(game) ?? own.at(-1);
+  const own = Object.keys(game.has).filter((id) => id in OWN_BOATS && (id !== "lightship" || !has(game, "lightship") || nextSpecial(game) === "lightship")), next = nextSpecial(game) ?? own.at(-1);
   $("use-boat").hidden = !next;
   if (!next || next === boatShown) return;
   boatShown = next;
@@ -409,7 +414,7 @@ const tell = {
     if (by === "ice") sounds.crack();
     view.burst(by === "monster" ? "splash" : "wreck", x, y);
     const boat = ferry ? "your ship home" : who ? `${nameOf(who).replace("The", "the")}'s boat` : load ? "the boat with the upgrade" : "a boat", hit = ferry ? "Your ship home" : who ? `${nameOf(who)}'s boat` : load ? "The boat with the upgrade" : "A boat";
-    const how = { rocks: `${hit} hit the rocks.`, monster: `A sea monster sank ${boat}.`, pirates: `Pirates sank ${boat}.`, sirens: `The sirens drew ${boat} onto the rocks.`, dynamite: `The dynamite sank ${boat}.`, ice: "A boat hit the ice.", berg: "A boat hit an iceberg.", whale: "A killer whale sank a boat." }[by];
+    const how = { rocks: `${hit} hit the rocks.`, monster: `A sea monster sank ${boat}.`, pirates: `Pirates sank ${boat}.`, kaiju: `The kaiju sank ${boat}.`, sirens: `The sirens drew ${boat} onto the rocks.`, dynamite: `The dynamite sank ${boat}.`, ice: "A boat hit the ice.", berg: "A boat hit an iceberg.", whale: "A killer whale sank a boat." }[by];
     say(how + andAfloat(guests, adrift));
   },
   blast({ big, x, y, rocks, sirens, monsters, pirates, kegs, more }) {
@@ -450,9 +455,11 @@ const tell = {
     // On the test page the next night is set up too, but a ship that's in can be sailed home first.
     if (oneNight()) Object.assign(game, { offer: [], forecasts: [], day: null });
     else checkpoint();
-    const next = ship === "in" ? ["Go on", toShip] : oneNight() ? ["Pick another night", setUpAgain] : game.day ? ["Start the day", openDay] : [`Start night ${game.night}`, () => goDark(calm.matches ? 0 : DUSK)];
+    const next = ship === "in" ? ["Go on", toShip] : oneNight() ? null : game.day ? ["Start the day", openDay] : [`Start night ${game.night}`, () => goDark(calm.matches ? 0 : DUSK)];
     // Long enough to see the sun come up.
-    later(900, () => count(nightTally(game, one, before, lines), [next]));
+    const tally = nightTally(game, one, before, lines);
+    if (game.kaiju) tally.title = "You beat the kaiju";
+    later(900, () => count(tally, next ? [next] : tryNext()));
   },
   home({ nights, found }) {
     keep();
@@ -467,6 +474,8 @@ const tell = {
   },
 };
 if (icy) Object.assign(tell, iceTell({ game, say, sounds, view, feel, keep, finish }));
+// Only on the test page so far.
+if (testing) Object.assign(tell, kaijuTell({ game, say, sounds, view, feel, finish, closeUp, tell: { ...tell }, first: (id) => !told.includes(id) && told.push(id) > 0 }));
 
 // ===== Starting and stopping =====
 let waits = 0;
@@ -484,6 +493,7 @@ function clear() {
   if (day.isOpen) day.quit();
   sheets.closeAll();
   menu.hide();
+  closeUp.quit();
   feel.noCard();
   $("offer").hidden = true;
   free = going = paused = won = hinted = false;
@@ -658,7 +668,8 @@ function goDark(dusk) {
   const { night, tonight } = game, wrong = brokenTonight(game, told);
   // Somebody's very first night starts with what to do. After that, these lines come instead of it.
   if (wrong && !hinted && !told.includes("boats")) told.push("boats");
-  say(whatsLit(hinted ? null : wrong) ?? whatsTried() ?? (oneNight() ? "Guide the boats in." : tonight?.set && night > 1 ? `Tonight uses ${needs(game)} supplies.\nA boat that gets in brings ${perBoat(game)}.` : icy ? ICE_TONIGHT[night - 1] : night === LAST_NIGHT ? "The last boat tonight is your ship home. Get it to the dock." : whatsNew() ?? "Guide the boats in."));
+  if (game.kaiju) closeUp.prepare();
+  say((isFighting(game) ? KAIJU_NIGHT : null) ?? whatsLit(hinted ? null : wrong) ?? whatsTried() ?? (oneNight() ? "Guide the boats in." : tonight?.set && night > 1 ? `Tonight uses ${needs(game)} supplies.\nA boat that gets in brings ${perBoat(game)}.` : icy ? ICE_TONIGHT[night - 1] : night === LAST_NIGHT ? "The last boat tonight is your ship home. Get it to the dock." : whatsNew() ?? lightshipOut() ?? "Guide the boats in."));
   if (dusk) feel.nightCard(`Night ${night}`, icy ? [] : Object.keys(DANGERS).filter((id) => isOn(game, id) && much(game, id) > 0).map((id) => DANGER_ICONS[id]), game);
   showTop();
   sea.focus({ preventScroll: true });
@@ -688,6 +699,8 @@ function setUpAgain() {
   clear();
   setup.show();
 }
+/** The buttons after a night on the test page. */
+const tryNext = () => (game.kaiju ? [["Fight again", () => (clear(), setup.again())], ["Pick another night", setUpAgain, "ghost"]] : [["Pick another night", setUpAgain]]);
 
 /** How it went, on a panel. Each button closes it, and does what it says. */
 function count(what, buttons) {
@@ -708,7 +721,7 @@ function finish(title, lines, found, { nights, word, longest = false, happy = wo
   won = happy;
   showTop();
   $("top").hidden = true;
-  const again = testing ? [["Pick another night", setUpAgain]] : [["Play again", newRun], ["Title screen", showMenu, "ghost"]];
+  const again = testing ? tryNext() : [["Play again", newRun], ["Title screen", showMenu, "ghost"]];
   later(won ? 700 : 1200, () => count({ ...runTally(game, { title, lines, nights, word, longest, run: logs ? log.run : null }), name: "ended", found }, again));
 }
 
@@ -844,7 +857,8 @@ let worry = 0;
 function hear(dt) {
   const much = dangerOf(game), at = day.isOpen, light = at ? 1 : menu.isOpen || going ? 0.5 : game.dusk ? (0.5 * game.dusk) / DUSK : game.dawn ?? 0;
   if (!paused) worry += (much - worry) * Math.min(1, dt * (much > worry ? 3 : 0.7));
-  duck(paused ? 0.35 : 1);
+  if (closeUp.isOpen) duck(0, 0.01);
+  else duck(paused ? 0.35 : 1, paused ? 0.25 : 0.02);
   playMusic(setup?.open ? null : sceneOf(game, { day: at, title: menu.isOpen, won }), worry);
   playAmbience(dt, { day: light, wind: Math.min(1, Math.abs(game.wind) / 3.4), fire: at ? day.fire : 0, shore: at && day.shore });
 }
@@ -857,6 +871,8 @@ function frame(now) {
   requestAnimationFrame(frame);
   const way = () => (paused ? 0 : Math.sign([...keys].reduce((sum, key) => sum + MOVES[key][0], 0)));
   hear(dt);
+  // The night waits while his face is there.
+  if (closeUp.isOpen) return void (paused || closeUp.move(dt));
   if (day.isOpen) {
     if (held && !paused && !sheets.isOpen) day.follow(finger.x, finger.y, dt);
     return day.move(goes, way());
@@ -904,12 +920,14 @@ function start(was) {
     });
     setup.show();
     showTop();
+    closeUp.prepare();
   } else if (from) goOn();
   else showMenu();
   addEventListener("resize", () => {
     moveTo(game, here());
     fitView();
     menu.fit();
+    closeUp.fit();
     if (day.isOpen) day.fit();
     $("start").hidden = true; // It's put back in the right place.
   });

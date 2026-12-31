@@ -1,4 +1,5 @@
 // What the game should sound like right now. It only looks at the game, and music.js and ambience.js play it.
+import { isFighting, isStanding } from "./kaiju.js";
 import { atSea, isUp, singing } from "./sea.js";
 
 /** Which of the tunes in tunes.js. `day` is while he's on the island by day, `title` while the title is there, and `won` after a run that was. */
@@ -9,13 +10,14 @@ export function sceneOf(game, { day = false, title = false, won = false } = {}) 
   if (game.mode === "over") return "over";
   if (game.mode === "ashore") return game.night > 1 || game.dawn ? "dawn" : "title";
   // Once it's out there. Nothing has gone wrong yet when it's just the last boat's turn.
-  return game.boats.some((b) => b.ferry && !b.sunk) ? "ship" : "night";
+  return isFighting(game) || game.boats.some((b) => b.ferry && !b.sunk) ? "ship" : "night";
 }
 
 const apart = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.3);
 /** From 0 to 1: how close anything is to sinking a boat. */
 export function dangerOf(game) {
   if (game.mode !== "play" || game.dusk) return 0;
+  if (isFighting(game) && game.kaiju.part !== "waits") return isStanding(game.kaiju) ? 1 : 0.6;
   const boats = game.boats.filter(atSea);
   let much = singing(game) && boats.length ? 0.45 : 0;
   for (const boat of boats) {

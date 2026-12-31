@@ -5,7 +5,7 @@ build step: keep it that way unless the owner says otherwise.
 
 ## Rules
 
-- **What happens is decided in `src/sea.js`, `src/day.js`, `src/people.js`, `src/ice.js` and `src/island.js`**, which never draw or touch the page, so the tests can play whole nights and days. `src/view.js` only looks at
+- **What happens is decided in `src/sea.js`, `src/kaiju.js`, `src/day.js`, `src/people.js`, `src/ice.js` and `src/island.js`**, which never draw or touch the page, so the tests can play whole nights and days. `src/view.js` only looks at
   the game. `step` answers with what happened, and `src/main.js` says it, shows it and plays its sound.
 - **Anything random in the rules uses `game.random`**, never `Math.random`, so a test plays the same night every time.
 - **A change to how hard it is gets `npm run odds` before and after**, with both tables in what you tell the owner. The simulated player has perfect
@@ -18,11 +18,20 @@ build step: keep it that way unless the owner says otherwise.
   good lost boats: a wider light that could be seen from farther away drew in boats that nobody was leading.
 - **Special boats are upgrades the player sends out and leads with the light** (the owner's idea, 28 December 2026, over dynamite that only took rocks
   away, which left hardly any danger). A new kind goes in `SPECIALS` (`src/sea.js`) and `specials` (`src/pictures.js`). One button sends them
-  out, one at each press, and shows which is next. Those in `STAYS` are still there on later nights, so they only go when the light
-  comes on right at them (press and drag), and then they follow it until it goes off, around the rocks. They used to need the light right on them all the way, which
-  was too hard (the owner's point, 28 December 2026).
+  out, one at each press, and shows which is next.
+- **There's one way to move everything on the water: it follows the light** (the owner's choice, 31 December 2026: "they should basically just move like any of the other boats, they just shouldn't move on their own"). The player's own boats have the speed, the turning
+  and the sight of every other boat, and stay where they are without light. Tapping a boat and then a place was turned down the same day, because "multiple ways to control boats" would be confusing, and so was pressing right on one and dragging it, which is how the lightship and the decoy
+  went before. Those two (`STAYS`) are still there on later nights, so a light that's already leading somebody else past them doesn't take them along (`isBusy`, `src/sea.js`). When any light did, the lightship was off its place all night, and
+  hardly any runs got home with it on a phone. Only dynamite with powder kegs or a big blast, on the test page, is still dragged.
 - **The lightship is a harbor, not a place to wait.** Boats that only waited at it still had to be led in, several at once, and more were lost than
   without it. It doesn't work close to the dock, where it brought in one boat after the other.
+- **The lightship is out at sea by the time it's dark** (`anchorOut`, `src/sea.js`; the owner's idea, 31 December 2026: "a place that will be somewhat useful and you don't even have to move it"). It sails out in the evening. When it had to be led out like any other boat, it wasn't in place until
+  about night 4, and 26, 43 and 59% of runs got home with it (phone upright, sideways, computer), against 25, 43 and 62% without one. How far out it goes decides what it's worth: 26, 38 and 55% close to the dock, and 48, 71 and 78% as far out as it can be. Now it's in between, 27, 52 and 78%,
+  so it's worth about what it was (30, 63 and 71%), and leading it farther out is still worth something.
+- **The kaiju and the battleship are only on the test page** (`src/kaiju.js`; the owner's idea, 31 December 2026: "steer some kind of battleship around in a fight against a kaiju"). It would come on night 8, before the ship home, if the owner likes it. The light has to be on one or the other: on the
+  battleship to get it close enough and away from the tail, and on the kaiju for the guns to aim. For the simulated player, leading the ship away from the tail wins every fight in about a minute, and ignoring the tail wins 8, 0 and 0%. That's why one blow sinks the ship. No oil is used during the fight, or the light went
+  out before the second hit. The battleship finds its own way around rocks. Having to steer it around them is kept "in our back pockets" (the owner), for when the fight is too easy.
+- **The keeper's face, close up** (`src/closeup.js`; the owner's idea, 31 December 2026) is painted, and far more detailed than anything else. It's kept for a moment like the start of a boss fight. It cuts to it and back, a press skips it, and the game goes on without it when its pictures haven't come yet.
 - **A new danger gets a forecast** (the owner's pick, 28 December 2026): an entry in `DANGERS` (`src/forecasts.js`) with an icon, and what more and none of it
   means wherever `much` is asked in `sea.js`. Neither of two forecasts may always be the better pick, so compare more and none of it with the others'
   (`npm run odds -- forecasts`). In the fog the simulated person
@@ -100,7 +109,7 @@ build step: keep it that way unless the owner says otherwise.
   the cracked lens is repaired. There are two: the clear one, and the warning one, which boats flee from. As many runs have to get home with each, more or less (`npm run odds -- lenses`): on a phone upright, sideways and on a computer it's 18, 38 and 61% with the clear one,
   and 21, 33 and 53% with the warning one. One more boat a night made it far too good (61 to 97%).
 - **No lens with two lights** (the owner's choice, 30 December 2026: "the twin light is too crazy"). It was on the test page. As many runs got home as with the clear one, so it's how it plays that was wrong and not how hard it is. The cracked lens still throws two, because that's what's broken about it.
-- **What's said about the light has to be true with a warning lens too** (`PUSHED` and `sirenWords`, `src/nightwords.js`): "boats follow it" and "lead it" are wrong then. Say "get" or "bring", which are true for both, or give it words of its own there. The dynamite and rescue boats always follow the light, which is said when one goes out (`STILL_LED`), and so do the ones on the icy sea. Name those two: "your own boats" was taken for every boat but the pirates.
+- **What's said about the light has to be true with a warning lens too** (`PUSHED` and `sirenWords`, `src/nightwords.js`): "boats follow it" and "lead it" are wrong then. Say "get" or "bring", which are true for both, or give it words of its own there. The player's own boats always follow the light, which is said when one goes out (`STILL_LED`), and so do the ones on the icy sea. Name them: "your own boats" was taken for every boat but the pirates.
 - **The ruin has to look like one from far away** (`src/decay.js`; the owner's point, 30 December 2026: "even a little more dilapidated"). So its outline is broken, not only its paint: half the lamp's roof, bites out of the tower, a roof that sags. Each repair
   takes some of that away.
 - **Help that takes no time never takes a whole danger away** (the owner's point, 30 December 2026: "no pirates coming is HUGE"). With the pirate's help there were none all night, so picking "more pirates" got rid of the other danger and then of

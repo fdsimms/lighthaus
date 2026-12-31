@@ -28,7 +28,7 @@ Between two nights there's a day on the island, with time for three things befor
   you a part in the shed, the pirate gets pirates to let the first boat they catch go, the singer makes the sirens too quiet to be heard from far away, and the balloonist puts lanterns on two rocks.
 
 Some upgrades are boats of your own to send out and lead: one with dynamite, one that gets sailors out of the water, a decoy
-for pirates, and a lightship that two boats a night can wait at until morning. Every run starts without any upgrades, but each one adds new ones that the shed might make later.
+for pirates, and a lightship, which is out at sea every night, so that two boats can wait at it until morning. They follow your light like any other boat, and stay where they are without it. Every run starts without any upgrades, but each one adds new ones that the shed might make later.
 
 On nights 3, 5 and 7 one more boat comes. It has a green lamp, and an upgrade on it instead of supplies, which works as soon as it's in. So when you're low on supplies, you pick which boat to help first.
 
@@ -44,7 +44,7 @@ found, the people who live on the island, your longest run and how many times yo
 The keeper's log counts what you've done in every run, and has 23 feats to go for. Some of them are worth another coat for the keeper or another color for the lighthouse. None of them makes a
 night any easier.
 
-`test.html` is for trying things out: pick a night, how much of each danger there is, any upgrades and boats, and who lives on the island or is out there, and play that night, or the day before it. Nothing ends it early, or you can go on from there until your supplies run out, as in the game. Two upgrades are only there so far, to find out whether they make a night play another way: a giant lamp that eats oil, and boats that bring twice as much and are slow to turn. So are two parts for the dynamite boat. One gets you a powder keg from every pirate ship you wreck, and the other makes a blast so big that it
+`test.html` is for trying things out. "Start the fight" is a fight with a kaiju that wades to the lighthouse: lead a battleship to it with your light, and then hold the light on the kaiju, so the guns can hit it. For any other night, pick a night, how much of each danger there is, any upgrades and boats, and who lives on the island or is out there, and play that night, or the day before it. Nothing ends it early, or you can go on from there until your supplies run out, as in the game. Two upgrades are only there so far, to find out whether they make a night play another way: a giant lamp that eats oil, and boats that bring twice as much and are slow to turn. So are two parts for the dynamite boat. One gets you a powder keg from every pirate ship you wreck, and the other makes a blast so big that it
 takes everything around it along, but with fewer rocks more pirates come. "Start a dynamite run" gives you the boat and lets the shed offer both. It doesn't touch what's kept from the game.
 
 
@@ -94,6 +94,10 @@ npm run odds -- ruin       # what each broken thing does in the ruined lighthous
 | `src/people.js` | The people who move in: who there is, which night they can come, and how. What each of them does by day is in `day.js` |
 | `src/peoplewords.js` | What the game says about them, and what they say |
 | `src/upgrades.js` | The upgrades: what there is, what each is made of, what the shed can make today, what a run finds. What each one does is in `sea.js` |
+| `src/kaiju.js` | The rules of the fight with the kaiju, which is only on `test.html` so far |
+| `src/kaijuart.js` | Draws the kaiju, its tail, and the battleship's shells and aim |
+| `src/kaijuwords.js` | What the game says during the fight, and what it sounds like |
+| `src/closeup.js`, `src/face.js`, `face/` | The keeper's face, very close, for a moment before the fight. `face.js` lights the painted pictures in `face/` |
 | `src/veil.js` | The fog on every rock from night 2, and how the light cuts through all the fog there is |
 | `src/fog.js` | The fog that drifts in as well, from night 7 |
 | `src/forecasts.js` | The two forecasts before a night. What more or none of each danger means is in `sea.js` |

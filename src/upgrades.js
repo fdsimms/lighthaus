@@ -33,7 +33,7 @@ export const UPGRADES = {
   spare: { name: "Spare boat", does: "One more boat brings supplies every night.", needs: ["plank", "plank", "plank"], hidden: true },
   rescue: { name: "Rescue boat", does: "Once a night, lead it to sailors in the water and back.", needs: ["plank", "rope", "iron"], from: 2, hidden: true },
   decoy: { name: "Decoy boat", does: "Pirates chase it into rocks, or take it and leave. It stays out.", needs: ["plank", "plank", "rope"], from: 3, hidden: true },
-  lightship: { name: "Lightship", does: "Send it out, and it stays. Two boats a night can wait at it.", needs: ["plank", "plank", "glass"], from: 2, hidden: true },
+  lightship: { name: "Lightship", does: "Every night it's out at sea. Two boats can wait at it until morning.", needs: ["plank", "plank", "glass"], from: 2, hidden: true },
   giant: { name: "Giant lamp", does: "Twice as wide, and it shows boats the rocks. It uses 3 times the oil.", trial: true },
   heavy: { name: "Full holds", does: "Boats bring 8 supplies instead of 4, but they're slow to turn.", trial: true },
   blast: { name: "Big blast", does: "It reaches twice as far, and the rocks stay gone. That brings pirates.", needs: ["iron", "glass"], from: 3, trial: true, with: "dynamite" },

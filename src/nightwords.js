@@ -33,11 +33,13 @@ export const PUSHED = {
 };
 /** The fog on the rocks (veil.js), when it comes in on the first night there is any. */
 export const VEILED = "Fog is covering the rocks.\nShine your light on it to see them.";
-/** The two that go where the light is, also with a warning lens, because they have to get to an exact spot. It's said when one goes out, and not on the panel with the
+/** They go where the light is, also with a warning lens, because they have to get to an exact spot. It's said when one goes out, and not on the panel with the
  * lenses: "your own boats" there was taken for every boat but the pirates (the owner, 30 December 2026). */
 export const STILL_LED = {
   dynamite: "Your dynamite boat is out. This one follows your light. Lead it into a rock, a sea monster or pirates.",
   rescue: "Your rescue boat is out. This one follows your light. Lead it to sailors in the water, then to the dock.",
+  decoy: "Your decoy is out. This one follows your light. Lead it away from the dock, and pirates will chase it.",
+  lightship: "Your lightship is out. This one follows your light. Lead it to where two boats can wait until morning.",
 };
 /** The same dangers in the log, for somebody who has met them. */
 export const ABOUT = {
@@ -58,9 +60,11 @@ export const TOOL_WORDS = {
 export const OWN_BOATS = {
   dynamite: "Your dynamite boat is out. Lead it into a rock, a sea monster or pirates.",
   rescue: "Your rescue boat is out. Lead it to sailors in the water, then to the dock.",
-  decoy: "Your decoy is out. Press on it and drag it away from the dock. Pirates will chase it.",
-  lightship: "Your lightship is out. Press on it and drag it to where two boats can wait until morning.",
+  decoy: "Your decoy is out. Lead it away from the dock, and pirates will chase it.",
+  lightship: "Your lightship is out. Lead it to where two boats can wait until morning.",
 };
+/** On the first evening that it sails out by itself. */
+export const LIGHTSHIP_OUT = "Two boats can wait at your lightship until morning.\nYour light can move it, too.";
 /** The same for dynamite that has to be dragged (`isDragged`, sea.js), and what a powder keg is for, the first time there's one. */
 export const DYNAMITE = {
   out: "Your dynamite boat is out. Press on it and drag it into a rock, a sea monster or pirates.",

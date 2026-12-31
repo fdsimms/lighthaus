@@ -1,5 +1,6 @@
 // Supplies: what ends a run. Losing boats doesn't, and running out of what they bring does (the owner's idea and choice, 28 December 2026, over three
 // lost boats). On the icy sea `game.supplies` is null, and three lost boats still end it. Like sea.js, this never draws or touches the page.
+import { isBeaten } from "./kaiju.js";
 import { EXTRA, isBroken, LEAK } from "./ruin.js";
 import { has } from "./upgrades.js";
 
@@ -50,7 +51,7 @@ export function mostYet(game) {
 const canLeave = ({ shipAt, due, boats }) => !!shipAt && (due.includes(shipAt) || boats.some((b) => b.ferry && !b.sunk));
 
 /** Whether the run can't go on from here: too many boats are lost, or there can't be enough supplies for the night anymore. */
-export const isLost = (game) => !game.endless && (counted(game) ? mostYet(game) < needs(game) && !canLeave(game) : game.lost >= MOST_LOST);
+export const isLost = (game) => isBeaten(game) || (!game.endless && (counted(game) ? mostYet(game) < needs(game) && !canLeave(game) : game.lost >= MOST_LOST));
 
 /** Whether there's enough to stay for another night. Only a morning with a ship in can have too little. */
 export const canStay = (game) => !counted(game) || game.supplies >= 0;
