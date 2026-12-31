@@ -1,5 +1,5 @@
 // The intros of the people who can move in (people.js, meet.js). They look odd, and they're all nice.
-import { along, bobs, bubbles, dot, drips, float, layers, shine, sings } from "./meetart.js";
+import { along, bobs, bubbles, dot, drips, float, layers, shine, sings, steam } from "./meetart.js";
 import { meetSounds as sounds } from "./meetsounds.js";
 import { calm } from "./settings.js";
 import { twinkle } from "./shipintro.js";
@@ -7,16 +7,6 @@ import { twinkle } from "./shipintro.js";
 /** Where the strips go: the singer's face while she sings (twice), the crab in the cook's soup with its claws up, and the rest of the carpenter's faces. */
 const HIGHS = { x: 164, y: 108, wide: 182, tall: 232 }, CRAB = { x: 237, y: 196 }, GRINS = { x: 167, y: 124, wide: 205, tall: 191 };
 
-/** Steam or smoke, from `x` and `y`. */
-function steam(stage, at, x, y, { count = 5, high = 44, side = -26, big = 7, color = "#c8d0e4" } = {}) {
-  if (calm.matches) return;
-  for (let i = 0; i < count; i++) {
-    const age = (stage.since * 0.7 + i / count) % 1, r = 2 + Math.round(age * big), wide = (row) => Math.round(Math.sqrt(r * r - row * row));
-    stage.g.globalAlpha = 0.45 * (1 - age);
-    for (let row = -r; row <= r; row++) stage.dot(at, color, x + age * side + Math.sin(age * 9 + i) * 3 - wide(row), y - age * high + row, wide(row) * 2 + 1);
-    stage.g.globalAlpha = 1;
-  }
-}
 /** A nail that falls from `x` and `y`, turning. */
 function nail(stage, at, x, y, age, nth) {
   if (age < 0 || calm.matches) return;

@@ -3,13 +3,15 @@ import { COOKED } from "./day.js";
 import { COOKS_DINNER, inOil } from "./oilwords.js";
 import { isFighting } from "./kaiju.js";
 import { isWarning } from "./lens.js";
-import { LANTERNS, singing } from "./sea.js";
-import { has } from "./upgrades.js";
+import { isDragged, LANTERNS, singing } from "./sea.js";
+import { has, UPGRADES } from "./upgrades.js";
 
 /** All of it is on the screen, not only its bow. */
 const isThere = ({ place }, { x, y }) => x > 13 && x < place.W - 13 && y > place.horizon + 7;
 /** Somebody who can move in: on a boat of their own, or holding on to something. */
 const comes = (who, own) => (game) => (own ? !singing(game) && out(game, game.boats.filter((b) => b.who === who)) : out(game, game.drift.filter((one) => one.who === who)));
+/** One of the player's own, once it's out. Powder kegs aren't boats. */
+const own = (kind) => (game) => !game.dusk && out(game, game.specials.filter((s) => s.kind === kind && !s.keg && !s.takenBy));
 const out = (game, list) => list.find((one) => !one.sunk && !one.docked && isThere(game, one));
 
 /** Where somebody like that is right now, in the order that they'd be shown in. Boats wait until the sirens are done, because what their cards say isn't true before that. A sea monster is shown while there are only bubbles, because that's when there's something to do about it. */
@@ -20,6 +22,10 @@ const WHERE = {
   pirates: (game) => out(game, game.pirates),
   sirens: (game) => singing(game) && game.sirens.rock,
   cook: comes("cook", true), carpenter: comes("carpenter"), pirate: comes("pirate"), balloonist: comes("balloonist"), singer: comes("singer", true),
+  load: (game) => !singing(game) && out(game, game.boats.filter((b) => b.load)),
+  // As soon as it's more than a speck on the horizon.
+  ferry: (game) => !singing(game) && out(game, game.boats.filter((b) => b.ferry && b.y > game.place.horizon + 13)),
+  dynamite: own("dynamite"), rescue: own("rescue"), decoy: own("decoy"), lightship: own("lightship"),
 };
 /** The first one that isn't in `met` yet, and where. Nobody gets in the way of the fight with the kaiju. */
 export function whoIsNew(game, met) {
@@ -31,9 +37,9 @@ export function whoIsNew(game, met) {
   return null;
 }
 /** Whether whoever got an intro is still out there, for the name over them. */
-export const isStillOut = (game, one) => !one.sunk && !one.docked && (game.sirens?.rock === one || [game.boats, game.pirates, game.monsters, game.drift].some((list) => list.includes(one)));
+export const isStillOut = (game, one) => !one.sunk && !one.docked && (game.sirens?.rock === one || [game.boats, game.specials, game.pirates, game.monsters, game.drift].some((list) => list.includes(one)));
 /** What an evening doesn't have to explain when there are intros (`NEW`, nightwords.js). */
-export const EXPLAINED = ["boats", "monsters", "pirates", "fish", "sirens"];
+export const EXPLAINED = ["boats", "monsters", "pirates", "fish", "sirens", "lightship"];
 
 /** With a warning lens they flee from the light. Without a game it's the lens that everybody starts with. */
 const CARDS = {
@@ -47,10 +53,19 @@ const CARDS = {
   pirate: () => ({ name: "Retired pirate", says: ["She's done with it all.", "Get a boat to her, and she'll live on your island.", "By day she can have a word with the others, and then the first boat they catch gets away."] }),
   balloonist: () => ({ name: "Balloonist", says: ["His balloon came down in the sea.", "Get a boat to him, and he'll live on your island.", `By day he can put up lanterns, and then boats steer around the ${LANTERNS} farthest rocks.`] }),
   singer: () => ({ name: "Singer", says: ["She sings very loud and very badly, and she thinks it's lovely.", "Bring her boat in, and she'll live on your island.", "By day you can ask her to sing from the rocks, and she drowns the sirens out.", "Then only boats close to the sirens hear them."] }),
+  // What's on it isn't the same every time.
+  load: (pushes, wax, boat) => ({ name: "Upgrade boat", says: [`The boat with the green lamp has an upgrade${boat ? `: ${UPGRADES[boat.load].name}` : ""}.`, `${pushes ? "Push" : "Lead"} it to the dock, and it's yours for the rest of the run.`, "It has no supplies, so think about which boat to bring in first."] }),
+  ferry: (pushes) => ({ name: "Your ship home", says: ["The ship that you've been waiting for.", `${pushes ? "Push" : "Lead"} it to the dock like any other boat.`, "Once it's in, you can sail home in the morning."] }),
+  // These follow the light with any lens.
+  dynamite: (pushes, wax, boat, dragged) => ({ name: "Dynamite boat", says: [dragged ? "Press on it and drag it." : "It follows your light.", `${dragged ? "Get" : "Lead"} it into a rock, a sea monster or pirates, and it blows them up.`, "Keep your other boats away from it.", "You can send one out every night."] }),
+  rescue: () => ({ name: "Rescue boat", says: ["It follows your light.", "Lead it to sailors in the water, and then back to the dock.", "You can send it out every night."] }),
+  decoy: () => ({ name: "Decoy boat", says: ["Pirates think it's full of gold, and they chase it instead of your boats.", "Lead it away from the dock with your light, and leave it behind some rocks.", "If they catch it, they take it and go home."] }),
+  lightship: () => ({ name: "Lightship", says: ["Every night it's out at sea, all by itself.", "Two boats can wait at it. They come in when it's morning.", "Your light can move it, too."] }),
 };
 export const MEETS = Object.keys(CARDS);
-export function cardOf(who, game = null) {
-  const card = CARDS[who](!!game && isWarning(game), !!game && has(game, "wax"));
+/** `at` is the one that it's about, when there is one. */
+export function cardOf(who, game = null, at = null) {
+  const card = CARDS[who](!!game && isWarning(game), !!game && has(game, "wax"), at, !!game && isDragged(game, { kind: who }));
   if (!game?.oily) return card;
   return { ...card, says: who === "cook" ? [...card.says.slice(0, -1), COOKS_DINNER] : card.says.map(inOil) };
 }
