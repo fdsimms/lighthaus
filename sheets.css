@@ -682,6 +682,16 @@
   shape-rendering: crispEdges;
   filter: drop-shadow(2px 0 0 var(--night)) drop-shadow(-2px 0 0 var(--night)) drop-shadow(0 2px 0 var(--night)) drop-shadow(0 -2px 0 var(--night));
 }
+/* With five of them, the first one was cut off by the edge of a phone 320 wide. */
+@media (max-width: 480px) and (orientation: portrait) {
+  #nightcard span {
+    gap: 7px;
+  }
+  #nightcard svg {
+    width: 28px;
+    height: 28px;
+  }
+}
 @keyframes nightfall {
   0% {
     opacity: 0;

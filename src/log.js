@@ -3,7 +3,7 @@
 import { FEATS, giverOf } from "./feats.js";
 import { drifts } from "./fog.js";
 import { DANGERS, isOn } from "./forecasts.js";
-import { MEETS } from "./meetwords.js";
+import { FOES, MEETS } from "./meetwords.js";
 import { FIRST_PAINT, PAINTS } from "./paint.js";
 import { HATS, hasPattern, isPattern } from "./keepsakes.js";
 import { COAT_NAMES, FEAT_COATS } from "./coats.js";
@@ -18,7 +18,7 @@ export function cleanLog(was) {
   if (!was || typeof was !== "object") return log;
   log.runs = count(was.runs);
   for (const what of Object.keys(NONE())) log[what] = count(was[what]), log.run[what] = count(was.run?.[what]);
-  Object.assign(log, { feats: ids(was.feats, FEATS), met: ids(was.met, DANGERS), introduced: [...new Set(Array.isArray(was.introduced) ? was.introduced : [])].filter((who) => MEETS.includes(who)), welcomed: !!was.welcomed });
+  Object.assign(log, { feats: ids(was.feats, FEATS), met: ids(was.met, DANGERS), introduced: [...new Set(Array.isArray(was.introduced) ? was.introduced : [])].filter((who) => [...MEETS, ...FOES].includes(who)), welcomed: !!was.welcomed });
   Object.assign(log.tonight, { used: count(was.tonight?.used), pirates: count(was.tonight?.pirates), fog: !!was.tonight?.fog });
   if (Object.hasOwn(PAINTS, was.paint)) log.paint = was.paint;
   if (COAT_NAMES.includes(was.coat)) log.coat = was.coat;

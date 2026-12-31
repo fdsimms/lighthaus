@@ -5,6 +5,7 @@
 // With a warning lens it's the other way around: they're after the boats in the dark, and flee from a light that's right on them.
 // Like sea.js, which calls this at every step, it never draws or touches the page.
 import { isEaten } from "./cachalot.js";
+import { isAlone } from "./kaiju.js";
 import { isWarning } from "./lens.js";
 import { atSea, lights, seenFrom } from "./sea.js";
 
@@ -113,7 +114,7 @@ function sendPack(game, many) {
 export function movePacks(game, dt, happened, sink) {
   const { clock } = game;
   // With no place far enough from every boat, they wait for one.
-  game.duePacks = game.duePacks.filter(({ at, many }) => at > game.clock || !(sendPack(game, many) && happened.push({ what: "squid" })));
+  game.duePacks = game.duePacks.filter(({ at, many }) => isAlone(game) || at > game.clock || !(sendPack(game, many) && happened.push({ what: "squid" })));
   for (const pack of game.packs) movePack(game, pack, dt, happened);
   game.packs = game.packs.filter((pack) => pack.gone < DOWN);
   for (const boat of boatsOf(game)) {

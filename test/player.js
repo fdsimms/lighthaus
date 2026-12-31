@@ -2,7 +2,7 @@
 import { placeFor } from "../src/place.js";
 import { atSea, blastOf, DOCK_LAMP, eatersAt, isDragged, isHidden, landing, lights, newGame, nextSpecial, onRocks, reachOf, seenFrom, startNight, STAYS, step, useTool } from "../src/sea.js";
 import { goHome, shipIsIn, stay } from "../src/home.js";
-import { GUNS, mouthOf } from "../src/kaiju.js";
+import { GUNS, isFighting, mouthOf } from "../src/kaiju.js";
 import { iceAt, THIN } from "../src/ice.js";
 import { inFog } from "../src/fog.js";
 import { hasVeils } from "../src/veil.js";
@@ -66,6 +66,7 @@ function remember(game, forgets, last, blind) {
  * It `spreads` boats out, or it `gathers` them into a bunch and leads that like one boat. `tools` is whether it uses what's on the buttons.
  */
 export function leads(game, how) {
+  if (isFighting(game)) return fights(game);
   const own = game.specials.find((s) => s.led);
   decide(game, how);
   if (game.shining && isBroken(game, "lens") && how?.minds !== false) eitherLight(game);
@@ -178,6 +179,7 @@ function steerTo(game, boat, to, how = {}) {
 export function person({ forgets = 0.2, blind = false, ...how } = {}) {
   let next = 0, last = 0, seen = new Map();
   return (game) => {
+    if (isFighting(game)) return fights(game);
     if (game.clock < last) next = 0;
     last = game.clock;
     if (game.clock < next) return;
@@ -201,6 +203,11 @@ export function fighter({ flees = true, slow = 0.4, pie = true } = {}) {
     last = game.clock;
     if (game.clock < next) return;
     next = game.clock + slow + game.random() * slow;
+    fight(game);
+    // With a cracked lens the ship would go to the wrong one of the two lights.
+    if (isFighting(game) && game.shining && isBroken(game, "lens")) shipsLight(game);
+  };
+  function fight(game) {
     const { kaiju: k, place, aim } = game, ship = game.specials.find((s) => s.kind === "battleship" && !s.sunk && !s.comes), reach = reachOf({ big: true });
     const to = (x, y) => (Object.assign(aim, { x: x + (game.random() - 0.5) * 8, y: y + (game.random() - 0.5) * 6 }), (game.shining = true));
     if (!ship || !["wades", "swells", "rises"].includes(k.part)) return void (game.boats.some(atSea) ? leads(game) : (game.shining = false));
@@ -215,7 +222,20 @@ export function fighter({ flees = true, slow = 0.4, pie = true } = {}) {
     }
     if (apart > GUNS * 0.75) return void to(ship.x + ((k.x - ship.x) / apart) * 16, ship.y + ((k.y - ship.y) / apart) * 16);
     game.boats.some(atSea) ? leads(game) : (game.shining = false);
-  };
+  }
+}
+/** Everybody fights the same way, whoever they are for the rest of the night. */
+const fighters = new WeakMap();
+function fights(game) {
+  if (!fighters.has(game)) fighters.set(game, fighter());
+  fighters.get(game)(game);
+}
+/** The other of its two lights lies off to the side, so the ship can be closer to that one. Then it leads with that one instead. */
+function shipsLight(game) {
+  const { aim } = game, ship = game.specials.find((s) => s.kind === "battleship" && !s.sunk && !s.comes), at = { ...aim };
+  if (!ship) return;
+  const [one, two] = lights(game), far = (to) => Math.hypot((ship.x - to.x) / 1.6, ship.y - to.y);
+  if (two && far(two) < far(one)) Object.assign(aim, { x: at.x + one.x - two.x, y: at.y + one.y - two.y });
 }
 
 /** The bell when a boat that isn't in the light is about to hit something, the rope when the closest one is, the oil when it helps. */
@@ -397,8 +417,8 @@ function wreckPirates(game) {
 }
 
 /** Plays one night to its end. `play` is called before every step, and `watch` with what happened in it. */
-export function playNight({ night, size, seed, has: held = {}, broken = [], lens = "clear", veiled = true, tonight = null, dinner = null, play = () => {}, watch = () => {} }) {
-  const game = newGame(placeFor(...size), seeded(seed), { broken, lens, veiled, oily: !!dinner });
+export function playNight({ night, size, seed, has: held = {}, broken = [], lens = "clear", veiled = true, fights = false, tonight = null, dinner = null, play = () => {}, watch = () => {} }) {
+  const game = newGame(placeFor(...size), seeded(seed), { broken, lens, veiled, fights, oily: !!dinner });
   // So that every night is played to its end.
   Object.assign(game, { night, endless: true, has: { ...held }, tonight });
   if (dinner && dinner !== "nothing") serve(game, dinner);
@@ -487,8 +507,8 @@ export const PICKS = {
 };
 
 /** Plays a whole run, spending its days as `day` says, and answers which night it ended on. `found` are the upgrades earlier runs added, and `people` who moved in during them. */
-export function playRun({ size, seed, found = [], day = undefined, forecast = PICKS.needed, people = [], has: held = {}, broken = [], lens = "clear", veiled = true, hauls = true, prizes = true, oily = false, cooks = "best", play = person(), longest = 30, sails = false, watch = () => {} }) {
-  const game = newGame(placeFor(...size), seeded(seed), { found, people, broken, lens, veiled, hauls, prizes, oily });
+export function playRun({ size, seed, found = [], day = undefined, forecast = PICKS.needed, people = [], has: held = {}, broken = [], lens = "clear", veiled = true, hauls = true, prizes = true, fights = true, oily = false, cooks = "best", play = person(), longest = 30, sails = false, watch = () => {} }) {
+  const game = newGame(placeFor(...size), seeded(seed), { found, people, broken, lens, veiled, hauls, prizes, fights, oily });
   Object.assign(game.has, held);
   while (game.mode !== "over" && game.night < longest) {
     if (shipIsIn(game)) {

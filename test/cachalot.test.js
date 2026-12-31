@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { headOf, isAwake, isEaten, moveCachalot, SMELLS, SURFACES, WHALE_ROOM } from "../src/cachalot.js";
 import { placeFor } from "../src/place.js";
-import { atSea, moveTo, newGame, onRocks, startNight, step } from "../src/sea.js";
-import { DEEP, heldBy, isUpThere, PACK, SHALLOWS } from "../src/squid.js";
+import { atSea, goesOn, moveTo, newGame, onRocks, startNight, step } from "../src/sea.js";
+import { DEEP, heldBy, isUpThere, movePacks, PACK, SHALLOWS } from "../src/squid.js";
 import { setUp, usual, WHALE_NIGHT } from "../src/trying.js";
 import { leads, person, playRun, seeded, shareLost, WINDOWS } from "./player.js";
 
@@ -65,6 +65,14 @@ test("she doesn't come up anymore once the night is over", () => {
     moveCachalot(g, AT, []);
     assert.equal(!!g.cachalot, !ending);
   }
+});
+test("when the kaiju comes first, she and the squid wait until it's beaten", () => {
+  const g = night("computer", 2, { kaiju: 1 }), due = g.duePacks.map(({ at }) => at);
+  g.clock = 40;
+  for (let i = 0; i < 30; i++) moveCachalot(g, AT, []), movePacks(g, AT, [], () => {});
+  assert.ok(!g.cachalot && !g.packs.length && g.duePacks.length);
+  goesOn(g);
+  assert.deepEqual(g.duePacks, due.map((at) => ({ at: at + 40, many: PACK })));
 });
 test("she's nowhere in a normal run", () => {
   assert.equal(usual(9).whale, 0);

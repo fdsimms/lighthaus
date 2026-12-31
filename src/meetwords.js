@@ -3,7 +3,7 @@ import { isAwake } from "./cachalot.js";
 import { COOKED } from "./day.js";
 import { isOn, much } from "./forecasts.js";
 import { COOKS_DINNER, inOil } from "./oilwords.js";
-import { isFighting } from "./kaiju.js";
+import { isAlone } from "./kaiju.js";
 import { isWarning } from "./lens.js";
 import { isDragged, LANTERNS, singing } from "./sea.js";
 import { has, UPGRADES } from "./upgrades.js";
@@ -37,7 +37,8 @@ const WHERE = {
 const HURRY = ["monster", "squid", "pirates", "sirens"];
 /** The first one that isn't in `met` yet, and where. Nobody gets in the way of the fight with the kaiju. */
 export function whoIsNew(game, met) {
-  if (game.mode !== "play" || isFighting(game)) return null;
+  // Not in a fight, or right over the end of one either.
+  if (game.mode !== "play" || isAlone(game) || (game.kaiju && game.clock - game.restFrom < REST)) return null;
   const busy = game.boats.some((b) => b.warn && !b.sunk && !b.docked);
   for (const [who, where] of Object.entries(WHERE)) {
     const at = !met.has(who) && !(busy && !HURRY.includes(who)) && where(game);
@@ -55,6 +56,10 @@ const COMES = {
   load: (game) => !!game.load, ferry: (game) => !!game.shipAt,
   ...Object.fromEntries(["dynamite", "rescue", "decoy", "lightship"].map((kind) => [kind, (game) => has(game, kind)])),
 };
+/** These two have scenes of their own in the fight (kaijuwords.js), and those come up once, too. */
+export const FOES = ["kaiju", "ship"];
+/** For how many seconds nobody gets one after the kaiju is beaten. */
+const REST = 5;
 /** Everybody who may, so that only their pictures are loaded. */
 export const whoComes = (game) => MEETS.filter((who) => COMES[who]?.(game) ?? game.dueGuests.some((one) => one.who === who));
 /** What an evening leaves to an intro when there's one tonight (`NEW`, nightwords.js), and whose. */

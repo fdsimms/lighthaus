@@ -8,7 +8,7 @@ import { person, playNight, seeded, shareLost, WINDOWS } from "./player.js";
 // Only the fog that drifts in. What lies on the rocks every night is in veil.test.js.
 const THICK = { more: "fog", none: "wind" };
 function start({ size = WINDOWS.computer, night = 8, seed = 1, tonight = null, eased = {} } = {}) {
-  const game = Object.assign(newGame(placeFor(...size), seeded(seed), { veiled: false }), { night, tonight, eased, endless: true });
+  const game = Object.assign(newGame(placeFor(...size), seeded(seed), { veiled: false, fights: false }), { night, tonight, eased, endless: true });
   startNight(game);
   return game;
 }

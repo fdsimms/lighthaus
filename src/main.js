@@ -26,9 +26,9 @@ import { canPick, isWarning, LENSES } from "./lens.js";
 import { HITS, hurry, isComing, isFighting } from "./kaiju.js";
 import { makeMeets } from "./meet.js";
 import { makeNameTag } from "./nametag.js";
-import { EXPLAINS } from "./meetwords.js";
+import { EXPLAINS, FOES } from "./meetwords.js";
 import { makeWay } from "./kaijuway.js";
-import { KAIJU_NIGHT, kaijuTell, scenesIn } from "./kaijuwords.js";
+import { AFTER_IT, kaijuNight, kaijuTell, scenesIn } from "./kaijuwords.js";
 import { showLenses } from "./lenspage.js";
 import { openLetter, openLog } from "./logpage.js";
 import { isFirst, opening } from "./opening.js";
@@ -190,7 +190,7 @@ function showTop() {
     $(`use-${id}`).hidden = !game.eased[id];
     $(`use-${id}`).setAttribute("aria-pressed", game.holds?.what === id);
   }
-  $("oil").hidden = game.oily && !game.kaiju;
+  $("oil").hidden = game.oily && !isFighting(game);
   showBoat();
   showStock();
   for (const tool of TOOLS) $(`use-${tool}`).disabled = !game.tools[tool] || game.mode !== "play";
@@ -280,6 +280,8 @@ function showOil() {
   // The last bit isn't rounded down to none, or it wouldn't be drawn again when it really runs out.
   const foe = isFighting(game) && !isComing(game), full = foe ? 100 * (1 - game.kaiju.hits / HITS) : Math.ceil(game.oil);
   if (`${foe} ${full}` === shown) return;
+  // When supplies are oil, that's all there is to show here.
+  $("oil").hidden = game.oily && !foe;
   shown = `${foe} ${full}`;
   $("oilbar").style.width = `${full}%`;
   $("oil").classList.toggle("none", !foe && game.oil <= 0);
@@ -528,21 +530,22 @@ const tell = {
     won = true;
     film(farewell(), () => finish("You sailed home", [`You kept the light for ${many(nights, "night")}.`, ...(game.homes > 1 ? [`You've sailed home ${game.homes} times.`] : ["Somebody else has the light now."])], found));
   },
-  over({ longest, found }) {
+  over({ longest, found }, why = counted(game) ? ["You ran out of supplies.", `Night ${game.night} needed ${needs(game)}, and you had ${game.supplies}.`] : ["You lost three boats."]) {
     keep();
     sounds.over();
-    finish("Game over", counted(game) ? ["You ran out of supplies.", `Night ${game.night} needed ${needs(game)}, and you had ${game.supplies}.`] : ["You lost three boats."], found, { nights: game.night, longest: longest && !testing, word: "You got to night" });
+    finish("Game over", why, found, { nights: game.night, longest: longest && !testing, word: "You got to night" });
   },
 };
 if (icy) Object.assign(tell, iceTell({ game, say, sounds, view, feel, keep, finish }));
 // Whoever turns up for the first time gets an intro. In the game that's once, ever, and on the test page once until it's opened again, on nights when it's asked for.
 let introduces = !testing;
 const meets = icy ? null : makeMeets(closeUp, nameTag, (one) => view.draw(one, null), { wanted: () => introduces, ...(logs ? { met: () => log.introduced, keep: () => saves.keepLog(log), most: 3 } : {}) });
+const first = (id) => !told.includes(id) && told.push(id) > 0;
+/** Who has had their intro: ever, or on the test page since a night was picked there. */
+const introduced = () => (logs ? log.introduced : told);
+if (!icy) Object.assign(tell, kaijuTell({ game, say, sounds, view, feel, finish, closeUp, nameTag, tell: { ...tell }, first, met: introduced, meet: (who) => (introduced().push(who), logs && saves.keepLog(log)) }));
 // Only on the test page so far.
-if (testing) {
-  const first = (id) => !told.includes(id) && told.push(id) > 0;
-  Object.assign(tell, squidTell({ game, say, sounds, view, feel, first }), kaijuTell({ game, say, sounds, view, feel, finish, closeUp, nameTag, tell: { ...tell }, first }));
-}
+if (testing) Object.assign(tell, squidTell({ game, say, sounds, view, feel, first }));
 
 // ===== Starting and stopping =====
 let waits = 0;
@@ -768,10 +771,10 @@ function goDark(dusk) {
   const { night, tonight } = game, wrong = brokenTonight(game, told);
   // Somebody's very first night starts with what to do. After that, these lines come instead of it.
   if (wrong && !hinted && !told.includes("boats")) told.push("boats");
-  if (game.kaiju) closeUp.prepare(...scenesIn(game));
+  if (game.kaiju) closeUp.prepare(...FOES.filter((who) => !introduced().includes(who)).map((who) => scenesIn(game)[who]));
   if (!icy && game.shipAt) closeUp.prepare(farewell(1));
-  if (game.kaiju && told.includes("face")) hurry(game.kaiju);
-  say((isFighting(game) ? KAIJU_NIGHT : null) ?? whatsLit(hinted ? null : wrong) ?? whatsTried() ?? (oneNight() ? "Guide the boats in." : tonight?.set && night > 1 ? `Tonight uses ${needs(game)} supplies.\nA boat that gets in brings ${perBoat(game)}.` : icy ? ICE_TONIGHT[night - 1] : night === LAST_NIGHT ? "The last boat tonight is your ship home. Get it to the dock." : whatsNew() ?? lightshipOut() ?? "Guide the boats in."));
+  if (game.kaiju && introduced().includes("kaiju")) hurry(game.kaiju);
+  say((game.kaiju ? kaijuNight(game, introduced().includes("kaiju")) : null) ?? whatsLit(hinted ? null : wrong) ?? whatsTried() ?? (oneNight() ? "Guide the boats in." : tonight?.set && night > 1 ? `Tonight uses ${needs(game)} supplies.\nA boat that gets in brings ${perBoat(game)}.` : icy ? ICE_TONIGHT[night - 1] : night === LAST_NIGHT ? "The last boat tonight is your ship home. Get it to the dock." : whatsNew() ?? lightshipOut() ?? "Guide the boats in."));
   if (dusk) feel.nightCard(`Night ${night}`, icy ? [] : Object.keys(DANGERS).filter((id) => isOn(game, id) && much(game, id) > 0).map((id) => DANGER_ICONS[id]), game);
   showTop();
   sea.focus({ preventScroll: true });
@@ -831,6 +834,7 @@ function use(tool) {
   if (game.mode !== "play" || game.dusk || !game.tools[tool]) return;
   const words = TOOL_WORDS[tool], own = tool === "boat" && nextSpecial(game);
   if (THROWS[tool]) return hold(tool);
+  if (own && isFighting(game)) return say(AFTER_IT);
   if (!useTool(game, tool)) return say(words.couldnt);
   jot({ what: "used" });
   sounds[{ bell: "toll", boat: "rope" }[tool] ?? tool]();
@@ -1069,7 +1073,7 @@ function start(was) {
     const films = { opening: () => opening, goodbye: (keepsakes) => goodbye({ coat: "yellow", next: "teal", keepsakes }) };
     setup = tryPage($("setup"), (choice, again) => {
       introduces = choice.intros;
-      told = [...(introduces ? Object.keys(EXPLAINS) : []), ...(again ? ["face", "ship"] : [])];
+      told = [...(introduces ? Object.keys(EXPLAINS) : []), ...(again ? FOES : [])];
       setUp(game, choice);
       fitView();
       game.day ? openDay() : shipIsIn(game) ? toShip() : goDark(0);

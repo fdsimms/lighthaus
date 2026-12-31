@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { placeFor } from "../src/place.js";
+import { LAST_NIGHT } from "../src/home.js";
 import { APART, AT as WHERE, BOATS_THEN, DIVES, FLIES, goalOf, GUNS, HITS, hurry, inRange, isComing, isFighting, isLitUp, isOnIt, isStanding, isStraight, LOCKED, mouthOf, SIZE, showsOf, SLAMS, TAKES, wayLeft } from "../src/kaiju.js";
 import { atSea, lights, moveTo, newGame, onRocks, reachOf, startNight, step, useTool } from "../src/sea.js";
-import { setUp, usual } from "../src/trying.js";
+import { ALL_BROKEN } from "../src/ruin.js";
+import { FIGHT, setUp, usual } from "../src/trying.js";
+import { TRIALS, UPGRADES } from "../src/upgrades.js";
 import { dangerOf, sceneOf } from "../src/mood.js";
 import { barLength, barOf } from "../src/tunes.js";
 import { fighter, seeded, WINDOWS } from "./player.js";
@@ -11,7 +14,7 @@ import { fighter, seeded, WINDOWS } from "./player.js";
 const AT = 1 / 30, NONE = Object.fromEntries(Object.keys(usual(1)).map((id) => [id, 0]));
 function fight(size, seed, dangers = {}) {
   const g = newGame(placeFor(...WINDOWS[size]), seeded(seed));
-  setUp(g, { night: 8, dangers: { ...NONE, kaiju: 1, ...dangers } });
+  setUp(g, { ...FIGHT, dangers: { ...NONE, kaiju: 1, ...dangers } });
   startNight(g);
   return g;
 }
@@ -324,7 +327,7 @@ test("without the light the battleship sails on by itself: it never stops, and k
   for (const size of Object.keys(WINDOWS)) for (let seed = 1; seed <= 8; seed++) {
     const g = fight(size, seed, { rocks: 2 }), { kaiju: k } = g;
     let [was, since, all, stuck] = [null, 0, 0, 0];
-    while (g.mode === "play" && g.clock < 80) {
+    while (isFighting(g) && g.clock < 80) {
       k.next = 99;
       step(g, AT);
       const ship = g.specials.find((s) => !s.comes);
@@ -370,13 +373,96 @@ test("the night isn't over while it's still out there, and everything of it move
   assert.ok(reachOf({ big: true }).x > 0);
 });
 
-test("there's none on any night of a run", () => {
-  for (const night of [1, 8, 12]) {
-    const g = newGame(placeFor(...WINDOWS.computer), seeded(4));
-    g.night = night;
-    startNight(g);
-    assert.equal(g.kaiju, null);
-    assert.equal(usual(night).kaiju, 0);
+/** Night 8 of a run, or another one, as it is in the game. */
+function runNight(size, seed, { night = LAST_NIGHT, people = [], ...more } = {}) {
+  const g = newGame(placeFor(...WINDOWS[size]), seeded(seed), { people, ...more });
+  Object.assign(g, { night, supplies: 40 });
+  startNight(g);
+  return g;
+}
+
+test("it comes on the night of the ship home, once in every run, and on no other night", () => {
+  for (const night of [1, 7, 8, 9, 12]) {
+    assert.equal(!!runNight("computer", 4, { night }).kaiju, night === 8, `night ${night}`);
+  }
+  assert.equal(runNight("computer", 4, { icy: true }).kaiju, null);
+});
+
+test("nobody and nothing else is out there during the fight, and the whole night comes after it, with the ship home last", () => {
+  for (const size of Object.keys(WINDOWS)) for (let seed = 1; seed <= 6; seed++) {
+    const g = runNight(size, seed), [due, pirates] = [g.due.length, g.duePirates.length], gaps = g.due.map((at, i) => at - (g.due[i - 1] ?? 0)), acts = fighter();
+    assert.ok(due >= 5 && pirates > 0 && g.shipAt === g.due.at(-1));
+    while (isFighting(g) && g.mode === "play") {
+      acts(g);
+      const happened = step(g, AT);
+      if (g.kaiju.part === "gone") break;
+      assert.ok(!g.boats.length && !g.pirates.length && !g.monsters.length && !g.sirens && !g.fog.length && !g.drift.length && !g.wind, `${size}, ${seed}, at ${g.clock}`);
+      assert.ok(!happened.some(({ what }) => ["veiled", "guest", "pirates", "monster", "singing"].includes(what)));
+    }
+    if (g.mode === "over") continue;
+    assert.equal(g.due.length, due);
+    assert.equal(g.duePirates.length, pirates);
+    g.due.forEach((at, i) => assert.ok(Math.abs(at - (g.due[i - 1] ?? g.clock) - gaps[i]) < 1e-6));
+    assert.ok(g.shipAt === g.due.at(-1) && g.nextMonster > g.clock && g.nextSirens > g.clock);
+    // The fog on the rocks isn't there at once, and the banks start out of sight.
+    assert.ok(g.fog.every((one) => (one.home ? one.there === 0 && one.late >= g.clock : one.x + one.rx <= 0 || one.x - one.rx >= g.place.edge)), JSON.stringify(g.fog.find((one) => !one.home)));
+    let pirated = false;
+    const from = g.clock, all = play(g, () => { pirated ||= g.pirates.length > 0; }, 100);
+    assert.ok(all.some((one) => one.what === "ship") && pirated, [...new Set(all.map((one) => one.what))].join());
+    const veiled = all.find((one) => one.what === "veiled");
+    assert.ok(!veiled || veiled.at - from > 3);
+  }
+});
+
+test("the battleship leaves when it's beaten, and doesn't follow the light to the dock", () => {
+  for (const size of Object.keys(WINDOWS)) {
+    const g = runNight(size, 2), acts = fighter();
+    while (isFighting(g) && g.mode === "play") acts(g), step(g, AT);
+    assert.equal(g.kaiju.part, "gone", size);
+    const [ship] = g.specials.filter((s) => s.kind === "battleship");
+    assert.ok(ship.leaves);
+    let was = { x: ship.x, y: ship.y };
+    play(g, () => {
+      if (!g.specials.includes(ship)) return;
+      Object.assign(g.aim, { x: g.place.dock.x, y: g.place.dock.y }), (g.shining = true);
+      assert.ok(Math.hypot(ship.x - was.x, ship.y - was.y) < 2, "it doesn't jump");
+      was = { x: ship.x, y: ship.y };
+    }, 60);
+    assert.ok(!g.specials.includes(ship), `${size}: it's still at ${ship.x}`);
+  }
+});
+
+test("losing to it is the end of the run, whatever supplies there are", () => {
+  const g = runNight("computer", 1), all = play(g);
+  assert.equal(g.mode, "over");
+  assert.equal(count(all, "over"), 1);
+  assert.ok(!g.boats.length && !count(all, "ship"), "nobody sails in while the lighthouse falls");
+  assert.ok(all.find((one) => one.what === "over").found);
+});
+
+test("the cook has a bomb pie for him that night when he lives there, and nobody else does", () => {
+  assert.equal(runNight("computer", 1, { people: ["cook"] }).tools.pie, 1);
+  assert.ok(!runNight("computer", 1).tools.pie);
+  assert.ok(!runNight("computer", 1, { people: ["cook"], night: 7 }).tools.pie);
+  const g = runNight("computer", 1);
+  g.tools.boat = 2;
+  assert.equal(useTool(g, "boat"), false);
+  assert.equal(g.tools.boat, 2);
+});
+
+test("it can be beaten with every lens, with nothing repaired, and with every upgrade", () => {
+  const all = Object.fromEntries(Object.keys(UPGRADES).filter((id) => !TRIALS.includes(id)).map((id) => [id, 1]));
+  for (const size of Object.keys(WINDOWS)) for (const [name, how] of Object.entries({ warning: { lens: "warning" }, ruin: { broken: ALL_BROKEN }, upgrades: { has: all } })) {
+    let wins = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const { has: held, ...more } = how, g = newGame(placeFor(...WINDOWS[size]), seeded(seed), more), acts = fighter();
+      Object.assign(g, { night: LAST_NIGHT, supplies: 40 });
+      Object.assign(g.has, held);
+      startNight(g);
+      while (isFighting(g) && g.mode === "play") acts(g), step(g, AT);
+      wins += won(g);
+    }
+    assert.ok(wins >= 4, `${size}, ${name}: ${wins} of 6`);
   }
 });
 

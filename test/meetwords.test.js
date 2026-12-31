@@ -87,10 +87,11 @@ test("while sirens sing no boat gets an intro, because it wouldn't follow the li
   assert.equal(who(game, ["sirens"]), undefined);
   assert.equal(who({ ...game, sirens: null }, ["sirens"]), "boat");
 });
-test("nobody gets in the way of the fight, or of the morning", () => {
+test("nobody gets in the way of the fight, of the win, or of the morning", () => {
   const game = { ...night(), boats: [at({})] };
   for (const part of ["comes", "swims"]) assert.equal(who({ ...game, kaiju: { part } }), undefined);
-  assert.equal(who({ ...game, kaiju: { part: "gone" } }), "boat");
+  const beaten = { ...game, kaiju: { part: "gone" }, restFrom: 60 };
+  assert.deepEqual([60.5, 63, 66].map((clock) => who({ ...beaten, clock })), [undefined, undefined, "boat"]);
   for (const mode of ["dawn", "ashore", "over"]) assert.equal(who({ ...game, mode }), undefined);
 });
 test("on nights with everything, all of them turn up", () => {

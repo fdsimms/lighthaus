@@ -6,7 +6,7 @@ import { newGame, reaches, startNight, step } from "../src/sea.js";
 import { isThick } from "../src/veil.js";
 import { person, playNight, playRun, seeded, shareLost, WINDOWS } from "./player.js";
 
-const game = (night, seed = 1) => Object.assign(newGame(placeFor(...WINDOWS.computer), seeded(seed)), { night });
+const game = (night, seed = 1) => Object.assign(newGame(placeFor(...WINDOWS.computer), seeded(seed), { fights: false }), { night });
 const start = (night, tonight, seed) => {
   const g = Object.assign(game(night, seed), { tonight });
   startNight(g);

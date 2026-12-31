@@ -45,11 +45,11 @@ ${keepsakePicks()}
 <button class="big" id="trysquid">Start a night with squid</button>
 <h3>A whale</h3><p class="why">Two packs of squid come, and a whale comes up to eat them. She follows your light, and so do the squid, so you can bring them together. When squid get close to her, she goes after them by herself, and the squid that she eats don't come back.</p>
 <button class="big" id="trywhale">Start a night with a whale</button>
-<h3>A kaiju fight</h3><p class="why">A kaiju swims around, closer and closer to the lighthouse. A battleship comes to help. Lead it into the ring around the kaiju with your light, and keep it there until its guns fire. It takes six hits. You also have one bomb pie to throw at it, which counts as a hit.</p>
+<h3>A kaiju fight</h3><p class="why">A kaiju swims around, closer and closer to the lighthouse. A battleship comes to help. Lead it into the ring around the kaiju with your light, and keep it there until its guns fire. It takes six hits. You also have one bomb pie from the cook to throw at it, which counts as a hit. In the game it's on night 8, before all the boats.</p>
 <button class="big" id="tryfight">Start the fight</button>
 <h3>Opening and goodbye</h3><p class="why">The opening plays the first time anybody starts the game. The goodbye plays when you've sailed home.</p>
 <div class="picks">${Object.entries(FILMS).map(([which, name]) => `<button class="pick" data-meet="${which}">${name}</button>`).join("")}</div>
-<h3>Intros</h3><p class="why">Press one to play it. The nights you test don't stop for intros, unless you turn that on here. A kaiju fight always has its own two.</p>
+<h3>Intros</h3><p class="why">Press one to play it. The nights you test don't stop for intros, unless you turn that on here. The kaiju and its battleship always have theirs.</p>
 <div class="picks" id="trymeets">${INTROS.map(([who, name]) => `<button class="pick" data-meet="${who}">${name}</button>`).join("")}</div><p class="why" id="trymeetsaid" role="status" hidden>Couldn't load the pictures. Check your connection, then try again.</p>
 <div class="picks all one"><button class="pick" id="tryintros">Play intros during nights too</button></div>
 <h3>Any other night</h3>
@@ -64,7 +64,7 @@ ${trials(SET)}
 <div class="line" id="trycleared"><span>Rocks blown up before</span><div class="seg" role="group" aria-label="Rocks blown up before">${CLEARED.map(([word, many]) => `<button data-cleared="${many}">${word}</button>`).join("")}</div></div>
 <div class="picks all one"><button class="pick" id="tryrun">Start a dynamite run</button></div><p class="why">It starts on the day before night 3, with only the Dynamite boat. One of the three things in the shed always goes with it.</p>
 <h3>Dangers</h3>${Object.keys(DANGERS).map((id) => danger(id)).join("")}${danger("squid", SQUID)}
-<div class="picks all one">${yesNo("veils", "Fog on the rocks")}${yesNo("whale", "A whale, when squid come")}</div>
+<div class="picks all">${yesNo("veils", "Fog on the rocks")}${yesNo("kaiju", "Kaiju first")}${yesNo("whale", "A whale, when squid come")}</div>
 <h3>Boats</h3><div class="picks">${yesNo("fish", "Fishing boat")}${yesNo("load", "Boat with an upgrade")}${yesNo("food", "Boat with food")}${yesNo("ship", "Your ship home")}</div>
 <h3>People</h3>${Object.keys(PEOPLE).map(person).join("")}
 <h3>Upgrades</h3><div class="picks">${OTHERS.map((id) => `<button class="pick" data-has="${id}" title="${UPGRADES[id].does}">${UPGRADE_ICONS[id]}${UPGRADES[id].name}</button>`).join("")}</div>

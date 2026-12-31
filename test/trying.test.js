@@ -36,8 +36,8 @@ function met(choice, nights = 6) {
       if (g.packs.length) all.add("squid");
       if (g.cachalot) all.add("whale");
     }
-    // Somebody who takes no notice of the kaiju loses the fight (kaiju.test.js is about the ones who do).
-    assert.equal(g.mode, g.kaiju ? "over" : "ashore");
+    // How a fight ends is in kaiju.test.js.
+    if (!g.kaiju) assert.equal(g.mode, "ashore");
   }
   return all;
 }
@@ -53,6 +53,7 @@ test("a danger that's picked comes on any night, and one that isn't never does",
 });
 
 test("the usual dangers of a night are the ones a run has then", () => {
+  assert.deepEqual([7, 8, 9].map((night) => usual(night).kaiju), [0, 1, 0]);
   for (const [id, { from }] of Object.entries({ ...DANGERS, veils: { from: VEILS_FROM } })) assert.deepEqual([usual(from - 1)[id], usual(from)[id]], [0, 1]);
 });
 
