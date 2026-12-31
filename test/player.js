@@ -295,7 +295,7 @@ const leading = new WeakSet();
 /** How close a pack gets to a boat before it's led away. With a warning lens it's closer, because the light gets them off a boat again. */
 const TOO_CLOSE = { false: 30, true: 20 };
 /**
- * With squid close to a boat: shines the light where they see it and no boat does, a bit farther away all the time, until they lose track. With a warning lens it scares them off with it.
+ * With squid close to a boat: shines the light where they see it and no boat does, a bit farther away all the time, until the game says that it's far enough (`far`, squid.js). With a warning lens it scares them off with it.
  * Not when a boat that they don't have is about to hit something.
  */
 function leadSquid(game, how) {
@@ -303,6 +303,7 @@ function leadSquid(game, how) {
   const soon = (b) => !b.down && [0.7, 1.4, 2.1].some((t) => onRocks(game, b.x + (Math.cos(b.a) * b.speed + game.wind) * t, b.y + Math.sin(b.a) * b.speed * 0.78 * t, 4)), held = (b) => heldBy(game, b) > 0;
   const close = (pack) => Math.min(...sailing.map((b) => far(b, pack)));
   for (const pack of game.packs) if (!isUpThere(pack) || !sailing.length || close(pack) > AWAY + 12) leading.delete(pack);
+  else if (pack.far) leading.delete(pack);
   else if (close(pack) < TOO_CLOSE[pushes]) leading.add(pack);
   const [pack] = game.packs.filter((one) => leading.has(one)).sort((a, b) => close(a) - close(b));
   if (!pack || sailing.some((b) => soon(b) && !held(b))) return false;

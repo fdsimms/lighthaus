@@ -262,7 +262,7 @@ export function useTool(game, tool) {
  * Moves everything on by `dt` seconds. Answers with what happened, for the words and the sounds:
  * dark, veiled (there's fog on the rocks now), dry, docked, wrecked (by rocks, a monster, pirates, sirens, dynamite, ice, an iceberg, a whale or squid), collided, blast, specialLost, decoyTaken, rescued, tied (to the lightship), waiting, second (the night's second boat came), piratesWrecked, bubble, surfaced, scared, netsDown, netsUp, aboard, boarded (all of them have climbed up),
  * thuds, swells, rises, rose, kaijuNear, kaijuThere, crushed, shrugs, canShoot, tooFar, aims, locked, fires, shellHit, kaijuHit, goesUnder, kaijuGone, churns, slams, shipSunk, shipComes and shipHere (all of the kaiju, kaiju.js),
- * squid (they're on their way up), squidUp, squidGrab, squidGone (all of the squid, squid.js),
+ * squid (they're on their way up), squidUp, squidGrab, squidFar (they've been led far enough away), squidGone (all of the squid, squid.js),
  * taken (a boat had to turn around at a broken dock), guest (somebody who could move in is out there), driftedOff (and is gone again), singing, note, sirensGone, ship, home, morning, over. On the icy sea also berg, whale (one came), rammed (a boat, by a whale), whaleFed and kept (the last of its nights is over).
  */
 export function step(game, dt) {
