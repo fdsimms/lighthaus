@@ -87,34 +87,34 @@ const LANTERN = ["..k..", ".kkk.", "cllcd", "cllcd", "dlddd", "cllcd", ".kkk.", 
 const LAMPS = [["#e0604f", "#ff9d8a", "#a03a3f"], ["#ffd257", "#fff0b0", "#c98a2c"], ["#5fc0b0", "#b0eadc", "#2f8086"], ["#ff9db4", "#ffd6df", "#c0607f"], ["#f59a45", "#ffcf8f", "#b8602a"]];
 const ART = { head: [HEAD, HEADS], puffin: [PUFFIN, PUFFINS], asleep: [ASLEEP, PUFFINS], vane: [VANE, VANES] };
 
-/** A whale in white and blue paint, that has been there for a while. */
+/** The whale that eats squid (cachalotart.js), in paint that has been there for a while: her square head, an eye that's too small for it, white lips, and scars from suckers. */
+const WHALE = [
+  ".....eeeeeeeeee..........ee......ee.",
+  "...eekkkkkkkkkkeee.......ekee..eeke.",
+  "..ekkkkkwwwkkkkkkkee......ekkeekke..",
+  "..ekkkkwkkkwkkkkkkkkee.....ekkkke...",
+  ".ekkwkkwkkkwkkwwkkkkkkee....ekke....",
+  ".ekkkwkkwwwkkwkkwkkkkkkkee..ekkd....",
+  ".ekkkkwkkkkkkwkkwkdkkkkkkkeeekkd....",
+  ".ekkkkkwkkkkkkwwkkkdkkdkkkkkkkd.....",
+  ".kkkkkkkkkkkkkkkkbykkdkkkdkkkkd.....",
+  "..kkwwwwwwwwwwwkkbbkkkdkkkdkkdd.....",
+  "...wwwwwwwwwwwwwkkkkkdkkkkkddd......",
+  "....DDDDDDDDDDDDkkkkkkkdkkkdd.......",
+  ".....jjjjjjjjjjjkdddddddddd.........",
+  "......ddddddddddd...................",
+];
+const PAINTS = { e: "#e2eafb", k: "#7c8cc2", d: "#4c5992", D: "#2c3160", j: "#a4b0d8", w: "#fffdf4", y: "#ffffff", b: "#1d1630" };
+/** Her breath goes forward, and that's how somebody can tell what kind of whale she is. */
+const PUFF = ["..w.w..", ".w.w.w.", "..www.w", "...ww..", "....ww.", ".....w."];
 function paintWhale(p, x0, y0, tint) {
-  const white = "#eef2f6", blue = "#7fa8d8", deep = "#4a76b0";
-  for (let x = 0; x < 36; x++) {
-    let up = 0, down = 0;
-    if (x < 27) {
-      const k = Math.sqrt(Math.max(0, 1 - ((x - 11) / (x < 11 ? 11.6 : 17)) ** 2));
-      up = 12 - 6.6 * k, down = 12 + 4.6 * k;
-    }
-    // The tail goes up behind it.
-    if (x >= 21 && x < 33) {
-      const k = (x - 21) / 12, mid = 12 - k * k * 9, half = 3 * (1 - k) + 1;
-      up = up ? Math.min(up, mid - half) : mid - half;
-      down = down ? Math.max(down, mid + half) : mid + half;
-    }
-    if (!up && !down) continue;
-    for (let y = Math.round(up); y <= Math.round(down); y++) {
-      // Where the rock shows through.
-      if ((x * 7 + y * 13 + ((x * y) % 5)) % 29 === 0) continue;
-      const part = (y - up) / Math.max(1, down - up), belly = x < 21 - (y - 12) && y > 12;
-      box(p, tint(belly ? (y % 2 ? white : "#b8cbe2") : part < 0.24 ? "#b4d0ee" : part < 0.7 ? blue : deep), x0 + x, y0 + y, 1, 1);
-    }
-  }
-  for (const [x, y, w] of [[29, 1, 3], [28, 0, 3], [28, -1, 2], [32, 2, 3], [33, 1, 4], [35, 0, 2], [36, -1, 1]]) box(p, tint(blue), x0 + x, y0 + y, w, 1);
-  box(p, tint("#2b1c33"), x0 + 5, y0 + 10, 2, 2), box(p, tint(white), x0 + 5, y0 + 10, 1, 1);
-  for (let x = 0; x < 9; x++) box(p, tint(deep), x0 + x, y0 + 12 + (x > 6 ? -1 : 0), 1, 1);
-  for (const [x, y] of [[12, 13], [13, 14], [14, 15], [15, 16], [13, 13], [14, 14], [15, 15], [16, 16]]) box(p, tint(deep), x0 + x, y0 + y, 1, 1);
-  for (const [x, y] of [[10, 4], [10, 3], [9, 2], [8, 1], [7, 2], [7, 3], [11, 2], [12, 1], [13, 2], [13, 3]]) box(p, tint(white), x0 + x, y0 + y, 1, 1);
+  WHALE.forEach((row, y) => [...row].forEach((letter, x) => {
+    // The rock shows through her skin here and there, but never on her head.
+    if (letter !== "." && !(x > 19 && "kd".includes(letter) && (x * 7 + y * 13 + ((x * y) % 5)) % 31 === 0)) box(p, tint(PAINTS[letter]), x0 + x, y0 + y, 1, 1);
+  }));
+  put(p, PUFF, PAINTS, x0, y0 - PUFF.length, tint);
+  // The water that she lies in.
+  for (let x = 1; x < 33; x++) if (x % 8 < 6) box(p, tint(x % 8 < 3 ? PAINTS.w : PAINTS.e), x0 + x, y0 + 14 + (x % 8 > 1 && x % 8 < 5 ? 1 : 0), 1, 1);
 }
 
 /** Where the lanterns hang: from the balcony to the cottage's chimney. */
@@ -163,10 +163,11 @@ const THINGS = {
     },
   },
   whale: {
+    side: 5, // so that her head is in the picture of it
     at: (o) => (isLow(o) ? { x: o.cottage + 19, y: o.top + 15 } : isShort(o) ? { x: o.topX + 21, y: o.top + 29 } : { x: o.wide ? o.cottage - 24 : o.topX + 31, y: o.top + (o.wide ? 23 : 43) }),
     draw(p, o, { when, tint }) {
       const { x, y } = THINGS.whale.at(o);
-      p.drawImage(once(`whale ${when}`, 40, 24, (to) => paintWhale(to, 1, 3, (color) => tint(mix(color, "#6a5a78", 0.12), 0.52))), x - 19, y - 12);
+      p.drawImage(once(`whale ${when}`, 40, 24, (to) => paintWhale(to, 1, 7, (color) => tint(mix(color, "#6a5a78", 0.12), 0.52))), x - 19, y - 12);
     },
   },
   room: {
@@ -384,7 +385,7 @@ export function keepsakePicture(id, { isle, art }, paint, wide = 28, tall = 22) 
   box(p, FAR, 0, tall - 9, wide, 9);
   if (THINGS[id]) {
     const { x, y } = THINGS[id].at(isle);
-    p.translate(-Math.round(x - wide / 2), -Math.round(y - (THINGS[id].up ?? 0) - tall / 2));
+    p.translate(-Math.round(x - (THINGS[id].side ?? 0) - wide / 2), -Math.round(y - (THINGS[id].up ?? 0) - tall / 2));
     p.drawImage(art.land, 0, 0);
     THINGS[id].draw(p, isle, look);
     return p.canvas;

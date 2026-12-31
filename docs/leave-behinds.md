@@ -23,6 +23,7 @@ These are what the owner pointed out in the mocks, and what was found on small w
 - The tiny lighthouse is on a rock at the edge of the water. In the middle of the grass it didn't "look like it belongs where it is". On an upright phone it's a bit higher up, or the oil is over it at night.
 - The puffins are far enough apart to be two birds, and their perch is attached to the tower.
 - The weathervane goes down with the roof of a ruined cottage (`sagOf`, `src/decay.js`), or it would float over it.
+- The painted whale is the one that eats squid (`src/cachalotart.js`; the owner's point, 31 December 2026: "make sure the whale painting decoration actually looks like her"): a big square head, an eye that's too small for it, white lips, scars from suckers and breath that goes forward. When she's drawn another way, the painting has to be too.
 - The tentacle gets thinner toward its tip, curls away from the tower and has suckers along one side. As a band with dots it didn't "read as a tentacle".
 
 ## The hat and the paint, up close
