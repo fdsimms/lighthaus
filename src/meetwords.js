@@ -1,4 +1,5 @@
 // Who gets an intro (meet.js) the first time that they turn up, and what the card at the end of it says. That's where it's explained what they do (the owner's idea, 31 December 2026).
+import { upOf } from "./comings.js";
 import { isAwake } from "./cachalot.js";
 import { COOKED } from "./day.js";
 import { isOn, much } from "./forecasts.js";
@@ -11,7 +12,7 @@ import { has, UPGRADES } from "./upgrades.js";
 /** All of it is on the screen, not only its bow. */
 const isThere = ({ place }, { x, y }) => x > 13 && x < place.W - 13 && y > place.horizon + 7;
 /** Somebody who can move in: on a boat of their own, or holding on to something. */
-const comes = (who, own) => (game) => (own ? !singing(game) && out(game, game.boats.filter((b) => b.who === who)) : out(game, game.drift.filter((one) => one.who === who)));
+const comes = (who, own) => (game) => (own ? !singing(game) && out(game, game.boats.filter((b) => b.who === who)) : out(game, game.drift.filter((one) => one.who === who && upOf(one) === 1)));
 /** One of the player's own, once it's out. Powder kegs aren't boats. */
 const own = (kind) => (game) => !game.dusk && out(game, game.specials.filter((s) => s.kind === kind && !s.keg && !s.takenBy));
 const out = (game, list) => list.find((one) => !one.sunk && !one.docked && isThere(game, one));
