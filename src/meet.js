@@ -68,6 +68,21 @@ const ACTS = {
     },
     hear: { asleep: sounds.asleep, opens: sounds.opens, blinks: sounds.blinks, card: sounds.monster },
   },
+  squid: {
+    look: { across: 62, low: 0, tall: 11 }, names: () => ["meet/squid-dark", "meet/squid-red", ...layers("squid")],
+    cuts: [["lurks", 1], ["flashes", 1.5], ["closer", 0.9]],
+    face: (stage, name, tall = 236) => stage.put(tall < 200 ? { x: 132, y: 158, tall, across: 118 } : { x: 260, y: 160, tall, across: 250 }, [`meet/squid-${name}`], stage.jolt(stage.since, 4)),
+    lurks(stage) { bubbles(stage, this.face(stage, "dark"), { from: 90, to: 430, y: 350, high: 380, count: 16 }); },
+    // Twice, and never faster: so much red that goes on and off can make somebody ill.
+    flashes(stage) { this.face(stage, !calm.matches && stage.since > 0.45 && stage.since < 0.75 ? "dark" : "red"); },
+    closer(stage) { this.face(stage, "red", 118); },
+    card(stage) {
+      const y = bobs(stage.since), at = float(stage, { x: along(stage, 330, 236, 252), y: 176, tall: 262, across: 232 }, "squid", { y });
+      glow(stage, at, 209, 193 + y, 30 + bobs(stage.since, 2, 7), "#ffc24a");
+      twinkle(stage, at, [360, 262, 110, 66], 30);
+    },
+    hear: { lurks: sounds.lurks, flashes: sounds.flashes, closer: sounds.closer, card: sounds.squid },
+  },
   pirates: {
     look: { across: 62, low: -6, tall: 18 }, names: () => ["meet/captain-grin", "meet/captain", ...layers("pirates")],
     cuts: [["grin", 1.7], ["captain", 1.4]],

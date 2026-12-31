@@ -26,6 +26,7 @@ export const usual = (night) => ({
   fish: night > 3 ? 1 : 0,
   load: LOADS.includes(night) ? 1 : 0,
   ship: night >= LAST_NIGHT ? 1 : 0,
+  squid: 0,
   kaiju: 0,
 });
 

@@ -19,6 +19,7 @@ export const INKS = {
   "Rescue boat": ["#1f7f74", "#155c5a", "#0f4848"],
   "Decoy boat": ["#8a5a1c", "#6a4016", "#553010"],
   Lightship: ["#b63a4a", "#8c2840", "#741c34"],
+  Squid: ["#7d2a48", "#5c1c38", "#46142b"],
   Battleship: ["#4a5f86", "#344568", "#263454"],
 };
 const PLAIN = ["#3b3a86", "#292668", "#1e1b50"], inksOf = (name) => INKS[name] ?? PLAIN;
@@ -41,11 +42,11 @@ function letters(words, size) {
   const { data } = g.getImageData(0, 0, wide, tall), rows = Array.from({ length: tall }, (_, y) => Array.from({ length: wide }, (_, x) => data[(y * wide + x) * 4 + 3] > 127)), inked = rows.map((row) => row.includes(true));
   return rows.slice(inked.indexOf(true), inked.lastIndexOf(true) + 1);
 }
-/** The same, leaning to the right and going up to the right by `rise`. Answers `[x, y]` for every dot. */
+/** The same, going up to the right by `rise`, and leaning that way too unless they're so small that it would take them apart. Answers `[x, y]` for every dot. */
 function leaning(words, size, rise) {
-  const rows = letters(words, size), tall = rows.length, wide = rows[0].length + Math.ceil(tall * LEANS), dots = [];
+  const rows = letters(words, size), leans = size > 1 ? LEANS : 0, tall = rows.length, wide = rows[0].length + Math.ceil(tall * leans), dots = [];
   rows.forEach((row, y) => row.forEach((on, x) => {
-    const at = x + Math.round((tall - 1 - y) * LEANS);
+    const at = x + Math.round((tall - 1 - y) * leans);
     if (on) dots.push([at, y + Math.round(rise * (1 - at / wide))]);
   }));
   return { dots, wide, tall: tall + rise };
@@ -126,8 +127,8 @@ export function makePoster(name, says) {
 
 /** A name on a piece of the same poster, for over somebody's head. It's small, so its letters are plain. */
 export function makeLabel(name) {
-  const [color, , side] = inksOf(name), { dots, wide, tall } = leaning(name.toUpperCase(), 1, 0), W = wide + 18, H = tall + 11, canvas = sheet(W, H), g = canvas.getContext("2d"), flat = W - Math.ceil(H * LEANS);
+  const [color, , side] = inksOf(name), { dots, wide, tall } = leaning(name.toUpperCase(), 1, 0), W = wide + 24, H = tall + 11, canvas = sheet(W, H), g = canvas.getContext("2d"), flat = W - Math.ceil(H * LEANS);
   for (let y = 0; y < H; y++) for (const [paint, by] of [[INK, 0], [PAPER, 1], [color, 2]]) if (y >= by && y < H - by) g.fillStyle = by === 2 && y === H - 3 ? side : paint, g.fillRect(Math.round((H - 1 - y) * LEANS) + by, y, flat - by * 2, 1);
-  for (const [ink, by] of [[side, 1], ["#ffffff", 0]]) for (const [x, y] of dots) g.fillStyle = ink, g.fillRect(9 + x, 5 + y + by, 1, 1);
+  for (const [ink, by] of [[side, 1], ["#ffffff", 0]]) for (const [x, y] of dots) g.fillStyle = ink, g.fillRect(12 + x, 5 + y + by, 1, 1);
   return show(canvas);
 }

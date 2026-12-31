@@ -43,7 +43,8 @@ const NIGHT = {
 
 /**
  * One for each part of the game. `order` is which part comes when, with `-` for the chords alone and `_` for hardly anything, so that nothing is heard twice in a row.
- * `beat` is how long a short beat is, in seconds.
+ * `beat` is how long a short beat is, in seconds. One with a number of `bars` ends after them, and starts at once instead of coming up from under the one before. `slower` is how long a beat is in
+ * some of its bars, and `end` is what else there is in the last one, as `[at, beats, note, who, loud]`.
  */
 export const SCENES = {
   title: { parts: LIGHT, order: "-aab_ab-", beat: 0.25, lead: "box", under: ["pad", "harp"], bass: true },
@@ -55,6 +56,12 @@ export const SCENES = {
   home: { parts: LIGHT, order: "abab", beat: 0.22, lead: "reed", second: "box", under: ["pad", "strum", "harp"], bass: true },
   /** After a run that was lost. */
   over: { parts: LIGHT, order: "_-a_", beat: 0.34, lead: "box", under: ["pad"], bass: false },
+  /** In the opening, the last bar never comes. It does in the goodbye, years later. */
+  opening: { parts: LIGHT, order: "a", beat: 0.25, lead: "box", under: ["pad", "harp"], bass: true, bars: 7 },
+  goodbye: {
+    parts: LIGHT, order: "a", beat: 0.27, lead: "box", under: ["pad", "harp"], bass: true, bars: 8, slower: { 6: 2.9 / 6, 7: 0.5 },
+    end: [[0, 8, "D2", "bass", 1.1], ...["D3", "A3", "D4", "F#4", "A4", "D5"].map((note, i) => [0.2 + i * 0.32, 4, note, "box", 0.9]), ...["F#5", "A5", "D6"].map((note, i) => [6.4 + i * 0.8, 4, note, "box", 0.75])],
+  },
 };
 
 /** The one or two chords of each bar. */
@@ -65,7 +72,9 @@ const HARP = [0, 1, 2, 3, 2, 1], DROPS = [2, null, 3, null, null, 1];
  * closer. Pure, and the same every time.
  */
 export function barOf(name, bar, danger = 0) {
-  const scene = SCENES[name], turn = Math.floor(bar / 8), i = bar % 8, id = scene.order[turn % scene.order.length], notes = [];
+  const scene = SCENES[name];
+  if (bar >= scene.bars) return [];
+  const turn = Math.floor(bar / 8), i = bar % 8, id = scene.order[turn % scene.order.length], notes = [];
   const add = (at, beats, note, who, loud = 1) => note && notes.push({ at, beats, pitch: pitchOf(note), with: who, loud });
   // A part with no tune goes over the chords of the first one, or of the second one every other time.
   const part = scene.parts[id] ?? Object.values(scene.parts)[turn % 2], halves = chordsIn(part)[i], chordAt = (at) => CHORDS[halves[at < BEATS / 2 ? 0 : halves.length - 1]], thin = id === "_";
@@ -75,9 +84,11 @@ export function barOf(name, bar, danger = 0) {
   if (scene.under.includes("strum") && !(thin && i % 2)) for (const [at, loud] of [[0, 1], [2, 0.55], [3, 0.85], [5, 0.55]]) for (const k of at % 3 ? [2, 3] : [1, 2, 3]) add(at + k * 0.04, 1.4, chordAt(at)[k], "strum", loud);
   if (scene.bass && !thin) add(0, 2.6, chordAt(0)[0], "bass"), add(3, 2, chordAt(3)[0], "bass", 0.7);
   if (id in scene.parts) for (const { note, beats, at } of part.tune[i]) if (note !== "-") add(at, beats, note, scene.lead), scene.second && add(at, beats, note, scene.second, 0.6);
+  if (bar === scene.bars - 1) for (const one of scene.end ?? []) add(...one);
   if (danger > 0.15) for (const at of danger > 0.6 ? [0, 1, 3, 4] : [0, 1]) add(at, 0.8, "B2", "heart", danger * (at % 3 ? 0.6 : 1));
   if (danger > 0.6) for (const at of [0, 1.5, 3, 4.5]) add(at, 1, i % 2 ? "C#4" : "B3", "low", danger);
   return notes;
 }
-/** How long a bar is, in seconds. */
-export const barLength = (name) => SCENES[name].beat * BEATS;
+/** How long a short beat is in that bar, and how long all of the bar is, in seconds. */
+export const beatIn = (name, bar = 0) => SCENES[name].slower?.[bar] ?? SCENES[name].beat;
+export const barLength = (name, bar) => beatIn(name, bar) * BEATS;

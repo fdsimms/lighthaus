@@ -831,6 +831,19 @@
   height: 100%;
   touch-action: none;
 }
+/* The way out of the opening and the goodbye. */
+.skips {
+  position: fixed;
+  right: calc(var(--r) - 4px);
+  bottom: calc(var(--b) - 2px);
+  z-index: 4;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 20px 7px;
+  --paint: var(--brown);
+  color: #fff3d2;
+  font-size: 22px;
+}
 /* Who has just turned up, under a picture of it: its name, and what it does. */
 .meets {
   position: fixed;

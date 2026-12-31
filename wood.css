@@ -16,7 +16,7 @@
   /* Bites out of both ends, never at the same height. */
   --rough: linear-gradient(#000 0 0) 50% 0 / calc(100% - 4px) 100% no-repeat, repeating-linear-gradient(#000 0 4px, transparent 4px 10px, #000 10px 28px, transparent 28px 32px, #000 32px 58px, transparent 58px 62px, #000 62px 72px) 0 0 / 2px 100% no-repeat, repeating-linear-gradient(#000 0 12px, transparent 12px 16px, #000 16px 40px, transparent 40px 48px, #000 48px 66px, transparent 66px 70px, #000 70px 94px) 100% 0 / 2px 100% no-repeat;
 }
-:is(.sheet, .job, #tonight, .makes .head, .top.over #say, .big, .card, .make, .sq, .news, .go, .tabs button, .look, .pick, .seg button, .switch i) {
+:is(.sheet, .job, #tonight, .makes .head, .top.over #say, .big, .card, .make, .sq, .news, .go, .tabs button, .look, .pick, .seg button, .skips, .switch i) {
   image-rendering: pixelated;
 }
 
@@ -105,14 +105,14 @@
 }
 
 /* ===== One plank ===== */
-.big, .card, .make, .news, .go, .look, .pick, .seg button, .tabs button, .switch i, .top.over #say:not(:empty) {
+.big, .card, .make, .news, .go, .look, .pick, .seg button, .skips, .tabs button, .switch i, .top.over #say:not(:empty) {
   border: 0;
   background: var(--grain), var(--paint, var(--navy));
   box-shadow: var(--bevel);
   mask: var(--rough);
 }
 /* A line around it would be cut off. */
-button:is(.big, .card, .make, .look, .pick, .seg button, .tabs button):focus-visible {
+button:is(.big, .card, .make, .look, .pick, .seg button, .skips, .tabs button):focus-visible {
   outline: 2px solid #fff;
   outline-offset: -7px;
 }
@@ -160,10 +160,10 @@ button:is(.card, .make:not(:disabled)):focus-visible {
 .news {
   --paint: var(--teal);
 }
-:is(.big, .card, .make, .look, .pick, .seg button, .tabs button, .sq):not(:disabled):hover, .kit button:not(:disabled):hover .sq {
+:is(.big, .card, .make, .look, .pick, .seg button, .skips, .tabs button, .sq):not(:disabled):hover, .kit button:not(:disabled):hover .sq {
   filter: brightness(1.12);
 }
-:is(.big, .card, .make, .look, .pick, .seg button, .sq):not(:disabled):active, .kit button:not(:disabled):active .sq {
+:is(.big, .card, .make, .look, .pick, .seg button, .skips, .sq):not(:disabled):active, .kit button:not(:disabled):active .sq {
   filter: brightness(.9);
   translate: 0 2px;
 }

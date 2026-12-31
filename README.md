@@ -44,7 +44,7 @@ found, the people who live on the island, your longest run and how many times yo
 The keeper's log counts what you've done in every run, and has 23 feats to go for. Some of them are worth another coat for the keeper or another color for the lighthouse. None of them makes a
 night any easier.
 
-`test.html` is for trying things out. "Start the fight" is a fight with a kaiju that swims around, closer and closer to the lighthouse. A battleship comes to help: lead it into the ring around the kaiju with your light, and keep it there until its guns have locked on and fire. It takes six hits. For any other night, pick a night, how much of each danger there is, any upgrades and boats, and who lives on the island or is out there, and play that night, or the day before it. Nothing ends it early, or you can go on from there until your supplies run out, as in the game. Two upgrades are only there so far, to find out whether they make a night play another way: a giant lamp that eats oil, and boats that bring twice as much and are slow to turn. So are two parts for the dynamite boat. One gets you a powder keg from every pirate ship you wreck, and the other makes a blast so big that it
+`test.html` is for trying things out. "Start a night with squid" is a night with a pack of six squid, which come to your light: while it's on a boat they grab the boat and pull it under, so shine it somewhere else and lead them away. "Start the fight" is a fight with a kaiju that swims around, closer and closer to the lighthouse. A battleship comes to help: lead it into the ring around the kaiju with your light, and keep it there until its guns have locked on and fire. It takes six hits. For any other night, pick a night, how much of each danger there is, any upgrades and boats, and who lives on the island or is out there, and play that night, or the day before it. Nothing ends it early, or you can go on from there until your supplies run out, as in the game. Two upgrades are only there so far, to find out whether they make a night play another way: a giant lamp that eats oil, and boats that bring twice as much and are slow to turn. So are two parts for the dynamite boat. One gets you a powder keg from every pirate ship you wreck, and the other makes a blast so big that it
 takes everything around it along, but with fewer rocks more pirates come. "Start a dynamite run" gives you the boat and lets the shed offer both. It doesn't touch what's kept from the game.
 
 
@@ -83,6 +83,7 @@ npm run odds -- ice        # the nights on the icy sea
 npm run odds -- lenses     # how whole runs go with each lens
 npm run odds -- veils      # what fog on the rocks does, with and without minding what the light shows
 npm run odds -- loads      # what the boat with an upgrade does to whole runs, and which boat to bring in first
+npm run odds -- squid      # what a pack of squid does, and leading them off or not, with each lens
 npm run odds -- ruin       # what each broken thing does in the ruined lighthouse, and how runs get on while it's repaired
 ```
 
@@ -98,7 +99,15 @@ npm run odds -- ruin       # what each broken thing does in the ruined lighthous
 | `src/kaijuart.js` | Draws the kaiju, its tail, and the battleship's shells and aim |
 | `src/kaijuwords.js` | What the game says during the fight, and what it sounds like |
 | `src/closeup.js` | Shows a scene over the game: pictures that cut from one to the next, and a card with a name and what it does |
+| `src/squid.js` | The rules of the pack of squid, which is only on `test.html` so far |
+| `src/squidart.js` | Draws them, under the water and on a boat |
+| `src/squidwords.js` | What the game says about them |
 | `src/stare.js`, `face/` | The scene before the fight: he and the kaiju look at each other, closer and closer, and then there's his face |
+| `src/opening.js` | The opening: the first keeper gets there, lights the lamp, and sees another light far out. It's shown the first time anybody starts the game |
+| `src/goodbye.js` | The goodbye, after he has sailed home: the island gets smaller, and the next keeper lights the lamp |
+| `src/film.js`, `film/` | What both are drawn with: light, glitter on the water, gulls and the lamp, and their pictures |
+| `src/filmsounds.js` | What's heard in both, besides their tune |
+| `src/dye.js`, `src/filmparts.js` | Puts the keeper's coat and the lighthouse's paint in those pictures in the colors they have in the game, and which colors in them those are |
 | `src/meet.js`, `meet/` | Everybody's intro, the first time that they turn up. Only on `test.html` so far |
 | `src/meetpeople.js` | The intros of the people who can move in |
 | `src/meetboats.js` | The intros of the player's own boats, the one with an upgrade, and the ship home |

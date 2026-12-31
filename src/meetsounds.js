@@ -63,6 +63,25 @@ export const meetSounds = {
     for (let i = 0; i < 6; i++) tone(104 - i * 5, 0.07, "sawtooth", 0.13, -20, { late: 1.72 + i * 0.05, under: 620, attack: 0.008 });
     tone(587.33, 0.09, "sine", 0.05, 420, { late: 2.2, far: 0.6 });
   },
+  /** Something is down there, and it isn't alone. */
+  lurks(long) {
+    for (const [pitch, loud] of [[36.71, 0.24], [73.42, 0.08]]) tone(pitch, long, "sawtooth", loud, 0, { under: 170, attack: 0.3, hold: long * 0.4, far: 0.4 });
+    for (let i = 0; i < 5; i++) tone(170 + i * 31, 0.09, "sine", 0.08, 150, { late: 0.1 + i * long * 0.15, attack: 0.012 });
+  },
+  /** Once for each time that it turns red. */
+  flashes(long) {
+    for (const late of [0, 0.75]) {
+      thud(62, 0.7, 0.5, late);
+      for (const [pitch, loud] of [[73.42, 0.12], [146.83, 0.07], [207.65, 0.05], [293.66, 0.03]]) tone(pitch, late ? long - late : 0.42, "sawtooth", loud, 0, { late, under: 1500, dull: 260, attack: 0.012, far: 0.6 });
+    }
+  },
+  /** It has seen the lighthouse: a music box, far away. */
+  closer: () => ([587.33, 739.99, 880].forEach((pitch, i) => chime(pitch, 0.9, 0.06, 0.08 + i * 0.2, 1)), tone(73.42, 0.9, "sine", 0.18, 0, { attack: 0.05 })),
+  squid() {
+    fanfare(true);
+    for (const late of [1.05, 1.3, 1.42]) squelch(late);
+    chime(1174.66, 0.8, 0.045, 1.8, 0.8);
+  },
   /** An accordion that takes a deep breath, and a tooth. `when` is when it shines. */
   grin(long, when) {
     thud(62, 0.7, 0.5);

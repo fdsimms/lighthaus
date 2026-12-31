@@ -32,6 +32,7 @@ function met(choice, nights = 6) {
       if (g.boats.some((b) => b.ferry)) all.add("ship");
       if (g.boats.some((b) => b.load)) all.add("load");
       if (g.kaiju) all.add("kaiju");
+      if (g.packs.length) all.add("squid");
     }
     // Somebody who takes no notice of the kaiju loses the fight (kaiju.test.js is about the ones who do).
     assert.equal(g.mode, g.kaiju ? "over" : "ashore");
@@ -43,7 +44,7 @@ test("a danger that's picked comes on any night, and one that isn't never does",
   for (const id of Object.keys(none)) for (const night of [1, 9]) {
     const came = met({ night, dangers: { ...none, [id]: 2 } });
     assert.deepEqual([...came].filter((other) => other !== id), [], `${id}, night ${night}`);
-    if (night === 9 || ["fish", "wind", "fog", "veils", "ship", "load", "kaiju"].includes(id)) assert.ok(came.has(id), `${id}, night ${night}`);
+    if (night === 9 || ["fish", "wind", "fog", "veils", "ship", "load", "kaiju", "squid"].includes(id)) assert.ok(came.has(id), `${id}, night ${night}`);
   }
 });
 

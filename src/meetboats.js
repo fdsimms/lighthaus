@@ -3,6 +3,7 @@ import { along, bobs, clamp, dot, drips, float, glow, layers, rolls, shine, stea
 import { meetSounds as sounds } from "./meetsounds.js";
 import { calm } from "./settings.js";
 import { hash, twinkle } from "./shipintro.js";
+import { faceOf } from "./stare.js";
 
 /** Where the rest of a face goes on the picture of it, for the ones where only a part changes. */
 const LOOKS = { x: 175, y: 60 }, HAPPY = { x: 122, y: 44 }, BITTEN = { x: 208, y: 42 };
@@ -10,7 +11,7 @@ const LOOKS = { x: 175, y: 60 }, HAPPY = { x: 122, y: 44 }, BITTEN = { x: 208, y
 const FUSE = [147, 95], TIP = [326, 85];
 
 /** Down his cheek and into his beard, in seconds and in the picture's pixels (`rolls`). */
-const TEAR = [[0.35, 181, 197], [1, 181, 201], [1.4, 184, 216], [1.75, 178, 238], [2.1, 171, 262], [2.45, 169, 292], [2.7, 169, 340]];
+const TEAR = [[0.35, 182, 217], [1, 182, 221], [1.4, 180, 235], [1.75, 173, 253], [2.1, 166, 277], [2.45, 163, 306], [2.7, 163, 360]];
 const DROP = ["...d...", "...b...", "..dbd..", "..bbb..", ".dbbbd.", ".bwbbb.", "dbwbbbd", "bbbbbsb", "bbbbssb", "dbbssbd", ".dbbbd."], WET = { d: "#33508e", b: "#8cc6f2", s: "#d6f1ff", w: "#ffffff" };
 /** A big one. It fills up in his eye first, and leaves his cheek wet. */
 function tear(stage, at) {
@@ -127,7 +128,7 @@ export const CRAFTS = {
     look: { across: 70, low: -6, tall: 18, speck: 9 }, names: () => ["face/face1", ...layers("ferry")],
     cuts: [["tear", 2.6]],
     tear(stage) {
-      const at = stage.put({ x: 238, y: 214, tall: 228, across: 161 }, ["face/face1"], stage.jolt(stage.since, 2));
+      const at = stage.put({ x: 238, y: 214, tall: 228, across: 161 }, faceOf("face1", stage.game), stage.jolt(stage.since, 2));
       tear(stage, at);
     },
     card(stage) {
