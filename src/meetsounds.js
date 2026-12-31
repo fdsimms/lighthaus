@@ -138,15 +138,23 @@ export const meetSounds = {
     fanfare();
     for (let i = 0; i < 3; i++) tone(110 - i * 9, 0.13, "sine", 0.2, 60, { late: 1.05 + i * 0.24, attack: 0.015 }), hiss(0.2, 700, 300, 0.08, { late: 1.05 + i * 0.24, attack: 0.03 });
   },
-  /** Everything she has, for as long as she can. */
+  /** A small harp for a great beauty, and a very deep breath. */
+  poses(long) {
+    thud(73, 0.5, 0.35);
+    [587.33, 739.99, 880, 1174.66, 1479.98].forEach((pitch, i) => chime(pitch, 0.9, 0.05, 0.08 + i * 0.075));
+    hiss(0.5, 700, 2600, 0.13, { late: long - 0.55, attack: 0.4, sharp: 1.4 });
+  },
+  /** The piano is in D. She isn't: a slide up to nowhere, and then a note between two others for as long as she can, until something cracks. */
   solo(long) {
-    thud(73, 0.6, 0.4);
-    tone(293.66, 0.24, "sawtooth", 0.05, 290, { attack: 0.03, hold: 0.1, under: 2600, far: 0.5 });
-    wobble(587.33, long - 0.24, 0.075, { late: 0.22, by: 0.04, every: 0.1 });
+    for (const pitch of [146.83, 220, 293.66, 369.99]) for (const [late, holds] of [[0, 0.5], [0.72, long - 0.8]]) tone(pitch, holds, "triangle", 0.07, 0, { late, attack: 0.005, hold: holds * 0.3, far: 0.4 });
+    wobble(604, 0.3, 0.07, { late: 0.05, by: 0.05, every: 0.08 });
+    for (const [up, loud] of [[1, 0.09], [2, 0.03]]) tone(604 * up, 0.4, "sawtooth", loud, 300 * up, { late: 0.36, attack: 0.03, hold: 0.25, under: 4200, far: 0.4 });
+    wobble(918, long - 0.85, 0.105, { late: 0.75, by: 0.045, every: 0.085 });
+    for (const [late, loud] of [[1, 0.35], [1.32, 0.2], [1.5, 0.24], [1.78, 0.3], [2.05, 0.16]]) hiss(0.05, 3600, 1500, loud, { late, attack: 0.001, sharp: 1.5 }), tone(1900, 0.03, "square", loud * 0.1, -1200, { late, attack: 0.001 });
   },
   singer() {
     fanfare();
-    for (const [late, long, pitch] of [[1, 0.2, 587.33], [1.2, 0.2, 739.99], [1.4, 0.9, 880]]) wobble(pitch, long, 0.045, { late });
+    for (const [late, long, pitch] of [[1, 0.2, 566], [1.2, 0.22, 768], [1.42, 1, 918]]) wobble(pitch, long, 0.055, { late, by: 0.04 });
   },
   /** It drips, and somewhere the last of the air goes out of something. */
   goggles(long) {

@@ -3,7 +3,7 @@ import { DANGER_ICONS, ICONS, sprite } from "./pictures.js";
 
 const INK = { r: "#e0604f", d: "#8a2f3f", t: "#d2a56b", b: "#a87a45", g: "#ffd257", o: "#bd8a2c", c: "#f3e6b8", s: "#8fc4e8", w: "#5d7fb8", m: "#6c6380", n: "#5fc0b0", G: "#6ab85c", k: "#2b1c33", f: "#f0b48a", h: "#8f6044", W: "#ffffff", p: "#ff9db4", i: "#aab4c8", I: "#77819c",
   // Darker sides, brighter ones, and what's only on somebody's clothes.
-  e: "#cf8d6c", v: "#3f5a8a", N: "#2f8086", M: "#4c4560", u: "#d3c8dc", R: "#ff8a70", L: "#b4d090", l: "#7fa868", D: "#4c7048" };
+  e: "#cf8d6c", v: "#3f5a8a", N: "#2f8086", M: "#4c4560", u: "#d3c8dc", R: "#ff8a70", L: "#b4d090", l: "#7fa868", D: "#4c7048", S: "#d8996c", K: "#54346a" };
 const svg = (rows) => `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" aria-hidden="true">${rows.flatMap((row, y) => [...row].map((k, x) => (INK[k] ? `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${INK[k]}"/>` : ""))).join("")}</svg>`;
 const drawn = (rows, round) => sprite(rows, INK, 0, round), flat = (color) => color;
 
@@ -45,7 +45,7 @@ const FOLK = {
   carpenter: ["..LLlll...", ".Lllllll..", ".LlllDDDD.", "ghhfkfke..", ".ghpfffe..", ".hh.fff...", "..cwccwc..", ".ccgwwgcc.", ".ffwwwvff.", "...bobb...", "...wwwv...", "...wv.wv..", "...wv.wv..", "...bb.bb.."],
   pirate: ["...ddddd..", "..dWddWdd.", ".ddddddddd", "d..fkfkkk.", "...pfffkk.", "...eeeee..", "...WWWWu..", "..rrrrrrd.", ".fWWWWWWuf", ".frrrrrrdf", "...kkgkk..", "...mM.mM..", "...mM.mM..", "..kkk.kkk."],
   balloonist: ["...hhhhh..", "..hhhhhhh.", "..hsWhsWh.", "..hhfffhh.", "...fkfke..", "...pfffe..", "..Rrrrrrd.", "..ooorRooo", ".ooooRooo.", ".ffoocooff", "..obbbbbo.", "...bb.bb..", "...bb.bb..", "...kk.kk.."],
-  singer: ["...kkkkk..", "..kkkkkpp.", ".kkkkkkgp.", ".kkfkfkkk.", ".kkpfffpk.", ".kk.frf.k.", "...ngggnk.", "..nnnnnnN.", ".f.nnnnN.f", "...ccccc..", "...nnNnN..", "..nnNnnNN.", "..nnNnnNN.", ".nNnnNnnNN"],
+  singer: ["...KkKk...", "..kkKkkk..", ".ppkKkKkk.", ".pgkkkkkk.", "..SkSkSkk.", "..SSSSSkk.", "...rrS....", ".WWWSSWWWu", "WWnnSnNWWu", ".SWnnnNWS.", ".WgggggoW.", "..nnNnnNN.", "..nnNnnNN.", ".nNnnNnnNN"],
 };
 /** Two of each: standing, and in the middle of a step. */
 export const folk = Object.fromEntries(Object.entries(FOLK).map(([who, rows]) => [who, [drawn(rows), drawn([...rows.slice(0, -2), rows.at(-1).replace(/^(.*)(kkk|kk|bb)(.*)$/, "$1$2$3"), "....kk...."])]]));

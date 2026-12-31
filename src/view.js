@@ -263,14 +263,14 @@ export function makeView(canvas, icy = false) {
   /** Somebody who could move in, on what they're holding on to. They wave faster, and their lamp blinks, when the current is about to take them away. */
   function drawDrifter(p, game, { who, x, y, t }, isLit) {
     const { clock } = game;
-    const { arm: [ax, ay], lamp, ...pictures } = adriftOn[who], picture = pictures[isLit ? "lit" : "dark"], { width: w, height: h } = picture, soon = t > HOLDS_ON - 7;
+    const { arm: [ax, ay], lamp, skin, ...pictures } = adriftOn[who], picture = pictures[isLit ? "lit" : "dark"], { width: w, height: h } = picture, soon = t > HOLDS_ON - 7;
     const left = fine(x - w / 2), top = fine(y - h + 3 + (calm.matches ? 0 : Math.sin(clock * 1.9 + adriftOn[who].lamp) * 0.9)), foot = top + h;
     if (!(soon && !calm.matches && Math.sin(clock * 9) > 0.35)) drawGlow(p, game, left + lamp, foot + 1);
     p.drawImage(picture, left, top);
     p.fillStyle = isLit ? "#dff1ff" : "#6f94d0";
     p.fillRect(left - 1, foot - 1, w + 2, 1);
     const up = calm.matches || Math.sin(clock * (soon ? 13 : 7)) > 0;
-    p.fillStyle = isLit ? "#f0b48a" : "#b98d80";
+    p.fillStyle = skin[isLit ? 0 : 1];
     p.fillRect(left + ax, top + ay - (up ? 3 : 0), 1, 3);
   }
 

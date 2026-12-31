@@ -45,7 +45,7 @@ const CARDS = {
   carpenter: () => ({ name: "Carpenter", says: ["She's sitting on what's left of the boat that she built.", "Get another one to her, and she'll live on your island.", "By day she can help you in the shed, and then what you make needs one part less."] }),
   pirate: () => ({ name: "Retired pirate", says: ["She's done with it all.", "Get a boat to her, and she'll live on your island.", "By day she can have a word with the others, and then the first boat they catch gets away."] }),
   balloonist: () => ({ name: "Balloonist", says: ["His balloon came down in the sea.", "Get a boat to him, and he'll live on your island.", `By day he can put up lanterns, and then boats steer around the ${LANTERNS} farthest rocks.`] }),
-  singer: () => ({ name: "Singer", says: ["She's louder than any siren.", "Bring her boat in, and she'll live on your island.", "By day you can ask her to sing from the rocks, and then only boats close to the sirens hear them."] }),
+  singer: () => ({ name: "Singer", says: ["She sings very loud and very badly, and she thinks it's lovely.", "Bring her boat in, and she'll live on your island.", "By day you can ask her to sing from the rocks, and she drowns the sirens out.", "Then only boats close to the sirens hear them."] }),
 };
 export const MEETS = Object.keys(CARDS);
 export const cardOf = (who, game = null) => CARDS[who](!!game && isWarning(game), !!game && has(game, "wax"));
