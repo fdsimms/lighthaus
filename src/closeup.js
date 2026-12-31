@@ -175,6 +175,7 @@ export function makeCloseUp(sea, main, isPaused, nameTag) {
     /** Answers whether it's there. It isn't when the pictures haven't come yet, and then the night just goes on. When it's shown `from` nothing, there's no game to look at first. */
     show(one, from, after) {
       if (t >= 0 || !has(one)) return false;
+      nameTag.hide(); // The last one's name can still be up when the next one comes.
       if (!canvas) {
         canvas = Object.assign(document.createElement("canvas"), { id: "closeup" });
         canvas.addEventListener("pointerdown", skip);
