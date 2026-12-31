@@ -5,6 +5,7 @@
 import { isOn, much } from "./forecasts.js";
 import { canCook, DINNERS, serve } from "./dinners.js";
 import { knownPeople, whoComes } from "./people.js";
+import { SEEN } from "./puffins.js";
 import { price, RUIN } from "./ruin.js";
 import { counted, isShort, missing } from "./supplies.js";
 import { choose, has, UPGRADES } from "./upgrades.js";
@@ -32,7 +33,7 @@ const EASES = { dock: "monsters", lighthouse: "fog" };
  */
 export const HELPS = { pirate: "pirates", singer: "sirens", balloonist: "rocks" };
 /** From left to right on the island. */
-export const JOBS = ["dock", "lighthouse", "camp", "garden", "shed", "beach"];
+export const JOBS = ["dock", "lighthouse", "camp", "garden", "shed", "puffins", "beach"];
 
 export const grown = (game) => Math.max(GROWN[Math.min(GROWN.length, Math.max(1, game.ripe)) - 1], missing(game));
 
@@ -42,6 +43,8 @@ export function isThere(game, id) {
   if (EASES[id]) return hasJob(game, id) || brokenAt(game, id).length > 0 || RUIN[game.day.done.repair]?.at === id;
   if (id === "camp") return atCamp(game).length > 0;
   if (id === "garden") return counted(game);
+  // Only when something comes tonight that they can see (puffins.js).
+  if (id === "puffins") return game.puffins && SEEN.some((one) => isOn(game, one));
   if (id === "shed") return game.offer.length > 0 || !!game.day.done.shed;
   return true;
 }
@@ -127,7 +130,7 @@ function spend(game, id) {
   game.day.left--;
 }
 
-/** At the dock, the lighthouse or the garden. Answers with what came of it, or null if it can't be done. */
+/** At the dock, the lighthouse, the garden or the puffins' burrows. Answers with what came of it, or null if it can't be done. */
 export function doJob(game, id) {
   if (id === "shed" || id === "beach" || id === "camp" || !(EASES[id] ? canEase(game, id) : canDo(game, id))) return null;
   const did = { what: id };
@@ -142,6 +145,7 @@ export function doJob(game, id) {
     game.supplies += did.supplies;
     game.ripe = 0;
   }
+  if (id === "puffins") game.eased.puffins = 1;
   spend(game, id);
   return did;
 }

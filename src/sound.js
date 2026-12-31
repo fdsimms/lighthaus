@@ -206,6 +206,15 @@ export const sounds = {
   squid(up = false) {
     for (const late of up ? [0, 0.16, 0.32] : [0, 0.42]) for (const [pitch, loud] of [[73.42, 0.2], [110, 0.09], [174.61, 0.05]]) tone(pitch, up ? 0.22 : 0.5, "sawtooth", loud, 0, { late, under: up ? 620 : 380, dull: 120, attack: 0.03, far: 0.7 });
   },
+  /** Something small that's thrown. */
+  toss: () => hiss(0.13, 900, 2600, 0.09, { sharp: 1.6, attack: 0.02 }),
+  /** What a puffin really sounds like: a small engine that won't start. Each has a voice of its own. */
+  growl(nth = 0, loud = 1) {
+    const pitch = [146.83, 130.81, 164.81, 123.47, 155.56][nth % 5];
+    for (const [i, long] of [0.09, 0.09, 0.26].entries()) tone(pitch * (1 + i * 0.06), long, "sawtooth", 0.085 * loud, i === 2 ? -34 : 12, { late: i * 0.11, under: 1100, dull: 420, attack: 0.012, far: 0.3 });
+  },
+  /** Two of them, out on the sea. Quieter than anything that's dangerous. */
+  puffins: () => [0, 0.42].forEach((late, i) => tone(i ? 174.61 : 146.83, 0.3, "sawtooth", 0.05, -30, { late, under: 900, dull: 380, attack: 0.02, far: 0.7 })),
   /** Arms that get hold of a boat. */
   grab() {
     [0, 0.09, 0.2].forEach((late, i) => (hiss(0.14, 480 + i * 90, 1500, 0.2, { late, sharp: 2.5, attack: 0.015 }), tone(110, 0.16, "sine", 0.17, 90, { late, attack: 0.015 })));

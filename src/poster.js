@@ -22,6 +22,8 @@ export const INKS = {
   Squid: ["#7d2a48", "#5c1c38", "#46142b"],
   // The color of her eye.
   Whale: ["#a35f00", "#7e4500", "#653400"],
+  // The grass over their cliff.
+  Puffins: ["#5f7a1e", "#47601a", "#384d16"],
   Battleship: ["#4a5f86", "#344568", "#263454"],
 };
 const PLAIN = ["#3b3a86", "#292668", "#1e1b50"], inksOf = (name) => INKS[name] ?? PLAIN;

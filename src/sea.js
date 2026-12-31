@@ -15,6 +15,7 @@ import { comingTonight, moveIn, PEOPLE } from "./people.js";
 import { BOATS_THEN, eatsPie, isAlone, isComing, isFighting, isNearKaiju, isOnIt, isStanding, mouthOf, moveKaiju, newKaiju, partsOf, wantsPie } from "./kaiju.js";
 import { isWarning, knownLens, WARNS } from "./lens.js";
 import { beside, DRIPS, isBroken, knownBroken, swingOn, TURNED, UNLOADS } from "./ruin.js";
+import { areFed, comesTo, foresee, forget, hasCome, isDue, moveFlock, newFlock, SEEN_COMING, SWIMS } from "./puffins.js";
 import { isSquidNear, movePacks, PACK, slowedBy, squidOf } from "./squid.js";
 import { boatsOn, bring, cargo, counted, drop, isLost, needs, startsWith } from "./supplies.js";
 import { anyLeft, findNew, has, offerThree } from "./upgrades.js";
@@ -36,7 +37,7 @@ const pick = (game, list) => list[Math.floor(game.random() * list.length)];
 /** The same game in a window of another size. */
 export function moveTo(game, place) {
   const was = game.place;
-  for (const thing of [...game.boats, ...game.rocks, ...game.monsters, ...game.pirates, ...game.adrift, ...game.under, ...game.boarding, ...game.drift, ...game.drift.map((one) => one.to), ...game.whales, ...game.packs, ...squidOf(game), ...(game.cachalot ? [game.cachalot] : []), ...game.specials, ...(game.fish ? [game.fish] : []), ...game.fog.filter((one) => one.home).map((one) => one.home), ...(game.shoal ? [game.shoal] : []), ...game.fog, game.aim, ...(game.swing ? [game.swing] : []), ...partsOf(game)]) {
+  for (const thing of [...game.boats, ...game.rocks, ...game.monsters, ...game.pirates, ...game.adrift, ...game.under, ...game.boarding, ...game.drift, ...game.drift.map((one) => one.to), ...game.whales, ...game.packs, ...squidOf(game), ...(game.cachalot ? [game.cachalot] : []), ...Object.values(game.spotted), ...(game.flock ? [game.flock, ...(game.flock.over ? [game.flock.over] : [])] : []), ...game.specials, ...(game.fish ? [game.fish] : []), ...game.fog.filter((one) => one.home).map((one) => one.home), ...(game.shoal ? [game.shoal] : []), ...game.fog, game.aim, ...(game.swing ? [game.swing] : []), ...partsOf(game)]) {
     thing.x *= place.W / was.W;
     thing.y *= place.H / was.H;
   }
@@ -58,7 +59,7 @@ export function moveTo(game, place) {
  * upgrades that earlier runs added. `homes` is how many keepers have sailed home (home.js). `people` moved in during earlier runs, and
  * `newcomers` are the ones of them who haven't been met by day yet (people.js). `icy` is the test with the ice and the whales (ice.js).
  */
-export function newGame(place, random = Math.random, { best = 0, found = [], letters = 0, homes = 0, people = [], newcomers = [], coat = null, broken = [], lens = "clear", veiled = true, icy = false, hauls = true, prizes = true, oily = false, fights = true, keepsakes = null } = {}) {
+export function newGame(place, random = Math.random, { best = 0, found = [], letters = 0, homes = 0, people = [], newcomers = [], coat = null, broken = [], lens = "clear", veiled = true, icy = false, hauls = true, prizes = true, oily = false, fights = true, keepsakes = null, puffins = false } = {}) {
   const game = {
     place, random, best, found, homes, coat, icy,
     mode: "ashore", // ashore, play, pause, sailing (home) or over
@@ -106,6 +107,7 @@ export function newGame(place, random = Math.random, { best = 0, found = [], let
     waiting: 0, // how long for the rescue boat, with every other boat in
     packs: [], duePacks: [], // on the test page: the squid that are out there, and when they come (squid.js)
     cachalot: null, dueCachalot: Infinity, // the whale that eats them, and when she comes (cachalot.js)
+    puffins, flock: null, spotted: {}, looked: {}, // on the test page: whether there are puffins, where they fly tonight, what they know is coming, and when they look again (puffins.js)
     keepsakes, // what other keepers left behind (keepsakes.js), or null on the icy sea
     fights, kaiju: null, // whether one comes for the lighthouse on night 8, and tonight's, with what it's doing (kaiju.js)
     windLater: 0, restFrom: 0, // the wind that waits for the end of that fight, and since when everybody else can come
@@ -127,7 +129,7 @@ export const DUSK = 5;
 /** `dusk` is how long until it's dark, and nothing comes before that. */
 export function startNight(game, dusk = 0) {
   const { night, place } = game;
-  Object.assign(game, { mode: "play", dusk, boats: [], monsters: [], pirates: [], packs: [], duePacks: [], cachalot: null, dueCachalot: Infinity, adrift: [], under: [], boarding: [], drift: [], dueGuests: [], drowned: 0, holds: null, thrown: [], sirens: null, nextMonster: night === 3 ? 14 : 5, oil: 100, dry: 0, fresh: true, stopped: 0, swing: null, unloading: 0, unloads: null, cut: 0, kaiju: null, wind: 0, windLater: 0, fog: [], restFrom: Infinity, offer: [], forecasts: [], day: null, rescued: 0, brought: 0, clock: 0, ending: 0, waiting: 0, dawn: 0, letGo: false, smelt: false });
+  Object.assign(game, { mode: "play", dusk, boats: [], monsters: [], pirates: [], packs: [], duePacks: [], cachalot: null, dueCachalot: Infinity, flock: areFed(game) ? newFlock(place) : null, spotted: {}, looked: {}, adrift: [], under: [], boarding: [], drift: [], dueGuests: [], drowned: 0, holds: null, thrown: [], sirens: null, nextMonster: night === 3 ? 14 : 5, oil: 100, dry: 0, fresh: true, stopped: 0, swing: null, unloading: 0, unloads: null, cut: 0, kaiju: null, wind: 0, windLater: 0, fog: [], restFrom: Infinity, offer: [], forecasts: [], day: null, rescued: 0, brought: 0, clock: 0, ending: 0, waiting: 0, dawn: 0, letGo: false, smelt: false });
   game.tools.bell = has(game, "bell");
   // Leftovers don't keep until the next night.
   for (const id of Object.keys(THROWN)) if (!game.eased[id]) delete game.tools[id];
@@ -339,7 +341,8 @@ export function step(game, dt) {
     const alone = isAlone(game);
     if (!alone) game.due = game.due.filter((at) => at > game.clock || (comes(game, { ferry: at === game.shipAt, load: at === game.meal?.at ? "food" : at === game.load?.at && game.load.id }, happened), false));
     // With no place far enough from every boat, they wait for one.
-    game.duePirates = game.duePirates.filter((at) => alone || at > game.clock || !sendPirates(game, happened));
+    if (game.duePirates.length) foresee(game, "pirates", Math.min(...game.duePirates), () => farFromBoats(game));
+    game.duePirates = game.duePirates.filter((at) => alone || at > game.clock || !isDue(game, "pirates") || !sendPirates(game, happened));
     if (game.ice) moveIce(game, dt, game.lit ? pool(game) : null);
     game.dueGuests = game.dueGuests.filter(({ who, at }) => alone || at > game.clock || (arrive(game, who, happened), false));
     game.drift = game.drift.filter((one) => float(game, one, dt, happened));
@@ -364,6 +367,7 @@ export function step(game, dt) {
   if (game.mode === "play") for (const ship of game.pirates) sailPirates(game, ship, dt, happened);
   if (game.mode === "play") movePacks(game, dt, happened, (boat) => (boat.pirates ? sinkPirates(game, boat, "squid", happened) : loseBoat(game, boat, "squid", happened)));
   if (game.mode === "play") moveCachalot(game, dt, happened);
+  if (game.mode === "play") moveFlock(game, dt, happened);
   if (game.mode === "play") for (const whale of game.whales) swim(game, whale, dt, happened);
   game.whales = game.whales.filter((whale) => whale.fed < EATING);
   if (game.mode === "play") for (const boat of game.specials) sailSpecial(game, boat, dt, happened);
@@ -1346,19 +1350,20 @@ const LET_GO = 5;
 export const PIRATES_ROOM = 80;
 const fromDock = (game, x, y) => Math.hypot(x - game.place.dock.x, (y - game.place.dock.y) * 1.3);
 
+const isFarOff = (game, at, room = PIRATES_ROOM) => [...game.boats.filter(atSea), ...game.pirates.filter((ship) => !ship.sunk), ...game.whales].every((b) => Math.hypot(b.x - at.x, b.y - at.y) >= room);
 /** Somewhere on the left or at the horizon that's far from every boat, or null when there's no place like that. */
 function farFromBoats(game) {
   const { place: { W, horizon, low } } = game, parts = [0.1, 0.3, 0.5, 0.7, 0.9];
   const spots = [...parts.map((part) => ({ x: -9, y: horizon + 12 + (low - horizon - 24) * part })), ...parts.map((part) => ({ x: W * (0.08 + part * 0.5), y: horizon + 4 }))];
-  const others = [...game.boats.filter(atSea), ...game.pirates.filter((ship) => !ship.sunk), ...game.whales];
-  const free = spots.filter((at) => others.every((b) => Math.hypot(b.x - at.x, b.y - at.y) >= PIRATES_ROOM));
+  const free = spots.filter((at) => isFarOff(game, at));
   return free.length ? pick(game, free) : null;
 }
 /** Answers whether there was a place for them. */
 function sendPirates(game, happened) {
-  const at = farFromBoats(game);
+  const at = comesTo(game, "pirates", (spot) => isFarOff(game, spot, PIRATES_ROOM * SEEN_COMING), () => farFromBoats(game));
   if (!at) return false;
-  game.pirates.push({ pirates: true, ...at, a: at.x < 0 ? 0 : Math.PI / 2, speed: usualSpeed(game.night), rocking: between(game, 0, 9), age: 0, seen: -9, left: false, sunk: 0 });
+  hasCome(game, "pirates", at);
+  game.pirates.push({ pirates: true, x: at.x, y: at.y, a: at.x < 0 ? 0 : Math.PI / 2, speed: usualSpeed(game.night), rocking: between(game, 0, 9), age: 0, seen: -9, left: false, sunk: 0 });
   if (game.tools.pie) happened.push({ what: "hungry" });
   return true;
 }
@@ -1527,16 +1532,25 @@ export const HEARS = 75;
 /** Whether this one does. The singer can't hear them over herself. */
 export const isCalled = (game, boat) => areCalled(game) && boat.who !== "singer" && !(game.eased.sirens && Math.hypot(boat.x - game.sirens.rock.x, boat.y - game.sirens.rock.y) > HEARS);
 
+/** On a rock far enough from every boat that there's time to do something about it, and out of everybody's way. */
+const canSingAt = (game, rock, sailing, room = SIRENS_ROOM + 4) => sailing.length > 0 && fromDock(game, rock.x, rock.y) >= farOut(game.place) && sailing.every((b) => Math.hypot(b.x - rock.x, b.y - rock.y) > room);
+function sirensAt(game, sailing) {
+  const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), { dock } = game.place, rocks = game.rocks.filter((rock) => canSingAt(game, rock, sailing));
+  if (!rocks.length) return null;
+  const wayOut = (rock) => sailing.reduce((sum, b) => sum + apart(b, rock) + apart(rock, dock) - apart(b, dock), 0), rock = rocks.reduce((best, one) => (wayOut(one) > wayOut(best) ? one : best));
+  return { x: rock.x, y: rock.y, rock };
+}
+
 function moveSirens(game, dt, happened) {
   const { clock, night } = game, sailing = game.boats.filter((b) => atSea(b) && !b.towed && b.x > 4);
   if (!game.sirens) {
-    if (clock < game.nextSirens || isAlone(game)) return;
-    // On a rock far enough from every boat that there's time to do something about it, and out of everybody's way.
-    const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), { dock } = game.place;
-    const rocks = sailing.length ? game.rocks.filter((rock) => fromDock(game, rock.x, rock.y) >= farOut(game.place) && sailing.every((b) => apart(b, rock) > SIRENS_ROOM + 4)) : [];
-    if (!rocks.length) return void (game.nextSirens = clock + 1);
-    const wayOut = (rock) => sailing.reduce((sum, b) => sum + apart(b, rock) + apart(rock, dock) - apart(b, dock), 0);
-    game.sirens = { rock: rocks.reduce((best, rock) => (wayOut(rock) > wayOut(best) ? rock : best)), t: 0, lit: 0, gone: 0, nextNote: 0 };
+    if (isAlone(game)) return;
+    foresee(game, "sirens", game.nextSirens, () => sirensAt(game, sailing));
+    if (clock < game.nextSirens || !isDue(game, "sirens")) return;
+    const rock = comesTo(game, "sirens", (spot) => game.rocks.includes(spot.rock) && canSingAt(game, spot.rock, sailing, SIRENS_ROOM * SEEN_COMING), () => sirensAt(game, sailing))?.rock;
+    if (!rock) return void (game.nextSirens = clock + 1);
+    hasCome(game, "sirens", rock);
+    game.sirens = { rock, t: 0, lit: 0, gone: 0, nextNote: 0 };
   }
   const { sirens } = game, { rock } = sirens, had = singing(game);
   sirens.t += dt;
@@ -1592,24 +1606,46 @@ function grab(monster, boat) {
  * sailed past before anything came up, so ignoring the bubbles worked as well as dodging them (test/sea.test.js).
  */
 function sendMonster(game) {
+  const m = comesTo(game, "monsters", ({ x, y, big }) => !onRocks(game, x, y, big ? 13 : 10), () => monsterAt(game));
+  if (!m) return false;
+  hasCome(game, "monsters", m);
+  game.monsters.push({ x: m.x, y: m.y, big: m.big, rise: m.rise, stay: m.big ? 5 : 3, t: 0, nextBubble: 0 });
+  return true;
+}
+/** Who they go after. They notice what moves, so not a boat that waits at a lightship, or one with its nets down. One that was fed for days (day.js) only goes after pirates. */
+const huntedBy = (game) => (game.tamed ? game.pirates.filter((ship) => !ship.sunk && !ship.loaded) : game.boats.filter((b) => atSea(b) && !b.towed && !b.tied && !b.down)).filter((b) => b.x > game.place.W * 0.08);
+/** Whether one can come up here: in the water, not by the dock, on a rock or where another one is, nor anywhere close to where a boat fishes. It can't get away from there. */
+function canComeUp(game, { x, y, big }) {
+  const { place } = game, { dock } = place, wide = big ? 8 : 0, nets = game.boats.some((b) => b.fishing && atSea(b) && b.net < 1) && game.fish;
+  if (x < 16 || y < place.horizon + 16 || y > place.low || x > (y > place.top - 10 ? shore(place, y) : place.edge) - 19) return false;
+  return Math.hypot(x - dock.x, (y - dock.y) * 1.3) >= 36 + wide && !onRocks(game, x, y, big ? 13 : 10) && !game.monsters.some((m) => Math.hypot(m.x - x, m.y - y) < 40 + wide) && !(nets && reaches({ x, y, big }, nets.x, nets.y, 18));
+}
+/** Where the next one comes up, which is right where a boat will be by then. `ahead` is how many seconds it is until its bubbles, when somebody knows about it early (puffins.js). */
+function monsterAt(game, ahead = 0) {
   const { place, clock } = game, { dock } = place;
-  // They notice what moves, so not a boat that waits at a lightship, or one with its nets down. One that was fed for days (day.js) only goes after pirates.
-  const boat = pick(game, game.tamed ? game.pirates.filter((ship) => !ship.sunk && !ship.loaded && ship.x > place.W * 0.08) : game.boats.filter((b) => atSea(b) && !b.towed && !b.tied && !b.down && b.x > place.W * 0.08));
-  if (!boat) return false;
-  const big = much(game, "monsters") > 1 && !game.tamed, wide = big ? 8 : 0, rise = Math.max(3.2, 4.6 - game.night * 0.15), led = !game.tamed && clock - boat.seen < 1;
-  // Nor anywhere close to where one fishes. It can't get away from there.
-  const nets = game.boats.some((b) => b.fishing && atSea(b) && b.net < 1) && game.fish;
+  const boat = pick(game, huntedBy(game));
+  if (!boat) return null;
+  const big = much(game, "monsters") > 1 && !game.tamed, rise = Math.max(3.2, 4.6 - game.night * 0.15), led = !game.tamed && clock - boat.seen < 1;
   const course = led ? Math.atan2(dock.y - boat.y, dock.x - boat.x) : boat.a;
   for (let tries = 0; tries < 40; tries++) {
-    const a = course + between(game, -0.3, 0.3), far = boat.speed * (led ? 1.2 : 1) * (rise + between(game, 0.2, 1.4));
-    const x = boat.x + Math.cos(a) * far + game.wind * rise, y = boat.y + Math.sin(a) * far * (led ? 1 : 0.78);
-    const inWater = x >= 16 && y >= place.horizon + 16 && y <= place.low && x <= (y > place.top - 10 ? shore(place, y) : place.edge) - 19;
-    const clear = Math.hypot(x - dock.x, (y - dock.y) * 1.3) >= 36 + wide && !onRocks(game, x, y, big ? 13 : 10) && !game.monsters.some((m) => Math.hypot(m.x - x, m.y - y) < 40 + wide) && !(nets && reaches({ x, y, big }, nets.x, nets.y, 18));
-    if (!inWater || !clear) continue;
-    game.monsters.push({ x, y, big, rise, stay: big ? 5 : 3, t: 0, nextBubble: 0 });
-    return true;
+    const a = course + between(game, -0.3, 0.3), far = boat.speed * (led ? 1.2 : 1) * (ahead + rise + between(game, 0.2, 1.4));
+    const x = boat.x + Math.cos(a) * far + game.wind * (ahead + rise), y = boat.y + Math.sin(a) * far * (led ? 1 : 0.78);
+    if (canComeUp(game, { x, y, big })) return { x, y, big, rise };
   }
-  return false;
+  return null;
+}
+/** While the puffins are over it, it swims on, to where the closest boat will be when it comes up. */
+function swimOn(game, dt) {
+  const spot = game.spotted.monsters;
+  if (!spot) return;
+  const { big, rise, at } = spot, left = at - game.clock + rise + 0.8, { dock } = game.place, preys = huntedBy(game).map((boat) => {
+    const led = !game.tamed && game.clock - boat.seen < 1, a = led ? Math.atan2(dock.y - boat.y, dock.x - boat.x) : boat.a, far = boat.speed * (led ? 1.2 : 1) * left;
+    return { x: boat.x + Math.cos(a) * far + game.wind * left, y: boat.y + Math.sin(a) * far * (led ? 1 : 0.78), big };
+  });
+  const apart = (to) => Math.hypot(to.x - spot.x, to.y - spot.y), [to] = preys.filter((one) => canComeUp(game, one)).sort((a, b) => apart(a) - apart(b));
+  if (!to) return;
+  const by = Math.min(1, (SWIMS * dt) / (apart(to) || 1)), next = { x: spot.x + (to.x - spot.x) * by, y: spot.y + (to.y - spot.y) * by, big };
+  if (canComeUp(game, next)) Object.assign(spot, next);
 }
 
 /** Where the cook's leftovers land when they're thrown here (dinners.js), which is a bit to the side when there's a rock. Nowhere at all is `null`: on land, by the dock or in the sky. */
@@ -1659,7 +1695,11 @@ function moveThrown(game, dt, happened) {
 
 function moveMonsters(game, dt, happened) {
   const { night, clock } = game, plenty = much(game, "monsters");
-  if (isOn(game, "monsters") && !game.sirens && !isAlone(game) && clock > game.nextMonster && game.monsters.length < (night < 6 || !plenty ? 1 : 2) + (plenty > 1 ? 2 : 0))
+  const most = (night < 6 || !plenty ? 1 : 2) + (plenty > 1 ? 2 : 0), may = isOn(game, "monsters") && !game.sirens && !isAlone(game);
+  // The next one waits until there's room for it.
+  if (may) foresee(game, "monsters", Math.max(game.nextMonster, game.monsters.length < most ? 0 : clock + Math.min(...game.monsters.map((m) => m.rise + m.stay + SINKING - m.t))), (ahead) => monsterAt(game, ahead) ?? monsterAt(game)), swimOn(game, dt);
+  else forget(game, "monsters");
+  if (may && clock > game.nextMonster && isDue(game, "monsters") && game.monsters.length < most)
     game.nextMonster = clock + (sendMonster(game) ? (Math.max(5, 8 - night * 0.3) + between(game, 0, 3)) * AGAIN[plenty] : 0.5);
   for (const m of game.monsters) {
     const was = isUp(m);

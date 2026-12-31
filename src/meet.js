@@ -26,6 +26,8 @@ const MOUTHS = { x: 229, y: 122, wide: 48, tall: 55 };
 
 /** What moves on the whale's face: her mouth with the squid's arm in it, which she chews on and sucks in until it's shut, and her eye, when she looks at it and when she blinks. Then her eyelids from close up. */
 const ARM = { name: "meet/whale-arm", x: 126, y: 217, wide: 248, tall: 107 }, LOOKS = { name: "meet/whale-looks", x: 58, y: 181, wide: 50, tall: 36 }, LIDS = { name: "meet/whale-lids", x: 108, y: 110, wide: 184, tall: 189 };
+/** The puffin's eye from close up, and then his beak and the fish in it. The ones that fly behind him: three with the wings up, level and down, and the same going left. */
+const EYES = { name: "meet/puffin-eyes", x: 151, y: 132, wide: 114, tall: 94 }, FISH = { name: "meet/puffin-fish", x: 138, y: 55, wide: 263, tall: 285 }, FLIES = { name: "meet/puffin-flies", wide: 104, tall: 72 };
 /** One picture of a strip like that, where it belongs. */
 const nth = ({ name, x, y, wide, tall }, i) => ({ name, x, y, part: [i * wide, 0, wide, tall] });
 
@@ -111,6 +113,32 @@ const ACTS = {
       twinkle(stage, at, [60, 276, 120, 52], 30);
     },
     hear: { sleeps: sounds.snores, wakes: sounds.wakes, hangs: sounds.hangs, slurps: sounds.slurps, card: sounds.whale },
+  },
+  // A lookout who has never been more serious about anything, until there's more of him to see. Then he says so, with his mouth full.
+  puffins: {
+    look: { across: 74, low: -12, tall: 33 }, names: () => ["meet/puffin-peers", "meet/puffin-eyes", "meet/puffin-face", "meet/puffin-fish", "meet/puffin-flies", ...layers("puffins")],
+    cuts: [["peers", 1.7], ["fish", 1.5], ["growls", 1.25]],
+    /** He looks out to sea, then at us, and then he looks harder. */
+    peers(stage) {
+      const looks = stage.since < 0.8 ? [] : [nth(EYES, stage.since < 1.2 ? 0 : 1)];
+      stage.put({ x: 258, y: 170, tall: 236, across: 230 }, ["meet/puffin-peers", ...looks], stage.jolt(stage.since, 2));
+    },
+    /** `at` is which of the pictures of his fish, or null for the one in which they hang still. */
+    beak: (stage, at, jolt) => stage.put({ x: 266, y: stage.wide ? 158 : 178, tall: 262, across: 252 }, ["meet/puffin-face", ...(at === null ? [] : [nth(FISH, at)])], jolt),
+    fish(stage) { this.beak(stage, stage.since > 1 ? 1 : !calm.matches && Math.floor(stage.since / 0.25) % 2 ? 0 : null, stage.jolt(stage.since, 3)); },
+    growls(stage) {
+      const { since } = stage, on = since > 0.12 && since < 0.95;
+      this.beak(stage, !on ? 1 : calm.matches ? 2 : 2 + (Math.floor(since / 0.07) % 2), on && !calm.matches ? [Math.floor(since / 0.05) % 2 ? 1 : -1, 0] : undefined);
+    },
+    card(stage) {
+      const t = calm.matches ? 0.35 : stage.since, flock = [0, 1, 2, 3].map((i) => {
+        const a = t * 0.75 + 0.5 + (i * Math.PI) / 2, wing = calm.matches ? 1 : [0, 1, 2, 1][Math.floor(t * 9 + i * 1.7) % 4];
+        return { name: FLIES.name, x: 200 + Math.cos(a) * (stage.wide ? 142 : 108), y: 48 + Math.sin(a) * 44, part: [(wing + (Math.sin(a) < 0 ? 0 : 3)) * FLIES.wide, 0, FLIES.wide, FLIES.tall] };
+      });
+      const at = stage.put({ x: 258, y: stage.wide ? 137 : 160, tall: 262, across: 232 }, ["meet/puffins-back", ...flock, "meet/puffins-body", "meet/puffins-front"]);
+      twinkle(stage, at, [70, 262, 80, 60], 34);
+    },
+    hear: { peers: sounds.peers, fish: sounds.flops, growls: sounds.growls, card: sounds.puffins },
   },
   pirates: {
     look: { across: 62, low: -6, tall: 18 }, names: () => ["meet/captain-grin", "meet/captain", ...layers("pirates")],

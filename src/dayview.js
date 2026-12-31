@@ -1,5 +1,6 @@
 // Draws a day on the island: the sun, the sea, and everything on land that moves or changes. What stands still is in dayland.js. It only looks at the
 // game and at `s`, where the keeper is and what he's doing (daypage.js).
+import { drawHammering, drawPlank, worksAt } from "./hammer.js";
 import { box, clamp, DARK } from "./brush.js";
 import { atCamp, canDo, grown, isOver, JOBS } from "./day.js";
 import { balloon, cat, crab, finds as FINDS, fish, flower, folk, heart, sailor } from "./dayart.js";
@@ -12,6 +13,7 @@ import { onPath } from "./island.js";
 import { goBy, pace } from "./pace.js";
 import { bigMonster, boatPicture, keeperOf, monster } from "./pictures.js";
 import { STAYS } from "./sea.js";
+import { drawBurrows, drawPuffins, THROWS } from "./puffinart.js";
 import { cloudsOf, drawClouds, drawSun, sunsetAt } from "./sky.js";
 import { traces } from "./traces.js";
 import { has } from "./upgrades.js";
@@ -175,6 +177,7 @@ export function makeDayView(canvas, calm) {
     if (has(game, "horn")) box(p, "#8a78a8", shed - 27, top - 9, 2, 8), box(p, "#d64f48", shed - 31, top - 13, 8, 5), box(p, "#f0705a", shed - 34, top - 15, 3, 9);
     // The fire.
     for (let i = 0; i < 3; i++) box(p, ["#ffd257", "#ff8a3d", "#e0604f"][i], camp + i, top - 4 - ((t * 7 + i * 2) % 3), 1, 2);
+    if (game.puffins) drawBurrows(p, place), drawPuffins(p, place, { scene: scene?.id === "puffins" ? scene : null, fed: !!day?.done.puffins, from: { x: feet(s).x - 6, y: feet(s).y - 10 } }, t);
     // What washed up.
     if (day && !day.done.beach) day.beach.forEach((what, i) => {
       if (s.taken.includes(i)) return;
@@ -213,6 +216,7 @@ export function makeDayView(canvas, calm) {
       if (one.walked || !game.day?.done.camp) continue;
       if (who === "carpenter" && !one.left) {
         const down = (Math.floor(t * 4) % 2) * 3;
+        drawPlank(p, box, one.x + 6, top + 1);
         box(p, "#d2a56b", one.x + 5, top - 8 + down, 4, 1);
         box(p, "#9fb0c8", one.x + 8, top - 10 + down, 2, 3);
       }
@@ -269,12 +273,19 @@ export function makeDayView(canvas, calm) {
       return box(p, "#34507e", camp - 7, top - 6, 5, 2), box(p, "#2b1c33", camp - 3, top - 4, 2, 2);
     }
     if (scene?.id === "dock") return drawFishing(p, who, s);
-    put(p, s.walked ? who.walking[Math.floor(s.walked / 7) % 2] : s.away && !scene ? who.away : who.still, x, y, s.left);
-    if (scene?.id === "shed" || scene?.id === "repair") {
-      const down = (Math.floor(clock * 5) % 2) * 3;
-      fineBox(p, "#d2a56b", x + 5, y - 9 + down, 4, 1);
-      fineBox(p, "#9fb0c8", x + 8, y - 11 + down, 2, 3);
+    if (scene?.id === "puffins") {
+      // The bucket's in his other hand.
+      for (let i = THROWS.filter((at) => scene.t < at).length; i > 0; i--) box(p, "#dff0fa", x + 5 + i, y - 8 - (i % 2), 1, 2);
+      put(p, THROWS.some((at) => scene.t > at && scene.t < at + 0.28) ? who.threw : who.still, x, y, true);
+      box(p, "#24152e", x + 4, y - 7, 8, 7);
+      box(p, "#5d7fb8", x + 5, y - 6, 6, 5);
+      box(p, "#8fb0dc", x + 5, y - 6, 2, 5);
+      return;
     }
+    const work = scene && !s.walked && worksAt(place, scene);
+    if (scene?.id === "shed") drawPlank(p, box, place.shed + 1, top + 1);
+    if (work) return drawHammering(p, who, put, work, scene.t, { x, y });
+    put(p, s.walked ? who.walking[Math.floor(s.walked / 7) % 2] : s.away && !scene ? who.away : who.still, x, y, s.left);
   }
 
   function drawFishing(p, who, s) {
