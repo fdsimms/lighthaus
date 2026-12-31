@@ -945,20 +945,21 @@ function start(was) {
   const from = cleanRun(was?.run ?? was, icy);
   if (from) run = from;
   if (testing) {
+    const films = { opening, goodbye: goodbye({ coat: "yellow", next: "teal" }) };
     setup = tryPage($("setup"), (choice, again) => {
       told = [...EXPLAINED, ...(again ? ["face", "ship"] : [])];
       setUp(game, choice);
       fitView();
       game.day ? openDay() : goDark(0);
     }, async (who) => {
-      const scene = { opening, goodbye: goodbye({ coat: "yellow", next: "teal" }) }[who];
+      const scene = films[who];
       if (!scene) return meets.show(who, game.place);
       await closeUp.prepare(scene);
       return closeUp.isOpen || closeUp.show(scene, null, () => {});
     });
     setup.show();
     showTop();
-    meets.prepare();
+    meets.prepare().then(() => closeUp.prepare(...Object.values(films)));
   } else if (from) goOn();
   else showMenu();
   addEventListener("resize", () => {

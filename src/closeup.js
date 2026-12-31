@@ -26,7 +26,7 @@ const load = (name) => new Promise((ok, no) => {
  * (tunes.js) is a long one.
  */
 export function makeCloseUp(sea, main, isPaused, nameTag) {
-  const pictures = {};
+  const pictures = {}, loading = {};
   let canvas = null, g = null, card = null, button = null, before = null, waits = -1, t = -1, then = null, game = null, scene = null, plan = [], end = 0, shown = null;
 
   function fit() {
@@ -208,8 +208,9 @@ export function makeCloseUp(sea, main, isPaused, nameTag) {
       const name = called(one);
       if (!(name in pictures)) {
         pictures[name] = null;
-        try { pictures[name] = await load(name); } catch { delete pictures[name]; }
+        loading[name] = load(name).then((picture) => (pictures[name] = picture), () => delete pictures[name]);
       }
+      await loading[name]; // It may have been on its way already.
       // Before it's shown, because that takes a moment.
       if (one.dye && pictures[name]) dyed(pictures[name], name, one.dye);
     })),
