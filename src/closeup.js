@@ -219,6 +219,7 @@ export function makeCloseUp(sea, main, isPaused, nameTag) {
      */
     show(one, from, after) {
       if (t >= 0 || !(has(one) || (one.tune && comes(one)))) return false;
+      nameTag.hide(); // The last one's name can still be up when the next one comes.
       if (!canvas) {
         canvas = Object.assign(document.createElement("canvas"), { id: "closeup" });
         canvas.addEventListener("pointerdown", skip);
