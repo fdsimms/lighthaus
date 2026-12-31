@@ -1,5 +1,5 @@
 // What a keeper leaves behind when he sails home (the owner's idea, 30 December 2026): one of three things, which stays for every keeper after him. It only changes how the island looks, so no
-// night gets easier. It's only on the test page so far. This never draws or touches the page: keepsakeart.js draws them, and keepsakepage.js is where one is picked.
+// night gets easier. What was left is kept outside the run (saves.js), and how the lighthouse is painted and which hat he has on are picked in the log (log.js). This never draws or touches the page: keepsakeart.js draws them, and keepsakepage.js is where one is picked.
 
 export const KEEPSAKES = {
   lanterns: { name: "Paper lanterns", says: "They light up at night." },
@@ -11,45 +11,51 @@ export const KEEPSAKES = {
   model: { name: "A tiny lighthouse", says: "On the beach, with a light of its own." },
   glass: { name: "Colored windows", says: "A fish and a sunset, in the cottage." },
 };
-/** How the lighthouse is painted, in any of its colors (paint.js). A new one takes the place of the one before. */
+/** How the lighthouse is painted, in any of its colors (paint.js). Any that was left can be picked again in the log, and so can the bands. */
 export const PATTERNS = {
-  bands: { name: "Bands", says: "What the lighthouse has now." },
+  bands: { name: "Bands", says: "What the lighthouse had at first." },
   spiral: { name: "Spiral stripes", says: "Painted on the lighthouse." },
   diamonds: { name: "Diamonds", says: "Painted on the lighthouse." },
   checks: { name: "Checks", says: "Painted on the lighthouse." },
   tentacle: { name: "A tentacle", says: "It winds around the lighthouse." },
 };
-export const isPattern = (id) => id in PATTERNS;
+export const isPattern = (id) => Object.hasOwn(PATTERNS, id);
 export const wordsFor = (id) => KEEPSAKES[id] ?? PATTERNS[id];
 
-/** What's there: the things, how the lighthouse is painted, and whether the keeper has the knit hat on. He'd get that from the sea monster, so it's never one of the three. */
-export const nothingLeft = () => ({ things: [], pattern: "bands", hat: false });
-/** Only what there is, for something that was kept by another version of the game. */
-export const knownKeepsakes = (kept) => ({
-  things: Array.isArray(kept?.things) ? Object.keys(KEEPSAKES).filter((id) => kept.things.includes(id)) : [],
-  pattern: isPattern(kept?.pattern) ? kept.pattern : "bands",
-  hat: kept?.hat === true,
-});
+/** What he can wear instead of his rain hat. It comes from a feat (feats.js), so it's never one of the three. */
+export const HATS = { knit: "Sea monster hat" };
 
-/** Which three he can pick from: two things that aren't there yet and another way to paint the lighthouse, and more of those once there are hardly any things left. The bands aren't one, because it had them. */
+/** What's there: the things, the ways to paint the lighthouse that were left, which one it has now, and whether the keeper has the knit hat on. */
+export const nothingLeft = () => ({ things: [], painted: [], pattern: "bands", hat: false });
+/** Only what there is, for something that was kept by another version of the game. */
+export const knownKeepsakes = (kept) => {
+  const known = (all, ids) => Object.keys(all).filter((id) => Array.isArray(ids) && ids.includes(id));
+  return { things: known(KEEPSAKES, kept?.things), painted: known(PATTERNS, kept?.painted).filter((id) => id !== "bands"), pattern: isPattern(kept?.pattern) ? kept.pattern : "bands", hat: kept?.hat === true };
+};
+/** Whether the lighthouse can be painted like that: it has always had its bands. */
+export const hasPattern = ({ painted }, id) => id === "bands" || painted.includes(id);
+/** How many there are to leave, and how many of them were. */
+export const ALL_KEEPSAKES = [...Object.keys(KEEPSAKES), ...Object.keys(PATTERNS).filter((id) => id !== "bands")];
+export const wasLeft = ({ things, painted }, id) => things.includes(id) || painted.includes(id);
+
+/**
+ * Which three he can pick from, out of what isn't there yet: two things and another way to paint the lighthouse, or more of the one when there are hardly any left of the other. There are fewer
+ * once nearly everything is there, and none when all of it is.
+ */
 export function offerKeepsakes({ keepsakes, random }) {
-  const { things, pattern } = keepsakes ?? nothingLeft(), draw = (ids, many) => {
-    const left = [...ids];
-    return Array.from({ length: Math.min(many, left.length) }, () => left.splice(Math.floor(random() * left.length), 1)[0]);
+  const kept = keepsakes ?? nothingLeft(), mixed = (ids) => {
+    const left = ids.filter((id) => !wasLeft(kept, id) && id !== kept.pattern);
+    return Array.from({ length: left.length }, () => left.splice(Math.floor(random() * left.length), 1)[0]);
   };
-  const some = draw(Object.keys(KEEPSAKES).filter((id) => !things.includes(id)), 2);
-  return [...some, ...draw(Object.keys(PATTERNS).filter((id) => id !== "bands" && id !== pattern), 3 - some.length)];
+  const things = mixed(Object.keys(KEEPSAKES)), looks = mixed(ALL_KEEPSAKES.filter(isPattern)), many = Math.min(looks.length, Math.max(1, 3 - things.length));
+  return [...things.slice(0, 3 - many), ...looks.slice(0, many)];
 }
 
-/** It's there from now on. Answers whether it wasn't before. */
+/** It's there from now on, and the lighthouse is painted like that right away. Answers whether it wasn't there before. */
 export function leaveBehind(game, id) {
   const kept = (game.keepsakes ??= nothingLeft());
-  if (isPattern(id)) {
-    if (kept.pattern === id) return false;
-    kept.pattern = id;
-    return true;
-  }
-  if (!KEEPSAKES[id] || kept.things.includes(id)) return false;
-  kept.things.push(id);
+  if (!ALL_KEEPSAKES.includes(id) || wasLeft(kept, id)) return false;
+  if (isPattern(id)) kept.painted.push(id), (kept.pattern = id);
+  else kept.things.push(id);
   return true;
 }

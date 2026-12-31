@@ -395,6 +395,15 @@
 .log .not svg {
   filter: brightness(0) invert(.33);
 }
+.log li canvas {
+  position: static;
+  flex: none;
+  width: 56px;
+  height: 44px;
+}
+.log .not canvas {
+  opacity: .45;
+}
 .letters {
   display: flex;
   flex-wrap: wrap;
@@ -452,6 +461,11 @@
 }
 .look:disabled canvas {
   filter: brightness(0) invert(.28);
+}
+/* These have a background, so their shape says nothing. */
+.look[data-look=pattern]:disabled canvas {
+  filter: none;
+  opacity: .45;
 }
 
 /* ===== The settings ===== */

@@ -17,7 +17,7 @@ import { ICE_TITLE, ICE_TONIGHT, ICE_WORDS, iceTell } from "./icewords.js";
 import { goodbye } from "./goodbye.js";
 import { goHome, LAST_NIGHT, LEAVING, shipIsIn, stay } from "./home.js";
 import { isAt, walk, walkTo } from "./island.js";
-import { hasCoat, note } from "./log.js";
+import { hasCoat, keepsakesIn, note } from "./log.js";
 import { isBroken } from "./ruin.js";
 import { keepsakeAt } from "./keepsakeart.js";
 import { showKeepsakes } from "./keepsakepage.js";
@@ -71,13 +71,13 @@ const saves = makeSaves({ kind: icy ? "ice-" : "", nothing: testing });
 const log = saves.log(), logs = !icy && !testing;
 let lasting = saves.kept(), run = testing ? null : saves.run(); // what every run has, and the one that can be gone on with
 /** A game that hasn't started. */
-const fresh = () => newGame(here(), Math.random, { ...lasting, icy, coat: logs && log.coat && hasCoat(log, lasting.homes, log.coat) ? log.coat : null });
+const fresh = () => newGame(here(), Math.random, { ...lasting, icy, keepsakes: logs ? keepsakesIn(log, lasting.keepsakes) : null, coat: logs && log.coat && hasCoat(log, lasting.homes, log.coat) ? log.coat : null });
 const game = fresh();
-/** What lasts from one run to the next: the longest night, how many keepers sailed home, the upgrades and letters that were found, and the people who moved in.
- * What's still broken only changes when something is repaired: a run from before the lighthouse was a ruin has nothing broken in it (saves.js). */
+/** What lasts from one run to the next: the longest night, how many keepers sailed home, the upgrades and letters that were found, the people who moved in, and what
+ * keepers left behind. What's still broken only changes when something is repaired: a run from before the lighthouse was a ruin has nothing broken in it (saves.js). */
 function keep() {
-  const { best, homes, letters, found, people, newcomers } = game;
-  lasting = structuredClone({ best, homes, letters, found, people, newcomers, broken: lasting.broken });
+  const { best, homes, letters, found, people, newcomers, keepsakes: left } = game;
+  lasting = structuredClone({ best, homes, letters, found, people, newcomers, broken: lasting.broken, keepsakes: left && { things: left.things, painted: left.painted } });
   saves.keep(lasting);
 }
 /** Where the run would go on: in the morning, and after everything that's done by day, but never in the middle of a night. */
@@ -594,17 +594,18 @@ function showMenu() {
     title: icy ? ICE_TITLE : "Lighthaus", paint: icy ? null : log.paint, words: record || words,
     buttons: [
       ...(run ? [[run.ship ? "Continue" : `Continue ${run.island.day ? "day" : "night"} ${run.night}`, goOn], ["New run", askNew]] : [["Play", newRun]]),
-      ...(logs && (log.runs || homes || best) ? [["Log", () => openLog(sheets, { log, kept: lasting, sounds, looks })]] : []),
+      ...(logs && (log.runs || homes || best) ? [["Log", () => openLog(sheets, { log, kept: lasting, sounds, looks, island: () => daylightFor(game.place, paint(), []) })]] : []),
       ["Settings", () => openSettings(sheets, { sounds, erase })],
     ],
   });
   showTop();
   if (logs && isFirst(log, lasting)) closeUp.prepare(opening);
 }
-/** Another coat or paint was picked in the log. */
+/** Another coat, hat or paint was picked in the log. */
 function looks() {
   saves.keepLog(log);
   game.coat = log.coat;
+  game.keepsakes = keepsakesIn(log, lasting.keepsakes);
   fitView();
   menu.paint(log.paint);
 }
@@ -684,13 +685,13 @@ function toShip() {
   sea.focus({ preventScroll: true });
 }
 
-/** On the test page he leaves something behind first (keepsakes.js), and it's seen before he goes. */
-function leaveSomething() {
+/** Before he sails home he leaves something behind (keepsakes.js), and it's seen before he goes. `ids` are the ones he can pick from. */
+function leaveSomething(ids) {
   letGo();
-  showKeepsakes(sheets, offerKeepsakes(game), daylightFor(game.place, paint(), game.broken, game.keepsakes.pattern), paint(), (id) => {
+  showKeepsakes(sheets, ids, daylightFor(game.place, paint(), []), paint(), (id) => {
     leaveBehind(game, id);
     game.keepsakes.fell = { id, at: pace.time };
-    setup.keepThem(game.keepsakes);
+    setup?.keepThem(game.keepsakes);
     fitView();
     free = false;
     sounds.ding();
@@ -701,15 +702,16 @@ function leaveSomething() {
   });
 }
 
-/** With a ship in, home from the dock, or another night from the lighthouse. `left` is whether he has left something behind. */
-function leaveOrStay(left = !testing) {
-  const goes = isAt(game) === "dock";
-  if (goes && !left) return leaveSomething();
+/** With a ship in, home from the dock, or another night from the lighthouse. `left` is whether he has left something behind already. */
+function leaveOrStay(left = false) {
+  const goes = isAt(game) === "dock", ids = goes && !left && !icy ? offerKeepsakes(game) : [];
+  if (ids.length) return leaveSomething(ids);
   if (!(goes ? goHome(game) : isAt(game) === "lighthouse" && stay(game))) return;
   sounds.horn();
   if (goes) {
     // Kept right away, for a page that's closed on the way.
     keep();
+    if (logs) log.pattern = game.keepsakes.pattern, saves.keepLog(log);
     dropRun();
     free = false;
     if (!icy) closeUp.prepare(farewell());

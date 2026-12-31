@@ -1,4 +1,4 @@
-// Feats: things to go for that take more than one run. Each is worth a line in the keeper's log, and some a coat for the keeper or paint for the lighthouse.
+// Feats: things to go for that take more than one run. Each is worth a line in the keeper's log, and some a coat or a hat for the keeper or paint for the lighthouse.
 // None makes a night any easier (28 December 2026).
 import { LETTERS } from "./day.js";
 import { PEOPLE } from "./people.js";
@@ -12,7 +12,7 @@ const allIn = ({ brought, of }, least = 1) => of >= least && brought >= of;
 
 /**
  * `on` is what has to happen (an event of `step`, or something main.js reports), and `is` whether that was enough. It's given what happened, the game and the log.
- * `gives` is a coat (`COATS`, pictures.js) or a paint (paint.js).
+ * `gives` is a coat (`COATS`, coats.js), a paint (paint.js) or a hat (`HATS`, keepsakes.js), or more than one of those.
  */
 export const FEATS = {
   boat: { name: "First boat", how: "Get a boat to the dock.", on: ["docked"], is: (one) => !one.ferry && !one.who },
@@ -25,7 +25,7 @@ export const FEATS = {
   sirens: { name: "Quiet at last", how: "Chase the sirens away with the light.", on: ["sirensGone"], is: () => true, gives: { coat: "orange" } },
   blast: { name: "Special delivery", how: "Blow up a pirate ship with a dynamite boat.", on: ["blast"], is: (one) => one.pirates > 0 },
   built: { name: "A busy shed", how: `Make ${MADE} upgrades in one run.`, on: ["shed"], is: (one, game, log) => log.run.made >= MADE },
-  tamed: { name: "On your side", how: "Feed the sea monster three days in a row.", on: ["dock"], is: (one) => !!one.tamed, gives: { paint: "violet" } },
+  tamed: { name: "On your side", how: "Feed the sea monster three days in a row.", on: ["dock"], is: (one) => !!one.tamed, gives: { paint: "violet", hat: "knit" } },
   cat: { name: "The cat", how: "Pet the cat.", on: ["cat"], is: () => true },
   guest: { name: "A new neighbor", how: "Bring in somebody who's looking for a home.", on: ["docked", "rescued", "morning"], is: (one, game) => game.people.length > 0 },
   five: { name: "Everybody's here", how: `Have all ${Object.keys(PEOPLE).length} people living on the island.`, on: ["docked", "rescued", "morning"], is: (one, game) => game.people.length >= Object.keys(PEOPLE).length, gives: { paint: "pink" } },
@@ -40,5 +40,5 @@ export const FEATS = {
   thrice: { name: "Three keepers", how: "Sail home three times.", on: ["home"], is: (one, game) => game.homes >= 3 },
 };
 const IDS = Object.keys(FEATS);
-/** Which feat gives this coat or paint. */
+/** Which feat gives this coat, paint or hat. */
 export const giverOf = (kind, id) => IDS.find((feat) => FEATS[feat].gives?.[kind] === id) ?? null;

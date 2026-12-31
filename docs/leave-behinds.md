@@ -1,16 +1,18 @@
 # What keepers leave behind
 
-Only on the test page so far (`src/keepsakes.js`, `src/keepsakeart.js`, `src/keepsakepage.js`, `src/knithat.js`). The owner asked for ways to decorate the island that help with replay value, and picked
+In the game since 31 December 2026, when the owner said yes to moving them there from the test page (`src/keepsakes.js`, `src/keepsakeart.js`, `src/keepsakepage.js`, `src/knithat.js`). The owner asked for ways to decorate the island that help with replay value, and picked
 this one from the ideas (30 December 2026): when a keeper sails home, he picks one of three things to leave for the keepers after him, and it stays for good.
 
 ## The rules
 
 - **It only changes how the island looks.** None of it makes a night easier or harder, and a test plays the same night with all of it and without any.
-- **He picks one of three, and then he sails home.** "Not now" takes him back to the dock. They're never things that are there already, and one of the three is always another way to paint the lighthouse. There's only one of those at a time, and the plain
-  bands can't be left, because they're what it starts with.
-- **The knit sea monster hat isn't one of the three.** He wears it, he doesn't leave it. The plan is that it's earned by making friends with the sea monster, once this is in the game.
-- **In the game itself `game.keepsakes` is null.** To move this there, keep what was left outside the run, as `broken` is (`src/saves.js`), and give it to every new run. `leaveOrStay` (`src/main.js`)
-  only shows the board on the test page.
+- **He picks one of three, and then he sails home.** "Not now" takes him back to the dock. They're never things that are there already, and one of the three is another way to paint the lighthouse as long as there are any left. There are 12 in all, so fewer than three are offered
+  the last two times, and after that he just sails home. The plain bands can't be left, because they're what it starts with.
+- **The knit sea monster hat isn't one of the three.** He wears it, he doesn't leave it. It comes from the feat for making friends with the sea monster (`tamed`, `src/feats.js`), and he only has it on when it's picked in the log.
+- **What was left is kept outside the run** (`src/saves.js`), as `broken` is, and only once he's on his way: with a page that's closed while he looks at it, he's back at the dock and can pick again. The log keeps which way the
+  lighthouse is painted and which hat he has on (`src/log.js`), and `keepsakesIn` puts the two together for a game. A way to paint it that was left can always be picked again there, and so can the bands.
+- **The log shows all 12**, in gray until somebody has left them, so that there's something to sail home for again.
+- **The icy sea has none of it** (`game.keepsakes` is null there), and the test page keeps nothing.
 
 ## Where things go
 

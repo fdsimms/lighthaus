@@ -56,7 +56,7 @@ export function moveTo(game, place) {
  * upgrades that earlier runs added. `homes` is how many keepers have sailed home (home.js). `people` moved in during earlier runs, and
  * `newcomers` are the ones of them who haven't been met by day yet (people.js). `icy` is the test with the ice and the whales (ice.js).
  */
-export function newGame(place, random = Math.random, { best = 0, found = [], letters = 0, homes = 0, people = [], newcomers = [], coat = null, broken = [], lens = "clear", veiled = true, icy = false, hauls = true, prizes = true, oily = false } = {}) {
+export function newGame(place, random = Math.random, { best = 0, found = [], letters = 0, homes = 0, people = [], newcomers = [], coat = null, broken = [], lens = "clear", veiled = true, icy = false, hauls = true, prizes = true, oily = false, keepsakes = null } = {}) {
   const game = {
     place, random, best, found, homes, coat, icy,
     mode: "ashore", // ashore, play, pause, sailing (home) or over
@@ -103,7 +103,7 @@ export function newGame(place, random = Math.random, { best = 0, found = [], let
     wind: 0, fog: [], clock: 0, ending: 0, dawn: 0,
     waiting: 0, // how long for the rescue boat, with every other boat in
     packs: [], duePacks: [], // on the test page: the squid that are out there, and when they come (squid.js)
-    keepsakes: null, // on the test page: what other keepers left behind (keepsakes.js)
+    keepsakes, // what other keepers left behind (keepsakes.js), or null on the icy sea
     kaiju: null, // on the test page: the one that's coming for the lighthouse, and what it's doing (kaiju.js)
     ice: null, dueBergs: [], whales: [], dueWhales: [], shoal: null, // only on the icy sea: the ice, the whales, when they and the icebergs come, and where the fish are
   };

@@ -188,7 +188,7 @@ build step: keep it that way unless the owner says otherwise.
   `rounded` (`src/pictures.js`), on top of what's drawn in their letters. A boat keeps its size when it's drawn again, because seats, lamps and piles of fish are placed by it. Something new gets as much detail. **No gusts to see on the water**: the owner didn't think they read well.
 - **Boats are found by their lamps in the dark** (`drawBoatLamp`, `src/view.js`): yellow, and red for pirates, with a glow and a bit of light on the water. Without it a boat that nobody was leading was dark gray on dark blue, and those are the ones to look out for.
 - **The sea at night stays quiet** (`night` in `src/water.js`), or rocks, bubbles and boats get lost in it. The moon's path on it is only bright far away (`MOON_PATH`, `src/view.js`).
-- **When a keeper sails home he can leave one of three things for the ones after him** (`src/keepsakes.js`; the owner's pick, 30 December 2026), only on the test page so far. **Read `docs/leave-behinds.md` before you change it.** They only change how the island looks,
+- **When a keeper sails home he can leave one of three things for the ones after him** (`src/keepsakes.js`; the owner's pick, 30 December 2026, and in the game since the 31st). **Read `docs/leave-behinds.md` before you change it.** They only change how the island looks,
   never how hard a night is. The knit hat isn't one of the three. Something new on the island has to be checked with all of them there.
 - **What's lying around comes from the run** (`src/traces.js`): a crate for every 2 supplies, a chalk mark for every night, a wreck when a boat was lost. A crate drops onto the
   pile instead of being there all at once, and a wreck only washes up by day.
