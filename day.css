@@ -20,15 +20,19 @@
 #tonight {
   position: absolute;
   right: 0;
-  top: 58px;
-  padding: 8px 11px 9px 9px;
+  top: 78px;
+  padding: 22px 20px 12px;
 }
 #tonight h2 {
-  margin: 0 0 5px;
-  font-size: 20px;
+  position: absolute;
+  left: 50%;
+  top: -20px;
+  translate: -50% 0;
+  margin: 0;
+  padding: 8px 16px 11px;
+  font-size: 22px;
   line-height: 1;
   font-weight: 400;
-  color: var(--gold);
 }
 #tonight ul {
   display: grid;
@@ -69,9 +73,7 @@
   width: fit-content;
   max-width: min(30em,100vw - var(--l) - var(--r));
   margin: 0 auto;
-  padding: 8px 13px 9px;
-  border: 3px solid transparent;
-  border-image: var(--frame) 9 fill / 9px;
+  padding: 9px 24px 12px;
   font-size: 20px;
   line-height: 1.05;
   text-align: center;
@@ -115,32 +117,45 @@
   width: 68%;
   height: 68%;
 }
-#bar .kit button:not(:disabled):is(:hover, :focus-visible) .sq {
-  border-image-source: var(--frame-over);
+.kit [data-what=dock] {
+  --paint: #286b76;
+}
+.kit [data-what=lighthouse] {
+  --paint: var(--brick);
+}
+.kit [data-what=garden] {
+  --paint: #4b7a30;
+}
+.kit [data-what=beach] {
+  --paint: #a9702a;
+}
+.kit [data-what=shed] {
+  --paint: #6a4a86;
+}
+.kit [data-what=camp] {
+  --paint: #9c4a22;
+}
+.kit [data-what=cottage] {
+  --paint: #3a5a9a;
 }
 #bar .kit .ready {
   color: var(--gold);
 }
-#bar .kit .ready .sq {
-  border-image-source: var(--frame-over);
-}
 #bar .kit .did:disabled {
   color: #7fe0c8;
-}
-#bar .kit .did:disabled .sq {
-  border-image-source: var(--frame-done);
 }
 #bar .kit .did:disabled svg {
   opacity: 1;
 }
 /* One thing to do, where the keeper is standing. */
 .job {
+  position: relative;
   display: grid;
   grid-template-columns: auto minmax(0,1fr) auto;
   align-items: center;
   gap: 6px 14px;
   width: min(660px,100%);
-  padding: 11px 14px;
+  padding: 13px 22px 15px;
   font-size: 20px;
   line-height: 1.02;
 }
@@ -191,7 +206,10 @@
 }
 .makes.few .make {
   grid-template-columns: 40px minmax(0,1fr) auto;
-  padding: 6px 12px;
+  padding: 6px 14px 9px;
+}
+.makes.few.two .make {
+  padding: 9px 14px 13px;
 }
 .last {
   display: flex;
@@ -210,11 +228,12 @@
   shape-rendering: crispEdges;
 }
 .makes .head {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0,1fr) auto;
   align-items: center;
   gap: 0 12px;
-  padding: 0 12px;
+  padding: 5px 20px 7px;
 }
 /* With a second button in it. */
 .makes .head.more {
@@ -238,14 +257,13 @@
   font-size: 25px;
   line-height: 1;
   font-weight: 400;
-  color: var(--gold);
 }
 .make {
   display: grid;
   grid-template-columns: 40px minmax(0,1fr) auto;
   align-items: center;
   gap: 4px 12px;
-  padding: 9px 12px;
+  padding: 12px 16px 14px;
   text-align: left;
   font-size: 19px;
   line-height: 1;
@@ -255,17 +273,10 @@
   height: 40px;
   shape-rendering: crispEdges;
 }
-/* What can be had right now has a gold frame and a gold button, and everything else is gray. */
-.make:not(:disabled) {
-  border-image-source: var(--frame-over);
-}
-.make:not(:disabled):is(:hover, :focus-visible) {
-  border-image-source: var(--frame-on);
-}
+/* What can be had right now has a gold line and a gold button, and everything else is gray (wood.css). */
 .make:disabled {
   cursor: default;
-  border-image-source: var(--frame-off);
-  color: #a29dbd;
+  color: #b4afc9;
 }
 .make:disabled b {
   color: inherit;
@@ -287,8 +298,6 @@
 }
 .go {
   padding: 3px 10px 5px;
-  background: var(--gold);
-  color: var(--night);
   font-size: 21px;
   line-height: 1;
 }
@@ -342,7 +351,7 @@
   align-items: center;
   gap: 5px;
   padding: 4px 5px;
-  border: 2px solid var(--cream);
+  border: 2px solid #a9713f;
   background: var(--panel);
 }
 .wants > span > svg {
@@ -374,9 +383,7 @@
   /* The lighthouse goes by behind these, so they're in a box. */
   .top.day > div:first-child {
     align-self: flex-start;
-    padding: 8px 12px 10px;
-    border: 3px solid transparent;
-    border-image: var(--frame) 9 fill / 9px;
+    padding: 10px 22px 13px;
   }
   .top.day :is(h1, p) {
     text-shadow: none;
@@ -407,16 +414,8 @@
     right: auto;
     top: auto;
     width: calc(100vw - var(--l) - var(--r));
-    margin-top: 20px;
-    padding: 13px 10px 9px;
-  }
-  #tonight h2 {
-    position: absolute;
-    left: 8px;
-    top: -12px;
-    margin: 0;
-    padding: 0 6px;
-    background: var(--panel);
+    margin-top: 32px;
+    padding: 23px 20px 12px;
   }
   #tonight ul {
     grid-template-columns: repeat(2,minmax(0,1fr));
@@ -431,17 +430,42 @@
     justify-content: space-between;
   }
 }
+/* An iPhone with the browser's bars showing: six people, and what's coming tonight stays in sight over them. */
+@media (orientation:portrait) and (max-height:720px) {
+  .makes.few:not(.two) {
+    gap: 3px;
+  }
+  .makes.few:not(.two) .make {
+    padding: 3px 14px 6px;
+  }
+  .makes.few .head {
+    padding-block: 1px 3px;
+  }
+  #tonight {
+    margin-top: 26px;
+    padding: 20px 20px 9px;
+  }
+}
 @media (max-width:340px) {
   /* The lighthouse stays in sight above it. */
   .job {
-    padding: 8px 12px;
+    padding: 10px 18px 12px;
     gap: 2px 12px;
     font-size: 19px;
     line-height: .96;
   }
   #tonight {
-    margin-top: 14px;
-    padding: 9px 9px 5px;
+    margin-top: 26px;
+    padding: 19px 16px 9px;
+  }
+  #tonight h2 {
+    top: -17px;
+    padding: 6px 13px 9px;
+    font-size: 19px;
+  }
+  .makes .head {
+    padding: 4px 15px 6px;
+    gap: 0 8px;
   }
   /* As many next to each other as fit, so that the lighthouse isn't behind it. */
   #tonight ul {
@@ -459,7 +483,8 @@
   }
   .make {
     grid-template-columns: 34px minmax(0,1fr) auto;
-    padding: 5px 9px;
+    gap: 4px 9px;
+    padding: 9px 12px 11px;
     font-size: 17px;
   }
   .make > svg {
@@ -514,11 +539,11 @@
     height: 26px;
   }
   .makes.few {
-    gap: 5px;
+    gap: 3px;
   }
   .makes.few .make {
     grid-template-columns: 32px minmax(0,1fr) auto;
-    padding: 3px 9px;
+    padding: 5px 12px 8px;
     font-size: 17px;
   }
   .makes.few .make > svg {
@@ -559,9 +584,14 @@
     --size: 38px;
   }
   #tonight {
-    top: 0;
-    right: 58px;
-    padding: 6px 9px;
+    top: 18px;
+    right: 62px;
+    padding: 20px 20px 10px;
+  }
+  /* There's nothing over it to hang from. */
+  #tonight::after {
+    height: 40px;
+    inset-inline: 14px;
   }
   #tonight ul {
     gap: 3px;
@@ -573,7 +603,7 @@
     --size: 44px;
   }
   .job {
-    padding: 7px 12px;
+    padding: 9px 20px 11px;
   }
   .job > svg {
     width: 36px;
@@ -589,7 +619,7 @@
   .make {
     grid-template-columns: minmax(0,1fr) auto;
     align-items: start;
-    padding: 5px 9px;
+    padding: 9px 13px 10px 15px;
     font-size: 17px;
   }
   .make > svg {
@@ -603,6 +633,7 @@
     grid-template-columns: 30px minmax(0,1fr) auto;
     gap: 0 9px;
     align-items: center;
+    padding: 6px 12px 8px;
   }
   .makes.few .make > svg {
     display: block;

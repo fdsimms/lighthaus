@@ -1,0 +1,195 @@
+/* Everything there is to press or to read is on painted boards (the owner's choice, 31 December 2026, over a logbook, signal flags and a poster, which is what the intros got: src/poster.js).
+   A board is a color with grain over it, two pixels of light along the top, and rough ends. It's the same for all of them, so a new one only needs its --paint. */
+:root {
+  --navy: #221d54;
+  --teal: #296e76;
+  --brick: #b0322e;
+  --brown: #8a5a34;
+  --gray: #45425f;
+  --grain: url(wood/grain.webp) 0 0 / 256px 168px;
+  --worn: url(wood/worn.webp) 0 0 / 340px 220px;
+  --nail: url(wood/nail.webp);
+  --bevel: inset 0 2px 0 rgb(255 240 205 / .3), inset 0 -2px 0 rgb(16 6 26 / .62), inset 0 -4px 0 rgb(16 6 26 / .3);
+  /* Where a plank stops and the next one starts. `round` makes them a bit wider or narrower, so that they always fit. */
+  --seams: linear-gradient(rgb(255 240 205 / .13) 2px, transparent 2px calc(50% - 4px), rgb(12 6 30 / .4) calc(50% - 4px) calc(50% - 2px), rgb(12 6 30 / .8) calc(50% - 2px) 50%, rgb(255 240 205 / .1) 50% calc(50% + 2px), rgb(12 6 30 / .2) calc(50% + 2px) calc(100% - 4px), rgb(12 6 30 / .45) calc(100% - 4px) calc(100% - 2px), rgb(12 6 30 / .8) calc(100% - 2px)) 0 0 / 100% 104px no-repeat round;
+  --nails: linear-gradient(transparent calc(25% - 2px), #e2e6f3 calc(25% - 2px) 25%, #6a6c84 25% calc(25% + 2px), transparent calc(25% + 2px) calc(75% - 2px), #e2e6f3 calc(75% - 2px) 75%, #6a6c84 75% calc(75% + 2px), transparent calc(75% + 2px));
+  /* Bites out of both ends, never at the same height. */
+  --rough: linear-gradient(#000 0 0) 50% 0 / calc(100% - 4px) 100% no-repeat, repeating-linear-gradient(#000 0 4px, transparent 4px 10px, #000 10px 28px, transparent 28px 32px, #000 32px 58px, transparent 58px 62px, #000 62px 72px) 0 0 / 2px 100% no-repeat, repeating-linear-gradient(#000 0 12px, transparent 12px 16px, #000 16px 40px, transparent 40px 48px, #000 48px 66px, transparent 66px 70px, #000 70px 94px) 100% 0 / 2px 100% no-repeat;
+}
+:is(.sheet, .job, #tonight, .makes .head, .top.over #say, .big, .card, .make, .sq, .news, .go, .tabs button, .look, .pick, .seg button, .skips, .switch i) {
+  image-rendering: pixelated;
+}
+
+/* ===== A wall of planks, with something on it ===== */
+.sheet, .job, #tonight {
+  isolation: isolate;
+  border: 0;
+  background: none;
+}
+:is(.sheet, .job, #tonight)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  image-rendering: pixelated;
+  background: var(--nails) 8px 0 / 4px 104px no-repeat round, var(--nails) right 8px top 0 / 4px 104px no-repeat round, var(--seams), var(--worn), var(--grain), var(--paint, var(--navy));
+  mask: var(--rough);
+}
+@media (orientation:landscape) {
+  /* Tonight's board is inside of this one and has a place of its own, so it can't have an edge that's cut. */
+  .top.day > div:first-child {
+    image-rendering: pixelated;
+    background: var(--nails) 8px 0 / 4px 104px no-repeat round, var(--nails) right 8px top 0 / 4px 104px no-repeat round, var(--seams), var(--worn), var(--grain), var(--navy);
+  }
+}
+/* A letter is paper, and it was folded twice. */
+#sheets .sheet.letter::before {
+  background: linear-gradient(transparent calc(50% - 2px), rgb(150 110 60 / .28) calc(50% - 2px) 50%, #fff8dc 50% calc(50% + 2px), transparent calc(50% + 2px)), linear-gradient(90deg, transparent calc(50% - 2px), rgb(150 110 60 / .2) calc(50% - 2px) 50%, #fff8dc 50% calc(50% + 2px), transparent calc(50% + 2px)), #f3e4b8;
+  box-shadow: inset 0 0 0 4px rgb(190 150 90 / .3), inset 0 -4px 0 rgb(120 80 40 / .45);
+  mask: none;
+}
+/* It hangs on two ropes. */
+:is(.sheet, #tonight)::after {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: auto 0 calc(100% - 4px);
+  height: 100vh;
+  image-rendering: pixelated;
+  background: url(wood/rope.webp) 13% 100% / 8px 8px repeat-y, url(wood/rope.webp) 87% 100% / 8px 8px repeat-y;
+  pointer-events: none;
+}
+#sheets .sheet.letter::after {
+  content: none;
+}
+/* When there's one in front of it, only the front one is there. */
+#sheets .shade:has(~ .shade) .sheet {
+  visibility: hidden;
+}
+/* This one hangs from what's over it: the button on the right, and on a phone the crate on the left. */
+#tonight::after {
+  inset-inline: 8px 20px;
+  height: 52px;
+  background-position-x: 0, 100%;
+}
+#stock {
+  position: relative;
+  z-index: 1;
+}
+
+/* ===== A name, on a board of its own ===== */
+:is(.sheet h2, #tonight h2, .makes .head) {
+  isolation: isolate;
+  color: #fff3d2;
+  /* Cut into the wood: dark where the light doesn't get, and bright on the far edge. */
+  text-shadow: 0 -2px 0 rgb(14 4 24 / .75), -2px 0 0 rgb(14 4 24 / .75), 2px 2px 0 rgb(255 230 200 / .3);
+  filter: drop-shadow(4px 5px 0 rgb(10 5 26 / .5));
+}
+:is(.sheet h2, #tonight h2, .makes .head)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  image-rendering: pixelated;
+  background: var(--grain), var(--name, var(--teal));
+  box-shadow: var(--bevel);
+  clip-path: polygon(0 10px, 4px 10px, 4px 6px, 6px 6px, 6px 4px, 10px 4px, 10px 0, calc(100% - 10px) 0, calc(100% - 10px) 4px, calc(100% - 6px) 4px, calc(100% - 6px) 6px, calc(100% - 4px) 6px, calc(100% - 4px) 10px, 100% 10px, 100% calc(100% - 10px), calc(100% - 4px) calc(100% - 10px), calc(100% - 4px) calc(100% - 6px), calc(100% - 6px) calc(100% - 6px), calc(100% - 6px) calc(100% - 4px), calc(100% - 10px) calc(100% - 4px), calc(100% - 10px) 100%, 10px 100%, 10px calc(100% - 4px), 6px calc(100% - 4px), 6px calc(100% - 6px), 4px calc(100% - 6px), 4px calc(100% - 10px), 0 calc(100% - 10px));
+}
+/* The gold line around it. */
+:is(.sheet h2, #tonight h2, .makes .head)::after {
+  content: "";
+  position: absolute;
+  inset: 6px 8px 8px;
+  z-index: -1;
+  background: linear-gradient(var(--gold) 0 0) 4px 0 / calc(100% - 8px) 2px no-repeat, linear-gradient(var(--gold) 0 0) 4px 100% / calc(100% - 8px) 2px no-repeat, linear-gradient(var(--gold) 0 0) 0 4px / 2px calc(100% - 8px) no-repeat, linear-gradient(var(--gold) 0 0) 100% 4px / 2px calc(100% - 8px) no-repeat, linear-gradient(var(--gold) 0 0) 2px 2px / 2px 2px no-repeat, linear-gradient(var(--gold) 0 0) calc(100% - 2px) 2px / 2px 2px no-repeat, linear-gradient(var(--gold) 0 0) 2px calc(100% - 2px) / 2px 2px no-repeat, linear-gradient(var(--gold) 0 0) calc(100% - 2px) calc(100% - 2px) / 2px 2px no-repeat;
+}
+
+/* ===== One plank ===== */
+.big, .card, .make, .news, .go, .look, .pick, .seg button, .skips, .tabs button, .switch i, .top.over #say:not(:empty) {
+  border: 0;
+  background: var(--grain), var(--paint, var(--navy));
+  box-shadow: var(--bevel);
+  mask: var(--rough);
+}
+/* A line around it would be cut off. */
+button:is(.big, .card, .make, .look, .pick, .seg button, .skips, .tabs button):focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -7px;
+}
+button:is(.big:not(.ghost), .tabs [aria-selected=true]):focus-visible {
+  outline-color: #46210f;
+}
+:is(.big, .top.over #say:not(:empty)) {
+  background: var(--nail) 8px 50% / 6px 6px no-repeat, var(--nail) right 6px top 50% / 6px 6px no-repeat, var(--grain), var(--paint, var(--navy));
+}
+.big {
+  --paint: var(--gold);
+  color: #46210f;
+  text-shadow: 0 2px 0 rgb(255 246 200 / .85);
+}
+.big.plain {
+  --paint: #f1e2b4;
+}
+/* No two planks next to each other are the same. */
+:is(.big, .card, .make, .look, .pick):nth-child(even), .big.ghost {
+  --grain: url(wood/grain.webp) -100px -74px / 256px 168px;
+}
+:is(.make, .look, .pick):nth-child(3n) {
+  --grain: url(wood/grain.webp) -190px -38px / 256px 168px;
+}
+.big.ghost {
+  --paint: var(--brown);
+  color: #fff3d2;
+  text-shadow: 0 -2px 0 rgb(30 10 16 / .7), -2px 0 0 rgb(30 10 16 / .45);
+}
+/* What can be had has a gold line around it, and what can't is bare wood, gone gray. */
+:is(.card, .make:not(:disabled)) {
+  outline: 2px solid var(--gold);
+  outline-offset: -6px;
+}
+button:is(.card, .make:not(:disabled)):focus-visible {
+  outline: 4px solid #fff;
+}
+.make:disabled {
+  --paint: var(--gray);
+}
+.go {
+  --paint: var(--gold);
+  color: #46210f;
+}
+.news {
+  --paint: var(--teal);
+}
+:is(.big, .card, .make, .look, .pick, .seg button, .skips, .tabs button, .sq):not(:disabled):hover, .kit button:not(:disabled):hover .sq {
+  filter: brightness(1.12);
+}
+:is(.big, .card, .make, .look, .pick, .seg button, .skips, .sq):not(:disabled):active, .kit button:not(:disabled):active .sq {
+  filter: brightness(.9);
+  translate: 0 2px;
+}
+
+/* ===== A square, in a wooden frame ===== */
+.sq {
+  position: relative;
+  border: 4px solid;
+  border-color: #a9713f #7d4f2c #573422 #94613a;
+  background: var(--grain), var(--paint, var(--brown));
+  box-shadow: inset 0 2px 0 rgb(16 6 26 / .4), 0 2px 0 rgb(16 6 26 / .6);
+}
+/* A nail in each corner. */
+.sq::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  background: linear-gradient(#e2e6f3 0 0) 0 0 / 2px 2px no-repeat, linear-gradient(#e2e6f3 0 0) 100% 0 / 2px 2px no-repeat, linear-gradient(#c3c7da 0 0) 0 100% / 2px 2px no-repeat, linear-gradient(#c3c7da 0 0) 100% 100% / 2px 2px no-repeat;
+}
+.kit button:disabled .sq {
+  --paint: var(--gray)!important;
+  border-color: #6b6076 #524960 #3a3348 #5f566c;
+}
+.kit button[aria-pressed=true] .sq, #bar .kit .ready .sq {
+  border-color: #ffe693 var(--gold) #c98f2c var(--gold);
+}
+#bar .kit .did:disabled .sq {
+  --paint: #2b5a58!important;
+}

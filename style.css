@@ -15,20 +15,6 @@
   --r: max(16px,env(safe-area-inset-right,0px));
   --t: max(14px,env(safe-area-inset-top,0px));
   --b: max(14px,env(safe-area-inset-bottom,0px));
-  /* Frames and buttons in the game's own big pixels: a nine-part picture each, with the light from the top left. */
-  --frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27' height='27' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23161236' d='M1 1h7v7h-7z'/%3E%3Cpath fill='%2329225a' d='M2 1h5v1h-5z'/%3E%3Cpath fill='%230d0a26' d='M2 7h5v1h-5z'/%3E%3Cpath fill='%23f3e6b8' d='M1 0h7v1h-7zM0 1h1v7h-1zM8 1h1v7h-1zM1 8h7v1h-7zM1 1h1v1h-1zM7 1h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1z'/%3E%3C/svg%3E");
-  --frame-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27' height='27' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%2333285f' d='M1 1h7v7h-7z'/%3E%3Cpath fill='%234a3c82' d='M2 1h5v1h-5z'/%3E%3Cpath fill='%23241b48' d='M2 7h5v1h-5z'/%3E%3Cpath fill='%23ffd257' d='M1 0h7v1h-7zM0 1h1v7h-1zM8 1h1v7h-1zM1 8h7v1h-7zM1 1h1v1h-1zM7 1h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1z'/%3E%3C/svg%3E");
-  --frame-over: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27' height='27' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%232a2358' d='M1 1h7v7h-7z'/%3E%3Cpath fill='%233f3678' d='M2 1h5v1h-5z'/%3E%3Cpath fill='%231b1640' d='M2 7h5v1h-5z'/%3E%3Cpath fill='%23ffd257' d='M1 0h7v1h-7zM0 1h1v7h-1zM8 1h1v7h-1zM1 8h7v1h-7zM1 1h1v1h-1zM7 1h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1z'/%3E%3C/svg%3E");
-  --frame-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27' height='27' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23161236' d='M1 1h7v7h-7z'/%3E%3Cpath fill='%231d1844' d='M2 1h5v1h-5z'/%3E%3Cpath fill='%23110d2c' d='M2 7h5v1h-5z'/%3E%3Cpath fill='%235d5a80' d='M1 0h7v1h-7zM0 1h1v7h-1zM8 1h1v7h-1zM1 8h7v1h-7zM1 1h1v1h-1zM7 1h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1z'/%3E%3C/svg%3E");
-  --frame-done: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27' height='27' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23234b52' d='M1 1h7v7h-7z'/%3E%3Cpath fill='%232f6169' d='M2 1h5v1h-5z'/%3E%3Cpath fill='%231a3a40' d='M2 7h5v1h-5z'/%3E%3Cpath fill='%237fe0c8' d='M1 0h7v1h-7zM0 1h1v7h-1zM8 1h1v7h-1zM1 8h7v1h-7zM1 1h1v1h-1zM7 1h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1z'/%3E%3C/svg%3E");
-  --frame-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27' height='27' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23161236' d='M1 1h7v7h-7z'/%3E%3Cpath fill='%231d1844' d='M2 1h5v1h-5z'/%3E%3Cpath fill='%23110d2c' d='M2 7h5v1h-5z'/%3E%3Cpath fill='%234a4378' d='M1 0h7v1h-7zM0 1h1v7h-1zM8 1h1v7h-1zM1 8h7v1h-7zM1 1h1v1h-1zM7 1h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1z'/%3E%3C/svg%3E");
-  --frame-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27' height='27' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23f6e9bd' d='M1 1h7v7h-7z'/%3E%3Cpath fill='%23fff8dc' d='M2 1h5v1h-5z'/%3E%3Cpath fill='%23e0cd96' d='M2 7h5v1h-5z'/%3E%3Cpath fill='%23a9834a' d='M1 0h7v1h-7zM0 1h1v7h-1zM8 1h1v7h-1zM1 8h7v1h-7zM1 1h1v1h-1zM7 1h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1z'/%3E%3C/svg%3E");
-  --key: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27' height='27' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffd257' d='M0 1h9v6h-9zM1 0h7v1h-7z'/%3E%3Cpath fill='%23fff0ad' d='M1 0h7v1h-7zM0 1h1v5h-1z'/%3E%3Cpath fill='%23e0a63a' d='M1 6h8v1h-8zM8 1h1v6h-1z'/%3E%3Cpath fill='%2394601f' d='M0 7h9v1h-9zM1 8h7v1h-7z'/%3E%3C/svg%3E");
-  --key-over: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27' height='27' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffe07f' d='M0 1h9v6h-9zM1 0h7v1h-7z'/%3E%3Cpath fill='%23fffbe0' d='M1 0h7v1h-7zM0 1h1v5h-1z'/%3E%3Cpath fill='%23ecb64a' d='M1 6h8v1h-8zM8 1h1v6h-1z'/%3E%3Cpath fill='%2394601f' d='M0 7h9v1h-9zM1 8h7v1h-7z'/%3E%3C/svg%3E");
-  --key-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27' height='27' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23f0bd45' d='M1 1h7v7h-7zM0 2h9v5h-9z'/%3E%3Cpath fill='%23b9812a' d='M1 1h7v1h-7z'/%3E%3Cpath fill='%2394601f' d='M1 8h7v1h-7z'/%3E%3C/svg%3E");
-  --plain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27' height='27' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23f3e6b8' d='M0 1h9v6h-9zM1 0h7v1h-7z'/%3E%3Cpath fill='%23fffbe9' d='M1 0h7v1h-7zM0 1h1v5h-1z'/%3E%3Cpath fill='%23cfbf8a' d='M1 6h8v1h-8zM8 1h1v6h-1z'/%3E%3Cpath fill='%23857650' d='M0 7h9v1h-9zM1 8h7v1h-7z'/%3E%3C/svg%3E");
-  --plain-over: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27' height='27' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff4d0' d='M0 1h9v6h-9zM1 0h7v1h-7z'/%3E%3Cpath fill='%23ffffff' d='M1 0h7v1h-7zM0 1h1v5h-1z'/%3E%3Cpath fill='%23dccb95' d='M1 6h8v1h-8zM8 1h1v6h-1z'/%3E%3Cpath fill='%23857650' d='M0 7h9v1h-9zM1 8h7v1h-7z'/%3E%3C/svg%3E");
-  --plain-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='27' height='27' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23e2d3a0' d='M1 1h7v7h-7zM0 2h9v5h-9z'/%3E%3Cpath fill='%23a99c78' d='M1 1h7v1h-7z'/%3E%3Cpath fill='%23857650' d='M1 8h7v1h-7z'/%3E%3C/svg%3E");
 }
 * {
   box-sizing: border-box;
@@ -187,13 +173,6 @@ button {
   flex: none;
   pointer-events: auto;
 }
-/* Everything in a frame. */
-.sq, .card, .job, .make, .makes .head, #tonight, .sheet {
-  border: 3px solid transparent;
-  border-image: var(--frame) 9 fill / 9px;
-  background: none;
-  image-rendering: pixelated;
-}
 .sq {
   width: 48px;
   height: 48px;
@@ -231,9 +210,10 @@ button {
 }
 .oil i {
   display: block;
-  height: 20px;
-  border: 3px solid var(--cream);
-  background: #3a2c4e;
+  height: 22px;
+  border: 4px solid;
+  border-color: #a9713f #7d4f2c #573422 #94613a;
+  background: #1a1236;
 }
 .oil b {
   display: block;
@@ -271,21 +251,8 @@ button {
 .kit button[aria-pressed=true] {
   color: var(--gold);
 }
-.kit button[aria-pressed=true] .sq {
-  border-image-source: var(--frame-on);
-}
-:is(button.sq, .kit button:not(:disabled) .sq):hover {
-  border-image-source: var(--frame-over);
-}
-button.sq:active, .kit button:not(:disabled):active .sq {
-  border-image-source: var(--frame-on);
-  translate: 0 2px;
-}
 .kit button:disabled {
   cursor: default;
-}
-.kit button:disabled .sq {
-  border-image-source: var(--frame-off);
 }
 .kit button:disabled svg {
   opacity: .18;
@@ -296,45 +263,18 @@ button.sq:active, .kit button:not(:disabled):active .sq {
 .big {
   min-height: 54px;
   padding: 4px 20px 10px;
-  border: 3px solid transparent;
-  border-image: var(--key) 9 fill / 9px;
-  background: none;
-  image-rendering: pixelated;
-  color: #2b1c33;
   font-size: 28px;
   font-weight: 400;
   line-height: 1;
-}
-.big:hover {
-  border-image-source: var(--key-over);
-}
-.big:active {
-  border-image-source: var(--key-down);
-  padding-block: 8px 6px;
 }
 .big:disabled {
   cursor: default;
   opacity: .45;
 }
-.big.plain {
-  border-image-source: var(--plain);
-}
-.big.plain:hover {
-  border-image-source: var(--plain-over);
-}
-.big.plain:active {
-  border-image-source: var(--plain-down);
-}
 .big.ghost {
   min-height: 48px;
   padding: 6px 14px;
-  border-image-source: var(--frame);
-  color: var(--cream);
   font-size: 24px;
-}
-.big.ghost:is(:hover, :active) {
-  border-image-source: var(--frame-over);
-  color: var(--gold);
 }
 #start {
   position: absolute;
@@ -388,7 +328,7 @@ button.sq:active, .kit button:not(:disabled):active .sq {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 12px;
+  padding: 11px 16px 13px;
   min-height: 60px;
   text-align: left;
   font-size: 20px;
@@ -396,13 +336,6 @@ button.sq:active, .kit button:not(:disabled):active .sq {
 }
 button.card {
   pointer-events: auto;
-}
-button:is(.card, .make):not(:disabled):is(:hover, :focus-visible) {
-  border-image-source: var(--frame-over);
-}
-button:is(.card, .make):not(:disabled):active {
-  border-image-source: var(--frame-on);
-  translate: 0 2px;
 }
 .card b {
   display: block;
@@ -442,7 +375,7 @@ button:is(.card, .make):not(:disabled):active {
   width: 34px;
   height: 34px;
   padding: 4px;
-  border: 2px solid var(--cream);
+  border: 2px solid #a9713f;
   background: var(--panel);
 }
 #offerheld i {
@@ -492,7 +425,7 @@ button:is(.card, .make):not(:disabled):active {
   }
   .oil i {
     flex: 1;
-    height: 16px;
+    height: 18px;
   }
   .kit:last-child {
     margin-left: auto;
@@ -513,7 +446,7 @@ button:is(.card, .make):not(:disabled):active {
 @media (orientation:portrait) and (max-height:720px) {
   .card {
     min-height: 50px;
-    padding: 4px 10px;
+    padding: 9px 14px 11px;
     font-size: 18px;
   }
   .card b {
@@ -598,21 +531,18 @@ button:is(.card, .make):not(:disabled):active {
 .seg {
   display: flex;
   align-items: stretch;
+  gap: 4px;
 }
 .seg button, .seg output, .pick {
+  --paint: #2b2566;
   min-height: 44px;
-  padding: 4px 12px;
-  border: 2px solid #4a4378;
-  background: none;
+  padding: 4px 12px 7px;
   text-align: left;
 }
 .seg button {
   min-width: 52px;
   padding: 4px 9px;
   text-align: center;
-}
-.seg > * + * {
-  margin-left: -2px;
 }
 .seg output {
   display: grid;
@@ -654,11 +584,9 @@ button:is(.card, .make):not(:disabled):active {
   align-items: center;
   gap: 8px;
 }
-#setup [aria-pressed=true] {
-  position: relative;
-  border-color: var(--gold);
-  background: #3a2f5e;
-  color: var(--gold);
+#setup [aria-pressed=true], #setup [aria-pressed=true] b {
+  --paint: var(--gold);
+  color: #46210f;
 }
 #setup button:disabled {
   opacity: .4;

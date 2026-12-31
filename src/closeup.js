@@ -3,6 +3,7 @@
 // goodbye (opening.js, goodbye.js) are longer. They have a tune and a button to skip them, so that a press somewhere else doesn't.
 import { dyed } from "./dye.js";
 import { eyesOf } from "./kaijuart.js";
+import { makePoster } from "./poster.js";
 import { calm } from "./settings.js";
 
 const clamp = (v, low = 0, high = 1) => Math.max(low, Math.min(high, v));
@@ -34,12 +35,12 @@ export function makeCloseUp(sea, main, isPaused, nameTag) {
     Object.assign(canvas, { width: Math.round(innerWidth * dots), height: Math.round(innerHeight * dots) });
     g.imageSmoothingEnabled = false;
   }
-  /** How much room there is for the picture. A card is under it, or on a wide screen beside it. */
+  /** How much room there is for the picture. A card is under it, or on a wide screen beside it. The last two are how much farther it goes, under the card's slanted edge. */
   function room() {
     const { width: w, height: h } = canvas;
-    if (!shown.card || !card) return [w, h];
-    const { left, top } = card.getBoundingClientRect(), dots = w / innerWidth;
-    return left > 0 ? [Math.round(left * dots), h] : [w, Math.round(top * dots)];
+    if (!shown.card || !card) return [w, h, 0, 0];
+    const { left, top, under } = card.room(), dots = w / innerWidth, more = Math.round(under * dots);
+    return left ? [Math.round(left * dots), h, more, 0] : [w, Math.round(top * dots), 0, more];
   }
 
   /** What a scene draws with. */
@@ -89,12 +90,14 @@ export function makeCloseUp(sea, main, isPaused, nameTag) {
      * how many pixels should fit, down on a wide screen and across on a phone that's upright. What's left on a very tall screen stays black, unless it `floats`. Answers where the picture is.
      */
     put({ x, y, tall, across, floats }, [first, ...others], [jx, jy] = [0, 0]) {
-      const [w, h] = room(), [, , width, height] = first.part ?? [0, 0, pictures[called(first)].width, pictures[called(first)].height], covers = floats ? 1 : Math.max(Math.ceil(w / width), Math.ceil(h / height)), size = Math.max(1, Math.min(Math.floor(w / across), Math.max(covers, Math.round(h / tall))));
-      const at = (middle, long, room, by) => (room > long ? Math.round((room - long) / 2) : -Math.round(clamp(middle + by - room / 2, 0, long - room))) * size, left = at(x, width, w / size, jx), top = at(y, height, h / size, jy);
+      const [w, h, right, below] = room(), [, , width, height] = first.part ?? [0, 0, pictures[called(first)].width, pictures[called(first)].height], covers = floats ? 1 : Math.max(Math.ceil((w + right) / width), Math.ceil(h / height)), size = Math.max(1, Math.min(Math.floor(w / across), Math.max(covers, Math.round(h / tall))));
+      const at = (middle, long, room, by, more) => (room > long ? Math.round((room - long) / 2) : -Math.round(clamp(middle + by - room / 2, 0, long - room - more))) * size, left = at(x, width, w / size, jx, right / size), top = at(y, height, h / size, jy, below / size), under = top + height * size;
       stage.clear();
       g.save();
-      g.beginPath(), g.rect(Math.max(0, left), Math.max(0, top), Math.min(w, width * size), Math.min(h, height * size)), g.clip();
+      g.beginPath(), g.rect(Math.max(0, left), Math.max(0, top), Math.min(w + right, width * size), h + below), g.clip();
       for (const one of [first, ...others]) if (one) stage.over({ left, top, size }, one);
+      // The water goes on under the card, and it's the same water upside down.
+      if (below && under < h + below) g.translate(0, under * 2), g.scale(1, -1), stage.over({ left, top, size }, first);
       g.restore();
       return { left, top, size };
     },
@@ -126,14 +129,11 @@ export function makeCloseUp(sea, main, isPaused, nameTag) {
   /** Who it is, and what it does. It waits until somebody has read it. */
   function openCard() {
     const { name, says } = scene.card;
-    card = Object.assign(document.createElement("div"), { className: "meets", innerHTML: `<div><h2></h2>${says.map(() => "<p></p>").join("")}</div><button class="big">Go on</button>` });
-    card.setAttribute("role", "dialog");
-    card.setAttribute("aria-label", name);
-    card.querySelector("h2").textContent = name;
-    card.querySelectorAll("p").forEach((p, i) => (p.textContent = says[i]));
-    card.addEventListener("pointerdown", skip);
-    main.append(card);
-    card.querySelector("button").focus({ preventScroll: true });
+    card = makePoster(name, says);
+    card.el.addEventListener("pointerdown", skip);
+    main.append(card.el);
+    card.fit();
+    card.button.focus({ preventScroll: true });
   }
 
   /** The way out of a long one. */
@@ -149,7 +149,7 @@ export function makeCloseUp(sea, main, isPaused, nameTag) {
     t = waits = -1;
     nameTag.hide();
     canvas?.remove();
-    card?.remove();
+    card?.el.remove();
     button?.remove();
     card = button = null;
     removeEventListener("keydown", skip, true);
@@ -179,7 +179,7 @@ export function makeCloseUp(sea, main, isPaused, nameTag) {
     if (e.type === "pointerdown") swallow();
     if (!shown.card || !scene.back || !game) return close();
     // Back to the one in the game that it was about, with the name over it.
-    card.remove();
+    card.el.remove();
     card = null;
     plan.push({ ...scene.back, name: scene.card.name, at: t });
     end = t + scene.back.long;
@@ -254,6 +254,7 @@ export function makeCloseUp(sea, main, isPaused, nameTag) {
     fit() {
       if (t < 0) return;
       fit();
+      card?.fit();
       paint();
     },
   };
