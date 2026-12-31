@@ -87,7 +87,8 @@ export const PEOPLES = {
     cuts: [["goggles", 2.1]],
     goggles(stage) {
       const at = stage.put({ x: 261, y: 166, tall: 250, across: 230 }, ["meet/balloonist-face"], stage.jolt(stage.since, 3));
-      drips(stage, at, 263, 247, 1.1, 0.25), drips(stage, at, 206, 303, 1.45, 0.9), drips(stage, at, 307, 303, 1.7, 0.4);
+      // None under his nose: that looked like snot (the owner's point, 31 December 2026), so there is none in his pictures either.
+      drips(stage, at, 206, 303, 1.45, 0.9), drips(stage, at, 307, 303, 1.7, 0.4);
     },
     card(stage) {
       const at = float(stage, { x: along(stage, 330, 190, 214, 1.5), y: 158, tall: 262, across: 232 }, "balloonist", { y: bobs(stage.since) });

@@ -213,7 +213,7 @@ export const meetSounds = {
   /** It drips, and somewhere the last of the air goes out of something. */
   goggles(long) {
     thud(70, 0.5, 0.4);
-    for (const late of [0.35, 0.8, 1.45]) drip(late, late > 1 ? 880 : 1174.66);
+    for (const late of [0.8, 1.45]) drip(late, late > 1 ? 880 : 1174.66);
     hiss(long * 0.6, 2700, 1200, 0.07, { late: 0.3, sharp: 7, attack: 0.05 });
     for (let i = 0; i < 9; i++) tone(330 - i * 17, 0.06, "square", 0.02, -60, { late: 0.35 + i * 0.09, under: 1400 });
   },
