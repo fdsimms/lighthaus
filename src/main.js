@@ -7,6 +7,7 @@ import { PRIZES } from "./daywords.js";
 import { FEATS } from "./feats.js";
 import { makeCloseUp } from "./closeup.js";
 import { coatOf } from "./coats.js";
+import { daylightFor } from "./daylight.js";
 import { makeFeel } from "./feel.js";
 import { DANGERS, isOn, much, pickForecast } from "./forecasts.js";
 import { hintFor } from "./hint.js";
@@ -17,12 +18,15 @@ import { goHome, LAST_NIGHT, LEAVING, shipIsIn, stay } from "./home.js";
 import { isAt, walk, walkTo } from "./island.js";
 import { hasCoat, note } from "./log.js";
 import { isBroken } from "./ruin.js";
+import { keepsakeAt } from "./keepsakeart.js";
+import { showKeepsakes } from "./keepsakepage.js";
+import { leaveBehind, offerKeepsakes, wordsFor } from "./keepsakes.js";
 import { canPick, isWarning, LENSES } from "./lens.js";
 import { HITS, hurry, isComing, isFighting } from "./kaiju.js";
 import { makeMeets } from "./meet.js";
 import { makeNameTag } from "./nametag.js";
 import { EXPLAINS } from "./meetwords.js";
-import { KAIJU_NIGHT, kaijuTell, SCENES } from "./kaijuwords.js";
+import { KAIJU_NIGHT, kaijuTell, scenesIn } from "./kaijuwords.js";
 import { showLenses } from "./lenspage.js";
 import { openLetter, openLog } from "./logpage.js";
 import { isFirst, opening } from "./opening.js";
@@ -30,6 +34,7 @@ import { makeMenu } from "./menu.js";
 import { dangerOf, sceneOf } from "./mood.js";
 import { playMusic } from "./music.js";
 import { DYNAMITE, GIFTS, LIGHTSHIP_OUT, LOADED, NEW, OWN_BOATS, PUSHED, sirenWords, STILL_LED, TOOL_WORDS, TRIED, VEILED, WELCOME } from "./nightwords.js";
+import { pace } from "./pace.js";
 import { FOLK, isAboard, isAfloat, isGone, isIn, nameOf } from "./peoplewords.js";
 import { placeFor } from "./place.js";
 import { takePrize } from "./prizes.js";
@@ -123,7 +128,7 @@ function whatsNew() {
   return whatsNew();
 }
 function sayOwed() {
-  if (!meets.isReady(owed.id)) say(owed.words);
+  if (!meets.isReady(owed.id, game)) say(owed.words);
   owed = null;
 }
 /** Said the first time it's out, when there's nothing more important to say. */
@@ -307,6 +312,7 @@ function bringOver() {
 }
 let done = []; // the feats of this night
 let won = false;
+let withIntros = true; // a night on the test page that's only for looking has none
 
 /** What each thing that happened says, shows and sounds like. */
 const tell = {
@@ -507,7 +513,7 @@ function later(ms, act) {
   setTimeout(() => mine === waits && act(), ms);
 }
 const paint = () => (logs ? log.paint : undefined);
-const fitView = () => view.fit(game.place, paint(), game.broken);
+const fitView = () => view.fit(game.place, paint(), game.broken, game.keepsakes?.pattern);
 /** One of the long scenes, and then what comes after it, right away if there's nothing to show. */
 function film(scene, after) {
   if (!scene) return after();
@@ -516,7 +522,7 @@ function film(scene, after) {
   closeUp.show(scene, null, after) || after();
 }
 /** For the keeper who has gone on board, or who still might when it's `early`. The icy sea has another lighthouse. */
-const farewell = (early = 0) => (icy ? null : goodbye({ coat: coatOf(game, 1 - early), next: coatOf(game, -early), paint: paint() }));
+const farewell = (early = 0) => (icy ? null : goodbye({ coat: coatOf(game, 1 - early), next: coatOf(game, -early), paint: paint(), keepsakes: game.keepsakes }));
 /** Whatever was going on is put away, and it's evening on the island again, with nobody playing. */
 function clear() {
   waits++;
@@ -639,9 +645,27 @@ function toShip() {
   sea.focus({ preventScroll: true });
 }
 
-/** With a ship in, home from the dock, or another night from the lighthouse. */
-function leaveOrStay() {
+/** On the test page he leaves something behind first (keepsakes.js), and it's seen before he goes. */
+function leaveSomething() {
+  letGo();
+  showKeepsakes(sheets, offerKeepsakes(game), daylightFor(game.place, paint(), game.broken, game.keepsakes.pattern), paint(), (id) => {
+    leaveBehind(game, id);
+    game.keepsakes.fell = { id, at: pace.time };
+    setup.keepThem(game.keepsakes);
+    fitView();
+    free = false;
+    sounds.ding();
+    const { x, y } = keepsakeAt(id, game.place), { name, says } = wordsFor(id);
+    tellAshore(name, [says]);
+    setTimeout(() => view.burst("cheer", x, y), calm.matches ? 0 : 400);
+    later(2600, () => leaveOrStay(true));
+  });
+}
+
+/** With a ship in, home from the dock, or another night from the lighthouse. `left` is whether he has left something behind. */
+function leaveOrStay(left = !testing) {
   const goes = isAt(game) === "dock";
+  if (goes && !left) return leaveSomething();
   if (!(goes ? goHome(game) : isAt(game) === "lighthouse" && stay(game))) return;
   sounds.horn();
   if (goes) {
@@ -697,13 +721,13 @@ function goDark(dusk) {
   free = going = false;
   [before, had, nth, done, owed] = [game.supplies, game.supplies, 0, jot({ what: "night" }), null];
   startNight(game, dusk);
-  meets?.tonight(game);
+  meets?.tonight(game, withIntros);
   $("offer").hidden = true;
   showHeld();
   const { night, tonight } = game, wrong = brokenTonight(game, told);
   // Somebody's very first night starts with what to do. After that, these lines come instead of it.
   if (wrong && !hinted && !told.includes("boats")) told.push("boats");
-  if (game.kaiju) closeUp.prepare(...SCENES);
+  if (game.kaiju) closeUp.prepare(...scenesIn(game));
   if (!icy && game.shipAt) closeUp.prepare(farewell(1));
   if (game.kaiju && told.includes("face")) hurry(game.kaiju);
   say((isFighting(game) ? KAIJU_NIGHT : null) ?? whatsLit(hinted ? null : wrong) ?? whatsTried() ?? (oneNight() ? "Guide the boats in." : tonight?.set && night > 1 ? `Tonight uses ${needs(game)} supplies.\nA boat that gets in brings ${perBoat(game)}.` : icy ? ICE_TONIGHT[night - 1] : night === LAST_NIGHT ? "The last boat tonight is your ship home. Get it to the dock." : whatsNew() ?? lightshipOut() ?? "Guide the boats in."));
@@ -737,7 +761,7 @@ function setUpAgain() {
   setup.show();
 }
 /** The buttons after a night on the test page. */
-const tryNext = () => (game.kaiju ? [["Fight again", () => (clear(), setup.again())], ["Pick another night", setUpAgain, "ghost"]] : [["Pick another night", setUpAgain]]);
+const tryNext = () => (won ? [["Sail home again", () => (clear(), setup.sailHome())], ["Pick another night", setUpAgain, "ghost"]] : game.kaiju ? [["Fight again", () => (clear(), setup.again())], ["Pick another night", setUpAgain, "ghost"]] : [["Pick another night", setUpAgain]]);
 
 /** How it went, on a panel. Each button closes it, and does what it says. */
 function count(what, buttons) {
@@ -932,7 +956,7 @@ function frame(now) {
     view.move(game, dt);
     for (const one of happened) happen(one);
     if (owed && game.clock > 1) sayOwed();
-    meets?.look(game);
+    if (withIntros) meets?.look(game);
     nameTag.move(game, dt);
     for (const boat of game.boats) if (boat.seen && !met.has(boat)) {
       met.add(boat);
@@ -956,21 +980,26 @@ function start(was) {
   const from = cleanRun(was?.run ?? was, icy);
   if (from) run = from;
   if (testing) {
-    const films = { opening, goodbye: goodbye({ coat: "yellow", next: "teal" }) };
+    const films = { opening: () => opening, goodbye: (keepsakes) => goodbye({ coat: "yellow", next: "teal", keepsakes }) };
     setup = tryPage($("setup"), (choice, again) => {
       told = [...Object.keys(EXPLAINS), ...(again ? ["face", "ship"] : [])];
       setUp(game, choice);
+      withIntros = choice.intros;
       fitView();
-      game.day ? openDay() : goDark(0);
-    }, async (who) => {
-      const scene = films[who];
-      if (!scene) return meets.show(who, game.place);
+      game.day ? openDay() : shipIsIn(game) ? toShip() : goDark(0);
+    }, async (who, keepsakes) => {
+      const scene = films[who]?.(keepsakes);
+      if (!scene) {
+        game.keepsakes = keepsakes;
+        fitView();
+        return meets.show(who, game.place, keepsakes);
+      }
       await closeUp.prepare(scene);
       return closeUp.isOpen || closeUp.show(scene, null, () => {});
-    });
+    }, daylightFor(game.place, paint(), game.broken));
     setup.show();
     showTop();
-    meets.prepare().then(() => closeUp.prepare(...Object.values(films)));
+    meets.prepare().then(() => closeUp.prepare(...Object.values(films).map((scene) => scene())));
   } else if (from) goOn();
   else showMenu();
   addEventListener("resize", () => {

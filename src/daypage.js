@@ -40,7 +40,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
 
   // ===== Beginning and ending =====
   function open() {
-    place = view.fit(game.place, paint(), game.broken);
+    place = view.fit(game.place, paint(), game.broken, game.keepsakes?.pattern);
     const { far, left, away } = game.keeper;
     s = { far, to: far, dip: 0, dipTo: 0, left, away, walked: 0, stopped: true, hour: 0, scene: null, going: null, led: false, taken: [], less: [], room: CARRY, picked: 0, fetching: null, leaving: false };
     // A new day starts where the night ended, and the sun comes up.
@@ -226,7 +226,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     const did = repair(game, what);
     if (!did) return null;
     repaired(what);
-    place = view.look(game.place, paint(), game.broken);
+    place = view.look(game.place, paint(), game.broken, game.keepsakes?.pattern);
     const { tower, lamp, top, dock } = place, onDock = what === "dock";
     for (let i = 0; i < 14; i++) view.spark(onDock ? dock.x + (i * (dock.to - dock.x)) / 13 : tower, onDock ? dock.y - 3 : lamp + (i * (top - lamp)) / 13);
     return did;
@@ -487,7 +487,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     },
     fit() {
       const was = place;
-      place = view.fit(game.place, paint(), game.broken);
+      place = view.fit(game.place, paint(), game.broken, game.keepsakes?.pattern);
       Object.assign(s, { far: (s.far * pathLength(place)) / pathLength(was), dip: 0, dipTo: 0, fetching: null, stopped: true });
       if (s.scene && s.scene.id !== "garden") s.far = spotOf(place, s.scene.at ?? s.scene.id);
       s.to = s.far;

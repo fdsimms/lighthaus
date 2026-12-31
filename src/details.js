@@ -27,11 +27,11 @@ export const LOOKS = {
 export const halfAt = (lamp, y) => 6 + ((y - lamp - 14) * 5) / 68;
 
 /** `p` has the land on it already, and nothing here goes past the edges of that but a few things that are meant to. */
-export function addDetails(p, place, name) {
+export function addDetails(p, place, name, pattern) {
   const look = LOOKS[name], any = same(19), end = place.slope ?? place.W;
   p.save();
   p.globalCompositeOperation = "source-atop";
-  tower(p, place, look);
+  tower(p, place, look, pattern);
   cottage(p, place, look, any);
   cliff(p, place, look, any, end);
   if (!look.snow) beach(p, place, look, any);
@@ -66,7 +66,7 @@ export function frames(p, { tower: x, lamp, top, cottage: left }, name, shut = {
   for (const at of [4, 20]) box(p, DARK(0.3), left + at, top - 16, 7, 1), box(p, DARK(0.25), left + at, top - 13, 7, 1);
 }
 
-function tower(p, { tower: x0, lamp, top }, { brick, iron, glass, post, lintel, step }) {
+function tower(p, { tower: x0, lamp, top }, { brick, iron, glass, post, lintel, step }, pattern) {
   const foot = lamp + 14;
   // Bricks under the paint. Where one color of the shading meets the next, they mix.
   for (let y = foot + 1; y < top; y++) {
@@ -76,7 +76,7 @@ function tower(p, { tower: x0, lamp, top }, { brick, iron, glass, post, lintel, 
       if ((y - foot) % 3 === 0 ? (x * 3 + row) % 7 > 1 : (x + (row % 2) * 3 + 600) % 6 === 0) box(p, DARK(0.13), x, y, 1, 1);
       if ((x + y) % 2 && (Math.abs(t + 0.25) < 0.13 || Math.abs(t - 0.45) < 0.13)) box(p, DARK(t < 0 ? 0.07 : 0.12), x, y, 1, 1);
     }
-    if ((y - foot) % 14 === 0) box(p, DARK(0.24), x0 - half, y, half * 2 + 1, 1);
+    if (pattern === "bands" && (y - foot) % 14 === 0) box(p, DARK(0.24), x0 - half, y, half * 2 + 1, 1);
   }
   // Where the paint has come off.
   for (const [x, y, w, h] of [[-6, 17, 3, 2], [3, 31, 4, 3], [-8, 44, 3, 3], [5, 58, 3, 2]]) if (foot + y + h < top - 12) {

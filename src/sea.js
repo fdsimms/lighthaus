@@ -96,6 +96,7 @@ export function newGame(place, random = Math.random, { best = 0, found = [], let
     wind: 0, fog: [], clock: 0, ending: 0, dawn: 0,
     waiting: 0, // how long for the rescue boat, with every other boat in
     packs: [], duePacks: [], // on the test page: the squid that are out there, and when they come (squid.js)
+    keepsakes: null, // on the test page: what other keepers left behind (keepsakes.js)
     kaiju: null, // on the test page: the one that's coming for the lighthouse, and what it's doing (kaiju.js)
     ice: null, dueBergs: [], whales: [], dueWhales: [], shoal: null, // only on the icy sea: the ice, the whales, when they and the icebergs come, and where the fish are
   };

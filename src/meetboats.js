@@ -125,7 +125,7 @@ export const CRAFTS = {
   },
   // The keeper again, as in the fight with the kaiju. This time it isn't sweat.
   ferry: {
-    look: { across: 70, low: -6, tall: 18, speck: 9 }, names: () => ["face/face1", ...layers("ferry")],
+    look: { across: 70, low: -6, tall: 18, speck: 9 }, names: (at, game) => [...faceOf("face1", game), ...layers("ferry")],
     cuts: [["tear", 2.6]],
     tear(stage) {
       const at = stage.put({ x: 238, y: 214, tall: 228, across: 161 }, faceOf("face1", stage.game), stage.jolt(stage.since, 2));

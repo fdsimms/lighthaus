@@ -12,7 +12,7 @@ import { calm } from "./settings.js";
 import { shipIntro, twinkle } from "./shipintro.js";
 import { sounds as others } from "./sound.js";
 import { staged } from "./staged.js";
-import { stare } from "./stare.js";
+import { stareIn } from "./stare.js";
 
 /** How many seconds there are between two of them, at least. */
 const APART = 5;
@@ -142,7 +142,7 @@ const above = (who, game, at) => (ACTS[who].look.speck && isFarOut(game.place, a
 function sceneOf(who, game, at) {
   const act = ACTS[who], up = game && at ? above(who, game, at) : 0;
   return {
-    names: act.names(at), card: cardOf(who, game, at), back: at && { who: at, ...act.look, up, long: 1.4 },
+    names: act.names(at, game), card: cardOf(who, game, at), back: at && { who: at, ...act.look, up, long: 1.4 },
     plan: () => [...(at ? [{ who: at, ...act.look, up: up + 10, long: 1.05, alert: at.warn ? 0 : 0.3 }] : []), ...act.cuts.map(([shot, long]) => ({ shot, long }))],
     paint: (stage, one) => (one.who ? stage.look(one) : act[one.shot ?? "card"](stage, at)),
     hear: (one) => (one.name ? sounds.back() : one.who ? others.spots() : act.hear[one.shot ?? "card"]?.(one.long)),
@@ -156,28 +156,28 @@ export const INTROS = [...MEETS.map((who) => [who, cardOf(who).name]), ["ship", 
  * is added. No more than `most` come up in one night, or somebody who's in the middle of a run when this is new to them gets eight of them, one right after the other.
  */
 export function makeMeets(closeUp, nameTag, draw, { met = (() => { const all = []; return () => all; })(), keep = () => {}, most = Infinity } = {}) {
-  const scene = (who, ...where) => ({ ship: shipIntro, kaiju: stare })[who] ?? sceneOf(who, ...where), isNew = (who) => !met().includes(who);
+  const scene = (who, ...where) => ({ ship: shipIntro, kaiju: stareIn(where[0]) })[who] ?? sceneOf(who, ...where), isNew = (who) => !met().includes(who);
   /** Which boat comes first isn't known, so it's all the sails there are. */
-  const scenes = (who) => [scene(who), ...(who === "boat" ? SAILS.map((_, i) => scene("boat", null, { color: i / SAILS.length })) : [])];
+  const scenes = (who, game) => [scene(who, game), ...(who === "boat" ? SAILS.map((_, i) => scene("boat", null, { color: i / SAILS.length })) : [])];
   let ended = -Infinity, shown = 0, coming = [], asked = new Set();
-  const load = (who) => asked.has(who) || (asked.add(who), closeUp.prepare(...scenes(who)));
+  const load = (who, game) => asked.has(who) || (asked.add(who), closeUp.prepare(...scenes(who, game)));
   return {
     prepare: () => closeUp.prepare(...INTROS.flatMap(([who]) => scenes(who))),
-    /** When a night starts: loads whoever may get one in it. */
-    tonight(game) {
-      [shown, coming, asked] = [0, whoComes(game).filter(isNew), new Set()];
-      coming.forEach(load);
+    /** When a night starts: loads whoever may get one in it, or nobody in a night without `any`. */
+    tonight(game, any = true) {
+      [shown, coming, asked] = [0, any ? whoComes(game).filter(isNew) : [], new Set()];
+      for (const who of coming) load(who, game);
     },
     /** Whether something that the evening would explain gets an intro tonight, and whether that can be shown by now. */
     explains: (id) => coming.includes(EXPLAINS[id]),
-    isReady: (id) => scenes(EXPLAINS[id]).every(closeUp.isReady),
+    isReady: (id, game) => scenes(EXPLAINS[id], game).every(closeUp.isReady),
     /** Shows whoever has just turned up, if there's anybody. */
     look(game) {
       if (closeUp.isOpen || shown >= most || performance.now() - ended < APART * 1000) return;
       const one = whoIsNew(game, new Set(met()));
       if (!one) return;
       const { who, at } = one;
-      load(who); // Something that was only found tonight can be used tonight.
+      load(who, game); // Something that was only found tonight can be used tonight.
       if (closeUp.show(scene(who, game, at), game, () => {
         ended = performance.now();
         met().push(who);
@@ -185,9 +185,10 @@ export function makeMeets(closeUp, nameTag, draw, { met = (() => { const all = [
         nameTag.follow(cardOf(who).name, () => isStillOut(game, at) && { x: at.x, y: at.y - above(who, game, at) });
       })) shown++;
     },
-    /** Shows one by itself, in a night that nobody plays. Answers whether it could. */
-    async show(who, place) {
+    /** Shows one by itself, in a night that nobody plays, with what keepers left behind (keepsakes.js). Answers whether it could. */
+    async show(who, place, keepsakes = null) {
       const { game = null, at } = staged(who, place) ?? {};
+      if (game) game.keepsakes = keepsakes;
       await closeUp.prepare(scene(who, game, at));
       if (closeUp.isOpen) return true;
       if (game) draw(game);

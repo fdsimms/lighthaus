@@ -1,4 +1,5 @@
 // The island by day: the sky, the sea and the land in the colors of each hour, and everything that stands on it. Drawn once for each size of window.
+import { drawTentacle, painted } from "./keepsakeart.js";
 import { paintOf } from "./paint.js";
 import { drawCoast } from "./coast.js";
 import { ground } from "./dayplace.js";
@@ -14,17 +15,17 @@ export const HOURS = ["dawn", "morning", "noon", "afternoon", "sunset"];
 /** What the light does to everything on land at each of them and when the sun has gone, as a color to multiply it with. */
 export const TINTS = [[216, 178, 196], [255, 238, 226], [255, 255, 255], [255, 226, 186], [228, 146, 142], [126, 96, 158]];
 
-/** `paint` is what the lighthouse is painted in (paint.js), and `broken` what is (ruin.js). */
-export function drawDay(place, paint, broken) {
+/** `paint` is what the lighthouse is painted in (paint.js), `broken` what is (ruin.js), and `pattern` how the paint goes around it (keepsakes.js). */
+export function drawDay(place, paint, broken, pattern) {
   const seas = HOURS.map((name) => {
     const p = paper(place.world, place.H);
     drawWater(p, place, place.world, name);
     return p.canvas;
   });
-  return { skies: HOURS.map((name) => skyOf(place, name)), seas, land: land(place, paintOf(paint, "day"), broken) };
+  return { skies: HOURS.map((name) => skyOf(place, name)), seas, land: land(place, paintOf(paint, "day"), broken, pattern) };
 }
 
-function land(isle, paint, broken) {
+function land(isle, paint, broken, pattern) {
   const { H, topX, dock, world, slope, sand } = isle, p = paper(world, H), any = same(31), high = (x) => ground(isle, x);
   const fill = (color, x, y, w, h) => {
     p.fillStyle = color;
@@ -54,9 +55,10 @@ function land(isle, paint, broken) {
   garden(isle, fill);
   shed(isle, fill);
   tree(isle, fill, any);
-  lighthouse(isle, fill, paint);
-  addDetails(p, isle, "day");
+  lighthouse(isle, fill, paint, pattern);
+  addDetails(p, isle, "day", pattern);
   decay(p, isle, "day", broken);
+  if (pattern === "tentacle") drawTentacle(p, isle, "day", paint);
   return p.canvas;
 }
 
@@ -132,13 +134,13 @@ function tree({ tree: x, top }, fill, any) {
   for (let i = 0; i < 9; i++) fill("#ff8a6a", x - 14 + any() * 28, top - 40 + any() * 20, 2, 2);
 }
 
-function lighthouse({ tower, lamp, top }, fill, paint) {
+function lighthouse({ tower, lamp, top }, fill, paint, pattern) {
   const foot = lamp + 14;
   for (let y = foot; y < top; y++) {
-    const half = 6 + ((y - foot) * 5) / 68, red = Math.floor((y - foot) / 14) % 2;
+    const half = 6 + ((y - foot) * 5) / 68;
     for (let x = Math.round(tower - half); x <= Math.round(tower + half); x++) {
       const t = (x - tower) / half;
-      fill((red ? paint : ["#fffaf0", "#eee5d6", "#c2b8c8"])[t < -0.25 ? 0 : t < 0.45 ? 1 : 2], x, y, 1, 1);
+      fill((painted(pattern, x - tower, y - foot, half) ? paint : ["#fffaf0", "#eee5d6", "#c2b8c8"])[t < -0.25 ? 0 : t < 0.45 ? 1 : 2], x, y, 1, 1);
     }
   }
   // The balcony reaches out as far as the keeper stands on it.

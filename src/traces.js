@@ -32,9 +32,10 @@ export function makeTraces() {
       marks = to.marks < marks ? to.marks : toward(marks, to.marks, 1.4);
       if (!isNight) wreck = game.lost > 0;
     },
-    draw(p, place, name) {
+    /** `until` is where the chalk marks have to stop, because something else is on the rock there. */
+    draw(p, place, name, until = Infinity) {
       const dim = name === "day" ? (c) => c : (c) => mix(c, "#2a2a5e", 0.5), chalk = name === "day" ? "#fffaf0" : "#b9c0ea";
-      drawMarks(p, place, chalk, marks);
+      drawMarks(p, place, chalk, marks, until);
       if (name === "icy") return;
       drawPile(p, place, dim, crates ?? 0);
       if (wreck) drawWreck(p, place, dim, name === "day" ? "#f4dca4" : "#7b6d86");
@@ -72,11 +73,16 @@ function drawCrate(p, dim, x, y, i) {
   for (const [dx, dy] of [[2, 4], [3, 3], [4, 4]]) box(p, dim("#8a5a3c"), x + dx, y - dy, 1, 1);
 }
 
+/** Where the chalk marks of five nights go. When there's no more room before `until`, they go on above the first ones, and then below. Each five is 9 wide, with its line. Pure. */
+export function markSpot(place, five, until = Infinity) {
+  const { dock, top, topX } = place, isLow = dock.y - top < 40, left = Math.round(isLow ? topX + 34 : shore(place, top + 17) + 24);
+  const first = top + (isLow ? 8 : 15), inRow = Math.max(1, Math.floor((until - left + 3) / 12)), row = Math.floor(five / inRow);
+  return { x: left + (five - (row && row * inRow)) * 12, y: first + (!isLow && row === 1 ? -9 : row * 9) };
+}
 /** In fives, with a line through each. The newest is still being drawn while `marks` isn't a whole number. */
-function drawMarks(p, place, chalk, marks) {
-  const { dock, top, topX } = place, isLow = dock.y - top < 40, left = Math.round(isLow ? topX + 34 : shore(place, top + 17) + 24), y = top + (isLow ? 8 : 15);
+function drawMarks(p, place, chalk, marks, until) {
   for (let i = 0; i < Math.ceil(marks); i++) {
-    const part = clamp(marks - i, 0, 1), x = left + Math.floor(i / 5) * 12;
+    const part = clamp(marks - i, 0, 1), { x, y } = markSpot(place, Math.floor(i / 5), until);
     if (i % 5 < 4) box(p, chalk, x + (i % 5) * 2, y, 1, Math.max(1, Math.round(5 * part)));
     else for (let j = 0; j < Math.round(9 * part); j++) box(p, chalk, x - 1 + j, y + 4 - j * 0.45, 1, 1);
   }

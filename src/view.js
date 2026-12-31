@@ -12,6 +12,8 @@ import { drawWhale } from "./whales.js";
 import { CLIMB, isAt, onPath } from "./island.js";
 import { isLitUp } from "./kaiju.js";
 import { drawAim, drawGuns, drawKaiju, drawShells, drawTail, kickOf, sculptNext } from "./kaijuart.js";
+import { drawKeepsakes, drawOnWall, lightKeepsakes, marksUntil } from "./keepsakeart.js";
+import { liftOf } from "./knithat.js";
 import { goBy, pace } from "./pace.js";
 import { adriftOn, blinded, boatPicture, cargoes, catches, isFarOut, keeperOf, leaping, bigMonster, monster, notes, paper, rockPicture, siren, sizeOf } from "./pictures.js";
 import { shore } from "./place.js";
@@ -61,18 +63,19 @@ const GO_UNDER = 1.8;
 /** `icy` is the icy sea (ice.js), which frost.js and whales.js draw. */
 export function makeView(canvas, icy = false) {
   const g = canvas.getContext("2d");
-  let scenery, daylight = null, lit, frost = null, rocksUp = 1, hadDawn = false, wasInside = 0, stepsOut = 0, waves, clouds, coasts, milky, blades = [], stars = [], bits = [], glow = 0, wave = 0, size = null, falling = null, flash = null, { drift, time, way } = pace, nextFalling = between(8, 25);
+  let scenery, painted, daylight = null, lit, frost = null, rocksUp = 1, hadDawn = false, wasInside = 0, stepsOut = 0, waves, clouds, coasts, milky, blades = [], stars = [], bits = [], glow = 0, wave = 0, size = null, falling = null, flash = null, { drift, time, way } = pace, nextFalling = between(8, 25);
 
-  /** `paint` is what the lighthouse is painted in (paint.js), and `broken` what is (ruin.js). */
-  function fit(place, paint, broken = []) {
+  /** `paint` is what the lighthouse is painted in (paint.js), `broken` what is (ruin.js), and `pattern` how the paint goes around it (keepsakes.js). */
+  function fit(place, paint, broken = [], pattern = "bands") {
+    painted = paint;
     const { W, H, size, horizon } = place;
     setSteps(size * devicePixelRatio);
     readyFor(canvas, W, H);
     canvas.style.width = `${W * size}px`;
     canvas.style.height = `${H * size}px`;
     // There are no days on the ice.
-    daylight = icy ? null : daylightFor(place, paint, broken);
-    scenery = drawScenery(place, icy, paint, daylight?.isle, broken);
+    daylight = icy ? null : daylightFor(place, paint, broken, pattern);
+    scenery = drawScenery(place, icy, paint, daylight?.isle, broken, pattern);
     if (icy) frost = makeFrost(place);
     lit = finePaper(W, H);
     waves = daylight?.waves ?? wavesOn(place, W);
@@ -572,8 +575,8 @@ export function makeView(canvas, icy = false) {
     }
     p.globalAlpha = leavingAlpha(leaving);
     if (mode !== "sailing" || !leaving || w < 9) return;
-    const { still, waving } = keeperOf(game, 1), waves = Math.floor(clock * 4) % 2 === 0;
-    if (near) return p.drawImage(waves ? waving : still, 0, 0, 12, 11, back(-1, 12), y - 1, 12, 11);
+    const { still, waving } = keeperOf(game, 1), waves = Math.floor(clock * 4) % 2 === 0, up = liftOf(still);
+    if (near) return p.drawImage(waves ? waving : still, 0, 0, 12, 11 + up, back(-1, 12), y - 1 - up, 12, 11 + up);
     p.drawImage(waving, 5, 2, 1, 1, back(1, 2), y + 2, 2, 1);
     p.fillStyle = "#f0b48a";
     p.fillRect(back(1, 2), y + 3, 2, 1);
@@ -908,7 +911,7 @@ export function makeView(canvas, icy = false) {
       p.fillStyle = "#b07a45";
       p.fillRect(tower - 4, lamp + 3, 1, 7);
     }
-    p.translate(tower - 15 + picture.width, lamp - 5 + down);
+    p.translate(tower - 15 + picture.width, lamp - 5 + down - liftOf(picture));
     p.scale(-1, 1);
     p.drawImage(picture, 0, 0);
     p.restore();
@@ -921,7 +924,7 @@ export function makeView(canvas, icy = false) {
     p.fillRect(tower - 2, top - 10, 5, 9);
     p.globalAlpha = there;
     // Every step in takes him a little farther back.
-    p.drawImage(picture, tower - 6, Math.round(top - h - (1 - there) * 2));
+    p.drawImage(picture, tower - 6, Math.round(top - h - liftOf(picture) - (1 - there) * 2));
     p.globalAlpha = 1;
   }
   /** His shadow goes by in the windows on the way up. */
@@ -946,7 +949,7 @@ export function makeView(canvas, icy = false) {
     const { x, y } = onPath(place, far), picture = walked ? who.walking[Math.floor(walked / 4) % 2] : away ? who.away : wave > 0 && Math.floor(wave * 5) % 2 ? who.waving : who.still;
     if (isDay) fineBox(p, DARK(0.24), x - 3, y, 11, 1);
     p.save();
-    p.translate(fine(x), fine(y) - 15);
+    p.translate(fine(x), fine(y) - 15 - liftOf(picture));
     if (left) p.scale(-1, 1);
     p.drawImage(picture, -6, 0);
     p.restore();
@@ -1093,22 +1096,25 @@ export function makeView(canvas, icy = false) {
     const { place } = game;
     if (much < 1) {
       g.drawImage(scenery.land, 0, 0);
-      traces.draw(g, daylight?.isle ?? place, icy ? "icy" : "night");
+      drawOnWall(g, place, game, "night", painted);
+      traces.draw(g, daylight?.isle ?? place, icy ? "icy" : "night", marksUntil(game, place));
       drawGrass(g, blades, "night", time, way, 0, place.W);
       const { broken } = game, shut = boarded(broken).cottage;
       if (!icy && !shut) drawLaundry(g, place, "night", time, way);
       if (!broken.length) drawFlag(g, place, "night", time, way);
       if (!shut) drawSmoke(g, place, "night", time, way);
       if (broken.includes("tank")) drips(g, place, "night", time);
+      drawKeepsakes(g, place, game, "night", painted);
       // Somebody's home.
       const dark = icy ? 1 - game.dawn : 1 - much;
       if (!shut) for (const x of [7, 23]) shine(g, place.cottage + x, place.top - 12, 13, "#ff9d3d", 0.32 * dark);
       shine(g, place.dock.x + 1, place.dock.y - 4, 9, "#ff9d3d", 0.4 * dark);
+      lightKeepsakes(g, place, game, "night", dark, painted);
     }
     if (!much) return;
     daylight.tinted(g, hour, 0, (p) => daylight.drawIsland(p, game), much);
     // They were turned on at the end of the day, and nobody needs them in the morning.
-    if (hour > 0) daylight.drawLights(g, Math.min(1, much * 3));
+    if (hour > 0) daylight.drawLights(g, game, Math.min(1, much * 3));
   }
 
   function drawLamp(game, { much }) {

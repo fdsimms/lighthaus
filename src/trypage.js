@@ -2,13 +2,14 @@
 import { faces } from "./dayart.js";
 import { DANGERS } from "./forecasts.js";
 import { lensPicks } from "./lenspage.js";
+import { drawKeepsakePicks, keepsakePicks, pressedKeepsake, pressKeepsakes } from "./keepsakepage.js";
 import { INTROS } from "./meet.js";
 import { PEOPLE } from "./people.js";
 import { nameOf } from "./peoplewords.js";
 import { DANGER_ICONS, UPGRADE_ICONS } from "./pictures.js";
 import { ruinPicks } from "./ruinpage.js";
 import { cargo, CREW, uses } from "./supplies.js";
-import { cleaned, FIGHT, MOST_CLEARED, startsWith, TRY_NIGHTS, usual, WHERE } from "./trying.js";
+import { cleaned, FIGHT, HOMEWARD, MOST_CLEARED, SIGHTS, startsWith, TRY_NIGHTS, usual, WHERE } from "./trying.js";
 import { TRIALS, UPGRADES } from "./upgrades.js";
 
 const OTHERS = Object.keys(UPGRADES).filter((id) => !TRIALS.includes(id));
@@ -25,8 +26,11 @@ const SQUID = "Squid", SQUID_NIGHT = { night: 4, dangers: { ...usual(4), monster
 const FILMS = { opening: "The opening", goodbye: "Sailing home" };
 const KEPT = "tiny-lighthouse-test-night", MUCH = ["None", "Some", "More"], WHERE_WORDS = { away: "Not there", comes: "At sea", here: "Lives here" };
 
-/** `start` is given the choice, and whether it's the same one again. `introduce` shows somebody's intro, and answers whether it could. Answers with how to show the page again, and whether it's there. */
-export function tryPage(root, start, introduce) {
+/**
+ * `start` is given the choice, and whether it's the same one again. `introduce` shows somebody's intro, or a long scene, with what keepers left behind, and answers whether it could. `island` is what's
+ * behind that in its pictures (daylight.js). Answers with how to show the page again, and whether it's there.
+ */
+export function tryPage(root, start, introduce, island) {
   let choice = cleaned({ night: 4 });
   try { choice = cleaned(JSON.parse(localStorage.getItem(KEPT)) ?? choice); } catch {}
 
@@ -35,6 +39,7 @@ export function tryPage(root, start, introduce) {
   const yesNo = (id, name) => `<button class="pick" data-yes="${id}">${name}</button>`;
   const trials = (ids) => `<div class="picks trials">${ids.map((id) => `<button class="pick" data-has="${id}">${UPGRADE_ICONS[id]}<span><b>${UPGRADES[id].name}</b>${UPGRADES[id].does}</span></button>`).join("")}</div>`;
   root.innerHTML = `<div class="setup"><h2>Test a night</h2>
+${keepsakePicks()}
 <h3>A squid pack</h3><p class="why">Six squid come up, flashing red, and swim to your light. If the light is on a boat, they pull the boat under. Shine the light somewhere else to lead them away, then go back for the boat. No pirates or sea monsters come that night.</p>
 <button class="big" id="trysquid">Start a night with squid</button>
 <h3>A kaiju fight</h3><p class="why">A kaiju swims around, closer and closer to the lighthouse. A battleship comes to help. Lead it into the ring around the kaiju with your light, and keep it there until its guns fire. It takes six hits.</p>
@@ -64,8 +69,10 @@ ${trials(SET)}
 <p id="tryends"></p>
 </div><div class="setupgo"><button class="big" id="trygo"></button></div>`;
 
+  drawKeepsakePicks(root, island);
   const press = (el, on) => el.setAttribute("aria-pressed", !!on);
   function show() {
+    pressKeepsakes(root, choice.keepsakes);
     root.querySelector("#trynight").textContent = choice.night;
     for (const el of root.querySelectorAll("button")) {
       const { danger, much, person, where, yes, has, ends, from, by, cleared, broken, lens } = el.dataset;
@@ -88,6 +95,14 @@ ${trials(SET)}
     }[choice.ends];
     root.querySelector("#trygo").textContent = `Start ${choice.from} ${choice.night}`;
   }
+  const keepChoice = () => { try { localStorage.setItem(KEPT, JSON.stringify(choice)); } catch {} };
+  /** A night with what keepers left behind in it. */
+  const withThem = (night) => cleaned({ ...night, keepsakes: choice.keepsakes });
+  function keepThem(keepsakes) {
+    choice = cleaned({ ...choice, keepsakes });
+    keepChoice();
+    show();
+  }
   let last = null;
   function begin(picked, again = false) {
     last = picked;
@@ -100,7 +115,7 @@ ${trials(SET)}
     const name = el.textContent, said = root.querySelector("#trymeetsaid");
     [el.ariaBusy, el.textContent, said.hidden] = ["true", "Loading…", true];
     el.closest(".picks").after(said);
-    said.hidden = await introduce(el.dataset.meet).catch(() => false);
+    said.hidden = await introduce(el.dataset.meet, el.dataset.knit ? { ...choice.keepsakes, hat: true } : choice.keepsakes).catch(() => false);
     if (!said.hidden) said.scrollIntoView({ block: "center" }); // Or the bar at the bottom can be over it.
     [el.ariaBusy, el.textContent] = [null, name];
   }
@@ -108,8 +123,12 @@ ${trials(SET)}
     const el = e.target.closest("button");
     if (!el) return;
     // What's picked for the other nights stays as it is.
-    if (el.id === "tryfight") return begin(cleaned(FIGHT));
-    if (el.id === "trysquid") return begin(cleaned(SQUID_NIGHT));
+    if (el.id === "tryfight") return begin(withThem(FIGHT));
+    if (el.id === "trysquid") return begin(withThem(SQUID_NIGHT));
+    if (el.id === "trysail") return begin(withThem(HOMEWARD));
+    if (el.dataset.sight) return begin(withThem(SIGHTS[el.dataset.sight]));
+    const keepsakes = pressedKeepsake(el.dataset, choice.keepsakes);
+    if (keepsakes) return keepThem(keepsakes);
     if (el.dataset.meet) return void meet(el);
     const { danger, much, person, where, yes, has, ends, from, by, all, cleared, broken, lens } = el.dataset;
     // Another night has its own dangers.
@@ -125,10 +144,10 @@ ${trials(SET)}
     if (broken) choice.broken = choice.broken.includes(broken) ? choice.broken.filter((id) => id !== broken) : [...choice.broken, broken];
     if (lens) Object.assign(choice, { lens, broken: choice.broken.filter((id) => id !== "lens") });
     const run = el.id === "tryrun";
-    choice = cleaned(run ? DYNAMITE_RUN : choice);
+    choice = run ? withThem(DYNAMITE_RUN) : cleaned(choice);
     show();
     if (!run && el.id !== "trygo") return;
-    try { localStorage.setItem(KEPT, JSON.stringify(choice)); } catch {}
+    keepChoice();
     begin(choice);
   });
   show();
@@ -136,6 +155,8 @@ ${trials(SET)}
     get open() { return !root.hidden; },
     /** The last one that was started. */
     again: () => begin(last, true),
+    /** He leaves something behind, and it's there from then on. */
+    keepThem, sailHome: () => begin(withThem(HOMEWARD)),
     show() {
       root.hidden = false;
       show();

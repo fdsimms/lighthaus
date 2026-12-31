@@ -2,7 +2,7 @@
 import { HITS, inRange } from "./kaiju.js";
 import { eyesOf } from "./kaijuart.js";
 import { shipIntro } from "./shipintro.js";
-import { stare } from "./stare.js";
+import { stareIn } from "./stare.js";
 
 export const KAIJU_NIGHT = "Something huge is out there tonight.";
 const TIMES = ["You didn't hit it.", "You hit it once.", "You hit it twice."];
@@ -10,7 +10,7 @@ const TIMES = ["You didn't hit it.", "You hit it once.", "You hit it twice."];
 const HURTS = ["The shells hit it, but they hardly hurt it.\nKeep the ship in the ring.", "That's two hits.\nIt's still coming.", "That hurt it.\nThe mast on its back broke off.", "Another hit.\nTwo more should beat it.", "It's badly hurt.\nOne more hit should beat it.", "That did it.\nThe kaiju is going down."];
 
 /** What's shown during the fight that isn't the game. */
-export const SCENES = [stare, shipIntro];
+export const scenesIn = (game) => [stareIn(game), shipIntro];
 /** Goes over `tell` in main.js. `first` is true the first time that it's asked about something, and `closeUp` is what's shown before it (closeup.js). */
 export function kaijuTell({ game, say, sounds, view, feel, finish, first, closeUp, nameTag, tell }) {
   const boom = (kind, x, y, much) => (feel.hit(much), view.burst(kind, x, y));
@@ -38,7 +38,7 @@ export function kaijuTell({ game, say, sounds, view, feel, finish, first, closeU
     },
     rose(one) {
       // The first time they look at each other before that.
-      if (!(first("face") && closeUp.show(stare, game, () => (roars(one), nameTag.follow("Kaiju", () => { const { x, y } = game.kaiju ? eyesOf(game) : {}; return game.kaiju && { x, y: y - 12 }; }))))) roars(one);
+      if (!(first("face") && closeUp.show(stareIn(game), game, () => (roars(one), nameTag.follow("Kaiju", () => { const { x, y } = game.kaiju ? eyesOf(game) : {}; return game.kaiju && { x, y: y - 12 }; }))))) roars(one);
     },
     stomps({ much }) {
       sounds.stomp(much);

@@ -2,7 +2,9 @@
 // the game. It never touches the page, and trypage.js is what's on it. Nothing in a normal run comes here.
 import { newDay, NOTHING_YET, STUFF, TAMED } from "./day.js";
 import { DANGERS } from "./forecasts.js";
-import { LAST_NIGHT } from "./home.js";
+import { LAST_NIGHT, moor } from "./home.js";
+import { walkTo } from "./island.js";
+import { knownKeepsakes } from "./keepsakes.js";
 import { LOADS } from "./sea.js";
 import { START, uses } from "./supplies.js";
 import { knownPeople, PEOPLE } from "./people.js";
@@ -16,8 +18,8 @@ export const TRY_NIGHTS = 15;
 export const MOST_CLEARED = 8;
 /** What can end it: nothing, and then it's only that one night, or running out of supplies, and then the nights after it follow as in a run. */
 export const ENDS = ["never", "supplies"];
-/** Where it starts: with the night, or with the day before it. */
-export const FROM = ["night", "day"];
+/** Where it starts: with the night, with the day before it, or with the morning after it, when the ship that came for the keeper is in. */
+export const FROM = ["night", "day", "morning"];
 
 /** What there is on a night like that in a run: 0 is none of it, 1 is some and 2 is more. */
 export const usual = (night) => ({
@@ -33,17 +35,21 @@ export const usual = (night) => ({
 /** The fight with the kaiju (kaiju.js), with nothing else out there but two boats. */
 export const FIGHT = { night: 8, dangers: { ...Object.fromEntries(Object.keys(usual(1)).map((id) => [id, 0])), kaiju: 1 } };
 
+/** To see what keepers leave behind (keepsakes.js): the morning when he can sail home and leave something, and the island by day and on a night when nothing happens but two boats, without anybody's intro. */
+export const HOMEWARD = { night: LAST_NIGHT, from: "morning" };
+export const SIGHTS = { day: { night: 4, from: "day" }, night: { night: 2, intros: false, dangers: Object.fromEntries(Object.keys(usual(1)).map((id) => [id, 0])) } };
+
 /** For each of the people who can move in (people.js): not there, out at sea tonight, or on the island already. */
 export const WHERE = ["away", "comes", "here"];
 
 /** Only what there is to choose, for a choice that was kept by another version of the game. No lens can be picked while it's cracked. `ruined` is from one where what was broken could be picked and left out. */
-export function cleaned({ night, dangers, has, people, ends, from, cleared, broken, ruined, lens } = {}) {
+export function cleaned({ night, dangers, has, people, ends, from, cleared, broken, ruined, lens, keepsakes, intros } = {}) {
   const n = Math.max(1, Math.min(TRY_NIGHTS, Math.round(night) || 1)), all = usual(n);
   const much = Object.keys(all).map((id) => [id, [0, 1, 2].includes(dangers?.[id]) ? dangers[id] : all[id]]);
   // One that goes with another doesn't do anything without it.
   const left = ruined === false ? [] : knownBroken(broken);
   const picked = known(has), held = known([...picked, ...picked.map((id) => UPGRADES[id].with)]);
-  return { night: n, dangers: Object.fromEntries(much), has: held, cleared: held.includes("blast") ? Math.max(0, Math.min(MOST_CLEARED, Math.round(cleared) || 0)) : 0, people: Object.fromEntries(Object.keys(PEOPLE).map((id) => [id, WHERE.includes(people?.[id]) ? people[id] : "away"])), ends: ENDS.includes(ends) ? ends : "never", from: FROM.includes(from) ? from : "night", broken: left, lens: left.includes("lens") ? "clear" : knownLens(lens) };
+  return { night: n, dangers: Object.fromEntries(much), has: held, cleared: held.includes("blast") ? Math.max(0, Math.min(MOST_CLEARED, Math.round(cleared) || 0)) : 0, people: Object.fromEntries(Object.keys(PEOPLE).map((id) => [id, WHERE.includes(people?.[id]) ? people[id] : "away"])), ends: ENDS.includes(ends) ? ends : "never", from: FROM.includes(from) ? from : "night", broken: left, lens: left.includes("lens") ? "clear" : knownLens(lens), keepsakes: knownKeepsakes(keepsakes), intros: intros !== false };
 }
 
 /** What there is on a night like that: enough to get through it with three boats. */
@@ -54,12 +60,19 @@ export const startsWith = ({ night, broken }) => Math.max(START, uses(night) - 1
  * of each thing in the shed, and a sea monster that has been fed twice. Every upgrade can be made.
  */
 export function setUp(game, choice) {
-  const { night, dangers, has, people, ends, from, cleared, broken, lens } = cleaned(choice), who = (where) => knownPeople(Object.keys(people).filter((id) => people[id] === where));
+  const { night, dangers, has, people, ends, from, cleared, broken, lens, keepsakes } = cleaned(choice), who = (where) => knownPeople(Object.keys(people).filter((id) => people[id] === where));
   Object.assign(game, {
     ...NOTHING_YET(), mode: "ashore", night, saved: 0, lost: 0, looted: 0, cleared, dawn: 0, has: Object.fromEntries(has.map((id) => [id, 1])), offer: [], forecasts: [],
-    tonight: { set: { ...dangers, guests: who("comes") } }, people: who("here"), endless: ends === "never", supplies: ends === "supplies" ? startsWith({ night, broken }) : null, broken, lens, found: Object.keys(UPGRADES), trials: true, brings: null, specials: [], tools: { oil: 1, rope: 1 },
+    tonight: { set: { ...dangers, guests: who("comes") } }, people: who("here"), endless: ends === "never", supplies: ends === "supplies" ? startsWith({ night, broken }) : null, broken, lens, found: Object.keys(UPGRADES), trials: true, brings: null, specials: [], tools: { oil: 1, rope: 1 }, keepsakes,
   });
   if (from === "night") return;
+  if (from === "morning") {
+    Object.assign(game, { night: night + 1, saved: 1, tonight: null });
+    // He's down by the dock already, because this is only here for what happens when he leaves.
+    walkTo(game, game.place.dock.x + 4, game.place.dock.y);
+    game.keeper.far = game.keeper.to;
+    return moor(game);
+  }
   Object.assign(game, { bag: Object.fromEntries(STUFF.map((what) => [what, 1])), ripe: 1, fed: TAMED - 1, wasFed: true, rescued: 1 });
   game.offer = offerThree(game);
   newDay(game);
