@@ -237,7 +237,7 @@ function throwStew(game) {
 /** A pie for the pirates who are closest to catching a boat, while there's still room for that one to get away. */
 function throwPie(game) {
   const sailing = game.boats.filter((b) => atSea(b) && !b.towed && b.x > 0), far = (ship) => Math.min(...sailing.map((b) => Math.hypot(b.x - ship.x, (b.y - ship.y) * 1.3)));
-  const [ship] = game.pirates.filter((one) => !one.sunk && !one.loaded && one.x > 2 && game.clock - one.seen > 1 && far(one) > 24 && far(one) < 70).sort((a, b) => far(a) - far(b));
+  const [ship] = game.pirates.filter((one) => !one.sunk && !one.loaded && one.x > 2 && game.clock - one.seen > 1 && far(one) > 24 && far(one) < 90).sort((a, b) => far(a) - far(b));
   if (ship && eatersAt(game, ship)) useTool(game, "pie", ship);
 }
 
