@@ -6,9 +6,9 @@ import { hash, twinkle } from "./shipintro.js";
 import { faceOf } from "./stare.js";
 
 /** Where the rest of a face goes on the picture of it, for the ones where only a part changes. */
-const LOOKS = { x: 175, y: 60 }, HAPPY = { x: 146, y: 40 }, BITTEN = { x: 208, y: 42 };
+const LOOKS = { x: 190, y: 60 }, HAPPY = { x: 146, y: 40 }, BITTEN = { x: 208, y: 42 };
 /** Where the end of the fuse is, up close and on the raft. */
-const FUSE = [147, 95], TIP = [326, 85];
+const FUSE = [137, 104], TIP = [326, 85];
 
 /** Down his cheek and into his beard, in seconds and in the picture's pixels (`rolls`). */
 const TEAR = [[0.35, 182, 217], [1, 182, 221], [1.4, 180, 235], [1.75, 173, 253], [2.1, 166, 277], [2.45, 163, 306], [2.7, 163, 360]];
@@ -53,8 +53,8 @@ export const CRAFTS = {
     look: { across: 54, low: -4, tall: 14 }, names: () => ["meet/dynamite-face", "meet/dynamite-looks", ...layers("dynamite")],
     cuts: [["sits", 1.3], ["looks", 1.3]],
     // It dares you to say something. Then it hears something.
-    sits(stage) { stage.put({ x: 256, y: 172, tall: 240, across: 230 }, ["meet/dynamite-face"], stage.jolt(stage.since, 3)); },
-    looks(stage) { burns(stage, stage.put({ x: 256, y: 172, tall: 240, across: 230 }, ["meet/dynamite-face", { name: "meet/dynamite-looks", ...LOOKS }]), ...FUSE, 1.3); },
+    sits(stage) { stage.put({ x: 248, y: 172, tall: 240, across: 236 }, ["meet/dynamite-face"], stage.jolt(stage.since, 3)); },
+    looks(stage) { burns(stage, stage.put({ x: 248, y: 172, tall: 240, across: 236 }, ["meet/dynamite-face", { name: "meet/dynamite-looks", ...LOOKS }]), ...FUSE, 1.3); },
     card(stage) {
       const y = bobs(stage.since, 3), at = float(stage, { x: 256, y: 158, tall: 262, across: 232 }, "dynamite", { y });
       burns(stage, at, TIP[0], TIP[1] + y), gull(stage, at, stage.since - 0.35);
