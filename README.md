@@ -35,7 +35,7 @@ On nights 3, 5 and 7 one more boat comes. It has a green lamp, and an upgrade on
 From night 8, the last boat is a ship that has come for you. Lead it in, and in the morning you can walk to the dock and sail home, or stay another
 night. Another keeper takes over after you.
 
-Once you've met a few dangers, each day starts with a pick between two forecasts for the night, such as pirates or fog. The one you pick is worse than usual, and there's none of the other, or less of it.
+Once you've met a few dangers, each day starts with a pick between two forecasts for the night, such as pirates or fog. The one you pick is worse than usual, and there's none of the other, or less of it. Pick the sea monsters, and big ones come up: they reach farther and stay up longer.
 Your run is kept in the browser every morning and all through the day, so you can close the page and go on later. A night you leave starts over. So are the upgrades and letters you've
 found, the people who live on the island, your longest run and how many times you've sailed home.
 

@@ -9,7 +9,7 @@ import { homeOf, signOf, spotOf } from "./dayplace.js";
 import { fine, fineBox } from "./fine.js";
 import { onPath } from "./island.js";
 import { goBy, pace } from "./pace.js";
-import { boatPicture, keeperOf, monster } from "./pictures.js";
+import { bigMonster, boatPicture, keeperOf, monster } from "./pictures.js";
 import { STAYS } from "./sea.js";
 import { cloudsOf, drawClouds, drawSun, sunsetAt } from "./sky.js";
 import { traces } from "./traces.js";
@@ -277,7 +277,7 @@ export function makeDayView(canvas, calm) {
   }
 
   function drawFishing(p, who, s) {
-    const { dock } = place, { state, since, caught } = s.scene, { x, y } = feet(s), to = { x: dock.x - 20, y: dock.y + 7 };
+    const { dock } = place, { state, since, caught, big } = s.scene, { x, y } = feet(s), to = { x: dock.x - 20, y: dock.y + 7 };
     put(p, who.still, x, y, true);
     const tip = { x: x - 15, y: y - (["land", "feed"].includes(state) && since < 0.5 ? 24 : state === "bite" ? 13 : 17) };
     line(p, "#8a5a3c", x - 4, y - 7, tip.x, tip.y);
@@ -288,7 +288,7 @@ export function makeDayView(canvas, calm) {
     if (state === "feed") {
       const m = { x: dock.x - 20, y: dock.y + 9 }, up = clamp((since - 0.5) / 0.6, 0, 1) - clamp((since - 4.3) / 0.6, 0, 1);
       if (since < 0.6) for (let i = 0; i < 4; i++) box(p, "#eafaf6", m.x - 6 + i * 4, m.y - 2 - ((clock * 12 + i * 3) % 5), 2, 2);
-      inWater(p, monster.lit, m.x, m.y + (since > 1.4 && since < 2.8 ? Math.round(Math.sin(clock * 14)) : 0), up);
+      inWater(p, (big ? bigMonster : monster).lit, m.x, m.y + (since > 1.4 && since < 2.8 ? Math.round(Math.sin(clock * 14)) : 0), up);
       for (const at of BITES) {
         const f = (since - at + 0.45) / 0.45;
         if (f > 0 && f < 1) put(p, fish, mixed(x + 6, m.x, f), mixed(y - 6, m.y - 6, f) - Math.sin(f * Math.PI) * 14, true);

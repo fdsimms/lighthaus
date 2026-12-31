@@ -1,6 +1,6 @@
 // A simulated player, for testing how hard a night is. Its aim is perfect, so a person loses more boats than it does.
 import { placeFor } from "../src/place.js";
-import { atSea, blastOf, DOCK_LAMP, isDragged, isHidden, lights, newGame, nextSpecial, onRocks, seenFrom, startNight, STAYS, step, useTool } from "../src/sea.js";
+import { atSea, blastOf, DOCK_LAMP, isDragged, isHidden, lights, newGame, nextSpecial, onRocks, reachOf, seenFrom, startNight, STAYS, step, useTool } from "../src/sea.js";
 import { goHome, shipIsIn, stay } from "../src/home.js";
 import { iceAt, THIN } from "../src/ice.js";
 import { inFog } from "../src/fog.js";
@@ -146,7 +146,7 @@ function wayTo(game, boat, to, { dodges = true, spreads = true, looks = true } =
       if (spreads) for (const b of sailing) if (b !== boat && (d + 4 < 20 || !b.down) && ((x - b.x) / 15) ** 2 + ((y - b.y) / 9) ** 2 < 1) cost += 160;
       // Dynamite that's floating about.
       for (const s of game.specials) if (s.kind === "dynamite" && isDragged(game, s) && s !== boat && ((x - s.x) / 17) ** 2 + ((y - s.y) / 10) ** 2 < 1) cost += 200;
-      if (dodges) for (const m of game.monsters) if (m.t < m.rise + m.stay && ((x - m.x) / 20) ** 2 + ((y - m.y) / 13) ** 2 < 1) cost += 60 + d * 4;
+      if (dodges) for (const m of game.monsters) if (m.t < m.rise + m.stay && ((x - m.x) / (reachOf(m).x + 4)) ** 2 + ((y - m.y) / (reachOf(m).y + 4)) ** 2 < 1) cost += 60 + d * 4;
     }
     if (cost < least) [least, best] = [cost, a];
   }

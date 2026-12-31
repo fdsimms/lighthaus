@@ -11,10 +11,10 @@ import { whereFoggy } from "./veil.js";
 import { drawWhale } from "./whales.js";
 import { CLIMB, isAt, onPath } from "./island.js";
 import { goBy, pace } from "./pace.js";
-import { adriftOn, blinded, boatPicture, cargoes, catches, isFarOut, keeperOf, leaping, monster, notes, paper, rockPicture, siren, sizeOf } from "./pictures.js";
+import { adriftOn, blinded, boatPicture, cargoes, catches, isFarOut, keeperOf, leaping, bigMonster, monster, notes, paper, rockPicture, siren, sizeOf } from "./pictures.js";
 import { shore } from "./place.js";
 import { drawScenery } from "./scenery.js";
-import { ADRIFT, blastOf, BOARDING, brightness, DOCK_LAMP, DUSK, GRIP, hasRoom, HOLDS_ON, isCalled, isDragged, isGiant, isHidden, isUp, LIGHTSHIP, lights, pool, REACH, seenFrom, singing, SINKING, UNDER } from "./sea.js";
+import { ADRIFT, blastOf, BOARDING, brightness, DOCK_LAMP, DUSK, GRIP, hasRoom, HOLDS_ON, isCalled, isDragged, isGiant, isHidden, isUp, LIGHTSHIP, lights, pool, reachOf, seenFrom, singing, SINKING, UNDER } from "./sea.js";
 import { isWarning } from "./lens.js";
 import { isBroken, UNLOADS } from "./ruin.js";
 import { calm } from "./settings.js";
@@ -42,6 +42,7 @@ const SPLASHES = {
   boarded: { count: 8, colors: ["#ffd257", "#fff7d0", "#ffffff"], wide: 6, x: 9, up: [10, 26], long: [0.4, 0.8] },
   overboard: { count: 9, colors: ["#dff1ff", "#8fc4e8", "#d2a56b"], wide: 5, x: 12, up: [8, 24], long: [0.3, 0.6] },
   splash: { count: 18, colors: ["#dff1ff", "#8fc4e8", "#ffffff"], wide: 10, x: 20, up: [10, 38], long: [0.5, 1] },
+  bigsplash: { count: 32, colors: ["#dff1ff", "#8fc4e8", "#ffffff"], wide: 16, x: 28, up: [14, 52], long: [0.6, 1.2] },
 };
 
 /** How much of the moon's path on the water is bright. The rest is where the boats are, and nothing should get lost in it. */
@@ -575,7 +576,7 @@ export function makeView(canvas, icy = false) {
     const m = boat.grabbed, t = boat.sunk, side = boat.x < m.x ? -1 : 1;
     const picture = boatPicture(boat, "near")[isLit ? "lit" : "dark"], { width: w, height: h } = picture;
     const pull = ease(t, 0, 0.45), down = ease(t, 0.65, 1.6), water = fine(boat.y + 3 + (m.y + 5 - boat.y - 3) * pull);
-    const x = boat.x + (m.x + side * (12 + w / 2) - boat.x) * pull + (t > 0.4 && t < 1.4 ? Math.round(Math.sin(game.clock * 26) * 0.8) : 0);
+    const x = boat.x + (m.x + side * ((m.big ? 17 : 12) + w / 2) - boat.x) * pull + (t > 0.4 && t < 1.4 ? Math.round(Math.sin(game.clock * 26) * 0.8) : 0);
     // It tips toward the monster, one column at a time, and what's under the water isn't drawn.
     const lean = -side * pull * (0.12 + Math.sin(t * 9) * 0.06 + down * 0.8);
     const under = (i) => Math.round((i - w / 2) * lean + down * (h + 5));
@@ -587,15 +588,16 @@ export function makeView(canvas, icy = false) {
     const out = 1 - ease(m.t, m.rise + m.stay, m.rise + m.stay + SINKING * 0.6);
     for (const [on, high, late] of [[0.18, 13, 0], [0.62, 19, 0.12]]) {
       const reach = ease(t, 0.08 + late, 0.42 + late) * out, i = side < 0 ? w * (1 - on) : w * on;
-      const from = { x: m.x + side * 7, y: m.y - 1 }, to = { x: x - w / 2 + i, y: water - 3 + under(i) };
+      const from = { x: m.x + side * (m.big ? 11 : 7), y: m.y - 1 }, to = { x: x - w / 2 + i, y: water - 3 + under(i) };
       const top = { x: (from.x + to.x) / 2 + side * 3, y: Math.min(from.y, water) - high * 1.6 * (1 - down * 0.75) };
       if (reach > 0) for (let k = 0; k <= 40 * reach; k++) {
         const u = k / 40, v = 1 - u, ax = Math.round(v * v * from.x + 2 * v * u * top.x + u * u * to.x), ay = Math.round(v * v * from.y + 2 * v * u * top.y + u * u * to.y);
         if (ay >= water + 1) continue;
         const thick = u < 0.55 ? 3 : 2;
-        p.fillStyle = isLit ? "#5b3789" : "#3f2b6e";
+        const [shade, arm, spot] = m.big ? (isLit ? ["#6d2f70", "#c870bb", "#f6cdee"] : ["#4b2751", "#8f5291", "#cba0c8"]) : isLit ? ["#5b3789", "#b27be0", "#f0d8ff"] : ["#3f2b6e", "#7d59b5", "#b39ad8"];
+        p.fillStyle = shade;
         p.fillRect(ax, ay + 1, thick, thick);
-        p.fillStyle = isLit ? (k % 5 ? "#b27be0" : "#f0d8ff") : k % 5 ? "#7d59b5" : "#b39ad8";
+        p.fillStyle = k % 5 ? arm : spot;
         p.fillRect(ax, ay, thick, thick - 1);
       }
     }
@@ -610,7 +612,7 @@ export function makeView(canvas, icy = false) {
   }
 
   function drawMonster(p, game, m, isLit) {
-    const picture = monster[isLit ? "lit" : "dark"], w = picture.width, x = Math.round(m.x - w / 2), y = Math.round(m.y + 4);
+    const picture = (m.big ? bigMonster : monster)[isLit ? "lit" : "dark"], w = picture.width, x = Math.round(m.x - w / 2), y = Math.round(m.y + (m.big ? 6 : 4));
     const out = clamp(Math.min((m.t - m.rise) / 0.25, (m.rise + m.stay + SINKING - m.t) / SINKING), 0, 1), h = Math.round(picture.height * out);
     if (h > 0) {
       p.drawImage(picture, 0, 0, w, h, x + Math.round(Math.sin(game.clock * 5)), y - h, w, h);
@@ -619,25 +621,25 @@ export function makeView(canvas, icy = false) {
       p.fillRect(x + 2, y + 2, w - 4, 1);
     } else if (isLit && m.t < m.rise) {
       // Still under the water: the light shows its shape and its eyes.
-      const much = (0.35 + (0.65 * m.t) / m.rise) * (m.stays ?? 1), tall = REACH.y * much;
+      const much = (0.35 + (0.65 * m.t) / m.rise) * (m.stays ?? 1), reach = reachOf(m), tall = reach.y * much;
       p.fillStyle = "#1b4569";
       for (let j = -Math.floor(tall); j <= tall; j++) {
-        const half = Math.round(REACH.x * much * Math.sqrt(1 - (j / (tall + 0.5)) ** 2));
+        const half = Math.round(reach.x * much * Math.sqrt(1 - (j / (tall + 0.5)) ** 2));
         p.fillRect(Math.round(m.x - half), Math.round(m.y + j), half * 2, 1);
       }
       p.fillStyle = "#ffd257";
-      if (much > 0.2) for (const eye of [-5, 3]) p.fillRect(Math.round(m.x + eye), Math.round(m.y - 1), 3, 2);
+      if (much > 0.2) for (const eye of m.big ? [-9, 5] : [-5, 3]) p.fillRect(Math.round(m.x + eye), Math.round(m.y - 1), m.big ? 4 : 3, 2);
     }
   }
 
   function drawBubbles(m, tamed, left = 1) {
-    const part = m.t / m.rise;
+    const part = m.t / m.rise, reach = reachOf(m);
     if (part >= 1) return;
-    for (let i = 0; i < (5 + part * 13) * left; i++) {
+    for (let i = 0; i < (5 + part * 13) * left * (m.big ? 1.8 : 1); i++) {
       // Each bubble comes up, pops, and starts again somewhere else.
       const at = m.t * (0.7 + (i % 4) * 0.15) + i * 0.37, step = at % 1, any = Math.sin((Math.floor(at) + 1) * 12.9 + i * 78.2) * 43758.5;
       const a = (any - Math.floor(any)) * Math.PI * 2, far = (0.25 + part * 0.75) * Math.sqrt((i * 0.618) % 1);
-      const x = Math.round(m.x + Math.cos(a) * REACH.x * far), y = Math.round(m.y + Math.sin(a) * REACH.y * far - step * 5);
+      const x = Math.round(m.x + Math.cos(a) * reach.x * far), y = Math.round(m.y + Math.sin(a) * reach.y * far - step * 5);
       const n = step > 0.85 ? 1 : i % 3 === 0 && part > 0.3 ? 4 : i % 2 ? 2 : 3;
       g.fillStyle = "#bfe4ff";
       if (n < 3) g.fillRect(x, y, n, n);
@@ -646,11 +648,11 @@ export function makeView(canvas, icy = false) {
       g.fillRect(x + (n > 2 ? 1 : 0), y + (n > 2 ? 1 : 0), 1, 1);
     }
     // How far it will reach, just before it comes up.
-    if (part > 0.45 && !tamed && left === 1) for (let i = 0; i < 26; i++) {
+    if (part > 0.45 && !tamed && left === 1) for (let i = 0, dots = m.big ? 36 : 26; i < dots; i++) {
       if ((i + Math.floor(m.t * 5)) % 2 === 0) continue;
-      const a = (i / 26) * Math.PI * 2;
+      const a = (i / dots) * Math.PI * 2;
       g.fillStyle = part > 0.8 ? "#ffffff" : "#86b4e6";
-      g.fillRect(Math.round(m.x + Math.cos(a) * REACH.x), Math.round(m.y + Math.sin(a) * REACH.y), 2, 1);
+      g.fillRect(Math.round(m.x + Math.cos(a) * reach.x), Math.round(m.y + Math.sin(a) * reach.y), 2, 1);
     }
   }
 

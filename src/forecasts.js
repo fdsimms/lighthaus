@@ -8,7 +8,7 @@
  * There are always some sea monsters: a night with none was so much easier that they were never the ones to pick.
  */
 export const DANGERS = {
-  monsters: { name: "Sea monsters", from: 2, does: "More of them come up.", none: "Fewer sea monsters." },
+  monsters: { name: "Sea monsters", from: 2, does: "Big ones come up tonight.", none: "Fewer sea monsters." },
   pirates: { name: "Pirates", from: 3, does: "More of their ships come.", none: "No pirates." },
   wind: { name: "Strong wind", from: 5, does: "It blows the boats in fast.", none: "No wind." },
   sirens: { name: "Sirens", from: 6, does: "They come early and return.", none: "No sirens." },

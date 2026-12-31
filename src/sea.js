@@ -17,8 +17,9 @@ import { anyLeft, findNew, has, offerThree } from "./upgrades.js";
 /** The first two are found again in the morning. The bell and the special boats come back by themselves every night, for whoever has them. */
 export const TOOLS = ["oil", "rope", "bell", "boat"];
 const FOUND_AGAIN = ["oil", "rope"];
-/** How far a sea monster reaches from its middle. */
-export const REACH = { x: 16, y: 9 };
+/** How far a sea monster reaches from its middle, and how much farther a big one does. */
+const REACH = { x: 16, y: 9 }, BIG_REACH = { x: 22, y: 12.5 };
+export const reachOf = ({ big }) => (big ? BIG_REACH : REACH);
 
 const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
 const between = (game, a, b) => a + game.random() * (b - a);
@@ -1323,7 +1324,12 @@ function chaseOff(game, happened) {
 // Bubbles first, for long enough to steer away. Then it's up for a few seconds, and sinks any boat or pirates it touches.
 
 export const isUp = (monster) => monster.t >= monster.rise && monster.t < monster.rise + monster.stay;
-export const reaches = (monster, x, y, room = 0) => ((x - monster.x) / (REACH.x + room)) ** 2 + ((y - monster.y) / (REACH.y + room)) ** 2 < 1;
+export const reaches = (monster, x, y, room = 0) => ((x - monster.x) / (reachOf(monster).x + room)) ** 2 + ((y - monster.y) / (reachOf(monster).y + room)) ** 2 < 1;
+/**
+ * How long until the next one, on a night with fewer, as usual and more. On one with more they're big, and stay up for longer: when there were only more
+ * of them, nobody lost more boats, because each was as easy to go around as ever (the owner's choice, 30 December 2026, over leaving it as it was).
+ */
+const AGAIN = [1.8, 1, 0.45];
 /** How long the red lamp has to be on its bubbles before it leaves. Any longer, and it draws the boats there instead. */
 const SCARED = 0.4;
 /** How long one takes to go back under. */
@@ -1344,7 +1350,7 @@ function sendMonster(game) {
   // They notice what moves, so not a boat that waits at a lightship, or one with its nets down. One that was fed for days (day.js) only goes after pirates.
   const boat = pick(game, game.tamed ? game.pirates.filter((ship) => !ship.sunk && !ship.loaded && ship.x > place.W * 0.08) : game.boats.filter((b) => atSea(b) && !b.towed && !b.tied && !b.down && b.x > place.W * 0.08));
   if (!boat) return false;
-  const rise = Math.max(3.2, 4.6 - game.night * 0.15), led = !game.tamed && clock - boat.seen < 1;
+  const big = much(game, "monsters") > 1 && !game.tamed, wide = big ? 8 : 0, rise = Math.max(3.2, 4.6 - game.night * 0.15), led = !game.tamed && clock - boat.seen < 1;
   // Nor anywhere close to where one fishes. It can't get away from there.
   const nets = game.boats.some((b) => b.fishing && atSea(b) && b.net < 1) && game.fish;
   const course = led ? Math.atan2(dock.y - boat.y, dock.x - boat.x) : boat.a;
@@ -1352,18 +1358,18 @@ function sendMonster(game) {
     const a = course + between(game, -0.3, 0.3), far = boat.speed * (led ? 1.2 : 1) * (rise + between(game, 0.2, 1.4));
     const x = boat.x + Math.cos(a) * far + game.wind * rise, y = boat.y + Math.sin(a) * far * (led ? 1 : 0.78);
     const inWater = x >= 16 && y >= place.horizon + 16 && y <= place.low && x <= (y > place.top - 10 ? shore(place, y) : place.edge) - 19;
-    const clear = Math.hypot(x - dock.x, (y - dock.y) * 1.3) >= 36 && !onRocks(game, x, y, 10) && !game.monsters.some((m) => Math.hypot(m.x - x, m.y - y) < 40) && !(nets && reaches({ x, y }, nets.x, nets.y, 18));
+    const clear = Math.hypot(x - dock.x, (y - dock.y) * 1.3) >= 36 + wide && !onRocks(game, x, y, big ? 13 : 10) && !game.monsters.some((m) => Math.hypot(m.x - x, m.y - y) < 40 + wide) && !(nets && reaches({ x, y, big }, nets.x, nets.y, 18));
     if (!inWater || !clear) continue;
-    game.monsters.push({ x, y, rise, stay: 3, t: 0, nextBubble: 0 });
+    game.monsters.push({ x, y, big, rise, stay: big ? 5 : 3, t: 0, nextBubble: 0 });
     return true;
   }
   return false;
 }
 
 function moveMonsters(game, dt, happened) {
-  const { night, clock } = game;
-  if (isOn(game, "monsters") && !game.sirens && clock > game.nextMonster && game.monsters.length < (night < 6 || !much(game, "monsters") ? 1 : 2))
-    game.nextMonster = clock + (sendMonster(game) ? (Math.max(5, 8 - night * 0.3) + between(game, 0, 3)) * [1.8, 1, 0.75][much(game, "monsters")] : 0.5);
+  const { night, clock } = game, plenty = much(game, "monsters");
+  if (isOn(game, "monsters") && !game.sirens && clock > game.nextMonster && game.monsters.length < (night < 6 || !plenty ? 1 : 2) + (plenty > 1 ? 2 : 0))
+    game.nextMonster = clock + (sendMonster(game) ? (Math.max(5, 8 - night * 0.3) + between(game, 0, 3)) * AGAIN[plenty] : 0.5);
   for (const m of game.monsters) {
     const was = isUp(m);
     m.t += dt;
@@ -1375,7 +1381,7 @@ function moveMonsters(game, dt, happened) {
       m.nextBubble = m.t + between(game, 0.16, 0.5) * (1.4 - m.t / m.rise);
       happened.push({ what: "bubble" });
     }
-    if (isUp(m) && !was) happened.push({ what: "surfaced", x: m.x, y: m.y });
+    if (isUp(m) && !was) happened.push({ what: "surfaced", big: m.big, x: m.x, y: m.y });
   }
   game.monsters = game.monsters.filter((m) => !(m.lit > SCARED) && m.t < m.rise + m.stay + SINKING);
 }

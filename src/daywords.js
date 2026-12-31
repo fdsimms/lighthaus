@@ -15,7 +15,7 @@ const CLEARS = "Shine your light on the fog tonight, and it's gone until morning
 export const DO = {
   dock: {
     short: "Fish", name: "Feed the monster", go: "Go fishing",
-    does: (game) => `${much(game, "monsters") > 1 ? "One that's full leaves your boats alone tonight." : "When it's full, it leaves your boats alone tonight."} ${game.fed ? `Fed ${game.fed} of ${TAMED} days.` : `Feed it ${TAMED} days in a row, and it's on your side.`}`,
+    does: (game) => `${much(game, "monsters") > 1 ? "Feed a big one, and only small ones come tonight." : "When it's full, it leaves your boats alone tonight."} ${game.fed ? `Fed ${game.fed} of ${TAMED} days.` : `Feed it ${TAMED} days in a row, and it's on your side.`}`,
   },
   lighthouse: { short: "Lens", name: "Clean the lens", go: "Clean it", does: (game) => cleaned(game) + (hasVeils(game) && drifts(game) ? " More of it still drifts in." : "") },
   camp: { short: "Camp" },
@@ -58,7 +58,7 @@ export const talkOn = (night) => TALKS[night % TALKS.length];
 /** What came of it, from what `doJob`, `comb` or `make` answered. */
 export function cameOf(game, did) {
   if (did.what === "repair") return repairedNow(did.repaired, game);
-  if (did.what === "dock") return did.tamed ? "It's on your side now. It leaves your boats alone and goes after pirates." : `It ate all three. ${much(game, "monsters") ? "There are others out there tonight." : "It won't touch a boat tonight."}\nFed ${did.fed} of ${TAMED} days.`;
+  if (did.what === "dock") return did.tamed ? "It's on your side now. It leaves your boats alone and goes after pirates." : `It ate all three. ${much(game, "monsters") ? "Only small ones come tonight." : "It won't touch a boat tonight."}\nFed ${did.fed} of ${TAMED} days.`;
   if (did.what === "lighthouse") return `You can see your face in it.\n${cleaned(game)}`;
   if (did.what === "camp") return did.who === "sailor" ? "He's helping you today. You have time for one more thing." : FOLK[did.who].did;
   if (did.what === "garden") return `You picked ${did.supplies} sunflowers. That's ${did.supplies} supplies.`;
@@ -68,7 +68,7 @@ export function cameOf(game, did) {
 
 /** What each danger is called on the board: as on any night, when there's more of it, and once he has done something about the one or the other. */
 const TONIGHT = {
-  monsters: ["Sea monster", "More monsters", "It's been fed", "One is fed"], pirates: ["Pirates", "More pirates", "They let one go", "They let one go"],
+  monsters: ["Sea monster", "Big monsters", "It's been fed", "Small monsters"], pirates: ["Pirates", "More pirates", "They let one go", "They let one go"],
   wind: ["Wind", "Strong wind"], sirens: ["Sirens", "More sirens", "Quieter sirens", "Quieter sirens"], fog: ["More fog", "Thick fog", "Clean lens", "Clean lens"],
 };
 /** What's coming tonight, one line for each danger. */

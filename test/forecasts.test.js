@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DANGERS, knownForecasts, offerForecasts, pickForecast } from "../src/forecasts.js";
 import { placeFor } from "../src/place.js";
-import { newGame, startNight } from "../src/sea.js";
-import { person, playNight, playRun, seeded, WINDOWS } from "./player.js";
+import { newGame, reaches, startNight, step } from "../src/sea.js";
+import { person, playNight, playRun, seeded, shareLost, WINDOWS } from "./player.js";
 
 const game = (night, seed = 1) => Object.assign(newGame(placeFor(...WINDOWS.computer), seeded(seed)), { night });
 const start = (night, tonight, seed) => {
@@ -50,15 +50,16 @@ test("each danger is more of what it says, or stays away", () => {
   for (let seed = 1; seed < 9; seed++) assert.ok(start(8, { more: "wind" }, seed).wind > Math.abs(usual.wind) * 2);
   assert.ok(none("wind").wind == 0);
   assert.ok(more("sirens").nextSirens < usual.nextSirens && none("sirens").nextSirens === Infinity);
-  // Only about one in six more come, so with a few nights it can look like fewer.
   const bubbles = (tonight) => {
     let all = 0;
-    for (let seed = 1; seed <= 40; seed++) playNight({ night: 8, size: WINDOWS.computer, seed, tonight, play: person(), watch: (g, happened) => (all += happened.filter((e) => e.what === "surfaced").length) });
+    for (let seed = 1; seed <= 40; seed++) playNight({ night: 8, size: WINDOWS.computer, seed, tonight, play: person(), watch: (g, happened) => {
+      for (const e of happened) if (e.what === "surfaced") all++, assert.equal(!!e.big, tonight?.more === "monsters");
+    } });
     return all;
   };
-  // Never none of them: that was so much easier that they were never the ones to pick.
+  // Never none of them: that was so much easier that they were never the ones to pick. With more of them there aren't many more, but they're all big.
   const [fewer, as, extra] = [{ none: "monsters" }, null, { more: "monsters" }].map(bubbles);
-  assert.ok(fewer > 0 && fewer < as && as < extra, `${fewer}, ${as}, ${extra}`);
+  assert.ok(fewer > 0 && fewer < as * 0.85 && extra > as * 0.9, `${fewer}, ${as}, ${extra}`);
 });
 
 test("a forecast is for one night, and a new run starts without one", () => {
@@ -80,4 +81,17 @@ test("a forecast is for one night, and a new run starts without one", () => {
 test("only a whole pair of forecasts is taken from another version of the game", () => {
   assert.deepEqual(knownForecasts(["fog", "wind"]), ["fog", "wind"]);
   for (const bad of [undefined, [], ["fog"], ["fog", "fog"], ["fog", "hail"], "fog"]) assert.deepEqual(knownForecasts(bad), []);
+});
+
+test("big sea monsters cost boats, minding their bubbles is still worth it, and once one is fed there are only smaller ones", () => {
+  const lost = (more, play = {}) => Object.values(WINDOWS).reduce((sum, size) => sum + shareLost({ night: 6, size, has: { dock: 1 }, play: person(play), ...more }, 60), 0) / 3;
+  const usual = lost({}), big = lost({ tonight: { more: "monsters" } }), ignored = lost({ tonight: { more: "monsters" } }, { dodges: false });
+  assert.ok(big > usual + 0.03 && ignored > big + 0.08, `${usual} as usual, ${big} with big ones, and ${ignored} for somebody who doesn't look at the bubbles`);
+  for (const [eased, tamed, is] of [[{}, 0, true], [{ monsters: 1 }, 0, false], [{}, 1, false]]) {
+    const g = start(6, { more: "monsters" }, 2);
+    Object.assign(g, { eased, tamed, nextMonster: 0, duePirates: [0] });
+    for (let i = 0; i < 1200 && !g.monsters.length; i++) step(g, 1 / 30);
+    if (!tamed) assert.ok(g.monsters.length);
+    for (const m of g.monsters) assert.ok(!!m.big === is && m.rise >= 3 && !reaches(m, g.place.dock.x, g.place.dock.y, 4));
+  }
 });

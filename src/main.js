@@ -296,10 +296,10 @@ const tell = {
     say(TAKEN);
   },
   bubble: () => sounds.bubble(),
-  surfaced({ x, y }) {
-    sounds.roar();
-    feel.hit(1.4);
-    view.burst("splash", x, y);
+  surfaced({ big, x, y }) {
+    sounds.roar(big);
+    feel.hit(big ? 2.2 : 1.4);
+    view.burst(big ? "bigsplash" : "splash", x, y);
   },
   ship() {
     sounds.horn();

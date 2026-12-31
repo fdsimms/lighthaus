@@ -1,5 +1,6 @@
 // The page by day: what's tapped, what it says, and what the keeper is doing right now. The rules of a day are in day.js, and what's drawn in dayview.js.
 // main.js opens it in the morning and gets the page back when he goes up to the lamp.
+import { much } from "./forecasts.js";
 import { askFor, atCamp, brokenAt, canDo, canEase, canHelp, canMake, canRepair, CARRY, comb, doJob, isOver, isThere, JOBS, make, mustPick, parts, repair } from "./day.js";
 import { faces, icons, wrecks } from "./dayart.js";
 import { spotOf } from "./dayplace.js";
@@ -239,7 +240,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     if (!(brokenAt(game, id).length ? canEase : canDo)(game, id)) return choices();
     s.scene = { id, t: 0 };
     if (id === "dock") {
-      Object.assign(s.scene, { state: "cast", since: 0, caught: 0, wait: between(1.2, 2.4) });
+      Object.assign(s.scene, { state: "cast", since: 0, caught: 0, big: much(game, "monsters") > 1 && !game.tamed, wait: between(1.2, 2.4) });
       say("Wait until the float goes under. Then pull.");
       show(`<button class="big" data-do="pull">Pull</button>`, { pull });
     } else if (id === "beach") {
@@ -346,7 +347,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     else if (scene.state === "bite" && scene.since > 1.3) to("wait"), say("It got away. Wait for the next one.");
     else if (scene.state === "land" && scene.since > 0.8) scene.wait = between(1, 2.2), to("cast");
     else if (scene.state === "feed") {
-      if (now(0.9)) sounds.roar();
+      if (now(0.9)) sounds.roar(scene.big);
       if (BITES.some(now)) sounds.crash(), scene.caught--;
       if (now(3)) for (let i = 0; i < 3; i++) view.heart(place.dock.x - 22 + i * 7, place.dock.y - 16, i * 0.25);
       if (scene.since > 5) finish(() => doJob(game, "dock"));

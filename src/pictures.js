@@ -434,8 +434,34 @@ const MONSTER = [
   ".pp..pqppppp",
   "..ppqppqppqp",
   "...pqppqppqp",
-].map((half) => half + [...half.slice(0, -1)].reverse().join("").replace(/h/g, "p").replace(/p/g, (_, i) => (i > 2 ? "s" : "p")));
-export const monster = both(MONSTER, { p: "#9a63c9", s: "#6a429c", h: "#d3a8f2", q: "#59358c", y: "#ffd257", k: "#2b1c33", w: "#f6efdc" }, 0.35);
+];
+// A big one has horns, and more teeth.
+const BIG_MONSTER = [
+  ".......c.........",
+  "......cc.....pppp",
+  "......cC...pphppp",
+  "......cCC.phhpqpp",
+  ".pp....CCphhppppp",
+  "pppp....phhpqpppq",
+  "p..pp..pphpppppqp",
+  "...pp..ppppqppppp",
+  "...pp..pqqqqppppp",
+  "..pp...pyyyqqpppp",
+  "..pp...pykyypppqp",
+  ".pp...pppyypppppp",
+  ".pp...ppppppppppp",
+  ".pp...ppkkkkkkkkk",
+  ".ppp..ppwkwwkwwkw",
+  "..pp..ppkkkkkkkkk",
+  "..ppp.ppwkwwkwwkw",
+  "...pppppqpppppppp",
+  "...pqppqppqpppqpp",
+  "....pqppppqppqppp",
+  "....ppqppqppqppqp",
+];
+const wholeOf = (halves) => halves.map((half) => half + [...half.slice(0, -1)].reverse().join("").replace(/h/g, "p").replace(/p/g, (_, i) => (i > 2 ? "s" : "p")).replace(/c/g, "C"));
+export const monster = both(wholeOf(MONSTER), { p: "#9a63c9", s: "#6a429c", h: "#d3a8f2", q: "#59358c", y: "#ffd257", k: "#2b1c33", w: "#f6efdc" }, 0.35);
+export const bigMonster = both(wholeOf(BIG_MONSTER), { p: "#a9569f", s: "#712f73", h: "#e6a0d8", q: "#5f2a68", y: "#ffd257", k: "#2b1c33", w: "#f6efdc", c: "#f6efdc", C: "#c9b99a" }, 0.35);
 
 // ===== The keeper =====
 /** The light comes from the left, so there's a brighter line down his coat (Y), and a darker one under the brim, at the buttons and at the hem (O). */

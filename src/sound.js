@@ -209,10 +209,12 @@ export const sounds = {
   /** The big ship's, twice. */
   horn: () => [0, 0.95].forEach((late, i) => [73.42, 110, 146.83].forEach((pitch) => tone(pitch, 0.8 + i * 0.9, "sawtooth", 0.075, 0, { late, attack: 0.09, hold: 0.45 + i * 0.6, under: 420, far: 0.7 }))),
   home: () => [293.66, 440, 587.33, 739.99, 587.33, 739.99, 880, 1174.66].forEach((pitch, i) => chime(pitch, i === 7 ? 3 : 1.1, 0.1, i * 0.17)),
-  roar() {
-    tone(92, 0.8, "sawtooth", 0.24, -45, { under: 520, dull: 160, attack: 0.03, far: 0.4 });
-    tone(97, 0.8, "sawtooth", 0.16, -50, { under: 700, dull: 160, attack: 0.03, far: 0.4 });
-    hiss(0.8, 700, 250, 0.16, { attack: 0.03 });
+  /** A big sea monster's is lower and longer. */
+  roar(big = false) {
+    const low = big ? 0.68 : 1, long = big ? 1.25 : 0.8;
+    tone(92 * low, long, "sawtooth", 0.24, -45 * low, { under: 520, dull: 160, attack: 0.03, far: 0.4 });
+    tone(97 * low, long, "sawtooth", 0.16, -50 * low, { under: 700, dull: 160, attack: 0.03, far: 0.4 });
+    hiss(long, 700, 250, 0.16, { attack: 0.03 });
   },
   bubble: () => tone(170 + Math.random() * 130, 0.1, "sine", 0.1, 170, { attack: 0.012 }),
   /** The big one, that everyone at sea hears. bell() is the small one on the dock. */
