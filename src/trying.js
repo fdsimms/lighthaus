@@ -3,6 +3,7 @@
 import { newDay, NOTHING_YET, STUFF, TAMED } from "./day.js";
 import { DANGERS } from "./forecasts.js";
 import { LAST_NIGHT } from "./home.js";
+import { LOADS } from "./sea.js";
 import { START, uses } from "./supplies.js";
 import { knownPeople, PEOPLE } from "./people.js";
 import { knownLens } from "./lens.js";
@@ -23,6 +24,7 @@ export const usual = (night) => ({
   ...Object.fromEntries(Object.entries(DANGERS).map(([id, { from }]) => [id, night >= from ? 1 : 0])),
   veils: night >= VEILS_FROM ? 1 : 0,
   fish: night > 3 ? 1 : 0,
+  load: LOADS.includes(night) ? 1 : 0,
   ship: night >= LAST_NIGHT ? 1 : 0,
 });
 
@@ -30,13 +32,13 @@ export const usual = (night) => ({
 export const WHERE = ["away", "comes", "here"];
 
 /** Only what there is to choose, for a choice that was kept by another version of the game. No lens can be picked while it's cracked. `ruined` is from one where what was broken could be picked and left out. */
-export function cleaned({ night, dangers, has, people, ends, from, cleared, broken, ruined, lens, hauls } = {}) {
+export function cleaned({ night, dangers, has, people, ends, from, cleared, broken, ruined, lens } = {}) {
   const n = Math.max(1, Math.min(TRY_NIGHTS, Math.round(night) || 1)), all = usual(n);
   const much = Object.keys(all).map((id) => [id, [0, 1, 2].includes(dangers?.[id]) ? dangers[id] : all[id]]);
   // One that goes with another doesn't do anything without it.
   const left = ruined === false ? [] : knownBroken(broken);
   const picked = known(has), held = known([...picked, ...picked.map((id) => UPGRADES[id].with)]);
-  return { night: n, dangers: Object.fromEntries(much), has: held, cleared: held.includes("blast") ? Math.max(0, Math.min(MOST_CLEARED, Math.round(cleared) || 0)) : 0, people: Object.fromEntries(Object.keys(PEOPLE).map((id) => [id, WHERE.includes(people?.[id]) ? people[id] : "away"])), ends: ENDS.includes(ends) ? ends : "never", from: FROM.includes(from) ? from : "night", broken: left, lens: left.includes("lens") ? "clear" : knownLens(lens), hauls: !!hauls };
+  return { night: n, dangers: Object.fromEntries(much), has: held, cleared: held.includes("blast") ? Math.max(0, Math.min(MOST_CLEARED, Math.round(cleared) || 0)) : 0, people: Object.fromEntries(Object.keys(PEOPLE).map((id) => [id, WHERE.includes(people?.[id]) ? people[id] : "away"])), ends: ENDS.includes(ends) ? ends : "never", from: FROM.includes(from) ? from : "night", broken: left, lens: left.includes("lens") ? "clear" : knownLens(lens) };
 }
 
 /** What there is on a night like that: enough to get through it with three boats. */
@@ -47,10 +49,10 @@ export const startsWith = ({ night, broken }) => Math.max(START, uses(night) - 1
  * of each thing in the shed, and a sea monster that has been fed twice. Every upgrade can be made.
  */
 export function setUp(game, choice) {
-  const { night, dangers, has, people, ends, from, cleared, broken, lens, hauls } = cleaned(choice), who = (where) => knownPeople(Object.keys(people).filter((id) => people[id] === where));
+  const { night, dangers, has, people, ends, from, cleared, broken, lens } = cleaned(choice), who = (where) => knownPeople(Object.keys(people).filter((id) => people[id] === where));
   Object.assign(game, {
     ...NOTHING_YET(), mode: "ashore", night, saved: 0, lost: 0, looted: 0, cleared, dawn: 0, has: Object.fromEntries(has.map((id) => [id, 1])), offer: [], forecasts: [],
-    tonight: { set: { ...dangers, guests: who("comes") } }, people: who("here"), endless: ends === "never", supplies: ends === "supplies" ? startsWith({ night, broken }) : null, broken, lens, hauls, found: Object.keys(UPGRADES), trials: true, specials: [], tools: { oil: 1, rope: 1 },
+    tonight: { set: { ...dangers, guests: who("comes") } }, people: who("here"), endless: ends === "never", supplies: ends === "supplies" ? startsWith({ night, broken }) : null, broken, lens, found: Object.keys(UPGRADES), trials: true, specials: [], tools: { oil: 1, rope: 1 },
   });
   if (from === "night") return;
   Object.assign(game, { bag: Object.fromEntries(STUFF.map((what) => [what, 1])), ripe: 1, fed: TAMED - 1, wasFed: true, rescued: 1 });

@@ -58,12 +58,20 @@ function some(game, ids, count) {
   return out;
 }
 
-/** The three that the shed can make today. Fewer once there aren't three left. `trials` is a run from the test page. */
-export function offerThree(game) {
+/** All that the shed could make today, and in `more` the ones that go with one there is. `trials` is a run from the test page. */
+function couldMake(game) {
   const can = IDS.filter((id) => (UPGRADES[id].from ?? 1) <= game.night && canHave(game, id)), more = game.trials ? can.filter((id) => has(game, UPGRADES[id].with)) : [];
   const usual = can.filter((id) => !UPGRADES[id].trial && (!UPGRADES[id].hidden || game.found.includes(id)));
+  return { more, usual };
+}
+/** The three that the shed can make today. Fewer once there aren't three left. */
+export function offerThree(game) {
+  const { more, usual } = couldMake(game);
   return more.length ? some(game, [...some(game, more, 1), ...some(game, usual, 2)], 3) : some(game, usual, 3);
 }
+
+/** Whether there's any left to get. */
+export const anyLeft = (game) => Object.values(couldMake(game)).some((ids) => ids.length > 0);
 
 /** Takes one of the ones on offer. Answers whether it was one of them. */
 export function choose(game, id) {

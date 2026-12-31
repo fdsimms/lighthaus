@@ -24,7 +24,7 @@ export const FEATS = {
   eaten: { name: "Not picky", how: "Get a sea monster to sink a pirate ship.", on: ["piratesWrecked"], is: (one) => one.by === "monster" },
   sirens: { name: "Quiet at last", how: "Chase the sirens away with the light.", on: ["sirensGone"], is: () => true, gives: { coat: "orange" } },
   blast: { name: "Special delivery", how: "Blow up a pirate ship with a dynamite boat.", on: ["blast"], is: (one) => one.pirates > 0 },
-  built: { name: "A busy shed", how: `Make ${MADE} upgrades in one run.`, on: ["shed"], is: (one, game) => Object.keys(game.has).length >= MADE },
+  built: { name: "A busy shed", how: `Make ${MADE} upgrades in one run.`, on: ["shed"], is: (one, game, log) => log.run.made >= MADE },
   tamed: { name: "On your side", how: "Feed the sea monster three days in a row.", on: ["dock"], is: (one) => !!one.tamed, gives: { paint: "violet" } },
   cat: { name: "The cat", how: "Pet the cat.", on: ["cat"], is: () => true },
   guest: { name: "A new neighbor", how: "Bring in somebody who's looking for a home.", on: ["docked", "rescued", "morning"], is: (one, game) => game.people.length > 0 },

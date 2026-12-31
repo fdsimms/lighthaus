@@ -83,7 +83,7 @@ function eitherLight(game) {
   if (trouble() >= first || Math.hypot(lights({ ...game, broken: ["lens"], aim })[1].x - at.x, lights({ ...game, broken: ["lens"], aim })[1].y - at.y) > 3) Object.assign(aim, at);
   game.lit = lit;
 }
-function decide(game, { dodges = true, fights = true, chases = true, rescues = true, fishes = true, meets = true, gathers = false, spreads = !gathers, tools = false, feeds = true, looks = true, minds = true } = {}) {
+function decide(game, { dodges = true, fights = true, chases = true, rescues = true, fishes = true, meets = true, gathers = false, spreads = !gathers, tools = false, feeds = true, looks = true, minds = true, loads = "alike" } = {}) {
   if (tools) useTools(game);
   if (chases && game.sirens && !game.sirens.gone && !has(game, "wax")) {
     Object.assign(game.aim, { x: game.sirens.rock.x, y: game.sirens.rock.y });
@@ -99,7 +99,9 @@ function decide(game, { dodges = true, fights = true, chases = true, rescues = t
   const alone = (b) => has(game, "dock") && !b.warn && (!b.fishing || b.net) && Math.hypot(b.x - dock.x, (b.y - dock.y) * 1.3) < DOCK_LAMP - 4;
   // One that would be at the broken dock before the one that's unloading is done can wait.
   const turnsBack = (b) => minds && game.unloading && !b.warn && far(b) < game.unloading * 12 + 8;
-  let [boat] = game.boats.filter((b) => atSea(b) && !b.tied && !b.down && !alone(b) && !turnsBack(b) && (meets || !b.who)).sort((a, b) => b.warn - a.warn || far(a) - far(b));
+  // The boat with an upgrade: like any other one, "first", or "waits" until there are enough supplies for tonight.
+  const turn = (b) => (!b.load ? 0 : loads === "first" ? -1 : loads === "waits" && game.supplies < needs(game) ? 1 : 0);
+  let [boat] = game.boats.filter((b) => atSea(b) && !b.tied && !b.down && !alone(b) && !turnsBack(b) && (meets || !b.who)).sort((a, b) => b.warn - a.warn || turn(a) - turn(b) || far(a) - far(b));
   game.shining = !!boat;
   if (!boat) return;
   const away = (b, to) => Math.hypot(b.x - to.x, b.y - to.y);
@@ -371,7 +373,7 @@ export function spendDay(game, first = ["camp", "make", "need", "dock", "lightho
 }
 
 /** Plays a whole run, spending its days as `day` says, and answers which night it ended on. `found` are the upgrades earlier runs added, and `people` who moved in during them. */
-export function playRun({ size, seed, found = [], day = undefined, forecast = (game) => game.forecasts[0], people = [], has: held = {}, broken = [], lens = "clear", veiled = true, hauls = false, play = person(), longest = 30, sails = false, watch = () => {} }) {
+export function playRun({ size, seed, found = [], day = undefined, forecast = (game) => game.forecasts[0], people = [], has: held = {}, broken = [], lens = "clear", veiled = true, hauls = true, play = person(), longest = 30, sails = false, watch = () => {} }) {
   const game = newGame(placeFor(...size), seeded(seed), { found, people, broken, lens, veiled, hauls });
   Object.assign(game.has, held);
   while (game.mode !== "over" && game.night < longest) {

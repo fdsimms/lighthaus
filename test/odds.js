@@ -2,6 +2,7 @@
 // `npm run odds -- upgrades` says what each upgrade is worth, `npm run odds -- runs` how far whole runs get with them,
 // and `npm run odds -- forecasts` what more or none of each danger does to a night. `npm run odds -- ice` is about the icy sea,
 // `npm run odds -- lenses` how far whole runs get with each lens, `npm run odds -- veils` what fog on the rocks does,
+// `npm run odds -- loads` what the boat with an upgrade does to whole runs, and which boat to bring in first,
 // and `npm run odds -- ruin` about the ruined lighthouse: what each broken thing does to a night, and how far one run after the other gets while it's repaired.
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -72,6 +73,14 @@ else if (what === "upgrades") {
   console.table(table);
   console.log("How far runs get, and how much is still broken after each");
   console.table(runs);
+} else if (what === "loads") {
+  const RUNS = 120, share = (n) => `${Math.round((100 * n) / RUNS)}%`;
+  const table = Object.fromEntries([["None comes", { hauls: false }], ["Like any other", {}], ["Goes for it first", { play: () => person({ loads: "first" }) }], ["Supplies first, when short", { play: () => person({ loads: "waits" }) }]].map(([called, { play = person, ...how }]) => {
+    const runs = Array.from({ length: RUNS }, (_, i) => playRun({ size: WINDOWS[name], seed: i + 1, sails: true, play: play(), ...how }));
+    return [called, { "Sailed home": share(runs.filter((g) => g.homes).length), "Over by night 4": share(runs.filter((g) => !g.homes && g.night < 5).length), "Usual night": (runs.reduce((sum, g) => sum + g.night, 0) / RUNS).toFixed(1), "Upgrades": (runs.reduce((sum, g) => sum + Object.keys(g.has).length, 0) / RUNS).toFixed(1) }];
+  }));
+  console.log(`\nWhole runs with the boat with an upgrade, by a player more like a person, ${name}`);
+  console.table(table);
 } else if (what === "runs") {
   const hidden = Object.keys(UPGRADES).filter((id) => UPGRADES[id].hidden), people = Object.keys(PEOPLE);
   const gets = (options, count = 100) => `${Math.round((100 * Array.from({ length: count }, (_, i) => playRun({ size: WINDOWS[name], seed: i + 1, found: hidden, sails: true, ...options }).homes).filter(Boolean).length) / count)}%`;

@@ -30,6 +30,8 @@ Between two nights there's a day on the island, with time for three things befor
 Some upgrades are boats of your own to send out and lead: one with dynamite, one that gets sailors out of the water, a decoy
 for pirates, and a lightship that two boats a night can wait at until morning. Every run starts without any upgrades, but each one adds new ones that the shed might make later.
 
+On nights 3, 5 and 7 one more boat comes. It has a green lamp, and an upgrade on it instead of supplies, which works as soon as it's in. So when you're low on supplies, you pick which boat to help first.
+
 From night 8, the last boat is a ship that has come for you. Lead it in, and in the morning you can walk to the dock and sail home, or stay another
 night. Another keeper takes over after you.
 
@@ -40,7 +42,7 @@ found, the people who live on the island, your longest run and how many times yo
 The keeper's log counts what you've done in every run, and has 23 feats to go for. Some of them are worth another coat for the keeper or another color for the lighthouse. None of them makes a
 night any easier.
 
-`test.html` is for trying things out: pick a night, how much of each danger there is, any upgrades and boats (one with a green lamp that brings an upgrade is only there so far), and who lives on the island or is out there, and play that night, or the day before it. Nothing ends it early, or you can go on from there until your supplies run out, as in the game. Two upgrades are only there so far, to find out whether they make a night play another way: a giant lamp that eats oil, and boats that bring twice as much and are slow to turn. So are two parts for the dynamite boat. One gets you a powder keg from every pirate ship you wreck, and the other makes a blast so big that it
+`test.html` is for trying things out: pick a night, how much of each danger there is, any upgrades and boats, and who lives on the island or is out there, and play that night, or the day before it. Nothing ends it early, or you can go on from there until your supplies run out, as in the game. Two upgrades are only there so far, to find out whether they make a night play another way: a giant lamp that eats oil, and boats that bring twice as much and are slow to turn. So are two parts for the dynamite boat. One gets you a powder keg from every pirate ship you wreck, and the other makes a blast so big that it
 takes everything around it along, but with fewer rocks more pirates come. "Start a dynamite run" gives you the boat and lets the shed offer both. It doesn't touch what's kept from the game.
 
 
@@ -77,6 +79,7 @@ npm run odds -- forecasts  # what more or less of each danger does to a night
 npm run odds -- ice        # the nights on the icy sea
 npm run odds -- lenses     # how whole runs go with each lens
 npm run odds -- veils      # what fog on the rocks does, with and without minding what the light shows
+npm run odds -- loads      # what the boat with an upgrade does to whole runs, and which boat to bring in first
 npm run odds -- ruin       # what each broken thing does in the ruined lighthouse, and how runs get on while it's repaired
 ```
 

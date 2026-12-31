@@ -50,9 +50,10 @@ test("each danger is more of what it says, or stays away", () => {
   for (let seed = 1; seed < 9; seed++) assert.ok(start(8, { more: "wind" }, seed).wind > Math.abs(usual.wind) * 2);
   assert.ok(none("wind").wind == 0);
   assert.ok(more("sirens").nextSirens < usual.nextSirens && none("sirens").nextSirens === Infinity);
+  // Only about one in six more come, so with a few nights it can look like fewer.
   const bubbles = (tonight) => {
     let all = 0;
-    for (let seed = 1; seed <= 12; seed++) playNight({ night: 5, size: WINDOWS.computer, seed, tonight, play: person(), watch: (g, happened) => (all += happened.filter((e) => e.what === "surfaced").length) });
+    for (let seed = 1; seed <= 40; seed++) playNight({ night: 8, size: WINDOWS.computer, seed, tonight, play: person(), watch: (g, happened) => (all += happened.filter((e) => e.what === "surfaced").length) });
     return all;
   };
   // Never none of them: that was so much easier that they were never the ones to pick.

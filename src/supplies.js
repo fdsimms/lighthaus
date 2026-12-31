@@ -41,9 +41,9 @@ export function bring(game, supplies, crews) {
 
 /** The most there can still be in the morning, with every boat that's left, and every crew and everybody who could move in that's in the water or on a boat. */
 export function mostYet(game) {
-  const { supplies, due, loadAt, dueGuests = [], boats, adrift, drift = [], specials } = game, out = boats.filter((b) => !b.docked && !b.sunk);
+  const { supplies, due, load, dueGuests = [], boats, adrift, drift = [], specials } = game, out = boats.filter((b) => !b.docked && !b.sunk);
   const crews = [...out, ...specials].reduce((sum, b) => sum + (b.aboard ?? 0) + (b.guests?.length ?? 0), 0) + adrift.reduce((sum, crew) => sum + crew.crews, 0) + drift.filter((one) => !one.missed).length + dueGuests.length;
-  return supplies + due.filter((at) => at !== loadAt).length * perBoat(game) + out.reduce((sum, b) => sum + cargo(b), 0) + crews * CREW;
+  return supplies + due.filter((at) => at !== load?.at).length * perBoat(game) + out.reduce((sum, b) => sum + cargo(b), 0) + crews * CREW;
 }
 
 /** Whether the keeper's ship is in tonight, or can still come. With too little to stay, he can sail home on it. */

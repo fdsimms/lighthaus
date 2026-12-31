@@ -17,9 +17,10 @@ export const TRIED = {
   blast: "Press on your dynamite and drag it. The dots show how far it reaches, so keep your boats out of them.",
   kegs: "Pirates who sink leave a powder keg tonight. Press on it and drag it into something.",
 };
-/** The boat with an upgrade on it, which is only on the test page so far (`sendLoad`, sea.js). */
+/** The boat with an upgrade on it (`sendLoad`, sea.js). */
 export const LOADED = {
   out: ({ name }) => `The boat with the green lamp has an upgrade: ${name}.\nIt has no supplies.`,
+  waited: ({ name }) => `You got an upgrade: ${name}.`,
   isIn: ({ name, does }) => `You got an upgrade: ${name}.\n${does}`,
 };
 /** What's different with a warning lens (lens.js). The first is said on the first night of a run, before anything else. */

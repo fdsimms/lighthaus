@@ -30,6 +30,7 @@ function met(choice, nights = 6) {
       for (const kind of ["monsters", "pirates"]) if (g[kind].length) all.add(kind);
       if (g.sirens) all.add("sirens");
       if (g.boats.some((b) => b.ferry)) all.add("ship");
+      if (g.boats.some((b) => b.load)) all.add("load");
     }
     assert.equal(g.mode, "ashore");
   }
@@ -40,7 +41,7 @@ test("a danger that's picked comes on any night, and one that isn't never does",
   for (const id of Object.keys(none)) for (const night of [1, 9]) {
     const came = met({ night, dangers: { ...none, [id]: 2 } });
     assert.deepEqual([...came].filter((other) => other !== id), [], `${id}, night ${night}`);
-    if (night === 9 || ["fish", "wind", "fog", "veils", "ship"].includes(id)) assert.ok(came.has(id), `${id}, night ${night}`);
+    if (night === 9 || ["fish", "wind", "fog", "veils", "ship", "load"].includes(id)) assert.ok(came.has(id), `${id}, night ${night}`);
   }
 });
 
@@ -60,7 +61,7 @@ test("it only ends when supplies run out if that's picked", () => {
 });
 
 test("a choice from another version of the game is made into one that works", () => {
-  assert.deepEqual(cleaned({ night: 99, dangers: { fog: 7 }, has: ["gone", "bell"] }), { night: TRY_NIGHTS, dangers: usual(TRY_NIGHTS), has: ["bell"], people: nobody, ends: "never", from: "night", cleared: 0, broken: [], lens: "clear", hauls: false });
+  assert.deepEqual(cleaned({ night: 99, dangers: { fog: 7 }, has: ["gone", "bell"] }), { night: TRY_NIGHTS, dangers: usual(TRY_NIGHTS), has: ["bell"], people: nobody, ends: "never", from: "night", cleared: 0, broken: [], lens: "clear" });
   assert.deepEqual([{ broken: ["dock", "gone"] }, { broken: ["dock"], ruined: false }].map((one) => cleaned(one).broken), [["dock"], []]);
   assert.deepEqual([["blast"], ["kegs"], []].map((has) => cleaned({ has, cleared: 5 })).map((c) => [c.has, c.cleared]), [[["blast", "dynamite"], 5], [["kegs", "dynamite"], 0], [[], 0]], "a part brings the boat it goes with, and rocks are only gone with a big blast");
   assert.deepEqual([true, false, "supplies"].map((ends) => cleaned({ ends }).ends), ["never", "never", "supplies"]);

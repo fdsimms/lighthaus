@@ -12,7 +12,7 @@ import { comingTonight, moveIn, PEOPLE } from "./people.js";
 import { isWarning, knownLens, WARNS } from "./lens.js";
 import { beside, DRIPS, isBroken, knownBroken, swingOn, TURNED, UNLOADS } from "./ruin.js";
 import { boatsOn, bring, cargo, counted, drop, isLost, needs, startsWith } from "./supplies.js";
-import { findNew, has, offerThree } from "./upgrades.js";
+import { anyLeft, findNew, has, offerThree } from "./upgrades.js";
 
 /** The first two are found again in the morning. The bell and the special boats come back by themselves every night, for whoever has them. */
 export const TOOLS = ["oil", "rope", "bell", "boat"];
@@ -49,7 +49,7 @@ export function moveTo(game, place) {
  * upgrades that earlier runs added. `homes` is how many keepers have sailed home (home.js). `people` moved in during earlier runs, and
  * `newcomers` are the ones of them who haven't been met by day yet (people.js). `icy` is the test with the ice and the whales (ice.js).
  */
-export function newGame(place, random = Math.random, { best = 0, found = [], letters = 0, homes = 0, people = [], newcomers = [], coat = null, broken = [], lens = "clear", veiled = true, icy = false, hauls = false } = {}) {
+export function newGame(place, random = Math.random, { best = 0, found = [], letters = 0, homes = 0, people = [], newcomers = [], coat = null, broken = [], lens = "clear", veiled = true, icy = false, hauls = true } = {}) {
   const game = {
     place, random, best, found, homes, coat, icy,
     mode: "ashore", // ashore, play, pause, sailing (home) or over
@@ -58,7 +58,7 @@ export function newGame(place, random = Math.random, { best = 0, found = [], let
     night: 1, saved: 0, lost: 0, brought: 0,
     has: {}, offer: [], // the upgrades of this run, and the ones to pick from
     trials: false, // whether the shed can make the ones that are only on the test page (upgrades.js)
-    hauls, loadAt: null, // whether a boat with an upgrade on it comes on some nights, and when it does tonight. Only on the test page so far (`sendLoad`)
+    hauls, load: null, // whether a boat with an upgrade on it comes on some nights, and when it does tonight and what's on it (`sendLoad`)
     cleared: 0, // how many rocks big blasts took out of this run's sea
     forecasts: [], tonight: null, // the two to pick from, and which danger there is more of and which there is none of
     supplies: icy ? null : startsWith(broken), // what ends a run once it's gone (supplies.js)
@@ -120,7 +120,7 @@ export function startNight(game, dusk = 0) {
   // The ship that's here for the keeper comes last.
   const { set } = game.tonight ?? {};
   game.shipAt = (set ? set.ship : night >= LAST_NIGHT) ? game.due.at(-1) : null;
-  game.loadAt = sendLoad(game);
+  game.load = sendLoad(game);
   game.duePirates = Array.from({ length: !much(game, "pirates") || !isOn(game, "pirates") ? 0 : (night < 7 ? 1 : 2) + (much(game, "pirates") > 1) + morePirates(game) }, (_, i) => 5 + i * (morePirates(game) ? 7 : 9) + between(game, 0, 3));
   game.fish = (set ? set.fish || has(game, "nets") : night === 4 || has(game, "nets") || (night > 4 && game.random() < 0.6)) ? fishingSpot(game) : null;
   // Twice as much of something comes twice as soon, and none of it never does.
@@ -135,16 +135,22 @@ export function startNight(game, dusk = 0) {
 }
 
 /**
- * On these nights there's one more boat, with an upgrade on it and no supplies, so which boat to bring in first depends on how many supplies there are. A night
- * never counts on it for those. It comes between two others, so that there's another one to choose. On the test page the night that's picked always has one. Answers when, or null for none.
+ * On these nights there's one more boat, with an upgrade on it and no supplies, so which boat to bring in first depends on how many supplies there are (the owner's
+ * choice, 30 December 2026). A night never counts on it for those. On the test page (trying.js) it can be any night, and `hauls` is false to compare the game with one
+ * that has none.
  */
 export const LOADS = [3, 5, 7];
+const hasLoad = (game) => game.hauls && !game.icy && (game.tonight?.set ? game.tonight.set.load > 0 : LOADS.includes(game.night)) && anyLeft(game);
+/**
+ * It comes between two others, so that there's another one to choose. The ones after it come that much later: halfway between two of them, more of the others were
+ * lost. What's on it is one of the ones that the shed could make.
+ */
 function sendLoad(game) {
-  const { due, night, tonight } = game;
-  if (!game.hauls || due.length < 2 || !(LOADS.includes(night) || tonight?.set) || !offerThree(game).length) return null;
-  const i = Math.floor(game.random() * (due.length - 1)), at = (due[i] + due[i + 1]) / 2;
-  due.splice(i + 1, 0, at);
-  return at;
+  if (!hasLoad(game)) return null;
+  const { due } = game, i = Math.floor(game.random() * Math.max(1, due.length - 1)), gap = due.length > 1 ? due[i + 1] - due[i] : 5, at = due[i] + gap;
+  game.due = [...due.slice(0, i + 1), at, ...due.slice(i + 1).map((later) => later + gap)];
+  if (game.shipAt > due[i]) game.shipAt += gap;
+  return { at, id: offerThree(game)[0] };
 }
 /** It works as soon as it's in, if there's anything it does tonight. */
 function unload(game, id) {
@@ -163,7 +169,7 @@ function startOnIce(game) {
   freeze(game);
   Object.assign(game, {
     due: Array.from({ length: boats }, (_, i) => 0.6 + i * apart), dueBergs: Array.from({ length: bergs }, (_, i) => 5 + i * 8), dueWhales: Array.from({ length: whales }, (_, i) => 7 + i * 9),
-    whales: [], duePirates: [], shipAt: null, loadAt: null, fish: null, nextMonster: Infinity, nextSirens: Infinity, wind: 0, fog: [],
+    whales: [], duePirates: [], shipAt: null, load: null, fish: null, nextMonster: Infinity, nextSirens: Infinity, wind: 0, fog: [],
   });
 }
 
@@ -273,7 +279,7 @@ export function step(game, dt) {
       game.oil = Math.max(0, game.oil - ((game.lit ? 4.1 * (isGiant(game) ? GIANT.burns : 1) : 0) + (isBroken(game, "tank") ? DRIPS : 0)) * dt);
       if (!game.oil) happened.push({ what: "dry" });
     }
-    game.due = game.due.filter((at) => at > game.clock || (comes(game, { ferry: at === game.shipAt, loaded: at === game.loadAt }, happened), false));
+    game.due = game.due.filter((at) => at > game.clock || (comes(game, { ferry: at === game.shipAt, load: at === game.load?.at && game.load.id }, happened), false));
     // With no place far enough from every boat, they wait for one.
     game.duePirates = game.duePirates.filter((at) => at > game.clock || !sendPirates(game));
     if (game.ice) moveIce(game, dt, game.lit ? pool(game) : null);
@@ -353,7 +359,7 @@ function endNight(game, dt, happened) {
     Object.assign(game, { mode: "over", best: game.night });
     return void happened.push({ what: "kept", brought: game.saved });
   }
-  happened.push({ what: "morning", brought: game.brought, waited: waited.length, of: game.boats.filter((b) => !b.who).length, adrift: game.drift.map(({ who }) => who), pirates: game.pirates.filter((ship) => ship.sunk).length, drowned: game.drowned, gifts, used, ship: game.shipAt && (game.boats.some((b) => b.ferry && b.docked) ? "in" : "lost") });
+  happened.push({ what: "morning", brought: game.brought, waited: waited.length, loads: waited.flatMap((b) => b.load ?? []), of: game.boats.filter((b) => !b.who).length, adrift: game.drift.map(({ who }) => who), pirates: game.pirates.filter((ship) => ship.sunk).length, drowned: game.drowned, gifts, used, ship: game.shipAt && (game.boats.some((b) => b.ferry && b.docked) ? "in" : "lost") });
   game.night++;
   game.drift = [];
   // What sank washes up on the beach.
@@ -395,10 +401,8 @@ const PATIENCE = 6;
 export const DOCK_LAMP = 64;
 const usualSpeed = (night) => 8.2 + Math.min(4, night * 0.35);
 
-function comes(game, { ferry, loaded }, happened) {
+function comes(game, { ferry, load }, happened) {
   const boat = newBoat(game);
-  // One of the ones that the shed could make, if there's still one.
-  const [load] = loaded ? offerThree(game) : [];
   if (load) {
     Object.assign(boat, { load, steam: false, heavy: false });
     happened.push({ what: "load", load });
@@ -540,7 +544,7 @@ function sailHome(game, boat, dt) {
 function loseBoat(game, boat, by, happened) {
   Object.assign(boat, { sunk: 0.01, warn: false });
   if (!boat.who) game.lost++;
-  happened.push({ what: "wrecked", by, ferry: boat.ferry, who: boat.who, guests: overboard(game, boat), x: boat.x, y: boat.y, adrift: leaveCrew(game, boat.x, boat.y, crewsOf(boat)) });
+  happened.push({ what: "wrecked", by, load: boat.load, ferry: boat.ferry, who: boat.who, guests: overboard(game, boat), x: boat.x, y: boat.y, adrift: leaveCrew(game, boat.x, boat.y, crewsOf(boat)) });
 }
 
 /** How many crews are on it, its own included. The one with an upgrade leaves none in the water, or losing it would bring supplies (`mostYet`, supplies.js). */
@@ -589,7 +593,7 @@ function hitEachOther(game, happened) {
     const crews = crewsOf(a) + crewsOf(b), x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
     for (const boat of [a, b]) Object.assign(boat, { sunk: 0.01, warn: false });
     game.lost += !a.who + !b.who;
-    happened.push({ what: "collided", ferry: a.ferry || b.ferry, guests: [...overboard(game, a), ...overboard(game, b)], x, y, adrift: leaveCrew(game, x, y, crews) });
+    happened.push({ what: "collided", load: a.load ?? b.load, ferry: a.ferry || b.ferry, guests: [...overboard(game, a), ...overboard(game, b)], x, y, adrift: leaveCrew(game, x, y, crews) });
   }
 }
 

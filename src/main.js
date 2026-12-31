@@ -397,12 +397,12 @@ const tell = {
     view.burst("splash", x, y);
     say(sirens().gone);
   },
-  wrecked({ by, ferry, who, x, y, adrift, guests }) {
+  wrecked({ by, load, ferry, who, x, y, adrift, guests }) {
     sounds.crash();
     feel.hit(3, true);
     if (by === "ice") sounds.crack();
     view.burst(by === "monster" ? "splash" : "wreck", x, y);
-    const boat = ferry ? "your ship home" : who ? `${nameOf(who).replace("The", "the")}'s boat` : "a boat", hit = ferry ? "Your ship home" : who ? `${nameOf(who)}'s boat` : "A boat";
+    const boat = ferry ? "your ship home" : who ? `${nameOf(who).replace("The", "the")}'s boat` : load ? "the boat with the upgrade" : "a boat", hit = ferry ? "Your ship home" : who ? `${nameOf(who)}'s boat` : load ? "The boat with the upgrade" : "A boat";
     const how = { rocks: `${hit} hit the rocks.`, monster: `A sea monster sank ${boat}.`, pirates: `Pirates sank ${boat}.`, sirens: `The sirens drew ${boat} onto the rocks.`, dynamite: `The dynamite sank ${boat}.`, ice: "A boat hit the ice.", berg: "A boat hit an iceberg.", whale: "A killer whale sank a boat." }[by];
     say(how + andAfloat(guests, adrift));
   },
@@ -414,12 +414,12 @@ const tell = {
     const what = rocks.length > 1 ? `You blew up ${rocks.length} rocks.` : sirens ? "You blew up the sirens' rock." : rocks.length ? "You blew up a rock." : monsters ? "You blew up a sea monster." : pirates > 1 ? `You blew up ${pirates} pirate ships.` : pirates ? "You blew up the pirates." : "The dynamite went off.";
     say(what + (more && !oneNight() ? " With so few left, more pirates come from tomorrow on." : "") + (kegs ? ` ${leftKeg()}` : ""));
   },
-  collided({ ferry, x, y, adrift, guests }) {
+  collided({ load, ferry, x, y, adrift, guests }) {
     sounds.crash();
     feel.hit(3.5, true);
     view.burst("wreck", x - 4, y);
     view.burst("wreck", x + 4, y);
-    say(`${ferry ? "Your ship home hit another boat, and both sank." : "Two boats hit each other and sank."}${andAfloat(guests, adrift)}`);
+    say(`${ferry ? "Your ship home hit another boat, and both sank." : "Two boats hit each other and sank."}${load ? " One had the upgrade." : ""}${andAfloat(guests, adrift)}`);
   },
   second: () => game.night === 2 && say("If two boats hit each other, both sink.\nBring in one at a time."),
   piratesWrecked({ by, x, y, loot, keg }) {
@@ -432,8 +432,8 @@ const tell = {
     say((by === "monster" ? "A sea monster sank the pirates." : "You wrecked the pirates.") + got + (keg ? ` ${leftKeg()}` : ""));
   },
   morning(one) {
-    const { waited, pirates, drowned, gifts, ship, adrift } = one, lines = [];
-    if (waited) lines.push(`${waited === 1 ? "One" : "Two"} waited at your lightship.`);
+    const { waited, loads, pirates, drowned, gifts, ship, adrift } = one, lines = [];
+    if (waited) lines.push(`${waited === 1 ? "One" : "Two"} waited at your lightship.`, ...loads.map((id) => LOADED.waited(UPGRADES[id])));
     if (pirates) lines.push(`${many(pirates, "pirate ship")} sank.`);
     if (drowned) lines.push("Some sailors drowned.");
     if (adrift.length) lines.push(isGone(adrift[0]).split(". ")[0] + ".");
