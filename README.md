@@ -158,6 +158,7 @@ npm run odds -- ruin       # what each broken thing does in the ruined lighthous
 | `src/brush.js` | Small tools for drawing that all of these use |
 | `src/fine.js` | Lets what floats or walks move by less than one of the game's pixels, so it doesn't shake |
 | `src/pictures.js` | The boats, the pirates, the monster, the sirens, the keeper and the buttons, as rows of letters |
+| `src/start.js` | What every page starts with. It asks whether any file has changed before the game starts, so that a browser never mixes new files with old ones it kept |
 | `src/main.js` | Touch, mouse and keys, what happens when, and the clock |
 | `src/nightwords.js` | What the game says about each new thing, the tools and your own boats, and the first letter |
 | `src/hint.js` | Where to hold the light for the very first boat |
