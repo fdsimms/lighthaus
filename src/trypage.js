@@ -35,8 +35,9 @@ export function tryPage(root, start, introduce) {
 <button class="big" id="tryoil">Start an oil run</button><p class="why">It starts on the day before night 3, and goes on until you run out or sail home.</p>
 <h3>A kaiju fight</h3><p class="why">A kaiju swims around, closer and closer to the lighthouse. A battleship comes to help. Lead it into the ring around the kaiju with your light, and keep it there until its guns fire. It takes six hits.</p>
 <button class="big" id="tryfight">Start the fight</button>
-<h3>Intros</h3><p class="why">Everybody gets one the first time you see them at night. You can also play one here.</p>
+<h3>Intros</h3><p class="why">Press one to play it. The nights you test don't stop for intros, unless you turn that on here. A kaiju fight always has its own two.</p>
 <div class="picks" id="trymeets">${INTROS.map(([who, name]) => `<button class="pick" data-meet="${who}">${name}</button>`).join("")}</div><p class="why" id="trymeetsaid" role="status" hidden>Couldn't load the pictures. Check your connection, then try again.</p>
+<div class="picks all one"><button class="pick" id="tryintros">Play intros during nights too</button></div>
 <h3>Any other night</h3>
 <div class="line"><span>Night</span><div class="seg"><button data-by="-1" aria-label="An earlier night">−</button><output id="trynight"></output><button data-by="1" aria-label="A later night">+</button></div></div>
 <h3>Start with</h3><div class="picks"><button class="pick" data-from="night">The night</button><button class="pick" data-from="day">The day before it</button></div>
@@ -74,6 +75,7 @@ ${trials(SET)}
       if (cleared) press(el, choice.cleared === Number(cleared));
       if (by) el.disabled = choice.night + Number(by) < 1 || choice.night + Number(by) > TRY_NIGHTS;
     }
+    press(root.querySelector("#tryintros"), choice.intros);
     root.querySelector("#trycleared").hidden = !choice.has.includes("blast");
     // Nobody can do anything with food otherwise.
     root.querySelector("[data-yes=food]").hidden = choice.ends !== "oil";
@@ -85,6 +87,7 @@ ${trials(SET)}
     }[choice.ends];
     root.querySelector("#trygo").textContent = `Start ${choice.from} ${choice.night}`;
   }
+  const keep = () => { try { localStorage.setItem(KEPT, JSON.stringify(choice)); } catch {} };
   let last = null;
   function begin(picked, again = false) {
     last = picked;
@@ -95,8 +98,14 @@ ${trials(SET)}
     const el = e.target.closest("button");
     if (!el) return;
     // What's picked for the other nights stays as it is.
-    if (el.id === "tryfight") return begin(cleaned(FIGHT));
-    if (el.id === "tryoil") return begin(cleaned(OIL_RUN));
+    const { intros } = choice;
+    if (el.id === "tryfight") return begin(cleaned({ ...FIGHT, intros }));
+    if (el.id === "tryoil") return begin(cleaned({ ...OIL_RUN, intros }));
+    if (el.id === "tryintros") {
+      choice.intros = !intros;
+      show();
+      return keep();
+    }
     if (el.dataset.meet) return void introduce(el.dataset.meet).then((could) => (root.querySelector("#trymeetsaid").hidden = could));
     const { danger, much, person, where, yes, has, ends, from, by, all, cleared, broken, lens } = el.dataset;
     // Another night has its own dangers.
@@ -112,10 +121,10 @@ ${trials(SET)}
     if (broken) choice.broken = choice.broken.includes(broken) ? choice.broken.filter((id) => id !== broken) : [...choice.broken, broken];
     if (lens) Object.assign(choice, { lens, broken: choice.broken.filter((id) => id !== "lens") });
     const run = el.id === "tryrun";
-    choice = cleaned(run ? DYNAMITE_RUN : choice);
+    choice = cleaned(run ? { ...DYNAMITE_RUN, intros } : choice);
     show();
     if (!run && el.id !== "trygo") return;
-    try { localStorage.setItem(KEPT, JSON.stringify(choice)); } catch {}
+    keep();
     begin(choice);
   });
   show();

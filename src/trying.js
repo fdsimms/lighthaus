@@ -40,14 +40,14 @@ export const OIL_RUN = { night: 3, from: "day", ends: "oil", people: { cook: "he
 /** For each of the people who can move in (people.js): not there, out at sea tonight, or on the island already. */
 export const WHERE = ["away", "comes", "here"];
 
-/** Only what there is to choose, for a choice that was kept by another version of the game. No lens can be picked while it's cracked. `ruined` is from one where what was broken could be picked and left out. */
-export function cleaned({ night, dangers, has, people, ends, from, cleared, broken, ruined, lens } = {}) {
+/** Only what there is to choose, for a choice that was kept by another version of the game. `intros` is off unless it's picked: they got in the way of testing anything else (the owner, 31 December 2026). No lens can be picked while it's cracked. `ruined` is from one where what was broken could be picked and left out. */
+export function cleaned({ night, dangers, has, people, ends, from, cleared, broken, ruined, lens, intros } = {}) {
   const n = Math.max(1, Math.min(TRY_NIGHTS, Math.round(night) || 1)), all = usual(n);
   const much = Object.keys(all).map((id) => [id, [0, 1, 2].includes(dangers?.[id]) ? dangers[id] : all[id]]);
   // One that goes with another doesn't do anything without it.
   const left = ruined === false ? [] : knownBroken(broken);
   const picked = known(has), held = known([...picked, ...picked.map((id) => UPGRADES[id].with)]);
-  return { night: n, dangers: Object.fromEntries(much), has: held, cleared: held.includes("blast") ? Math.max(0, Math.min(MOST_CLEARED, Math.round(cleared) || 0)) : 0, people: Object.fromEntries(Object.keys(PEOPLE).map((id) => [id, WHERE.includes(people?.[id]) ? people[id] : "away"])), ends: ENDS.includes(ends) ? ends : "never", from: FROM.includes(from) ? from : "night", broken: left, lens: left.includes("lens") ? "clear" : knownLens(lens) };
+  return { night: n, dangers: Object.fromEntries(much), has: held, cleared: held.includes("blast") ? Math.max(0, Math.min(MOST_CLEARED, Math.round(cleared) || 0)) : 0, people: Object.fromEntries(Object.keys(PEOPLE).map((id) => [id, WHERE.includes(people?.[id]) ? people[id] : "away"])), ends: ENDS.includes(ends) ? ends : "never", from: FROM.includes(from) ? from : "night", broken: left, lens: left.includes("lens") ? "clear" : knownLens(lens), intros: intros === true };
 }
 
 /** What he starts with: enough to get through a night like that with three boats. */

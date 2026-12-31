@@ -504,6 +504,7 @@ const tell = {
 if (icy) Object.assign(tell, iceTell({ game, say, sounds, view, feel, keep, finish }));
 // Only on the test page so far.
 const meets = testing ? makeMeets(closeUp, nameTag, (one) => view.draw(one, null)) : null;
+let introduces = false; // whether they come up by themselves in a night that's tried
 if (testing) Object.assign(tell, kaijuTell({ game, say, sounds, view, feel, finish, closeUp, nameTag, tell: { ...tell }, first: (id) => !told.includes(id) && told.push(id) > 0 }));
 
 // ===== Starting and stopping =====
@@ -960,7 +961,7 @@ function frame(now) {
     const happened = (isAshore() && calm.matches) || !goes ? [] : step(game, game.mode === "sailing" && held ? goes * 4 : goes);
     view.move(game, dt);
     for (const one of happened) happen(one);
-    meets?.look(game);
+    if (introduces) meets.look(game);
     nameTag.move(game, dt);
     for (const boat of game.boats) if (boat.seen && !met.has(boat)) {
       met.add(boat);
@@ -985,7 +986,8 @@ function start(was) {
   if (from) run = from;
   if (testing) {
     setup = tryPage($("setup"), (choice, again) => {
-      told = [...EXPLAINED, ...(again ? ["face", "ship"] : [])];
+      introduces = choice.intros;
+      told = [...(introduces ? EXPLAINED : []), ...(again ? ["face", "ship"] : [])];
       setUp(game, choice);
       fitView();
       game.day ? openDay() : goDark(0);
