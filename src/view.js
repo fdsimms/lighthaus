@@ -12,9 +12,9 @@ import { drawNorthernLights, drawSnow, makeFrost } from "./frost.js";
 import { whereFoggy } from "./veil.js";
 import { drawWhale } from "./whales.js";
 import { CLIMB, isAt, onPath } from "./island.js";
-import { isLitUp } from "./kaiju.js";
+import { isLitUp, SIZE } from "./kaiju.js";
 import { drawWay } from "./kaijuway.js";
-import { drawAim, drawGuns, drawKaiju, drawShells, drawTail, kickOf, sculptNext } from "./kaijuart.js";
+import { drawAim, drawGuns, drawKaiju, drawShells, drawTail, kickOf, sculptNext, tallOf } from "./kaijuart.js";
 import { goBy, pace } from "./pace.js";
 import { adriftOn, blinded, boatPicture, cargoes, catches, isFarOut, keeperOf, leaping, bigMonster, monster, notes, paper, rockPicture, siren, sizeOf } from "./pictures.js";
 import { shore } from "./place.js";
@@ -926,7 +926,7 @@ export function makeView(canvas, icy = false) {
   }
   /** Where what he throws would land, or will, and how far a pie blows up or what comes up for leftovers reaches. It's crossed out where it can't. */
   function drawLanding(game, what, at) {
-    const pie = what === "pie", there = at.to ?? (pie ? eatersAt(game, at) : landing(game, at)), { x, y } = there ?? at, reach = pie ? { x: BOOM, y: BOOM / 1.3 } : reachOf(eaterOf(game));
+    const pie = what === "pie", there = at.to ?? (pie ? eatersAt(game, at) : landing(game, at)), kaiju = there?.kaiju && tallOf(game), { x, y } = kaiju ? { x: there.x, y: there.y - kaiju * 0.5 } : there ?? at, reach = kaiju ? { x: SIZE.x * 0.62, y: kaiju * 0.6 } : pie ? { x: BOOM, y: BOOM / 1.3 } : reachOf(eaterOf(game));
     g.fillStyle = there ? "#ffd257" : "#ff6b5b";
     if (!there) for (let i = -3; i <= 3; i++) for (const side of [-1, 1]) g.fillRect(Math.round(x) + i, Math.round(y) + i * side, 2, 2);
     else for (let i = 0; i < 40; i++) if (i % 4 < 2) g.fillRect(Math.round(x + Math.cos((i * Math.PI) / 20) * reach.x), Math.round(y + Math.sin((i * Math.PI) / 20) * reach.y), 2, 1);

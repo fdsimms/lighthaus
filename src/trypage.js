@@ -40,7 +40,7 @@ export function tryPage(root, start, introduce) {
 <button class="big" id="tryoil">Start an oil run</button><p class="why">It starts on the day before night 3, and goes on until you run out or sail home.</p>
 <h3>A squid pack</h3><p class="why">Six squid come up, flashing red, and swim to your light. If the light is on a boat, they pull the boat under. Shine the light somewhere else to lead them away, then go back for the boat. No pirates or sea monsters come that night.</p>
 <button class="big" id="trysquid">Start a night with squid</button>
-<h3>A kaiju fight</h3><p class="why">A kaiju swims around, closer and closer to the lighthouse. A battleship comes to help. Lead it into the ring around the kaiju with your light, and keep it there until its guns fire. It takes six hits.</p>
+<h3>A kaiju fight</h3><p class="why">A kaiju swims around, closer and closer to the lighthouse. A battleship comes to help. Lead it into the ring around the kaiju with your light, and keep it there until its guns fire. It takes six hits. You also have one bomb pie to throw at it, which counts as a hit.</p>
 <button class="big" id="tryfight">Start the fight</button>
 <h3>Opening and goodbye</h3><p class="why">The opening plays the first time anybody starts the game. The goodbye plays when you've sailed home.</p>
 <div class="picks">${Object.entries(FILMS).map(([which, name]) => `<button class="pick" data-meet="${which}">${name}</button>`).join("")}</div>

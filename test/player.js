@@ -2,7 +2,7 @@
 import { placeFor } from "../src/place.js";
 import { atSea, blastOf, DOCK_LAMP, eatersAt, isDragged, isHidden, landing, lights, newGame, nextSpecial, onRocks, reachOf, seenFrom, startNight, STAYS, step, useTool } from "../src/sea.js";
 import { goHome, shipIsIn, stay } from "../src/home.js";
-import { GUNS } from "../src/kaiju.js";
+import { GUNS, mouthOf } from "../src/kaiju.js";
 import { iceAt, THIN } from "../src/ice.js";
 import { inFog } from "../src/fog.js";
 import { hasVeils } from "../src/veil.js";
@@ -190,9 +190,9 @@ export function person({ forgets = 0.2, blind = false, ...how } = {}) {
 
 /**
  * The fight with the kaiju (kaiju.js), by somebody who looks up about twice a second and doesn't hold the light quite where they meant to: the battleship into the ring
- * around the kaiju, along with it as it goes, and, for one who `flees`, out of the way when the water under it churns. The other boats get the light when it needs none.
+ * around the kaiju, along with it as it goes, its bomb pie in between when they have a `pie`, and, for one who `flees`, out of the way when the water under it churns. The other boats get the light when it needs none.
  */
-export function fighter({ flees = true, slow = 0.4 } = {}) {
+export function fighter({ flees = true, slow = 0.4, pie = true } = {}) {
   let next = 0, last = 0;
   return (game) => {
     if (game.clock < last) next = 0;
@@ -203,6 +203,8 @@ export function fighter({ flees = true, slow = 0.4 } = {}) {
     const to = (x, y) => (Object.assign(aim, { x: x + (game.random() - 0.5) * 8, y: y + (game.random() - 0.5) * 6 }), (game.shining = true));
     if (!ship || !["wades", "swells", "rises"].includes(k.part)) return void (game.boats.some(atSea) ? leads(game) : (game.shining = false));
     const { blow } = k, apart = Math.hypot(k.x - ship.x, (k.y - ship.y) * 1.3);
+    // The pie when the ship is on its way into the ring, because it's busy eating then.
+    if (pie && game.tools.pie && !blow && k.up === 1 && apart < GUNS * 1.3) useTool(game, "pie", mouthOf(game));
     if (flees && blow && blow.t < blow.rise && Math.hypot((ship.x - blow.x) / (reach.x + 5), (ship.y - blow.y) / (reach.y + 4)) < 1) {
       // Whichever way is the longest way from it and from the kaiju, on the water.
       const ways = Array.from({ length: 12 }, (_, i) => ({ x: ship.x + Math.cos((i * Math.PI) / 6) * 20, y: ship.y + Math.sin((i * Math.PI) / 6) * 14 })).filter((at) => at.x > 8 && at.x < place.edge - 6 && at.y > place.horizon + 8 && at.y < place.low - 4 && !onRocks(game, at.x, at.y, 6));

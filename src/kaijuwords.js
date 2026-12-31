@@ -87,12 +87,13 @@ export function kaijuTell({ game, say, sounds, view, feel, finish, first, closeU
       sounds.shell();
       boom("shell", x, y, 2);
     },
-    kaijuHit({ hits, dives, falls, x, y }) {
+    kaijuHit({ hits, dives, falls, pie, under, x, y }) {
       const much = dives || falls;
       much ? sounds.blast(true) : sounds.shell();
       sounds.kaiju(true);
       boom(much ? "bigblast" : "blast", x, y, much ? 6 : 3);
-      say(HURTS[hits - 1]);
+      if (pie) sounds.blast(false), view.burst(under ? "bigsplash" : "crumbs", x, y - 6);
+      say(pie ? `Your pie blew up in its mouth.\n${hits > 1 ? HURTS[hits - 1].split("\n")[1] : "It hardly noticed."}` : HURTS[hits - 1]);
     },
     goesUnder({ x, y }) {
       sounds.surge();

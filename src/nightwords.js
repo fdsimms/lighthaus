@@ -56,7 +56,7 @@ export const TOOL_WORDS = {
   bell: { name: "Bell", does: "Ring the bell, and every ship stops for 5 seconds", did: "Every ship stops for 5 seconds. Boats can still turn.", couldnt: "There's no boat to hear the bell." },
   boat: { name: "Boat", does: "Sends out your next boat." }, // which one that is, OWN_BOATS says
   stew: { name: "Stew", does: "Throw leftovers into the sea, and a sea monster comes up there" }, // `THROWS` says the rest (oilwords.js)
-  pie: { name: "Pie", does: "Throw a pie to a pirate ship, and it blows up" },
+  pie: { name: "Pie", does: "Throw a pie with a bomb in it" },
 };
 /** The player's own boats. The button is for the one that goes out next. */
 export const OWN_BOATS = {

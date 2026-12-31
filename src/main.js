@@ -340,11 +340,14 @@ const tell = {
     if (!game.tamed) hintAt("stew");
   },
   hungry: () => hintAt("pie"),
-  tick: ({ left }) => sounds.tick(left),
-  fed({ x, y }) {
+  tick({ left, x, y }) {
+    sounds.tick(left);
+    if (x) view.burst("crumbs", x, y);
+  },
+  fed({ x, y, kaiju }) {
     sounds.munch();
     view.burst("crumbs", x, y - 8);
-    say(PIE.fed);
+    say(kaiju ? PIE.kaiju(game) : PIE.fed);
   },
   boom(one) {
     const { x, y, kegs } = one;
@@ -823,11 +826,11 @@ function hold(what) {
 function hintAt(what) {
   if (!game.tools[what] || game.holds || told.includes(what)) return;
   told.push(what);
-  say(THROWS[what].coming);
+  say(THROWS[what].coming(game));
 }
 function throwIt(at) {
   const { what } = game.holds;
-  if (!useTool(game, what, at)) return say(THROWS[what].couldnt);
+  if (!useTool(game, what, at)) return say(THROWS[what].couldnt(game));
   game.holds = null;
   jot({ what: "used" });
   sounds.huck();

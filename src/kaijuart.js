@@ -4,6 +4,7 @@
 // how the shape under it is turned to the light, which comes from the left like everywhere else. Each pose is worked out once, for the dark and for the light.
 import { glow as shine } from "./sky.js";
 import { fine } from "./fine.js";
+import { drawFeast } from "./dinnerart.js";
 import { APART, AT, DIVES, FLIES, GUNS, inRange, isStanding, SCALE, showsOf, SIZE, SLAMS, SMASHES, stageOf, strideOf, STUNG, TAKES } from "./kaiju.js";
 import { paper } from "./pictures.js";
 import { reachOf } from "./sea.js";
@@ -192,6 +193,8 @@ function nowOf({ kaiju: k, clock }) {
   if (k.part === "there") return k.t < 0.5 ? "raises" : k.t < SMASHES ? "high" : "slams";
   if (k.blow) { const { t, rise } = k.blow; return t < 0.35 ? "raises" : t < rise - 0.05 ? "high" : t < rise + 0.7 ? "slams" : `walk1${look}`; }
   if (k.part === "wades" && k.t < 1.1) return "roars";
+  // It chews, until it finds out what's in there.
+  if (k.pie) return k.pie < 1.2 || (!calm.matches && Math.floor(clock * 6) % 2) ? "roars" : "walk10";
   // A hit makes it jerk back, and then it's angry.
   if (k.stung > 0) return k.stung > STUNG - 0.32 ? "hurt" : "roars";
   return `walk${calm.matches ? 1 : [0, 1, 2, 1][Math.floor(strideOf(clock)) % 4]}${look}`;
@@ -243,6 +246,7 @@ export function drawKaiju(p, game, isLit) {
   drawMarks(p, game, x, y);
   drawEyes(p, k, pose, x, top, y, isLit);
   drawLure(p, game, pose, x, top, y);
+  if (k.pie) drawFeast(p, clock, Math.round(k.x), Math.round(top) + 6, k.pie);
   // Water runs off it as it comes up.
   if (["rises", "wades"].includes(k.part) && (k.part === "rises" || k.t < 2) && !still) for (let i = 0; i < 26; i++) {
     const at = (clock * (1 + (i % 4) * 0.22) + i * 0.29) % 1, dx = -21 + ((i * 29) % 43), from = top + 10 + Math.abs(dx) * 0.7;

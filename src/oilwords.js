@@ -1,6 +1,7 @@
 // What the game says when supplies are oil and the cook makes dinners (supplies.js, dinners.js), which is only on the test page so far. Everything else that's said about supplies is put into words
 // about oil in one place (`inOil`), on its way to the screen, so that the game's own words don't have to know about it.
 import { canCook, isUseful, MEALS } from "./dinners.js";
+import { isFighting } from "./kaiju.js";
 import { GIANT_USES } from "./supplies.js";
 import { UPGRADES } from "./upgrades.js";
 
@@ -54,14 +55,15 @@ export const FOOD_BOAT = {
  */
 export const STEW = {
   held: ({ tamed }) => `Tap the water where you want ${tamed ? "your" : "the"} sea monster.\nPress Stew again to keep the leftovers.`,
-  kept: "You kept the leftovers.", couldnt: "The leftovers can't land there.\nTap open water, away from the dock.",
-  coming: "A sea monster is coming up. Press Stew, then tap the water to send it there.",
+  kept: "You kept the leftovers.", couldnt: () => "The leftovers can't land there.\nTap open water, away from the dock.",
+  coming: () => "A sea monster is coming up. Press Stew, then tap the water to send it there.",
   landed: ({ tamed }) => (tamed ? "Your sea monster is coming up there to eat. It goes after pirates." : "A sea monster is coming up there to eat. Keep your boats away from it."),
 };
 export const PIE = {
-  held: () => "Tap a pirate ship to throw the pie there.\nPress Pie again to keep it.",
-  kept: "You kept the pie.", couldnt: "There are no pirates there.\nTap a pirate ship.",
-  coming: "Pirates are here. Press Pie, then tap their ship.",
+  held: (game) => `Tap ${isFighting(game) ? "the kaiju" : "a pirate ship"} to throw the pie there.\nPress Pie again to keep it.`,
+  kept: "You kept the pie.", couldnt: (game) => (isFighting(game) ? "That isn't the kaiju.\nTap it while you can see it." : "There are no pirates there.\nTap a pirate ship."),
+  coming: (game) => (isFighting(game) ? "You have a pie with a bomb in it. Press Pie, then tap the kaiju." : "Pirates are here. Press Pie, then tap their ship."),
+  kaiju: (game) => `The kaiju is eating your pie.\n${game.specials.length ? "Lead the ship into the ring while it's busy." : "It blows up in a few seconds."}`,
   fed: "The pirates are eating your pie. It blows up in a few seconds, so keep your boats away.",
 };
 /** What a pie took with it. */

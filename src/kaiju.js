@@ -2,6 +2,7 @@
 // test page so far. It goes around on the water like a boat, closer to the lighthouse all the time, and the fight is lost if it gets there. The battleship sails like any other boat (sea.js): it goes
 // to the light, and where it was going without one. Its guns lock on by themselves for as long as it's inside the ring around the kaiju, so the fight is about getting it there and keeping it there
 // (the owner's choice, 31 December 2026, over having to shine the light on the kaiju as well). Like sea.js, which calls this at every step, it never draws or touches the page.
+import { BURNS, DAWDLES } from "./dinners.js";
 import { atSea, lights, pool, reachOf, turn } from "./sea.js";
 
 /**
@@ -44,8 +45,8 @@ export const LOCKED = 0.8, APART = 0.24, FLIES = 0.75;
 const BEEPS = [0.02, 0.22, 0.4, 0.55, 0.67, 0.77, 0.85, 0.92, 0.97];
 /** How long a new battleship takes to come after one sank, and how far in from the edge it stops. One blow sinks it: when it took two, taking no notice of the tail won nearly every fight. */
 const NEXT_SHIP = 5, COMES_TO = 26;
-/** How long the lighthouse is alone with it before the first one comes, and how long the light has to be on it to see that it doesn't mind. */
-const ALONE = 7, SHRUGS = 0.7;
+/** How long the lighthouse is alone with it before the first one comes, how long the light has to be on it to see that it doesn't mind, and when somebody with a pie hears that it could have that. */
+const ALONE = 7, SHRUGS = 0.7, OFFERS = 3.6;
 /** How long after it got to the lighthouse its fist comes down on it. */
 export const SMASHES = 1.3;
 /** For how much of the warning its tail still goes after the ship under water, and how fast. Then it stays where it is, and that's the time to turn away. */
@@ -61,7 +62,7 @@ const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
 const between = (game, a, b) => a + game.random() * (b - a);
 const apart = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.3);
 
-export const newKaiju = () => ({ kaiju: true, x: 0, y: 0, part: "waits", t: 0, a: 0, bend: 0, to: null, since: 0, left: 1, up: 0, hits: 0, aimed: 0, locked: 0, blow: null, next: FIRST, stung: 0, hitAt: -9, shells: [], ship: TAKES.waits + TAKES.swells + TAKES.rises + ALONE, stared: 0, near: false, straight: 0 });
+export const newKaiju = () => ({ kaiju: true, x: 0, y: 0, part: "waits", t: 0, a: 0, bend: 0, to: null, since: 0, left: 1, up: 0, hits: 0, aimed: 0, locked: 0, blow: null, next: FIRST, stung: 0, hitAt: -9, shells: [], pie: 0, ship: TAKES.waits + TAKES.swells + TAKES.rises + ALONE, stared: 0, near: false, straight: 0 });
 
 /** Where it wants to go: the water in front of the lighthouse. */
 export const goalOf = ({ place: { topX, top, wide } }) => ({ x: topX - (wide ? 17 : 15), y: top + 9 });
@@ -104,6 +105,21 @@ export function isLitUp(game) {
 export function isOnIt(game, at) {
   const { kaiju: k } = game;
   return !!k && isStanding(k) && Math.abs(at.x - k.x) < SIZE.x * 0.42 && at.y < k.y - 1 && at.y > k.y - SIZE.y * showsOf(game) - 4;
+}
+/** Where its mouth is. */
+export const mouthOf = (game) => ({ x: game.kaiju.x, y: game.kaiju.y - SIZE.y * showsOf(game) * 0.6 });
+/** Whether a bomb pie that's thrown here goes into its mouth (dinners.js). Anywhere on it will do, and it has one at a time. */
+export function wantsPie(game, at, room = 7) {
+  const { kaiju: k } = game;
+  return k?.part === "wades" && !k.pie && !game.thrown.some((one) => one.to === k) && Math.abs(at.x - k.x) < SIZE.x * 0.5 + room && at.y < k.y + room && at.y > k.y - SIZE.y * showsOf(game) - room;
+}
+/** It catches one. Answers whether it was there for that. */
+export function eatsPie(game, happened) {
+  const { kaiju: k } = game;
+  if (!isStanding(k) || ["falls", "there"].includes(k.part)) return false;
+  k.pie = BURNS;
+  happened.push({ what: "fed", kaiju: true, ...mouthOf(game) });
+  return true;
 }
 /** Whether something on the water here would be behind it, where nobody can see it. `room` is for more than that. */
 export function isBehind(game, o, room = 0, k = game.kaiju) {
@@ -157,6 +173,8 @@ export function moveKaiju(game, dt, happened, lose) {
   if (k.part === "wades") wade(game, dt, happened, lose);
   // Before the ship is there, somebody tries what works on everything else.
   if (k.part === "wades" && !k.shipsBefore && k.stared < SHRUGS && isLitUp(game) && (k.stared += dt) >= SHRUGS) happened.push({ what: "shrugs" });
+  if (k.part === "wades" && k.up === 1 && !k.hits && k.t >= OFFERS && k.t - dt < OFFERS && game.tools.pie) happened.push({ what: "hungry" });
+  if (k.pie) digest(game, dt, happened);
   washAside(game, dt);
   if (ship) clock(ship, dt);
   strike(game, ship, dt, happened, lose);
@@ -210,9 +228,9 @@ function crush(game, happened) {
 /** Around on the water, closer all the time, and at the end straight to the lighthouse. */
 function wade(game, dt, happened, lose) {
   const { kaiju: k, place } = game, goal = goalOf(game);
-  const stage = stageOf(k), slow = (k.blow ? STRIKING : 1) * (k.stung > 0 ? STRIKING : 1);
+  const stage = stageOf(k), slow = (k.blow ? STRIKING : 1) * (k.stung > 0 ? STRIKING : 1) * (k.pie ? DAWDLES : 1);
   k.stung = Math.max(0, k.stung - dt);
-  k.left = Math.max(0, k.left - (ANGER[stage].speed * dt) / ALL_THE_WAY);
+  k.left = Math.max(0, k.left - (ANGER[stage].speed * (k.pie ? DAWDLES : 1) * dt) / ALL_THE_WAY);
   const ends = isStraight(game), ship = shipOf(game), others = [...(ship ? [ship] : []), ...game.boats.filter((b) => atSea(b) && !b.towed)];
   if (ends) k.to = goal;
   if (ends && !k.straight) k.straight = apart(k, goal) / ENDS_IN, happened.push({ what: "goesStraight", x: k.x, y: k.y });
@@ -292,7 +310,8 @@ function strike(game, ship, dt, happened, lose) {
   const { kaiju: k } = game, { again, warns } = ANGER[stageOf(k)];
   if (!k.blow) {
     if (k.part !== "wades" || !ship || ship.comes || apart(ship, k) > TAIL) return;
-    if ((k.next -= dt) > 0) return;
+    // It never strikes with its mouth full.
+    if (k.pie || (k.next -= dt) > 0) return;
     k.blow = { ...comesTo(game, ship, warns), t: 0, rise: warns, stay: SLAMS, big: true, tail: true };
     return void happened.push({ what: "churns", x: k.blow.x, y: k.blow.y });
   }
@@ -321,6 +340,8 @@ function sink(game, ship, happened) {
 function sendShip(game, dt, happened) {
   const { kaiju: k, place } = game;
   let ship = shipOf(game);
+  // Not in the middle of the pie, because the first one has an intro.
+  if (k.pie || game.thrown.some((one) => one.to === k)) k.ship = Math.max(k.ship, 2);
   if (!ship && k.part !== "falls" && (k.ship -= dt) <= 0) {
     ship = { kind: "battleship", comes: true, x: -20, y: awayFrom(game), a: 0, left: false, speed: 11, age: 0, seen: 0, sunk: 0, aboard: 0, guests: [], rocking: 0, gone: false, fired: -9 };
     game.specials.push(ship);
@@ -375,11 +396,27 @@ function aim(game, ship, dt, happened) {
 /** The shells always hit: getting them fired was the hard part. */
 function land(game, happened) {
   const { kaiju: k } = game, { to } = k.shells.at(-1);
-  Object.assign(k, { shells: [], hits: k.hits + 1, aimed: 0, locked: 0, hitAt: game.clock });
+  Object.assign(k, { shells: [], aimed: 0, locked: 0 });
+  hurt(game, to, happened);
+}
+/**
+ * A bomb pie counts as much as the three shells do (the owner's choice, 31 December 2026, over half as much: "otherwise the half damage doesnt really matter because nothing else adds an extra half").
+ * It goes off under water too, when the ship hits it with its mouth full and it dives.
+ */
+function digest(game, dt, happened) {
+  const { kaiju: k } = game, left = Math.ceil(k.pie), at = mouthOf(game);
+  k.pie = Math.max(0, k.pie - dt);
+  if (!k.pie) hurt(game, at, happened, true);
+  else if (Math.ceil(k.pie) < left) happened.push({ what: "tick", left: left - 1, ...(isStanding(k) && at) });
+}
+function hurt(game, { x, y }, happened, pie = false) {
+  const { kaiju: k } = game, sees = isStanding(k);
+  Object.assign(k, { hits: k.hits + 1, hitAt: game.clock });
   const falls = k.hits >= HITS, dives = k.hits === DIVES;
+  if (falls) Object.assign(k, { shells: [], aimed: 0, locked: 0, pie: 0 });
   if (falls || dives) goTo(k, falls ? "falls" : "hurt");
   else k.stung = STUNG;
-  happened.push({ what: "kaijuHit", hits: k.hits, dives, falls, x: to.x, y: to.y });
+  happened.push({ what: "kaijuHit", hits: k.hits, dives, falls, pie, under: !sees, x, y: sees ? y : k.y });
 }
 
 /** Whether a boat is about to be under its feet, or under its tail. */

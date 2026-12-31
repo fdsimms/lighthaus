@@ -10,7 +10,7 @@ import { NOTHING_YET } from "./day.js";
 import { BOOM, BURNS, COFFEE, DAWDLES, EATS, hasFood, MEALS, SMELLS_IT, TAPPED, THROWN, WINDS_UP } from "./dinners.js";
 import { getReady, LAST_NIGHT, moveShip, shipBerth } from "./home.js";
 import { comingTonight, moveIn, PEOPLE } from "./people.js";
-import { BOATS_THEN, isComing, isFighting, isNearKaiju, isOnIt, moveKaiju, newKaiju, partsOf } from "./kaiju.js";
+import { BOATS_THEN, eatsPie, isComing, isFighting, isNearKaiju, isOnIt, isStanding, mouthOf, moveKaiju, newKaiju, partsOf, wantsPie } from "./kaiju.js";
 import { isWarning, knownLens, WARNS } from "./lens.js";
 import { beside, DRIPS, isBroken, knownBroken, swingOn, TURNED, UNLOADS } from "./ruin.js";
 import { isSquidNear, movePacks, slowedBy, squidOf } from "./squid.js";
@@ -277,7 +277,7 @@ export function useTool(game, tool, at = null) {
 /**
  * Moves everything on by `dt` seconds. Answers with what happened, for the words and the sounds:
  * dark, poured (the cook's leftovers are in the water), hungry (pirates are here, and there's a pie for them), fed (they caught it), tick (a second less until it goes off), boom (it went off), veiled (there's fog on the rocks now), dry, docked, wrecked (by rocks, a monster, pirates, sirens, dynamite, a pie, ice, an iceberg, a whale or squid), collided, blast, specialLost, decoyTaken, rescued, tied (to the lightship), waiting, second (the night's second boat came), piratesWrecked, bubble, surfaced, scared, netsDown, netsUp, aboard, boarded (all of them have climbed up),
- * thuds, swells, rises, rose, kaijuNear, kaijuThere, crushed, shrugs, canShoot, tooFar, aims, locked, fires, shellHit, kaijuHit, goesUnder, kaijuGone, churns, slams, shipSunk, shipComes and shipHere (all of the kaiju, kaiju.js),
+ * thuds, swells, rises, rose, kaijuNear, goesStraight, kaijuThere, crushed, shrugs, canShoot, tooFar, aims, locked, fires, shellHit, kaijuHit, goesUnder, kaijuGone, churns, slams, shipSunk, shipComes and shipHere (all of the kaiju, kaiju.js),
  * squid (they're on their way up), squidUp, squidGrab, squidGone (all of the squid, squid.js),
  * taken (a boat had to turn around at a broken dock), guest (somebody who could move in is out there), driftedOff (and is gone again), singing, note, sirensGone, ship, home, morning, over. On the icy sea also berg, whale (one came), rammed (a boat, by a whale), whaleFed and kept (the last of its nights is over).
  */
@@ -1558,30 +1558,32 @@ export function landing(game, { x, y }) {
 }
 /** What comes up for them, for how far it reaches (`reachOf`). */
 export const eaterOf = (game) => ({ big: much(game, "monsters") > 1 && !game.tamed });
-/** The pirates who would catch a pie that's thrown here: the closest ones, unless they have one. */
+/** Who would catch a pie that's thrown here: the closest pirates, unless they have one, or the kaiju. */
 export function eatersAt(game, { x, y }) {
   const far = (ship) => Math.hypot(ship.x - x, (ship.y - 5 - y) * 1.3);
-  return game.pirates.filter((ship) => !ship.sunk && !ship.pie && !game.thrown.some((one) => one.to === ship) && far(ship) < TAPPED).sort((a, b) => far(a) - far(b))[0] ?? null;
+  return game.pirates.filter((ship) => !ship.sunk && !ship.pie && !game.thrown.some((one) => one.to === ship) && far(ship) < TAPPED).sort((a, b) => far(a) - far(b))[0] ?? (wantsPie(game, { x, y }) ? game.kaiju : null);
 }
 /** The keeper throws it there from up at the lamp. Answers whether that's somewhere it can go. */
 function toss(game, what, at) {
-  const to = what === "pie" && at ? eatersAt(game, at) : null, there = what === "pie" ? to : at && landing(game, at), { tower, lamp } = game.place;
+  const to = what === "pie" && at ? eatersAt(game, at) : null, there = what === "pie" ? to?.kaiju ? mouthOf(game) : to : at && landing(game, at), { tower, lamp } = game.place;
   if (!there) return false;
   game.thrown.push({ what, to, x: there.x, y: there.y, t: 0, long: WINDS_UP + 0.45 + Math.hypot(there.x - tower, there.y - lamp) / 380 });
   return true;
 }
 /**
- * A pie goes where its ship is by then, or off where that went down. Leftovers are in the water: a monster comes up right there to eat, and so does one that was already on its way up to a boat. No other one comes until it's done.
+ * A pie goes where its ship or the kaiju is by then, or off where that went down. Leftovers are in the water: a monster comes up right there to eat, and so does one that was already on its way up to a boat. No other one comes until it's done.
  * It still sinks whoever gets too close, pirates included.
  */
 function moveThrown(game, dt, happened) {
   for (const one of game.thrown) {
     one.t += dt;
-    if (one.to && !one.to.sunk) Object.assign(one, { x: one.to.x, y: one.to.y });
+    if (one.to?.kaiju) Object.assign(one, isStanding(one.to) ? mouthOf(game) : { x: one.to.x, y: one.to.y });
+    else if (one.to && !one.to.sunk) Object.assign(one, { x: one.to.x, y: one.to.y });
     if (one.t < one.long) continue;
     const { x, y, to } = one;
     if (one.what === "pie") {
-      if (to.sunk) goOff(game, one, happened);
+      if (to.kaiju ? !eatsPie(game, happened) : to.sunk) goOff(game, one, happened);
+      else if (to.kaiju) continue;
       else Object.assign(to, { pie: BURNS, away: BURNS }), happened.push({ what: "fed", x, y });
       continue;
     }
