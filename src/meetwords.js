@@ -1,4 +1,5 @@
 // Who gets an intro (meet.js) the first time that they turn up, and what the card at the end of it says. That's where it's explained what they do (the owner's idea, 31 December 2026).
+import { COOKED } from "./day.js";
 import { isFighting } from "./kaiju.js";
 import { isWarning } from "./lens.js";
 import { LANTERNS, singing } from "./sea.js";
@@ -6,6 +7,8 @@ import { has } from "./upgrades.js";
 
 /** All of it is on the screen, not only its bow. */
 const isThere = ({ place }, { x, y }) => x > 13 && x < place.W - 13 && y > place.horizon + 7;
+/** Somebody who can move in: on a boat of their own, or holding on to something. */
+const comes = (who, own) => (game) => (own ? !singing(game) && out(game, game.boats.filter((b) => b.who === who)) : out(game, game.drift.filter((one) => one.who === who)));
 const out = (game, list) => list.find((one) => !one.sunk && !one.docked && isThere(game, one));
 
 /** Where somebody like that is right now, in the order that they'd be shown in. Boats wait until the sirens are done, because what their cards say isn't true before that. A sea monster is shown while there are only bubbles, because that's when there's something to do about it. */
@@ -15,7 +18,7 @@ const WHERE = {
   monster: (game) => !game.tamed && game.monsters.find((m) => m.t > 0.6 && m.t < m.rise - 1),
   pirates: (game) => out(game, game.pirates),
   sirens: (game) => singing(game) && game.sirens.rock,
-  balloonist: (game) => out(game, game.drift.filter(({ who }) => who === "balloonist")),
+  cook: comes("cook", true), carpenter: comes("carpenter"), pirate: comes("pirate"), balloonist: comes("balloonist"), singer: comes("singer", true),
 };
 /** The first one that isn't in `met` yet, and where. Nobody gets in the way of the fight with the kaiju. */
 export function whoIsNew(game, met) {
@@ -38,7 +41,11 @@ const CARDS = {
   monster: (pushes) => ({ name: "Sea monster", says: ["Bubbles mean that it's coming up.", pushes ? "Shine the light on the bubbles to scare it away." : "Steer your boats away from the bubbles.", "It sinks whatever it can reach, and that goes for pirates too."] }),
   pirates: (pushes) => ({ name: "Pirates", says: ["They go after your boats, and sink them.", pushes ? "They flee from your light too, so push them onto a rock." : "They follow your light too, so lead them onto a rock."] }),
   sirens: (pushes, wax) => ({ name: "Sirens", says: wax ? ["They sing, and whoever hears them sails onto the rocks.", "Your boats can't hear them, but pirates can."] : [`While they sing, boats sail to them and don't ${pushes ? "flee from" : "follow"} your light.`, "Shine it on the sirens until they leave."] }),
+  cook: () => ({ name: "Cook", says: ["He's looking for a home.", "Bring his houseboat in, and he'll live on your island.", `By day he can make soup, and that's ${COOKED} more supply.`] }),
+  carpenter: () => ({ name: "Carpenter", says: ["She's sitting on what's left of the boat that she built.", "Get another one to her, and she'll live on your island.", "By day she can help you in the shed, and then what you make needs one part less."] }),
+  pirate: () => ({ name: "Retired pirate", says: ["She's done with it all.", "Get a boat to her, and she'll live on your island.", "By day she can have a word with the others, and then the first boat they catch gets away."] }),
   balloonist: () => ({ name: "Balloonist", says: ["His balloon came down in the sea.", "Get a boat to him, and he'll live on your island.", `By day he can put up lanterns, and then boats steer around the ${LANTERNS} farthest rocks.`] }),
+  singer: () => ({ name: "Singer", says: ["She's louder than any siren.", "Bring her boat in, and she'll live on your island.", "By day you can ask her to sing from the rocks, and then only boats close to the sirens hear them."] }),
 };
 export const MEETS = Object.keys(CARDS);
 export const cardOf = (who, game = null) => CARDS[who](!!game && isWarning(game), !!game && has(game, "wax"));

@@ -1,13 +1,15 @@
 // A night that nobody plays, for an intro that's played from its button on the test page: it goes on by itself until that one is there. So the picture can start and end with the little one in
 // the game, as it does in a real night. Without it the buttons only had the close-ups, and nothing led up to them. It never touches the page.
 import { MEETS, whoIsNew } from "./meetwords.js";
+import { PEOPLE } from "./people.js";
 import { newGame, startNight, step } from "./sea.js";
 import { FIGHT, setUp, usual } from "./trying.js";
 
 const NONE = Object.fromEntries(Object.keys(usual(1)).map((id) => [id, 0]));
 /** What there has to be for each of them, `alone` when no boats have to come, and what has happened when the ones in the fight get theirs. */
 const NIGHTS = {
-  boat: { night: 3 }, fishing: { dangers: { fish: 1 } }, monster: { dangers: { monsters: 2 } }, pirates: { dangers: { pirates: 2 } }, sirens: { dangers: { sirens: 2 } }, balloonist: { people: { balloonist: "comes" }, alone: true },
+  boat: { night: 3 }, fishing: { dangers: { fish: 1 } }, monster: { dangers: { monsters: 2 } }, pirates: { dangers: { pirates: 2 } }, sirens: { dangers: { sirens: 2 } }, 
+  ...Object.fromEntries(Object.keys(PEOPLE).map((who) => [who, { people: { [who]: "comes" }, alone: true }])),
   kaiju: { ...FIGHT, when: "rose" }, ship: { ...FIGHT, when: "shipComes" },
 };
 const STEP = 1 / 30, LONG = 60;

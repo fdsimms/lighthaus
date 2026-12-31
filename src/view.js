@@ -283,7 +283,7 @@ export function makeView(canvas, icy = false) {
       p.save();
       p.translate(Math.round(rock.x + side * (rock.r + 2 + hop)) + shake, foot - tall - hop);
       if (side < 0) p.scale(-1, 1);
-      p.drawImage(picture, 0, 0, w, tall, -4, singing({ sirens: { t, gone } }) && !blind ? Math.round(Math.sin(clock * 3 + side) * 0.7) : 0, w, tall);
+      p.drawImage(picture, 0, 0, w, tall, -5, singing({ sirens: { t, gone } }) && !blind ? Math.round(Math.sin(clock * 3 + side) * 0.7) : 0, w, tall);
       p.restore();
     }
   }

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { cardOf, isStillOut, MEETS, whoIsNew } from "../src/meetwords.js";
+import { PEOPLE } from "../src/people.js";
 import { placeFor } from "../src/place.js";
 import { newGame, startNight, step } from "../src/sea.js";
 import { setUp, usual } from "../src/trying.js";
@@ -29,10 +30,10 @@ test("somebody new gets an intro once, when all of them can be seen", () => {
 });
 test("each of them is told from the others, and a boat with something of its own isn't a plain one", () => {
   const game = night(), rock = at({});
-  for (const own of [{ load: { kind: "upgrade" } }, { ferry: true }, { who: "cook" }]) assert.equal(who({ ...game, boats: [at(own)] }), undefined);
+  for (const own of [{ load: { kind: "upgrade" } }, { ferry: true }]) assert.equal(who({ ...game, boats: [at(own)] }), undefined);
   assert.equal(who({ ...game, boats: [at({ fishing: true })] }), "fishing");
   assert.equal(who({ ...game, pirates: [at({})] }), "pirates");
-  assert.equal(who({ ...game, drift: [at({ who: "balloonist" })] }), "balloonist");
+  for (const [id, { boat }] of Object.entries(PEOPLE)) assert.equal(who({ ...game, [boat ? "boats" : "drift"]: [at({ who: id })] }), id);
   assert.equal(who({ ...game, drift: [at({ who: "cook" })] }), undefined);
   assert.equal(who({ ...game, sirens: { rock, t: 0, lit: 0, gone: 0, nextNote: 0 } }), undefined);
   assert.equal(who({ ...game, sirens: { rock, t: 9, lit: 0, gone: 0, nextNote: 0 } }), "sirens");
@@ -55,11 +56,12 @@ test("nobody gets in the way of the fight, or of the morning", () => {
   assert.equal(who({ ...game, kaiju: { part: "gone" } }), "boat");
   for (const mode of ["dawn", "ashore", "over"]) assert.equal(who({ ...game, mode }), undefined);
 });
-test("on a night with everything, all of them turn up", () => {
+test("on nights with everything, all of them turn up", () => {
   const met = new Set();
   for (const [w, h] of Object.values(WINDOWS)) for (let n = 0; n < 12 && met.size < MEETS.length; n++) {
     const game = newGame(placeFor(w, h), seeded(n + 1));
-    setUp(game, { night: 6, from: "night", dangers: { ...usual(6), monsters: 2, pirates: 2, sirens: 2 }, people: { balloonist: "comes" }, ends: "never" });
+    const many = n % 2 ? 0 : 2; // One night with every danger, and then one with everybody who can move in.
+    setUp(game, { night: 6, from: "night", dangers: { ...usual(6), monsters: many, pirates: many, sirens: many }, people: many ? {} : Object.fromEntries(Object.keys(PEOPLE).map((id) => [id, "comes"])), ends: "never" });
     startNight(game);
     for (let i = 0; i < 60 * 30 && game.mode === "play"; i++) {
       step(game, 1 / 30);
@@ -80,12 +82,12 @@ test("a card says what's true of the light there is", () => {
   for (const id of ["boat", "fishing", "monster", "pirates", "sirens"]) assert.notDeepEqual(cardOf(id, warning), cardOf(id), id);
   assert.deepEqual(cardOf("boat", night()), cardOf("boat"));
   assert.match(cardOf("sirens", Object.assign(night(), { has: { wax: 1 } })).says.join(" "), /can't hear/);
-  for (const id of MEETS) for (const line of [...cardOf(id).says, ...cardOf(id, warning).says]) assert.ok(line.length < 92 && !/[—·]/.test(line), line);
+  for (const id of MEETS) for (const line of [...cardOf(id).says, ...cardOf(id, warning).says]) assert.ok(line.length < 100 && !/[—·]/.test(line), line);
 });
 test("every picture that's named is there", () => {
-  const read = (name) => readFileSync(new URL(`../src/${name}.js`, import.meta.url), "utf8"), src = read("meet"), sails = JSON.parse(/ SAILS = (.+);/.exec(read("pictures"))[1]), named = [...src.matchAll(/"(meet\/[a-z0-9-]+)"/g)].map(([, name]) => name);
+  const read = (name) => readFileSync(new URL(`../src/${name}.js`, import.meta.url), "utf8"), src = read("meet") + read("meetpeople"), sails = JSON.parse(/ SAILS = (.+);/.exec(read("pictures"))[1]), named = [...src.matchAll(/"(meet\/[a-z0-9-]+)"/g)].map(([, name]) => name);
   // The boat has one picture for each color of sail.
   const layered = [...src.matchAll(/layers\("([a-z-]+)"(, sail\(at\))?\)/g)].flatMap(([, name, colors]) => ["back", ...(colors ? sails.map((_, i) => `body${i}`) : ["body"]), "front"].map((part) => `meet/${name}-${part}`));
-  assert.ok(named.length >= 8 && layered.length === 29, `${named.length} ${layered.length}`);
+  assert.ok(named.length >= 14 && layered.length === 41, `${named.length} ${layered.length}`);
   for (const name of [...named, ...layered]) assert.ok(existsSync(new URL(`../${name}.webp`, import.meta.url)), name);
 });

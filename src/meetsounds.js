@@ -71,6 +71,18 @@ export const meetSounds = {
     fanfare(true);
     thud(64, 1.1, 0.5, 1.15), hiss(0.9, 1500, 130, 0.24, { late: 1.15, attack: 0.002, kind: "lowpass", far: 0.9 });
   },
+  /** A harp, for somebody that beautiful. */
+  beauty() {
+    thud(73, 0.7, 0.3);
+    [293.66, 369.99, 440, 587.33, 739.99, 880, 1174.66, 1479.98].forEach((pitch, i) => tone(pitch, 1.1, "triangle", 0.06, 0, { late: i * 0.055, attack: 0.006, far: 0.7 }));
+    chime(2349.32, 0.9, 0.07, 0.34), chime(2959.96, 0.9, 0.05, 0.66);
+  },
+  /** She blinks, and it wasn't that kind of beautiful. */
+  cat(long) {
+    squelch(0.02);
+    for (const [pitch, loud] of [[73.42, 0.14], [77.8, 0.1], [155.56, 0.04]]) tone(pitch, long, "sawtooth", loud, 0, { late: 0.18, attack: 0.03, hold: long * 0.5, under: 420, far: 0.5 });
+    for (const off of [-9, 9]) tone(587.33, long * 0.8, "triangle", 0.035, -34, { late: 0.18, attack: 0.02, hold: long * 0.4, detune: off, far: 0.8 });
+  },
   /** Up, and up, and then she stays there. */
   aria(long) {
     thud(73, 0.6, 0.4);
@@ -81,6 +93,60 @@ export const meetSounds = {
     fanfare();
     [0, 1, 2, 3, 4, 5, 6].forEach((i) => tone([587.33, 739.99, 880, 1174.66, 1479.98, 1760, 2349.32][i], 0.7, "triangle", 0.045, 0, { late: 0.95 + i * 0.06, far: 0.6 }));
     wobble(587.33, 0.9, 0.035, { late: 1.35, by: 0.04 });
+  },
+  /** It simmers, and nobody says anything. */
+  soup(long) {
+    thud(70, 0.5, 0.4);
+    for (let i = 0; i < 13; i++) tone(150 + 60 * Math.sin(i * 2.3), 0.08, "sine", 0.09, 170, { late: 0.05 + i * long * 0.075, attack: 0.012 });
+    for (const off of [-7, 7]) tone(293.66, long, "triangle", 0.03, 0, { attack: 0.5, hold: long - 0.8, detune: off, far: 0.7 });
+  },
+  /** Castanets, more or less. */
+  crab(long) {
+    thud(110, 0.25, 0.4);
+    for (let at = 0.12, i = 0; at < long; at += 0.14, i++) hiss(0.035, i % 2 ? 2300 : 3100, 1500, 0.22, { late: at, sharp: 6, attack: 0.001 }), tone(i % 2 ? 1174.66 : 1479.98, 0.03, "square", 0.03, 0, { late: at, under: 3200 });
+  },
+  cook() {
+    fanfare();
+    for (const [late, pitch] of [[1, 587.33], [1.14, 739.99], [1.28, 880]]) chime(pitch, 0.7, 0.07, late), hiss(0.05, 3400, 2200, 0.08, { late, sharp: 4, attack: 0.001 });
+  },
+  /** Somebody who knows what she's doing. */
+  winks(long) {
+    thud(73, 0.6, 0.45);
+    for (const [late, pitch] of [[0, 146.83], [0.18, 185], [0.36, 220]]) for (const off of [-7, 7]) tone(pitch, long - late, "sawtooth", 0.022, 0, { late, attack: 0.03, hold: long * 0.5, under: 1300, detune: off, far: 0.4 });
+    chime(1174.66, 0.6, 0.05, 0.4);
+  },
+  /** And there they go. */
+  grins() {
+    tone(220, 0.3, "triangle", 0.07, 220, { late: 0.3, attack: 0.03 });
+    for (const [late, loud, pitch] of [[0.98, 0.08, 2349.32], [1.05, 0.06, 2793.83], [1.12, 0.07, 3135.96], [1.21, 0.035, 2349.32], [1.27, 0.03, 2793.83], [1.33, 0.02, 3135.96]]) chime(pitch, 0.3, loud, late), hiss(0.02, 6200, 5200, loud * 0.6, { late, attack: 0.001 });
+  },
+  carpenter() {
+    fanfare();
+    for (const late of [0.95, 1.2, 1.45, 1.57]) thud(196, 0.09, 0.4, late), hiss(0.05, 2600, 900, 0.16, { late, attack: 0.001 }), chime(1760, 0.2, 0.03, late);
+  },
+  /** She has seen terrible things. */
+  patch(long) {
+    thud(58, 1, 0.55);
+    for (const [pitch, late] of [[146.83, 0], [174.61, 0.25], [220, 0.5]]) for (const off of [-8, 8]) tone(pitch, long - late, "sawtooth", 0.026, 0, { late, attack: 0.08, hold: long * 0.4, under: 950, detune: off, far: 0.5 });
+  },
+  /** There's nothing wrong with that eye. */
+  fine() {
+    tone(220, 0.16, "sine", 0.18, 420, { attack: 0.01 }), hiss(0.06, 1400, 700, 0.12, { attack: 0.002 });
+    chime(1174.66, 1.1, 0.09, 0.4), chime(1479.98, 1, 0.07, 0.5), chime(2349.32, 0.9, 0.05, 0.6);
+  },
+  pirate() {
+    fanfare();
+    for (let i = 0; i < 3; i++) tone(110 - i * 9, 0.13, "sine", 0.2, 60, { late: 1.05 + i * 0.24, attack: 0.015 }), hiss(0.2, 700, 300, 0.08, { late: 1.05 + i * 0.24, attack: 0.03 });
+  },
+  /** Everything she has, for as long as she can. */
+  solo(long) {
+    thud(73, 0.6, 0.4);
+    tone(293.66, 0.24, "sawtooth", 0.05, 290, { attack: 0.03, hold: 0.1, under: 2600, far: 0.5 });
+    wobble(587.33, long - 0.24, 0.075, { late: 0.22, by: 0.04, every: 0.1 });
+  },
+  singer() {
+    fanfare();
+    for (const [late, long, pitch] of [[1, 0.2, 587.33], [1.2, 0.2, 739.99], [1.4, 0.9, 880]]) wobble(pitch, long, 0.045, { late });
   },
   /** It drips, and somewhere the last of the air goes out of something. */
   goggles(long) {

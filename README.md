@@ -100,6 +100,8 @@ npm run odds -- ruin       # what each broken thing does in the ruined lighthous
 | `src/closeup.js` | Shows a scene over the game: pictures that cut from one to the next, and a card with a name and what it does |
 | `src/stare.js`, `face/` | The scene before the fight: he and the kaiju look at each other, closer and closer, and then there's his face |
 | `src/meet.js`, `meet/` | Everybody's intro, the first time that they turn up. Only on `test.html` so far |
+| `src/meetpeople.js` | The intros of the people who can move in |
+| `src/meetart.js` | What the intros are drawn with: pictures that bob on the water, bubbles, spray, notes and stars |
 | `src/meetwords.js` | Who gets one and when, and what the cards say |
 | `src/nametag.js` | Their name, over them in the night right after it |
 | `src/staged.js` | A night that goes on by itself until somebody turns up, for the buttons on `test.html` that play an intro |

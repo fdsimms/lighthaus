@@ -2,92 +2,24 @@
 // challenger appeared!' sort of vibe"). First the little thing in the game, with a ! over it. Then a close-up that takes it far too seriously. Then a card that says what it does. Then the
 // little one again, with its name over it, which stays there for a moment in the night (nametag.js).
 // They were all built as models, like the battleship, and there's a picture of each in meet/. Only on the test page so far.
+import { along, bobs, bubbles, clamp, float, fly, glow, layers, shine, sings, spray } from "./meetart.js";
+import { PEOPLES } from "./meetpeople.js";
 import { meetSounds as sounds } from "./meetsounds.js";
 import { cardOf, isStillOut, MEETS, whoIsNew } from "./meetwords.js";
 import { isFarOut, sailOf, SAILS } from "./pictures.js";
 import { calm } from "./settings.js";
-import { hash, shipIntro, twinkle } from "./shipintro.js";
+import { shipIntro, twinkle } from "./shipintro.js";
 import { sounds as others } from "./sound.js";
 import { staged } from "./staged.js";
 import { stare } from "./stare.js";
 
 /** How many seconds there are between two of them, at least. */
 const APART = 2.5;
-const clamp = (v) => Math.max(0, Math.min(1, v));
-/** Up and down with the water, in whole pixels. */
-const bobs = (t, much = 2, speed = 1.7) => (calm.matches ? 0 : Math.round(Math.sin(t * speed) * much));
-/** There isn't room for all of something long beside its card, so the picture goes along it, from one end to where it stays. `across` is where that is on a window that's wide. */
-function along({ since, wide }, from, to, across, long = 1.1) {
-  const end = wide ? across : to, part = calm.matches ? 1 : clamp(since / long);
-  return from + (end - from) * (1 - (1 - part) ** 2);
-}
-
-/** A picture in three layers: what's behind it, itself, which can be one of a few (`body`), and the water in front of it. `water` is where that starts, `y` how far down it is, and `rises` whether what's under the water is left out. */
-function float(stage, shot, name, { y = 0, water, rises = false, jolt, body = "body" } = {}) {
-  const [wide, tall] = [520, 340];
-  return stage.put(shot, [`meet/${name}-back`, { name: `meet/${name}-${body}`, y, part: rises ? [0, 0, wide, Math.max(1, Math.min(tall, water + 6 - Math.round(y)))] : undefined }, `meet/${name}-front`], jolt);
-}
-const layers = (name, body = "body") => ["back", body, "front"].map((part) => `meet/${name}-${part}`);
 /** The one that came up has the same sail in its pictures as in the game. */
 const sail = (at) => `body${at ? sailOf(at) : 1}`;
 
-/** A dot in the picture, and none next to it. */
-const dot = (stage, at, color, x, y, wide, tall) => x >= 0 && x < 519 && y >= 0 && y < 339 && stage.dot(at, color, x, y, wide, tall);
-const FOAM = ["#ffffff", "#d3e6fb", "#8fb4e6"];
-/** Water that's thrown up from `y`, at each of the places `from`, `since` it happened or every `again` seconds. `way` is which way it goes there: -1 is left, 0 up, and 1 right. */
-function spray(stage, at, since, from, { y, high = 90, count = 60, again = 0 }) {
-  if (calm.matches) return;
-  for (const [n, [x, way, wide = 24]] of from.entries()) for (let i = n * 1000; i < n * 1000 + count; i++) {
-    const age = again ? (since + hash(i, 2) * again) % again : since - hash(i, 2) * 0.25, long = 0.35 + hash(i, 1) * 0.55, far = hash(i, 6) ** 1.6;
-    if (age < 0 || age > long) continue;
-    const up = age * (0.35 + far) * high * 2.4 - age * age * high * 2.2, big = far < 0.4 && age < 0.3 ? 3 : 1 + (i % 2);
-    if (up > -3) dot(stage, at, FOAM[i % 3], x + (hash(i, 3) - 0.5) * wide + (way * (0.3 + hash(i, 4)) + (hash(i, 5) - 0.5) * 0.7) * age * high, y - up, big, Math.max(1, big - (i % 2)));
-  }
-}
-/** Bubbles on their way up, rings with a light on them. */
-function bubbles(stage, at, { from, to, y, high, count }) {
-  for (let i = 0; i < count; i++) {
-    const age = (stage.t * (0.35 + 0.3 * hash(i, 5)) + hash(i, 1)) % 1, r = 1 + Math.floor(hash(i, 3) * 4), x = from + (to - from) * hash(i, 2) + Math.sin(stage.t * 3 + i) * 3, up = y - age * high;
-    for (let a = 0; a < 12; a++) dot(stage, at, "#8fb4e6", x + Math.cos(a / 1.91) * r, up + Math.sin(a / 1.91) * r);
-    dot(stage, at, "#ffffff", x - r * 0.4, up - r * 0.4);
-  }
-}
-/** A star that opens and closes, on something that shines. */
-function shine(stage, at, x, y, age) {
-  const big = [3, 9, 17, 22, 17, 11, 6, 3][Math.floor(age / 0.06)];
-  if (!big || age < 0) return;
-  for (const [color, long, wide] of [["#ffe9a8", big, 3], ["#ffffff", big + 5, 1]]) stage.dot(at, color, x - long, y - (wide >> 1), long * 2 + 1, wide), stage.dot(at, color, x - (wide >> 1), y - long, wide, long * 2 + 1);
-  for (let i = -Math.floor(big / 2); i <= big / 2; i++) stage.dot(at, "#ffffff", x + i, y + i), stage.dot(at, "#ffffff", x + i, y - i);
-}
-const NOTE = ["...##", "...#.#", "...#", "...#", ".###", "####", ".##"], HEART = [".#.#.", "#####", "#####", ".###.", "..#.."];
-/** Notes and hearts that come out of a mouth at `x` and `y`. */
-function sings(stage, at, x, y, { count = 14, far = 170, size = 2 } = {}) {
-  for (let i = 0; i < count; i++) {
-    const age = calm.matches ? 0.2 + hash(i, 4) * 0.7 : (stage.since * 0.55 + i / count) % 1, way = -Math.PI * (0.04 + 0.92 * hash(i, Math.floor(calm.matches ? 0 : stage.since * 0.55 + i / count))), sx = x + Math.cos(way) * age * far, sy = y + Math.sin(way) * age * far * 0.8 + Math.sin(age * 14 + i) * 5;
-    if (!calm.matches && stage.since * 0.55 + i / count < 1 && age > stage.since * 0.55) continue;
-    for (const [dx, dy, color] of [[1, 1, "#2a1638"], [0, 0, i % 3 ? ["#ffd257", "#a5f0dc", "#ffc3d6"][i % 3] : "#ff6f91"]]) (i % 3 ? NOTE : HEART).forEach((row, b) => [...row].forEach((one, a) => one === "#" && dot(stage, at, color, sx + a * size + dx, sy + b * size + dy, size, size)));
-  }
-}
-/** A drop that gets heavier, and falls. */
-function drips(stage, at, x, y, every, off) {
-  const age = calm.matches ? 0.4 : (stage.since + off) % every, falls = Math.max(0, age - every * 0.55), dy = y + Math.min(2, age * 4) + falls * falls * 420;
-  for (const [color, a, b, wide, tall] of [["#4f86b8", -1, -1, 3, 4], ["#d8f0ff", 0, -1, 1, 3], ["#ffffff", -1, 0, 1, 1]]) stage.dot(at, color, x + a, dy + b, wide, tall);
-}
-/** It goes around, and sits down now and then. */
-function fly(stage, at, x, y) {
-  const t = stage.since, sits = t > 0.75 && t < 1.15, a = calm.matches || sits ? 0 : t * 7, fx = x + Math.sin(a) * 46 + Math.sin(a * 2.7) * 9, fy = y - Math.abs(Math.sin(a * 0.8)) * 40;
-  stage.dot(at, "#10131f", fx, fy, 4, 3), stage.dot(at, "#10131f", fx + 1, fy - 1, 2, 5);
-  if (sits || Math.floor(t * 30) % 2) stage.dot(at, "#c8d8f0", fx - 2, fy - 2, 3, 1), stage.dot(at, "#c8d8f0", fx + 3, fy - 2, 3, 1);
-}
-/** A lamp that glares. */
-function glow(stage, at, x, y, big, color) {
-  for (const [far, dim] of [[1, 0.14], [0.62, 0.2], [0.34, 0.34]]) for (let row = -Math.round(big * far); row <= big * far; row++) {
-    const half = Math.round(Math.sqrt(Math.max(0, (big * far) ** 2 - row * row)));
-    stage.g.globalAlpha = dim;
-    stage.dot(at, color, x - half, y + row, half * 2 + 1);
-  }
-  stage.g.globalAlpha = 1;
-}
+/** Where the strip of her singing goes on her face, and how big each picture in it is. */
+const SINGS = { x: 159, y: 114, wide: 208, tall: 226 };
 
 /** How each is shown: how much of the game around it, how tall it is there (`speck` far out), then the cuts and how long each is, and what the card has behind it. Each `y` and `x` is what's in the middle. */
 const ACTS = {
@@ -160,35 +92,31 @@ const ACTS = {
     },
     hear: { grin: (long) => sounds.grin(long, calm.matches ? 0.1 : 0.85), captain: sounds.captain, card: sounds.pirates },
   },
+  // Beautiful, and something's wrong with her. She blinks, and has a cat's eyes after that ("that was good"), and then her mouth goes much too far (the owner's choice, 31 December 2026: "drop dead
+  // beautiful but in a weird way", with nothing about her too angular).
   sirens: {
-    look: { across: 54, low: -6, tall: 19 }, names: () => ["meet/siren-mouth", "meet/siren-uvula", ...layers("siren")],
-    cuts: [["mouth", 2.1]],
-    mouth(stage) {
-      // It swings from side to side, and all nine pictures of that are in one strip. Two pictures of it, 22 times a second, were too much (the owner's point, 31 December 2026: "less jarring").
-      const { since } = stage, swings = calm.matches ? 0.5 : since * 1.3 + Math.max(0, since - 0.6) * 1.2, nth = Math.round(Math.abs(((swings * 2 + 0.5) % 2) - 1) * 8), at = stage.put({ x: 260, y: 176, tall: 236, across: 230 }, ["meet/siren-mouth", { name: "meet/siren-uvula", x: 207, y: 166, part: [nth * 107, 0, 107, 110] }]);
-      sings(stage, at, 260, 222, { far: 210 });
+    look: { across: 58, low: -12, tall: 22 }, names: () => ["meet/siren-face", "meet/siren-sings", ...layers("siren")],
+    cuts: [["looks", 1.25], ["blinks", 0.95], ["sings", 2.5]],
+    /** `nth` is which of the pictures of her: 0 is the whole one, and the rest are in a strip, with only the part that changes. */
+    face: (stage, nth, y) => stage.put({ x: 259, y, tall: 236, across: 230 }, ["meet/siren-face", ...(nth ? [{ name: "meet/siren-sings", x: SINGS.x, y: SINGS.y, part: [(nth - 1) * SINGS.wide, 0, SINGS.wide, SINGS.tall] }] : [])]),
+    looks(stage) {
+      const at = this.face(stage, 0, 150);
+      shine(stage, at, 143, 69, calm.matches ? 0.18 : stage.since - 0.3), shine(stage, at, 384, 67, calm.matches ? 0.18 : stage.since - 0.62);
+    },
+    blinks(stage) { this.face(stage, stage.since < 0.06 ? 1 : stage.since < 0.2 ? 2 : 3, 150); },
+    sings(stage) {
+      // As her song goes (aria): two notes on the way up, and then she holds one.
+      const { since } = stage, holds = since - 0.6, nth = calm.matches ? 6 : since < 0.12 ? 3 : since < 0.3 ? 4 : holds < 0 ? 5 : [6, 8, 6, 7][Math.floor(holds / 0.15) % 4], at = this.face(stage, nth, 214);
+      if (holds > 0 || calm.matches) sings(stage, at, 258, 270, { far: 230 });
     },
     card(stage) {
       const at = float(stage, { x: 256, y: 160, tall: 262, across: 232 }, "siren");
-      sings(stage, at, 254, 160, { count: 7, far: 150, size: 1 });
+      sings(stage, at, 251, 159, { count: 7, far: 170, size: 1, near: 78 });
       twinkle(stage, at, [370, 262, 100, 66], 36);
     },
-    hear: { mouth: sounds.aria, card: sounds.sirens },
+    hear: { looks: sounds.beauty, blinks: sounds.cat, sings: sounds.aria, card: sounds.sirens },
   },
-  balloonist: {
-    look: { across: 54, low: -3, tall: 15 }, names: () => ["meet/balloonist-face", ...layers("balloonist")],
-    cuts: [["goggles", 2.1]],
-    goggles(stage) {
-      const at = stage.put({ x: 261, y: 166, tall: 250, across: 230 }, ["meet/balloonist-face"], stage.jolt(stage.since, 3));
-      drips(stage, at, 263, 247, 1.1, 0.25), drips(stage, at, 206, 303, 1.45, 0.9), drips(stage, at, 307, 303, 1.7, 0.4);
-    },
-    card(stage) {
-      const at = float(stage, { x: along(stage, 330, 190, 214, 1.5), y: 158, tall: 262, across: 232 }, "balloonist", { y: bobs(stage.since) });
-      bubbles(stage, at, { from: 104, to: 214, y: 236, high: 20, count: 6 });
-      twinkle(stage, at, [70, 246, 100, 70], 30);
-    },
-    hear: { goggles: sounds.goggles, card: sounds.balloonist },
-  },
+  ...PEOPLES,
 };
 
 /** How far over them a name goes: just over their heads, and over the ! that a boat in danger has. */

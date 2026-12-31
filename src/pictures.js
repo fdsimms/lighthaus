@@ -203,16 +203,16 @@ export const cargoes = {
 
 /** The player's own boats (`SPECIALS`, sea.js). */
 const specials = {
-  // It comes to help against the kaiju (kaiju.js). In the dark there's a lamp at both ends of it.
+  // It comes to help against the kaiju (kaiju.js). In the dark there's a lamp at both ends of it, and its windows are lit. Its funnels, tower and flag are the ones in its intro (shipintro.js).
   battleship: both([
-    "..............m............",
-    ".............mmm...........",
-    "..............m....f.......",
-    "...........m..m...ff.......",
-    "...........mmmmm...m.......",
-    "......kk...wwwww...m.......",
-    "......ss...wkwkw.kk........",
-    "......ss..wwwwwww.ss.......",
+    "...........ffm..m..........",
+    "...........ffm.mmm.........",
+    ".............m..m..........",
+    ".......kk....mwwwww........",
+    ".......ss.kk.mwywyw........",
+    ".......ss.ss..swwws........",
+    ".......ss.ss.wywywyw.......",
+    ".......ss.ss.swwwwws.......",
     "..ggggg.ssskskskssss.ggggg.",
     "....ggg.sssssssssssssggg...",
     "l...ggg.shshshshshshsggg..l",
@@ -220,7 +220,7 @@ const specials = {
     ".hHhkhHhkhHhkhHhkhHhkhHhhh.",
     "..HHHHHHHHHHHHHHHHHHHHHHH..",
     "...rrrrrrrrrrrrrrrrrrrrr...",
-  ], { h: "#7f8aa3", H: "#59627e", s: "#9aa5bb", w: "#dfe4ea", k: "#2b2f4a", m: "#4b5270", g: "#3c4260", r: "#b8404a", l: "#ffd257", o: "#d8dde6", b: "#434a68", f: "#e0604f" }, 0.42),
+  ], { h: "#7f8aa3", H: "#59627e", s: "#8d98b0", w: "#b4bece", k: "#2b2f4a", m: "#5d6684", g: "#4b5474", r: "#b8404a", l: "#ffd257", y: "#ffd257", f: "#e8b440" }, 0.36),
   // A raft with a bundle of dynamite on it. The spark on its fuse is drawn by view.js.
   dynamite: both([
     "..........kk...",
@@ -292,7 +292,7 @@ const specials = {
 };
 
 // ===== Whoever could move in (people.js) =====
-const FOLK = { f: "#f0b48a", k: "#2b1c33", h: "#7a4a30", r: "#e0604f", d: "#8a2f3f", W: "#f6efdc", c: "#f3e6b8", w: "#5d7fb8", o: "#bd8a2c", b: "#8a5a3c", t: "#d2a56b", n: "#5fc0b0", N: "#2f8086", p: "#8f5fb0", P: "#5e3a86", l: "#ffd257", m: "#4a3a52", g: "#ffd257", j: "#5f3b2a", q: "#46296a", e: "#d98c68", V: "#c2b8c8", L: "#a8855c", M: "#c8743a", x: "#ffa040" };
+const FOLK = { f: "#f0b48a", k: "#2b1c33", h: "#7a4a30", r: "#e0604f", d: "#8a2f3f", W: "#f6efdc", c: "#f3e6b8", w: "#5d7fb8", o: "#bd8a2c", b: "#8a5a3c", t: "#d2a56b", n: "#5fc0b0", N: "#2f8086", G: "#7fb06a", D: "#4c7048", p: "#8f5fb0", P: "#5e3a86", l: "#ffd257", m: "#4a3a52", g: "#ffd257", j: "#5f3b2a", q: "#46296a", e: "#d98c68", V: "#c2b8c8", L: "#a8855c", M: "#c8743a", x: "#ffa040" };
 /** The boats of the ones who have their own: a houseboat with a cook in it, and one with a singer under strings of lanterns. */
 const guests = {
   cook: { near: both([
@@ -347,8 +347,8 @@ const guests = {
 /** Everybody, and what they're holding on to in the water, with something on it that glows. `body` is where in the picture they are, and `arm` what they wave with. */
 const DRIFTING = {
   carpenter: { body: [3, 0, 6, 7], arm: [2, 4], rows: [
-    "....rrr.........",
-    "...rrrrr........",
+    "....GGG.........",
+    "...GGGGDD.......",
     "...hfkfk........",
     "...hffff....ll..",
     ".....ff.....ll..",
@@ -530,39 +530,47 @@ const away = inCoats([
   "...bB.bB..",
   "...KK.KK..",
 ]);
+// A crown, webbed fins for ears, lids in purple and eyes that glow: everything on her that stands out in her pictures too (meet/siren-*).
+const SHE = { y: "#ffd257", h: "#ffc3d6", p: "#ff8fb0", P: "#cf5f8c", d: "#a8456f", f: "#ffe2d0", v: "#9a78b8", a: "#19c9b4", c: "#ffa9a4", e: "#eebfa8", r: "#d8305a", q: "#ec7488", k: "#5a1a34", g: "#f2b33d", u: "#a5f0dc", t: "#4fd0b8", T: "#2b8f8a" };
 export const siren = both([
-  "...hppp.....",
-  "..hppppP....",
-  "..pffffP....",
-  "..pfkfkP....",
-  "..pffeff....",
-  ".hppfrrf....",
-  ".hPffffff...",
-  ".pPgggg.ff..",
-  "..Pffff..f..",
-  "...tTtt.....",
-  "..uttTt...T.",
-  "..tTtttt.uT.",
-  "...TTtTttT..",
-  ".....TTTT...",
-], { p: "#ff8fb0", f: "#ffd9b8", k: "#3a2430", r: "#d8405a", g: "#ffd257", h: "#ffc3d6", P: "#cf5f8c", e: "#ec9f8c", u: "#a5f0dc", t: "#4fd0b8", T: "#2b8f8a" }, 0.22);
+  "...y.y.y.......",
+  "...yyyyy.......",
+  "..hppdpPP......",
+  "utpfvfvfPtu....",
+  "ttpfafafPtt....",
+  ".tpcfefcPt.....",
+  "f.pfqrqfP......",
+  "f.hpfffpP......",
+  ".fhgggggP......",
+  "..hpgfffP......",
+  "..h.ggg.P......",
+  "..httTtt...u.u.",
+  "..uttTttt..uttt",
+  ".uttTtttTt..tT.",
+  ".tTttttTttt.T..",
+  "..TTttTttttT...",
+  "....TTTTTT.....",
+], SHE, 0.22);
 /** The same one with an arm over the eyes. */
 export const blinded = both([
-  "...hppp.....",
-  "..hppppP....",
-  "..pffffP....",
-  ".ffffffff...",
-  "fffffffffe..",
-  ".hppfkkf.f..",
-  ".hPffffff...",
-  ".pPgggg.....",
-  "..Pffff.....",
-  "...tTtt.....",
-  "..uttTt...T.",
-  "..tTtttt.uT.",
-  "...TTtTttT..",
-  ".....TTTT...",
-], { p: "#ff8fb0", f: "#ffd9b8", k: "#3a2430", g: "#ffd257", h: "#ffc3d6", P: "#cf5f8c", e: "#ec9f8c", u: "#a5f0dc", t: "#4fd0b8", T: "#2b8f8a" }, 0.22);
+  "...y.y.y.......",
+  "...yyyyy.......",
+  "..hppdpPP......",
+  "utpfffffPtu....",
+  "ffffffffffe....",
+  ".tpffffffffe...",
+  "..pfkkkfP.f....",
+  "..hpfkfpP.f....",
+  "..hggggggf.....",
+  "..hpggggP......",
+  "..h.ggg.P......",
+  "..httTtt...u.u.",
+  "..uttTttt..uttt",
+  ".uttTtttTt..tT.",
+  ".tTttttTttt.T..",
+  "..TTttTttttT...",
+  "....TTTTTT.....",
+], SHE, 0.22);
 /** A fish on its way up, to the right. */
 export const leaping = sprite([
   "...ss..",
