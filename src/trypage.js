@@ -100,7 +100,7 @@ ${trials(SET)}
     const name = el.textContent, said = root.querySelector("#trymeetsaid");
     [el.ariaBusy, el.textContent, said.hidden] = ["true", "Loading…", true];
     el.closest(".picks").after(said);
-    said.hidden = await introduce(el.dataset.meet);
+    said.hidden = await introduce(el.dataset.meet).catch(() => false);
     if (!said.hidden) said.scrollIntoView({ block: "center" }); // Or the bar at the bottom can be over it.
     [el.ariaBusy, el.textContent] = [null, name];
   }
