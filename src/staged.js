@@ -1,0 +1,35 @@
+// A night that nobody plays, for an intro that's played from its button on the test page: it goes on by itself until that one is there. So the picture can start and end with the little one in
+// the game, as it does in a real night. Without it the buttons only had the close-ups, and nothing led up to them. It never touches the page.
+import { MEETS, whoIsNew } from "./meetwords.js";
+import { PEOPLE } from "./people.js";
+import { newGame, startNight, step } from "./sea.js";
+import { FIGHT, setUp, usual } from "./trying.js";
+
+const NONE = Object.fromEntries(Object.keys(usual(1)).map((id) => [id, 0]));
+/** What there has to be for each of them, `alone` when no boats have to come, and what has happened when the ones in the fight get theirs. */
+const NIGHTS = {
+  boat: { night: 3 }, fishing: { dangers: { fish: 1 } }, monster: { dangers: { monsters: 2 } }, pirates: { dangers: { pirates: 2 } }, sirens: { dangers: { sirens: 2 } }, squid: { dangers: { squid: 1 } },
+  ...Object.fromEntries(Object.keys(PEOPLE).map((who) => [who, { people: { [who]: "comes" }, alone: true }])),
+  kaiju: { ...FIGHT, when: "rose" }, ship: { ...FIGHT, when: "shipComes" },
+};
+const STEP = 1 / 30, LONG = 60;
+
+/** Whether that's a good moment for a picture of it: well inside the window, not about to hit something, and with no sailors in the water. */
+const looksGood = ({ place, adrift }, { x, warn }) => x > place.W * 0.22 && x < place.W * 0.78 && !warn && !adrift.length;
+
+/** Answers `{ game, at }` for that one, or null when it didn't turn up in any of a few nights. */
+export function staged(who, place, random = Math.random) {
+  const { night = 4, dangers, people, when, alone } = NIGHTS[who], met = new Set(MEETS.filter((id) => id !== who));
+  for (const picky of [true, false]) for (let tries = 0; tries < 6; tries++) {
+    const game = newGame(place, random);
+    setUp(game, { night, from: "night", dangers: { ...NONE, ...dangers }, people, ends: "never" });
+    startNight(game);
+    if (alone) game.due = [Infinity];
+    game.keeper.inside = 60; // He's up at the lamp already.
+    for (let t = 0; t < LONG && game.mode === "play"; t += STEP) {
+      const happened = step(game, STEP), one = when ? happened.some(({ what }) => what === when) && { at: null } : whoIsNew(game, met);
+      if (one && (when || !picky || looksGood(game, one.at))) return { game, at: one.at };
+    }
+  }
+  return null;
+}

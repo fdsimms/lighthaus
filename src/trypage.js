@@ -8,7 +8,7 @@ import { nameOf } from "./peoplewords.js";
 import { DANGER_ICONS, UPGRADE_ICONS } from "./pictures.js";
 import { ruinPicks } from "./ruinpage.js";
 import { cargo, CREW, uses } from "./supplies.js";
-import { cleaned, MOST_CLEARED, startsWith, TRY_NIGHTS, usual, WHERE } from "./trying.js";
+import { cleaned, FIGHT, MOST_CLEARED, startsWith, TRY_NIGHTS, usual, WHERE } from "./trying.js";
 import { TRIALS, UPGRADES } from "./upgrades.js";
 
 const OTHERS = Object.keys(UPGRADES).filter((id) => !TRIALS.includes(id));
@@ -20,9 +20,6 @@ const DYNAMITE_RUN = { night: 3, from: "day", ends: "supplies", has: ["dynamite"
 
 /** A night with a pack of squid (squid.js), and no pirates or sea monsters that would get in the way of trying it. They're the one danger that isn't in `DANGERS`, because it would be in the forecasts then. */
 const SQUID = "Squid", SQUID_NIGHT = { night: 4, dangers: { ...usual(4), monsters: 0, pirates: 0, squid: 1 } };
-
-/** The fight with the kaiju (kaiju.js), with nothing else out there but two boats. */
-const FIGHT = { night: 8, dangers: { ...Object.fromEntries(Object.keys(usual(1)).map((id) => [id, 0])), kaiju: 1 } };
 
 const KEPT = "tiny-lighthouse-test-night", MUCH = ["None", "Some", "More"], WHERE_WORDS = { away: "Not there", comes: "At sea", here: "Lives here" };
 

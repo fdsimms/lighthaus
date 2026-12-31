@@ -72,18 +72,24 @@ export function moveKeeper({ keeper, place: was }, place) {
 export function walkTo(game, x, y) {
   game.keeper.to = closestOnPath(game.place, x, y);
 }
+/**
+ * How fast he goes to a finger or a mouse that's held down `by` away from him, from 0 to 1. Slower close to it, so that he walks along with one that hardly
+ * moves instead of starting and stopping (the owner's point, 31 December 2026). Once he stands still, it has to be a few steps away.
+ */
+export const paceOf = (by, walking) => (Math.abs(by) < (walking ? 0.4 : 3) ? 0 : Math.max(0.12, Math.min(1, Math.abs(by) / 14)));
 
 /**
  * Walks on by `dt` seconds. `way` is from the keys: 1 is to the right, also up the ladder, -1 is to the left, and 0 is where they were told to go. Up and
- * down turn him around instead (the owner's idea, 29 December 2026): `away` is whether he looks at the sea, with his back to us, until he walks on.
+ * down turn him around instead (the owner's idea, 29 December 2026): `away` is whether he looks at the sea, with his back to us, until he walks on. `held` is whether
+ * where he goes is a finger that's still down.
  */
-export function walk(game, dt, way = 0) {
+export function walk(game, dt, way = 0, held = false) {
   const { keeper, place } = game, was = keeper.far;
   if (keeper.inside) return void (keeper.inside += dt);
   if (way) keeper.to = Math.max(0, Math.min(pathLength(place), was + way * SPEED * dt));
-  const by = keeper.to - was;
-  keeper.far = was + Math.sign(by) * Math.min(Math.abs(by), SPEED * dt);
-  if (Math.abs(by) < 0.01) return void (keeper.walked = 0);
+  const by = keeper.to - was, pace = held && !way ? paceOf(by, keeper.walked > 0) : 1;
+  keeper.far = was + Math.sign(by) * Math.min(Math.abs(by), SPEED * pace * dt);
+  if (Math.abs(by) < 0.01 || !pace) return void (keeper.walked = 0);
   keeper.walked += Math.abs(keeper.far - was);
   keeper.away = false;
   // It stays that way when he stops, and on a part that goes straight up or down.

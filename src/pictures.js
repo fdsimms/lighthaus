@@ -41,7 +41,7 @@ const both = (rows, colors, dim) => ({ lit: sprite(rows, colors), dark: sprite(r
 // ===== Boats =====
 const HULL = { h: "#c98a55", H: "#7a4630", m: "#3a2430", l: "#ffd257", k: "#3a2430", w: "#e9dfc8", r: "#e0604f", y: "#ffd257", j: "#5a3240", t: "#d2a56b", b: "#a56c46", v: "#bfb09c", d: "#a83a44", o: "#e8935a" };
 // The two sides of the sail. The seams in it are a bit darker.
-const SAILS = [["#f6efdc", "#cfc3a8"], ["#e0604f", "#a83a44"], ["#5fc0b0", "#2f8086"], ["#f2b84b", "#bd7f2f"], ["#e79ab8", "#ab5f8c"]];
+export const SAILS = [["#f6efdc", "#cfc3a8"], ["#e0604f", "#a83a44"], ["#5fc0b0", "#2f8086"], ["#f2b84b", "#bd7f2f"], ["#e79ab8", "#ab5f8c"]];
 const NEAR = [
   "........mrr......",
   ".......smr.......",
@@ -129,15 +129,15 @@ const pirates = both([
   "...bbbwkwkwbbbBB...",
   "...bbbwwwwwbbbBB...",
   "...BBBBwwwBBBBBB...",
-  "....bbb.bmbbB.b....",
-  ".........m.........",
-  ".l.......m.......hh",
-  ".hhh.....m.....hhhh",
+  ".kck.bb.bmbbB.b....",
+  "..f......m.........",
+  "l.rrf....m.......hh",
+  "hhrr.....m.....hhhh",
   "hhhhhhhhhhhhhhhhhhh",
   ".HHkHHkHHkHHkHHkHH.",
   "..HjHHHHjHHHHjHHH..",
   "...jjjjjjjjjjjjj...",
-], { ...HULL, h: "#8a5a4a", H: "#553243", j: "#3f2436", b: "#5a4a70", B: "#45375c", w: "#f6efdc", k: "#1d1428", l: "#ff5a48" }, 0.4);
+], { ...HULL, h: "#8a5a4a", H: "#553243", j: "#3f2436", b: "#5a4a70", B: "#45375c", w: "#f6efdc", k: "#1d1428", l: "#ff5a48", c: "#fff6dc", f: "#f0b48a", r: "#c8404a" }, 0.4);
 
 // Its pole and net are at the back, and the wheelhouse is at the front.
 const trawler = both([
@@ -145,15 +145,15 @@ const trawler = both([
   ".mm...............",
   ".m.m.......kk.....",
   ".m..m......rd.....",
-  ".m...m..bbbbbbbb..",
+  ".m...m..tttttttt..",
   ".m....m..wyywyv...",
   ".m....n..wyywyv.l.",
   ".m....n..wwwwwv.l.",
   "gggggnnngggggggggg",
   ".GGoGGGGGoGGGGoGG.",
-  "..JGGGGGGGGGGGGJ..",
-  "...JJJJJJJJJJJJ...",
-], { ...HULL, g: "#58b98f", G: "#2b6f5c", J: "#1f5048", n: "#dfe8ff" }, 0.55);
+  "..RRRRRRRRRRRRRR..",
+  "...jjjjjjjjjjjj...",
+], { ...HULL, g: "#d2a56b", G: "#2f8580", R: "#a8443e", j: "#5a2834", t: "#4aa89a", n: "#dfe8ff" }, 0.55);
 
 // The boat with an upgrade on it: a flat one with one big box under a green cloth, and a green lamp at the front.
 const LOADED = { ...HULL, l: "#8dff4a", p: "#e0b67c", P: "#8a5a3c", c: "#69c07a", C: "#3c8a63", e: "#f6efdc", g: "#d0644a", G: "#8a3440", J: "#5a2438" };
@@ -203,16 +203,16 @@ export const cargoes = {
 
 /** The player's own boats (`SPECIALS`, sea.js). */
 const specials = {
-  // It comes to help against the kaiju (kaiju.js). In the dark there's a lamp at both ends of it.
+  // It comes to help against the kaiju (kaiju.js). In the dark there's a lamp at both ends of it, and its windows are lit. Its funnels, tower and flag are the ones in its intro (shipintro.js).
   battleship: both([
-    "..............m............",
-    ".............mmm...........",
-    "..............m....f.......",
-    "...........m..m...ff.......",
-    "...........mmmmm...m.......",
-    "......kk...wwwww...m.......",
-    "......ss...wkwkw.kk........",
-    "......ss..wwwwwww.ss.......",
+    "...........ffm..m..........",
+    "...........ffm.mmm.........",
+    ".............m..m..........",
+    ".......kk....mwwwww........",
+    ".......ss.kk.mwywyw........",
+    ".......ss.ss..swwws........",
+    ".......ss.ss.wywywyw.......",
+    ".......ss.ss.swwwwws.......",
     "..ggggg.ssskskskssss.ggggg.",
     "....ggg.sssssssssssssggg...",
     "l...ggg.shshshshshshsggg..l",
@@ -220,7 +220,7 @@ const specials = {
     ".hHhkhHhkhHhkhHhkhHhkhHhhh.",
     "..HHHHHHHHHHHHHHHHHHHHHHH..",
     "...rrrrrrrrrrrrrrrrrrrrr...",
-  ], { h: "#7f8aa3", H: "#59627e", s: "#9aa5bb", w: "#dfe4ea", k: "#2b2f4a", m: "#4b5270", g: "#3c4260", r: "#b8404a", l: "#ffd257", o: "#d8dde6", b: "#434a68", f: "#e0604f" }, 0.42),
+  ], { h: "#7f8aa3", H: "#59627e", s: "#8d98b0", w: "#b4bece", k: "#2b2f4a", m: "#5d6684", g: "#4b5474", r: "#b8404a", l: "#ffd257", y: "#ffd257", f: "#e8b440" }, 0.36),
   // A raft with a bundle of dynamite on it. The spark on its fuse is drawn by view.js.
   dynamite: both([
     "..........kk...",
@@ -292,7 +292,7 @@ const specials = {
 };
 
 // ===== Whoever could move in (people.js) =====
-const FOLK = { f: "#f0b48a", k: "#2b1c33", h: "#7a4a30", r: "#e0604f", d: "#8a2f3f", W: "#f6efdc", c: "#f3e6b8", w: "#5d7fb8", o: "#bd8a2c", b: "#8a5a3c", t: "#d2a56b", n: "#5fc0b0", N: "#2f8086", p: "#8f5fb0", P: "#5e3a86", l: "#ffd257", m: "#4a3a52", g: "#ffd257", j: "#5f3b2a", q: "#46296a", e: "#d98c68", V: "#c2b8c8" };
+const FOLK = { f: "#f0b48a", k: "#2b1c33", h: "#7a4a30", r: "#e0604f", d: "#8a2f3f", W: "#f6efdc", c: "#f3e6b8", w: "#5d7fb8", o: "#bd8a2c", b: "#8a5a3c", t: "#d2a56b", n: "#5fc0b0", N: "#2f8086", G: "#7fb06a", D: "#4c7048", p: "#8f5fb0", P: "#5e3a86", l: "#ffd257", m: "#4a3a52", g: "#ffd257", j: "#5f3b2a", q: "#46296a", e: "#d98c68", V: "#c2b8c8", L: "#a8855c", M: "#c8743a", x: "#ffa040" };
 /** The boats of the ones who have their own: a houseboat with a cook in it, and one with a singer under strings of lanterns. */
 const guests = {
   cook: { near: both([
@@ -347,8 +347,8 @@ const guests = {
 /** Everybody, and what they're holding on to in the water, with something on it that glows. `body` is where in the picture they are, and `arm` what they wave with. */
 const DRIFTING = {
   carpenter: { body: [3, 0, 6, 7], arm: [2, 4], rows: [
-    "....rrr.........",
-    "...rrrrr........",
+    "....GGG.........",
+    "...GGGGDD.......",
     "...hfkfk........",
     "...hffff....ll..",
     ".....ff.....ll..",
@@ -371,20 +371,23 @@ const DRIFTING = {
     ".tbmbbbbbbbmbt.",
     "..ttttttttttt..",
   ] },
-  balloonist: { body: [2, 3, 5, 7], arm: [1, 6], rows: [
-    "..........rrrr.....",
-    "........crrrrrcc...",
-    ".......ccrrrrrccrr.",
-    "...hh..ccrrrrrccrrr",
-    "..hhhh.ccrrrrrccrrr",
-    "..hkfk.ccrrrrrccrrr",
-    "..hfff.ccrrrrrccrrr",
-    "....ff.ccrrrrrccrrr",
-    "..orrrof..m...m....",
-    "..ooooo.f.m..m..ll.",
-    ".tttttttttttt...ll.",
-    ".btbtbtbtbtbb.mm...",
-    ".ttttttttttttt.....",
+  // A cap with a fish on it, goggles and a big mustache, like in his intro (meet/).
+  balloonist: { body: [1, 1, 7, 10], arm: [0, 8], rows: [
+    "..........rrcc......",
+    ".....x..ccrrccrr....",
+    "...LLL..ccrrccrrcc..",
+    "..LLLLLrrccrrccrrcc.",
+    "..LLLLLrrccrrccrrcc.",
+    "..gkgkgccrrccrrccrr.",
+    "..gkgkgccrrccrrccrr.",
+    "..feeefrrccrrccrrcc.",
+    ".MMMMMMMrccrrccrrcc.",
+    ".M.MMM.M.rrccrrcc...",
+    "..rcrcrf..m..m..ll..",
+    ".ttttttttttttt..ll..",
+    ".btbtbtbtbtbtb.mm...",
+    ".tbtbtbtbtbtbt......",
+    ".ttttttttttttt......",
   ] },
   // These two only end up here when their own boat has sunk: one in his biggest pot, and one on a piece of her deck.
   cook: { body: [1, 0, 6, 7], arm: [0, 3], rows: [
@@ -423,6 +426,8 @@ export const adriftOn = Object.fromEntries(Object.entries(DRIFTING).map(([who, {
 /** A boat far out is drawn smaller. */
 export const isFarOut = ({ horizon, H }, y) => y < horizon + (H - horizon) * 0.3;
 export const sizeOf = (place, y) => (y < place.horizon + 12 ? "speck" : isFarOut(place, y) ? "far" : "near");
+/** Which color of sail it has. The pictures in its intro (meet.js) have the same one. */
+export const sailOf = (boat) => Math.floor(boat.color * SAILS.length);
 /** `size` is how far away it is: near, far, or a speck on the horizon, which only the big ship is ever seen as. */
 export function boatPicture(boat, size) {
   if (boat.ferry) return ship[size];
@@ -432,64 +437,56 @@ export function boatPicture(boat, size) {
   if (boat.load) return loaded[size === "near" ? "near" : "far"];
   if (boat.fishing) return trawler;
   if (boat.steam) return steamer;
-  return sailboats[Math.floor(boat.color * sailboats.length)][size === "near" ? "near" : "far"];
+  return sailboats[sailOf(boat)][size === "near" ? "near" : "far"];
 }
 
 // ===== The sea monster =====
-// Ugly, and cute (the owner's choice, 31 December 2026: "it's scary and ugly but in a cute way"): big round eyes, stubby horns, and only a few teeth. Its intro (meet/) shows the same one up close.
+// It looks fierce here on purpose: how cute it is comes as a surprise in its intro (meet.js), like the keeper's tired face does. A version with big round eyes was turned down (the owner's
+// choice, 31 December 2026).
 // The left half and the middle: the right half is the same, in shadow.
 const MONSTER = [
   "........pppp",
-  "......pphhpp",
-  ".....phhpppp",
-  ".pp..phyyypp",
-  "pppp.pyykkyp",
-  "p..p.pyykkyp",
-  "...p.ppyyypq",
-  "..pp.phppppp",
-  "..p.phpkkkkk",
-  ".pp.phpkwwkk",
-  ".p..ppppkkkk",
+  "......pphppp",
+  ".....phhpqpp",
+  ".pp..phpppqp",
+  "p.pp.pqqqppp",
+  "...p.pyykppp",
+  "...p.pyykppp",
+  "..pp.ppppqpp",
+  "..p..ppwkwkw",
+  ".pp..ppkkkkk",
+  ".p...ppwkwkw",
   ".pp..pqppppp",
   "..ppqppqppqp",
   "...pqppqppqp",
 ];
-/** What isn't the same on both sides: where the light is in its eyes, and its teeth. From the left, from the top, and what's there. */
-const ONLY = [[8, 4, "g"], [13, 4, "g"], [9, 9, "kkkkkkk"], [9, 8, "wwkwk"], [13, 9, "ww"]];
-// A big one has horns.
+// A big one has horns, and more teeth.
 const BIG_MONSTER = [
-  "......cc.........",
-  "......cCc...ppppp",
-  ".......cCcppphhpp",
-  "........Cpphhpppp",
-  ".pp......phhppppp",
-  "pppp....phppppppp",
-  "p..pp..pphpqqqppp",
-  "...pp..ppqyyyyqpp",
-  "...pp..pqyyyyyyqp",
-  "..pp..ppyyykkkyyp",
-  "..pp..phyyykkkyyp",
-  ".pp...phyyykkkyyp",
-  ".pp..pphpyyyyyypq",
-  ".pp..phhppyyyyppp",
-  ".pp..phppppppppqq",
-  ".ppp.phpkkkkkkkkk",
-  "..pp.pppkwwkkwwkk",
-  "..ppppppkkkkkkkkk",
-  "...ppppppkkkkkkkk",
-  "...pqppqppppppppp",
+  ".......c.........",
+  "......cc.....pppp",
+  "......cC...pphppp",
+  "......cCC.phhpqpp",
+  ".pp....CCphhppppp",
+  "pppp....phhpqpppq",
+  "p..pp..pphpppppqp",
+  "...pp..ppppqppppp",
+  "...pp..pqqqqppppp",
+  "..pp...pyyyqqpppp",
+  "..pp...pykyypppqp",
+  ".pp...pppyypppppp",
+  ".pp...ppppppppppp",
+  ".pp...ppkkkkkkkkk",
+  ".ppp..ppwkwwkwwkw",
+  "..pp..ppkkkkkkkkk",
+  "..ppp.ppwkwwkwwkw",
+  "...pppppqpppppppp",
+  "...pqppqppqpppqpp",
   "....pqppppqppqppp",
   "....ppqppqppqppqp",
 ];
-const BIG_ONLY = [[11, 9, "g"], [19, 9, "g"], [9, 16, "wwkwwkkkwwkkww"], [15, 17, "k"], [19, 17, "ww"], [11, 18, "ww"], [22, 17, "o"]];
-/** `only` is put over it once both halves are there. */
-function wholeOf(halves, only) {
-  const rows = halves.map((half) => half + [...half.slice(0, -1)].reverse().join("").replace(/h/g, "p").replace(/p/g, (_, i) => (i > 2 ? "s" : "p")).replace(/c/g, "C"));
-  for (const [x, y, what] of only) rows[y] = rows[y].slice(0, x) + what + rows[y].slice(x + what.length);
-  return rows;
-}
-export const monster = both(wholeOf(MONSTER, ONLY), { g: "#ffffff", p: "#9a63c9", s: "#6a429c", h: "#d3a8f2", q: "#59358c", y: "#ffd257", k: "#2b1c33", w: "#f6efdc" }, 0.35);
-export const bigMonster = both(wholeOf(BIG_MONSTER, BIG_ONLY), { g: "#ffffff", o: "#e8a838", p: "#a9569f", s: "#712f73", h: "#e6a0d8", q: "#5f2a68", y: "#ffd257", k: "#2b1c33", w: "#f6efdc", c: "#f6efdc", C: "#c9b99a" }, 0.35);
+const wholeOf = (halves) => halves.map((half) => half + [...half.slice(0, -1)].reverse().join("").replace(/h/g, "p").replace(/p/g, (_, i) => (i > 2 ? "s" : "p")).replace(/c/g, "C"));
+export const monster = both(wholeOf(MONSTER), { p: "#9a63c9", s: "#6a429c", h: "#d3a8f2", q: "#59358c", y: "#ffd257", k: "#2b1c33", w: "#f6efdc" }, 0.35);
+export const bigMonster = both(wholeOf(BIG_MONSTER), { p: "#a9569f", s: "#712f73", h: "#e6a0d8", q: "#5f2a68", y: "#ffd257", k: "#2b1c33", w: "#f6efdc", c: "#f6efdc", C: "#c9b99a" }, 0.35);
 
 // ===== The keeper =====
 /** The light comes from the left, so there's a brighter line down his coat (Y), and a darker one under the brim, at the buttons and at the hem (O). */
@@ -533,39 +530,47 @@ const away = inCoats([
   "...bB.bB..",
   "...KK.KK..",
 ]);
+// A crown, webbed fins for ears, lids in purple and eyes that glow: everything on her that stands out in her pictures too (meet/siren-*).
+const SHE = { y: "#ffd257", h: "#ffc3d6", p: "#ff8fb0", P: "#cf5f8c", d: "#a8456f", f: "#ffe2d0", v: "#9a78b8", a: "#19c9b4", c: "#ffa9a4", e: "#eebfa8", r: "#d8305a", q: "#ec7488", k: "#5a1a34", g: "#f2b33d", u: "#a5f0dc", t: "#4fd0b8", T: "#2b8f8a" };
 export const siren = both([
-  "...hppp.....",
-  "..hppppP....",
-  "..pffffP....",
-  "..pfkfkP....",
-  "..pffeff....",
-  ".hppfrrf....",
-  ".hPffffff...",
-  ".pPgggg.ff..",
-  "..Pffff..f..",
-  "...tTtt.....",
-  "..uttTt...T.",
-  "..tTtttt.uT.",
-  "...TTtTttT..",
-  ".....TTTT...",
-], { p: "#ff8fb0", f: "#ffd9b8", k: "#3a2430", r: "#d8405a", g: "#ffd257", h: "#ffc3d6", P: "#cf5f8c", e: "#ec9f8c", u: "#a5f0dc", t: "#4fd0b8", T: "#2b8f8a" }, 0.22);
+  "...y.y.y.......",
+  "...yyyyy.......",
+  "..hppdpPP......",
+  "utpfvfvfPtu....",
+  "ttpfafafPtt....",
+  ".tpcfefcPt.....",
+  "f.pfqrqfP......",
+  "f.hpfffpP......",
+  ".fhgggggP......",
+  "..hpgfffP......",
+  "..h.ggg.P......",
+  "..httTtt...u.u.",
+  "..uttTttt..uttt",
+  ".uttTtttTt..tT.",
+  ".tTttttTttt.T..",
+  "..TTttTttttT...",
+  "....TTTTTT.....",
+], SHE, 0.22);
 /** The same one with an arm over the eyes. */
 export const blinded = both([
-  "...hppp.....",
-  "..hppppP....",
-  "..pffffP....",
-  ".ffffffff...",
-  "fffffffffe..",
-  ".hppfkkf.f..",
-  ".hPffffff...",
-  ".pPgggg.....",
-  "..Pffff.....",
-  "...tTtt.....",
-  "..uttTt...T.",
-  "..tTtttt.uT.",
-  "...TTtTttT..",
-  ".....TTTT...",
-], { p: "#ff8fb0", f: "#ffd9b8", k: "#3a2430", g: "#ffd257", h: "#ffc3d6", P: "#cf5f8c", e: "#ec9f8c", u: "#a5f0dc", t: "#4fd0b8", T: "#2b8f8a" }, 0.22);
+  "...y.y.y.......",
+  "...yyyyy.......",
+  "..hppdpPP......",
+  "utpfffffPtu....",
+  "ffffffffffe....",
+  ".tpffffffffe...",
+  "..pfkkkfP.f....",
+  "..hpfkfpP.f....",
+  "..hggggggf.....",
+  "..hpggggP......",
+  "..h.ggg.P......",
+  "..httTtt...u.u.",
+  "..uttTttt..uttt",
+  ".uttTtttTt..tT.",
+  ".tTttttTttt.T..",
+  "..TTttTttttT...",
+  "....TTTTTT.....",
+], SHE, 0.22);
 /** A fish on its way up, to the right. */
 export const leaping = sprite([
   "...ss..",

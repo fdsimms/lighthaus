@@ -3,7 +3,7 @@ import { DANGER_ICONS, ICONS, sprite } from "./pictures.js";
 
 const INK = { r: "#e0604f", d: "#8a2f3f", t: "#d2a56b", b: "#a87a45", g: "#ffd257", o: "#bd8a2c", c: "#f3e6b8", s: "#8fc4e8", w: "#5d7fb8", m: "#6c6380", n: "#5fc0b0", G: "#6ab85c", k: "#2b1c33", f: "#f0b48a", h: "#8f6044", W: "#ffffff", p: "#ff9db4", i: "#aab4c8", I: "#77819c",
   // Darker sides, brighter ones, and what's only on somebody's clothes.
-  e: "#cf8d6c", v: "#3f5a8a", N: "#2f8086", M: "#4c4560", u: "#d3c8dc", R: "#ff8a70" };
+  e: "#cf8d6c", v: "#3f5a8a", N: "#2f8086", M: "#4c4560", u: "#d3c8dc", R: "#ff8a70", L: "#b4d090", l: "#7fa868", D: "#4c7048" };
 const svg = (rows) => `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" aria-hidden="true">${rows.flatMap((row, y) => [...row].map((k, x) => (INK[k] ? `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${INK[k]}"/>` : ""))).join("")}</svg>`;
 const drawn = (rows, round) => sprite(rows, INK, 0, round), flat = (color) => color;
 
@@ -42,7 +42,7 @@ export const cat = [drawn(["o...o......", "ooooo......", "okoko...oo.", "oopooho
 /** The people who live here (people.js), from head to foot. The first rows are their face. */
 const FOLK = {
   cook: ["...WWWWu..", "..WWWWWWu.", "..WuWuWWu.", "...uuuuu..", "...fkfke..", "...pfffe..", "...hhhhh..", "..RrWWWrd.", ".RrWoWWWrd", ".RrWoWWurd", ".ffWWWWuff", "...WWWWu..", "...mM.mM..", "...mM.mM..", "...kk.kk.."],
-  carpenter: ["..Rrrrd...", ".Rrrrrrd..", ".hhhhhhhr.", ".hhfkfke.r", ".hhpfffe..", ".hh.fff...", "..cwccwc..", ".ccgwwgcc.", ".ffwwwvff.", "...bobb...", "...wwwv...", "...wv.wv..", "...wv.wv..", "...bb.bb.."],
+  carpenter: ["..LLlll...", ".Lllllll..", ".LlllDDDD.", "ghhfkfke..", ".ghpfffe..", ".hh.fff...", "..cwccwc..", ".ccgwwgcc.", ".ffwwwvff.", "...bobb...", "...wwwv...", "...wv.wv..", "...wv.wv..", "...bb.bb.."],
   pirate: ["...ddddd..", "..dWddWdd.", ".ddddddddd", "d..fkfkkk.", "...pfffkk.", "...eeeee..", "...WWWWu..", "..rrrrrrd.", ".fWWWWWWuf", ".frrrrrrdf", "...kkgkk..", "...mM.mM..", "...mM.mM..", "..kkk.kkk."],
   balloonist: ["...hhhhh..", "..hhhhhhh.", "..hsWhsWh.", "..hhfffhh.", "...fkfke..", "...pfffe..", "..Rrrrrrd.", "..ooorRooo", ".ooooRooo.", ".ffoocooff", "..obbbbbo.", "...bb.bb..", "...bb.bb..", "...kk.kk.."],
   singer: ["...kkkkk..", "..kkkkkpp.", ".kkkkkkgp.", ".kkfkfkkk.", ".kkpfffpk.", ".kk.frf.k.", "...ngggnk.", "..nnnnnnN.", ".f.nnnnN.f", "...ccccc..", "...nnNnN..", "..nnNnnNN.", "..nnNnnNN.", ".nNnnNnnNN"],

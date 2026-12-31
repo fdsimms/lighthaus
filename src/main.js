@@ -18,6 +18,7 @@ import { isBroken } from "./ruin.js";
 import { canPick, isWarning, LENSES } from "./lens.js";
 import { HITS, hurry, isComing, isFighting } from "./kaiju.js";
 import { makeMeets } from "./meet.js";
+import { makeNameTag } from "./nametag.js";
 import { EXPLAINED } from "./meetwords.js";
 import { KAIJU_NIGHT, kaijuTell, SCENES } from "./kaijuwords.js";
 import { showLenses } from "./lenspage.js";
@@ -51,7 +52,7 @@ const $ = (id) => document.getElementById(id);
 const icy = document.body.dataset.place === "ice";
 /** On test.html any night can be set up (trying.js), and nothing is kept from it. */
 const testing = document.body.dataset.place === "test";
-const sea = $("sea"), main = sea.parentElement, view = makeView(sea, icy), feel = makeFeel(sea, main), menu = makeMenu(main), sheets = makeSheets(main), closeUp = makeCloseUp(sea, main, () => paused);
+const sea = $("sea"), main = sea.parentElement, view = makeView(sea, icy), feel = makeFeel(sea, main), menu = makeMenu(main), sheets = makeSheets(main), nameTag = makeNameTag(main), closeUp = makeCloseUp(sea, main, () => paused, nameTag);
 const here = () => placeFor(innerWidth, innerHeight, devicePixelRatio || 1);
 const many = (n, what) => `${n} ${what}${n === 1 ? "" : "s"}`;
 
@@ -480,10 +481,10 @@ const tell = {
 };
 if (icy) Object.assign(tell, iceTell({ game, say, sounds, view, feel, keep, finish }));
 // Only on the test page so far.
-const meets = testing ? makeMeets(closeUp) : null;
+const meets = testing ? makeMeets(closeUp, nameTag, (one) => view.draw(one, null)) : null;
 if (testing) {
   const first = (id) => !told.includes(id) && told.push(id) > 0;
-  Object.assign(tell, squidTell({ game, say, sounds, view, feel, first }), kaijuTell({ game, say, sounds, view, feel, finish, closeUp, tell: { ...tell }, first }));
+  Object.assign(tell, squidTell({ game, say, sounds, view, feel, first }), kaijuTell({ game, say, sounds, view, feel, finish, closeUp, nameTag, tell: { ...tell }, first }));
 }
 
 // ===== Starting and stopping =====
@@ -774,7 +775,7 @@ sea.addEventListener("pointerdown", (e) => {
   held = true;
   holder = e.pointerId;
   finger = { x: e.clientX, y: e.clientY };
-  if (day.isOpen) day.tap(e);
+  if (day.isOpen) day.press(e);
   else if (canWalk()) walkTo(game, e.clientX / game.place.size, e.clientY / game.place.size);
   else if (game.mode === "play") {
     aimAt(e);
@@ -791,7 +792,7 @@ sea.addEventListener("pointermove", (e) => {
 for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) sea.addEventListener(end, (e) => {
   if (e.pointerId !== holder || !held) return;
   held = false;
-  if (day.isOpen) day.letGo();
+  if (day.isOpen) day.letGo(e.type === "pointerup");
 });
 sea.addEventListener("contextmenu", (e) => e.preventDefault());
 
@@ -883,7 +884,7 @@ function frame(now) {
   // The night waits while they look at each other, but the sea doesn't stand still.
   if (closeUp.isOpen) {
     if (paused) return;
-    if (closeUp.looks !== null) view.move(game, dt), view.draw({ ...game, clock: game.clock + closeUp.looks }, null);
+    if (closeUp.looks !== null) view.move(closeUp.game, dt), view.draw({ ...closeUp.game, clock: closeUp.game.clock + closeUp.looks }, null);
     return closeUp.move(dt);
   }
   if (day.isOpen) {
@@ -891,7 +892,7 @@ function frame(now) {
     return day.move(goes, way());
   }
   if (!paused) {
-    walk(game, goes, canWalk() ? way() : 0);
+    walk(game, goes, canWalk() ? way() : 0, held && canWalk());
     if (going && Math.abs(game.keeper.to - game.keeper.far) < 0.5) goDark(DUSK);
     if (game.mode === "play") for (const key of keys) {
       game.aim.x += MOVES[key][0] * 95 * dt;
@@ -904,6 +905,7 @@ function frame(now) {
     view.move(game, dt);
     for (const one of happened) happen(one);
     meets?.look(game);
+    nameTag.move(game, dt);
     for (const boat of game.boats) if (boat.seen && !met.has(boat)) {
       met.add(boat);
       if (boat.docked || game.mode !== "play") continue;
@@ -931,7 +933,7 @@ function start(was) {
       setUp(game, choice);
       fitView();
       game.day ? openDay() : goDark(0);
-    }, meets.show);
+    }, (who) => meets.show(who, game.place));
     setup.show();
     showTop();
     meets.prepare();
