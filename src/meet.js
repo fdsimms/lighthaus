@@ -2,7 +2,7 @@
 // challenger appeared!' sort of vibe"). First the little thing in the game, with a ! over it. Then a close-up that takes it far too seriously. Then a card that says what it does. Then the
 // little one again, with its name over it, which stays there for a moment in the night (nametag.js).
 // They were all built as models, like the battleship, and there's a picture of each in meet/. In the game each comes up once, ever, and it's kept with the log (log.js).
-import { along, bobs, bubbles, clamp, float, fly, glow, layers, shine, sings, spray, steam } from "./meetart.js";
+import { along, bobs, breath, bubbles, clamp, float, fly, glow, layers, shine, sings, spray, steam } from "./meetart.js";
 import { CRAFTS } from "./meetboats.js";
 import { PEOPLES } from "./meetpeople.js";
 import { meetSounds as sounds } from "./meetsounds.js";
@@ -23,6 +23,11 @@ const sail = (at) => `body${at ? sailOf(at) : 1}`;
 const SINGS = { x: 159, y: 114, wide: 208, tall: 226 };
 /** The same on her card, where she sings too (the owner's point, 31 December 2026: the notes came out of a closed mouth). First the one for when she takes a breath, then the one for the loud notes. */
 const MOUTHS = { x: 229, y: 122, wide: 48, tall: 55 };
+
+/** What moves on the whale's face: the squid's arm that hangs out of her mouth, on its way in, and her eye, when she looks at it and when she blinks. Then her eyelids from close up. */
+const ARM = { name: "meet/whale-arm", x: 232, y: 203, wide: 78, tall: 130 }, LOOKS = { name: "meet/whale-looks", x: 53, y: 180, wide: 56, tall: 56 }, LIDS = { name: "meet/whale-lids", x: 108, y: 110, wide: 184, tall: 189 };
+/** One picture of a strip like that, where it belongs. */
+const nth = ({ name, x, y, wide, tall }, i) => ({ name, x, y, part: [i * wide, 0, wide, tall] });
 
 /** How each is shown: how much of the game around it, how tall it is there (`speck` far out), then the cuts and how long each is, and what the card has behind it. Each `y` and `x` is what's in the middle. */
 const ACTS = {
@@ -84,6 +89,28 @@ const ACTS = {
       twinkle(stage, at, [360, 262, 110, 66], 30);
     },
     hear: { lurks: sounds.lurks, flashes: sounds.flashes, closer: sounds.closer, card: sounds.squid },
+  },
+  // An enormous face with a tiny eye in it, and she was having her dinner. She looks at us, then at what's hanging out of her mouth, and then it goes in like spaghetti.
+  whale: {
+    look: { across: 66, low: -4, tall: 9, speck: 6 }, names: () => ["meet/whale-shut", "meet/whale-lids", "meet/whale-face", "meet/whale-arm", "meet/whale-looks", ...layers("whale")],
+    cuts: [["sleeps", 1.1], ["wakes", 0.8], ["hangs", 1.15], ["slurps", 1.4]],
+    eye: (stage, lids) => stage.put({ x: 212, y: 178, tall: 236, across: 226 }, ["meet/whale-shut", ...(lids === null ? [] : [nth(LIDS, lids)])], stage.jolt(stage.since, 2)),
+    /** `arm` is which of the pictures of it, or null for all of it hanging still, and `looks` the same for her eye. Both are in it on a phone that's upright, too. */
+    face: (stage, arm, looks, jolt) => stage.put({ x: stage.wide ? 250 : 181, y: 214, tall: 236, across: 228 }, ["meet/whale-face", ...(arm === null ? [] : [nth(ARM, arm)]), ...(looks === null ? [] : [nth(LOOKS, looks)])], jolt),
+    sleeps(stage) { this.eye(stage, null); },
+    wakes(stage) { this.eye(stage, stage.since < 0.12 || (stage.since > 0.5 && stage.since < 0.6) ? 0 : 1); },
+    hangs(stage) { this.face(stage, !calm.matches && Math.floor(stage.since / 0.3) % 2 ? 0 : null, stage.since > 0.7 ? 0 : null, stage.jolt(stage.since, 3)); },
+    slurps(stage) {
+      const { since } = stage, goes = since - 0.12, arm = goes < 0 ? null : Math.min(4, 1 + Math.floor(goes / 0.09));
+      // She has swallowed it: she looks at us again, as if nothing had happened, and blinks.
+      this.face(stage, arm, since < 0.75 ? 0 : since > 1 && since < 1.12 ? 1 : null, stage.jolt(goes - 0.3, 3));
+    },
+    card(stage) {
+      const y = bobs(stage.since), at = float(stage, { x: along(stage, 170, 345, 345), y: 170, tall: 262, across: 232 }, "whale", { y });
+      breath(stage, at, 415, 144 + y, calm.matches ? 0.7 : (stage.since + 2.4) % 3.4);
+      twinkle(stage, at, [60, 276, 120, 52], 30);
+    },
+    hear: { sleeps: sounds.snores, wakes: sounds.wakes, hangs: sounds.hangs, slurps: sounds.slurps, card: sounds.whale },
   },
   pirates: {
     look: { across: 62, low: -6, tall: 18 }, names: () => ["meet/captain-grin", "meet/captain", ...layers("pirates")],

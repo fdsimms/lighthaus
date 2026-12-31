@@ -27,6 +27,7 @@ import { isBroken, UNLOADS } from "./ruin.js";
 import { calm } from "./settings.js";
 import { cloudsOf, coastOf, drawClouds, drawSun, glow as shine, milkyWay, MOON, moonAt, sunsetAt } from "./sky.js";
 import { drawGrip, drawPacks } from "./squidart.js";
+import { drawCachalot } from "./cachalotart.js";
 import { traces } from "./traces.js";
 import { has } from "./upgrades.js";
 import { drawPath, drawSurf, drawWaves, mirror, seaLook, wavesOn } from "./water.js";
@@ -155,7 +156,9 @@ export function makeView(canvas, icy = false) {
   // ===== What's on the water =====
   /** The kaiju, and its tail in front of what it hits (kaiju.js). */
   const kaijuOf = ({ kaiju: k }) => (k ? [k, ...(k.blow ? [k.blow] : [])] : []);
-  function things(p, game, isLit, list = [...game.rocks, ...game.boats, ...game.specials, ...game.pirates, ...game.monsters, ...game.adrift, ...game.drift, ...game.under, ...game.boarding, ...game.whales, ...kaijuOf(game)]) {
+  /** The whale that eats squid, on the test page (cachalot.js). */
+  const cachalotOf = ({ cachalot }) => (cachalot ? [cachalot] : []);
+  function things(p, game, isLit, list = [...game.rocks, ...game.boats, ...game.specials, ...game.pirates, ...game.monsters, ...game.adrift, ...game.drift, ...game.under, ...game.boarding, ...game.whales, ...cachalotOf(game), ...kaijuOf(game)]) {
     const deep = (o) => (o.grabbed ? o.grabbed.y + 1 : o.boat ? o.boat.y + 0.5 : o.y);
     for (const thing of list.sort((a, b) => deep(a) - deep(b))) {
       if (thing.kaiju) drawKaiju(p, game, isLit);
@@ -163,6 +166,7 @@ export function makeView(canvas, icy = false) {
       else if (thing.rise) drawMonster(p, game, thing, isLit);
       else if (thing.r) drawRock(p, game, thing, isLit);
       else if (thing.boat) drawBoarding(p, game, thing, isLit);
+      else if (thing.cachalot) drawCachalot(p, game, isLit);
       else if (thing.whale) drawWhale(p, game, thing, isLit);
       else if (thing.to) drawDrifter(p, game, thing, isLit);
       else if (thing.drowning) drawDrowning(p, game, thing, isLit);
@@ -884,7 +888,7 @@ export function makeView(canvas, icy = false) {
     const near = ({ x, y }) => [[0, 0], [0, -10], [-9, 0], [9, 0]].some(([dx, dy]) => inFog(game, x + dx, y + dy, 1.14));
     drawPacks(p, game, isLit, ({ x, y }) => inFog(game, x, y, 1.14));
     for (const rock of game.rocks) if (near(rock)) drawOnRock(p, game, rock, isLit);
-    things(p, game, isLit || dawn > 0.5, [...game.boats, ...game.specials, ...game.pirates, ...game.monsters, ...game.adrift, ...game.drift, ...game.under, ...game.boarding, ...kaijuOf(game)].filter((o) => near(o.boat ?? o.grabbed ?? o)));
+    things(p, game, isLit || dawn > 0.5, [...game.boats, ...game.specials, ...game.pirates, ...game.monsters, ...game.adrift, ...game.drift, ...game.under, ...game.boarding, ...cachalotOf(game), ...kaijuOf(game)].filter((o) => near(o.boat ?? o.grabbed ?? o)));
   }
 
   function railing(p, tower, lamp, isDay) {

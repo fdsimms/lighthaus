@@ -34,6 +34,7 @@ function met(choice, nights = 6) {
       for (const { load } of g.boats) if (load) all.add(load === "food" ? "food" : "load");
       if (g.kaiju) all.add("kaiju");
       if (g.packs.length) all.add("squid");
+      if (g.cachalot) all.add("whale");
     }
     // Somebody who takes no notice of the kaiju loses the fight (kaiju.test.js is about the ones who do).
     assert.equal(g.mode, g.kaiju ? "over" : "ashore");
@@ -44,9 +45,10 @@ function met(choice, nights = 6) {
 test("a danger that's picked comes on any night, and one that isn't never does", () => {
   for (const id of Object.keys(none)) for (const night of [1, 9]) {
     // Food only comes when supplies are oil (dinners.js).
-    const came = met({ night, dangers: { ...none, [id]: 2 }, ends: id === "food" ? "oil" : "never" });
-    assert.deepEqual([...came].filter((other) => other !== id), [], `${id}, night ${night}`);
-    if (night === 9 || ["fish", "wind", "fog", "veils", "ship", "load", "food", "kaiju", "squid"].includes(id)) assert.ok(came.has(id), `${id}, night ${night}`);
+    // And the whale when there are squid (cachalot.js).
+    const came = met({ night, dangers: { ...none, [id]: 2, ...(id === "whale" ? { squid: 1 } : {}) }, ends: id === "food" ? "oil" : "never" });
+    assert.deepEqual([...came].filter((other) => other !== id && !(id === "whale" && other === "squid")), [], `${id}, night ${night}`);
+    if (night === 9 || ["fish", "wind", "fog", "veils", "ship", "load", "food", "kaiju", "squid", "whale"].includes(id)) assert.ok(came.has(id), `${id}, night ${night}`);
   }
 });
 

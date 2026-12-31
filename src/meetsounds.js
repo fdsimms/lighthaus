@@ -82,6 +82,33 @@ export const meetSounds = {
     for (const late of [1.05, 1.3, 1.42]) squelch(late);
     chime(1174.66, 0.8, 0.045, 1.8, 0.8);
   },
+  /** Somebody enormous is asleep. */
+  snores(long) {
+    for (let i = 0; i < 9; i++) tone(55 + i * 1.5, 0.09, "sawtooth", 0.06 + i * 0.012, 0, { late: 0.05 + i * 0.06, under: 420, attack: 0.02 });
+    hiss(0.45, 500, 1100, 0.09, { late: 0.1, attack: 0.2 }), tone(587.33, long - 0.62, "sine", 0.045, -290, { late: 0.62, attack: 0.05, far: 0.4 });
+  },
+  /** One eye opens, and it blinks. */
+  wakes() {
+    tone(146.83, 0.22, "triangle", 0.13, 150, { attack: 0.01 }), thud(73, 0.6, 0.3);
+    for (const late of [0.5, 0.6]) tone(880, 0.04, "sine", 0.05, 120, { late, attack: 0.002 });
+  },
+  /** Nobody says anything. It drips. */
+  hangs() {
+    thud(62, 0.8, 0.5);
+    drip(0.35), drip(0.8, 880);
+  },
+  /** In it goes, and down. */
+  slurps() {
+    hiss(0.42, 500, 3600, 0.34, { late: 0.1, sharp: 4, attack: 0.05 }), tone(196, 0.4, "sawtooth", 0.07, 640, { late: 0.1, attack: 0.04, under: 2400 });
+    hiss(0.05, 1800, 900, 0.4, { late: 0.5, sharp: 2, attack: 0.001 }), tone(440, 0.06, "sine", 0.2, 380, { late: 0.5, attack: 0.002 });
+    for (const [late, pitch] of [[0.68, 110], [0.8, 82.41]]) tone(pitch, 0.13, "sine", 0.3, pitch * 0.5, { late, attack: 0.02 });
+  },
+  /** She lets out her breath, and sings a bit. */
+  whale() {
+    fanfare();
+    hiss(1.2, 1700, 420, 0.26, { late: 1, attack: 0.05, sharp: 0.8, far: 0.5 });
+    for (const [late, pitch, to, long] of [[2, 146.83, 147, 0.7], [2.75, 293.66, -73, 0.9]]) for (const [up, loud] of [[1, 0.11], [2, 0.04]]) tone(pitch * up, long, "sine", loud, to * up, { late, attack: 0.15, hold: long * 0.4, far: 0.9 });
+  },
   /** An accordion that takes a deep breath, and a tooth. `when` is when it shines. */
   grin(long, when) {
     thud(62, 0.7, 0.5);

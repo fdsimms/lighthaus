@@ -91,7 +91,7 @@ test("they follow the light from where no boat does, and once they're far from e
   assert.ok(g.packs[0].x < boat.x - AWAY * 0.8);
   // They come up again later.
   assert.equal(g.duePacks.length, 1);
-  assert.ok(g.duePacks[0] > g.clock + 8);
+  assert.ok(g.duePacks[0].at > g.clock + 8);
 });
 
 test("they keep up with a light that's dragged away from a boat, and stay with it until it goes", () => {

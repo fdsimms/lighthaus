@@ -49,8 +49,8 @@ const SHAPES = Object.fromEntries(["near", "far"].map((size) => {
   return [size, [right, corner, down, mirrored(corner), mirrored(right), flip(mirrored(corner)), flip(down), flip(corner)]];
 }));
 
-/** With a dark edge all around it, or it can't be told from the water. */
-function drawn(colors, rows) {
+/** With a dark edge all around it, or it can't be told from the water. The whale is drawn like that too (cachalotart.js). */
+export function edged(colors, rows) {
   const g = paper(rows[0].length + 2, rows.length + 2);
   for (const [color, list] of [["#150c2b", [[-1, 0], [1, 0], [0, -1], [0, 1]]], [null, [[0, 0]]]]) rows.forEach((row, y) => [...row].forEach((one, x) => {
     if (one === ".") return;
@@ -60,9 +60,9 @@ function drawn(colors, rows) {
   return g.canvas;
 }
 const kept = new Map();
-function pictureOf(look, a, size) {
+export function squidPicture(look, a, size) {
   const way = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8, key = `${look}${way}${size}`;
-  if (!kept.has(key)) kept.set(key, drawn(LOOKS[look], SHAPES[size][way]));
+  if (!kept.has(key)) kept.set(key, edged(LOOKS[look], SHAPES[size][way]));
   return kept.get(key);
 }
 
@@ -86,7 +86,7 @@ export function drawPacks(p, game, isLit, some = () => true) {
       const flash = flashOf(game, pack, i), x = fine(one.x), y = fine(one.y), size = deep || sizeOf(game.place, one.y) !== "near" ? "far" : "near", back = size === "far" ? 5 : 7;
       if (!isLit && flash > 0.25) glow(p, x, y, size === "far" ? 5 : 7, "#ff3f4e", 0.26 * flash * seen);
       p.globalAlpha = seen;
-      const picture = pictureOf(lookOf(flash, isLit), one.a, size);
+      const picture = squidPicture(lookOf(flash, isLit), one.a, size);
       p.drawImage(picture, x - (picture.width >> 1), y - (picture.height >> 1));
       if (pack.drawn && !deep && !calm.matches) {
         // The water that it pushes behind it.
@@ -106,7 +106,7 @@ export function drawGrip(p, game, boat, isLit, { left, top, wide, water }) {
     if (!behind) {
       if (!isLit) glow(p, x, water + 4, small ? 5 : 8, "#ff3f4e", 0.12 + 0.22 * flash);
       // Without the arms it swims with.
-      const picture = pictureOf(look, Math.PI / 2, small ? "far" : "near"), from = small ? 2 : 3;
+      const picture = squidPicture(look, Math.PI / 2, small ? "far" : "near"), from = small ? 2 : 3;
       p.drawImage(picture, 0, from, picture.width, picture.height - from, x - (picture.width >> 1), water, picture.width, picture.height - from);
     }
     // Only just over the side, so that the boat can still be seen. They pull, one after the other.

@@ -10,7 +10,7 @@ import { nameOf } from "./peoplewords.js";
 import { DANGER_ICONS, UPGRADE_ICONS } from "./pictures.js";
 import { ruinPicks } from "./ruinpage.js";
 import { cargo, CREW, uses } from "./supplies.js";
-import { cleaned, FIGHT, HOMEWARD, MOST_CLEARED, OIL_RUN, SIGHTS, startsWith, TRY_NIGHTS, usual, WHERE } from "./trying.js";
+import { cleaned, FIGHT, HOMEWARD, MOST_CLEARED, OIL_RUN, SIGHTS, SQUID_NIGHT, startsWith, TRY_NIGHTS, usual, WHALE_NIGHT, WHERE } from "./trying.js";
 import { TRIALS, UPGRADES } from "./upgrades.js";
 
 const OTHERS = Object.keys(UPGRADES).filter((id) => !TRIALS.includes(id));
@@ -19,9 +19,7 @@ const goWith = (what) => TRIALS.filter((id) => UPGRADES[id].with === what), SET 
 const CLEARED = [["None", 0], ["Half", MOST_CLEARED / 2], ["Nearly all", MOST_CLEARED]];
 /** A whole run that starts with the dynamite boat, on the first day when the shed can make what goes with it. */
 const DYNAMITE_RUN = { night: 3, from: "day", ends: "supplies", has: ["dynamite"] };
-
-/** A night with a pack of squid (squid.js), and no pirates or sea monsters that would get in the way of trying it. They're the one danger that isn't in `DANGERS`, because it would be in the forecasts then. */
-const SQUID = "Squid", SQUID_NIGHT = { night: 4, dangers: { ...usual(4), monsters: 0, pirates: 0, squid: 1 } };
+const SQUID = "Squid";
 
 /** The long scenes (opening.js, goodbye.js). */
 const FILMS = { opening: "The opening", goodbye: "Sailing home" };
@@ -45,6 +43,8 @@ ${keepsakePicks()}
 <button class="big" id="tryoil">Start an oil run</button><p class="why">It starts on the day before night 3, and goes on until you run out or sail home.</p>
 <h3>A squid pack</h3><p class="why">Six squid come up, flashing red, and swim to your light. If the light is on a boat, they pull the boat under. Shine the light somewhere else to lead them away, then go back for the boat. No pirates or sea monsters come that night.</p>
 <button class="big" id="trysquid">Start a night with squid</button>
+<h3>A whale</h3><p class="why">Two packs of squid come, and a whale comes up to eat them. She follows your light, and so do the squid, so you can bring them together. When squid get close to her, she goes after them by herself, and the squid that she eats don't come back.</p>
+<button class="big" id="trywhale">Start a night with a whale</button>
 <h3>A kaiju fight</h3><p class="why">A kaiju swims around, closer and closer to the lighthouse. A battleship comes to help. Lead it into the ring around the kaiju with your light, and keep it there until its guns fire. It takes six hits. You also have one bomb pie to throw at it, which counts as a hit.</p>
 <button class="big" id="tryfight">Start the fight</button>
 <h3>Opening and goodbye</h3><p class="why">The opening plays the first time anybody starts the game. The goodbye plays when you've sailed home.</p>
@@ -64,7 +64,7 @@ ${trials(SET)}
 <div class="line" id="trycleared"><span>Rocks blown up before</span><div class="seg" role="group" aria-label="Rocks blown up before">${CLEARED.map(([word, many]) => `<button data-cleared="${many}">${word}</button>`).join("")}</div></div>
 <div class="picks all one"><button class="pick" id="tryrun">Start a dynamite run</button></div><p class="why">It starts on the day before night 3, with only the Dynamite boat. One of the three things in the shed always goes with it.</p>
 <h3>Dangers</h3>${Object.keys(DANGERS).map((id) => danger(id)).join("")}${danger("squid", SQUID)}
-<div class="picks all one">${yesNo("veils", "Fog on the rocks")}</div>
+<div class="picks all one">${yesNo("veils", "Fog on the rocks")}${yesNo("whale", "A whale, when squid come")}</div>
 <h3>Boats</h3><div class="picks">${yesNo("fish", "Fishing boat")}${yesNo("load", "Boat with an upgrade")}${yesNo("food", "Boat with food")}${yesNo("ship", "Your ship home")}</div>
 <h3>People</h3>${Object.keys(PEOPLE).map(person).join("")}
 <h3>Upgrades</h3><div class="picks">${OTHERS.map((id) => `<button class="pick" data-has="${id}" title="${UPGRADES[id].does}">${UPGRADE_ICONS[id]}${UPGRADES[id].name}</button>`).join("")}</div>
@@ -134,6 +134,7 @@ ${trials(SET)}
     const { intros } = choice;
     if (el.id === "tryfight") return begin(withThem(FIGHT));
     if (el.id === "trysquid") return begin(withThem(SQUID_NIGHT));
+    if (el.id === "trywhale") return begin(withThem(WHALE_NIGHT));
     if (el.id === "tryoil") return begin(withThem(OIL_RUN));
     if (el.id === "trysail") return begin(withThem(HOMEWARD));
     if (el.dataset.sight) return begin(withThem(SIGHTS[el.dataset.sight]));

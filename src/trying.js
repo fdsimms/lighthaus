@@ -31,11 +31,15 @@ export const usual = (night) => ({
   food: FOODS.includes(night) ? 1 : 0, // only when supplies are oil
   ship: night >= LAST_NIGHT ? 1 : 0,
   squid: 0,
+  whale: 0, // she only comes when there are squid
   kaiju: 0,
 });
 
 /** The fight with the kaiju (kaiju.js), with nothing else out there but two boats. */
 export const FIGHT = { night: 8, dangers: { ...Object.fromEntries(Object.keys(usual(1)).map((id) => [id, 0])), kaiju: 1 } };
+
+/** A night with a pack of squid (squid.js), and one with two of them and the whale that eats them (cachalot.js), without pirates or sea monsters that would get in the way of trying it. Squid are the one danger that isn't in `DANGERS`, because it would be in the forecasts then. */
+export const SQUID_NIGHT = { night: 4, dangers: { ...usual(4), monsters: 0, pirates: 0, squid: 1 } }, WHALE_NIGHT = { ...SQUID_NIGHT, dangers: { ...SQUID_NIGHT.dangers, squid: 2, whale: 1 } };
 
 /** To see what keepers leave behind (keepsakes.js): the morning when he can sail home and leave something, and the island by day and on a night when nothing happens but two boats, without anybody's intro. */
 export const HOMEWARD = { night: LAST_NIGHT, from: "morning" };

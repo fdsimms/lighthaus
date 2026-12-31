@@ -4,6 +4,7 @@
 // leads them, and once they're far enough away from every boat they lose track when it goes back or somewhere else, and go back down. They come up again later, somewhere else. When they stayed up all night, leading them off took the light for so long that hardly anybody else got in.
 // With a warning lens it's the other way around: they're after the boats in the dark, and flee from a light that's right on them.
 // Like sea.js, which calls this at every step, it never draws or touches the page.
+import { isEaten } from "./cachalot.js";
 import { isWarning } from "./lens.js";
 import { atSea, lights, seenFrom } from "./sea.js";
 
@@ -23,6 +24,8 @@ export const LURED = 1.7;
 const KEEPS = { far: 2.2, glides: 260, within: 0.15, faster: 1.6 };
 /** How fast they swim to the light or away from a warning one, slowly around in the dark, and after a boat when it's a warning lens, in the game's pixels a second. A boat in the light does about 12. */
 const DRAWN = 26, DRIFTS = 4.5, HUNTS = 13;
+/** And away from the whale (cachalot.js), who is a lot faster. */
+const ESCAPES = 8;
 /** How close the light has to be to a boat for them to hold on to it. One that's being led has it a little ahead. */
 export const NEAR = { x: 24, y: 16 };
 /**
@@ -92,13 +95,13 @@ function fleeing(pack, at) {
   return { x: pack.x + ((pack.x - at.x) / long) * 40, y: pack.y + ((pack.y - at.y) / long) * 40 };
 }
 
-/** Somewhere out on the water that's far from every boat. Answers whether there was a place. */
-function sendPack(game) {
+/** Somewhere out on the water that's far from every boat. `many` is how many of them the whale has left. Answers whether there was a place. */
+function sendPack(game, many) {
   const { edge, horizon, low, dock } = game.place, others = [...boatsOf(game).filter(atSea), ...game.packs];
   for (let tries = 0; tries < 40; tries++) {
     const at = { x: between(game, 14, edge - 16), y: between(game, horizon + 16, low - 12) };
     if (apart(at, dock) < SHALLOWS + 24 || others.some((b) => Math.hypot(b.x - at.x, b.y - at.y) < SQUID_ROOM)) continue;
-    const squid = Array.from({ length: PACK }, (_, i) => ({ x: at.x + Math.cos((i / PACK) * TAU) * 11, y: at.y + Math.sin((i / PACK) * TAU) * 7, a: between(game, 0, TAU), beat: between(game, 0, TAU), on: null, slips: 0 }));
+    const squid = Array.from({ length: many }, (_, i) => ({ x: at.x + Math.cos((i / many) * TAU) * 11, y: at.y + Math.sin((i / many) * TAU) * 7, a: between(game, 0, TAU), beat: between(game, 0, TAU), on: null, slips: 0 }));
     // `met` is whether they've been near a boat, `off` how long they've been far from all of them since, `far` whether that's long enough, `last` where the light was that they follow and `went` how far it just moved, and `gone` how long they've been on their way down.
     game.packs.push({ ...at, t: 0, drawn: false, met: false, off: 0, far: false, last: null, went: 0, gone: 0, squid });
     return true;
@@ -110,7 +113,7 @@ function sendPack(game) {
 export function movePacks(game, dt, happened, sink) {
   const { clock } = game;
   // With no place far enough from every boat, they wait for one.
-  game.duePacks = game.duePacks.filter((at) => at > game.clock || !(sendPack(game) && happened.push({ what: "squid" })));
+  game.duePacks = game.duePacks.filter(({ at, many }) => at > game.clock || !(sendPack(game, many) && happened.push({ what: "squid" })));
   for (const pack of game.packs) movePack(game, pack, dt, happened);
   game.packs = game.packs.filter((pack) => pack.gone < DOWN);
   for (const boat of boatsOf(game)) {
@@ -129,7 +132,7 @@ function movePack(game, pack, dt, happened) {
   pack.t += dt;
   if (was < DEEP && pack.t >= DEEP) happened.push({ what: "squidUp", x: pack.x, y: pack.y });
   Object.assign(pack, { x: mean(pack.squid, "x"), y: mean(pack.squid, "y") });
-  const sailing = game.boats.filter((b) => atSea(b) && !b.tied && b.x > 0), near = Math.min(...sailing.map((b) => apart(b, pack))), up = isUpThere(pack), at = up ? lightFor(game, pack, dt) : null;
+  const sailing = game.boats.filter((b) => atSea(b) && !b.tied && b.x > 0), near = Math.min(...sailing.map((b) => apart(b, pack))), up = isUpThere(pack), eaten = up && isEaten(game, pack), at = up && !eaten ? lightFor(game, pack, dt) : null;
   pack.met ||= up && near < MET;
   pack.off = pack.met && near > (pack.far ? BACK : AWAY) ? pack.off + dt : 0;
   // They stay with a light that's leading them, until it's on a boat, goes out or is too far ahead. When it was enough for it to come closer to any boat, they dove as soon as there was another one around. Nobody can tell how far is far enough, so it's said (`squidFar`), and from then on the light can go.
@@ -137,9 +140,9 @@ function movePack(game, pack, dt, happened) {
   if (isLed && !pack.far) happened.push({ what: "squidFar", x: pack.x, y: pack.y });
   pack.far = isFar;
   if (pack.gone) pack.gone += dt;
-  else if (isFar && !isLed) {
+  else if (isFar && !isLed && !eaten) {
     pack.gone = dt;
-    game.duePacks.push(clock + between(game, ...AGAIN));
+    game.duePacks.push({ at: clock + between(game, ...AGAIN), many: pack.squid.length });
     // Whether somebody led them off, or they only have no more boats around after they've pulled one under.
     happened.push({ what: "squidGone", led: near < Infinity && !(clock - pack.fed < 6), x: pack.x, y: pack.y });
   }
@@ -148,7 +151,7 @@ function movePack(game, pack, dt, happened) {
   // Only after a light with no boat in it: when they hurried to the ones with a boat too, more boats were lost than before.
   const hurry = leads ? clamp(Math.hypot(at.x - pack.x, at.y - pack.y) / 30, 1, KEEPS.faster) : 1;
   // Toward the light, or away from one that pushes. In the dark they swim slowly along with the closest boat, and with a warning lens they're after it.
-  const goal = at ? (pushes ? fleeing(pack, at) : at) : boat ?? { x: edge * 0.45, y: (horizon + low) / 2 }, fast = !up ? 0 : at ? DRAWN * hurry : boat && pushes ? HUNTS : DRIFTS;
+  const goal = eaten ? fleeing(pack, game.cachalot) : at ? (pushes ? fleeing(pack, at) : at) : boat ?? { x: edge * 0.45, y: (horizon + low) / 2 }, fast = !up ? 0 : eaten ? ESCAPES : at ? DRAWN * hurry : boat && pushes ? HUNTS : DRIFTS;
   for (const [i, one] of pack.squid.entries()) {
     const a = (i / PACK) * TAU;
     one.beat += dt * (at ? 7 : 3.2);

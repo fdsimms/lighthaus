@@ -20,6 +20,8 @@ export const INKS = {
   "Decoy boat": ["#8a5a1c", "#6a4016", "#553010"],
   Lightship: ["#b63a4a", "#8c2840", "#741c34"],
   Squid: ["#7d2a48", "#5c1c38", "#46142b"],
+  // The color of her eye.
+  Whale: ["#a35f00", "#7e4500", "#653400"],
   Battleship: ["#4a5f86", "#344568", "#263454"],
 };
 const PLAIN = ["#3b3a86", "#292668", "#1e1b50"], inksOf = (name) => INKS[name] ?? PLAIN;

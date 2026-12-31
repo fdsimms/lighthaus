@@ -1,4 +1,5 @@
 // Who gets an intro (meet.js) the first time that they turn up, and what the card at the end of it says. That's where it's explained what they do (the owner's idea, 31 December 2026).
+import { isAwake } from "./cachalot.js";
 import { COOKED } from "./day.js";
 import { isOn, much } from "./forecasts.js";
 import { COOKS_DINNER, inOil } from "./oilwords.js";
@@ -21,6 +22,8 @@ const WHERE = {
   fishing: (game) => !singing(game) && out(game, game.boats.filter((b) => b.fishing)),
   monster: (game) => !game.tamed && game.monsters.find((m) => m.t > 0.6 && m.t < m.rise - 1),
   squid: (game) => game.packs.find((pack) => pack.t > 1 && !pack.gone && isThere(game, pack)),
+  // Once all of her is up.
+  whale: (game) => isAwake(game.cachalot) && isThere(game, game.cachalot) && game.cachalot,
   pirates: (game) => out(game, game.pirates),
   sirens: (game) => singing(game) && game.sirens.rock,
   cook: comes("cook", true), carpenter: comes("carpenter"), pirate: comes("pirate"), balloonist: comes("balloonist"), singer: comes("singer", true),
@@ -43,12 +46,12 @@ export function whoIsNew(game, met) {
   return null;
 }
 /** Whether whoever got an intro is still out there, for the name over them. */
-export const isStillOut = (game, one) => !one.sunk && !one.docked && !one.gone && (game.sirens?.rock === one || [game.boats, game.specials, game.pirates, game.monsters, game.packs, game.drift].some((list) => list.includes(one)));
+export const isStillOut = (game, one) => !one.sunk && !one.docked && !one.gone && (game.sirens?.rock === one || game.cachalot === one || [game.boats, game.specials, game.pirates, game.monsters, game.packs, game.drift].some((list) => list.includes(one)));
 const isDue = (id) => (game) => isOn(game, id) && much(game, id) > 0;
 /** Whether they may turn up on the night that has just started. People aren't here: `dueGuests` has them. */
 const COMES = {
   boat: () => true, fishing: (game) => !!game.fish, monster: (game) => isOn(game, "monsters") && !game.tamed, // One can still come after it was fed.
-  squid: isDue("squid"), pirates: isDue("pirates"), sirens: isDue("sirens"),
+  squid: isDue("squid"), whale: (game) => isDue("squid")(game) && isDue("whale")(game), pirates: isDue("pirates"), sirens: isDue("sirens"),
   load: (game) => !!game.load, ferry: (game) => !!game.shipAt,
   ...Object.fromEntries(["dynamite", "rescue", "decoy", "lightship"].map((kind) => [kind, (game) => has(game, kind)])),
 };
@@ -63,6 +66,7 @@ const CARDS = {
   fishing: (pushes) => ({ name: "Fishing boat", says: [`${pushes ? "Push" : "Lead"} it to the jumping fish first. It stays there until its nets are full.`, `Then ${pushes ? "push" : "lead"} it to the dock. Its fish are worth extra oil.`, "Keep pirates away from it while it fishes."] }),
   monster: (pushes) => ({ name: "Sea monster", says: ["Bubbles mean that it's coming up.", pushes ? "Shine the light on the bubbles to scare it away." : "Steer your boats away from the bubbles.", "It sinks whatever it can reach, and that goes for pirates too."] }),
   squid: (pushes) => ({ name: "Squid", says: pushes ? ["They go after your boats in the dark, and pull them under.", "Shine the light right on the squid to scare them off.", "When they're far from every boat, they lose track and leave."] : ["They come to your light, and see it from farther away than boats do.", "While the light is on a boat, they grab the boat and pull it under.", "Shine the light somewhere else, and lead them far away from your boats."] }),
+  whale: (pushes) => ({ name: "Whale", says: ["She comes up when there are squid, and she eats them.", pushes ? "She flees from your light, and so do the squid, so push them to her." : "She follows your light, and so do the squid, so bring them together.", "When squid are close to her, she goes after them by herself.", "The squid that she eats don't come back."] }),
   pirates: (pushes) => ({ name: "Pirates", says: ["They go after your boats, and sink them.", pushes ? "They flee from your light too, so push them onto a rock." : "They follow your light too, so lead them onto a rock."] }),
   sirens: (pushes, wax) => ({ name: "Sirens", says: wax ? ["They sing, and whoever hears them sails onto the rocks.", "Your boats can't hear them, but pirates can."] : [`While they sing, boats sail to them and don't ${pushes ? "flee from" : "follow"} your light.`, "Shine it on the sirens until they leave."] }),
   cook: () => ({ name: "Cook", says: ["He's looking for a home.", "Bring his houseboat in, and he'll live on your island.", `By day he can make soup, and that's ${COOKED} more supply.`] }),
