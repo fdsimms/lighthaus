@@ -5,6 +5,7 @@ import { daylightFor } from "./daylight.js";
 import { drawCans, drawFeast, drawHucker, drawScraps, drawSteam, drawThrown } from "./dinnerart.js";
 import { BOOM, WINDS_UP } from "./dinners.js";
 import { boarded, CRACK, drips } from "./decay.js";
+import { behindDock, drawComing, hereOf, makeLeaving } from "./comings.js";
 import { LEAVING, shipIsIn } from "./home.js";
 import { copyRow, fine, fineBox, finePaper, readyFor, setSteps } from "./fine.js";
 import { inFog } from "./fog.js";
@@ -69,6 +70,9 @@ const GO_UNDER = 1.8;
 export function makeView(canvas, icy = false) {
   const g = canvas.getContext("2d");
   let scenery, painted, daylight = null, lit, frost = null, rocksUp = 1, hadDawn = false, wasInside = 0, stepsOut = 0, waves, clouds, coasts, milky, blades = [], stars = [], bits = [], glow = 0, wave = 0, size = null, falling = null, flash = null, { drift, time, way } = pace, nextFalling = between(8, 25);
+  /** Sea monsters that the rules are done with, how much of the fish can be seen, where they are, and how much of the lamps on the water. */
+  let fishy = 0, fishAt = null, lamps = 0;
+  const leaving = makeLeaving(SINKING);
 
   /** `paint` is what the lighthouse is painted in (paint.js), `broken` what is (ruin.js), and `pattern` how the paint goes around it (keepsakes.js). */
   function fit(place, paint, broken = [], pattern = "bands") {
@@ -111,8 +115,12 @@ export function makeView(canvas, icy = false) {
     goBy(dt, game.wind, blowing(game));
     ({ drift, time, way } = pace);
     // Nobody needs the rocks in the morning, and by day there aren't any.
-    rocksUp = game.mode === "play" || game.mode === "over" || !game.dawn ? 1 : calm.matches ? 0 : Math.max(0, rocksUp - dt / GO_UNDER);
+    rocksUp = game.mode === "play" || game.mode === "over" || !game.dawn ? 1 : Math.max(0, rocksUp - dt / GO_UNDER);
     hadDawn = !!game.dawn || (hadDawn && game.dusk > 0);
+    leaving.move(game, dt);
+    const spot = fishSpot(game);
+    fishAt = spot ?? fishAt;
+    fishy = clamp(fishy + (spot ? dt : -dt) / 0.6, 0, 1);
     traces.move(game, dt, game.mode === "play" || !!game.dawn);
     moveFalling(game, dt);
     if (flash && (flash.t += dt) > 0.4) flash = null;
@@ -160,20 +168,21 @@ export function makeView(canvas, icy = false) {
   const cachalotOf = ({ cachalot }) => (cachalot ? [cachalot] : []);
   function things(p, game, isLit, list = [...game.rocks, ...game.boats, ...game.specials, ...game.pirates, ...game.monsters, ...game.adrift, ...game.drift, ...game.under, ...game.boarding, ...game.whales, ...cachalotOf(game), ...kaijuOf(game)]) {
     const deep = (o) => (o.grabbed ? o.grabbed.y + 1 : o.boat ? o.boat.y + 0.5 : o.y);
-    for (const thing of list.sort((a, b) => deep(a) - deep(b))) {
-      if (thing.kaiju) drawKaiju(p, game, isLit);
-      else if (thing.tail) drawTail(p, game, isLit);
-      else if (thing.rise) drawMonster(p, game, thing, isLit);
-      else if (thing.r) drawRock(p, game, thing, isLit);
-      else if (thing.boat) drawBoarding(p, game, thing, isLit);
-      else if (thing.cachalot) drawCachalot(p, game, isLit);
-      else if (thing.whale) drawWhale(p, game, thing, isLit);
-      else if (thing.to) drawDrifter(p, game, thing, isLit);
-      else if (thing.drowning) drawDrowning(p, game, thing, isLit);
-      else if (thing.crews) drawSailors(p, game, thing, isLit);
-      else if (thing.grabbed) drawGrabbed(p, game, thing, isLit);
-      else drawBoat(p, game, thing, isLit);
-    }
+    for (const thing of list.sort((a, b) => deep(a) - deep(b))) drawComing(p, thing, isLit, (on) => drawThing(on, game, thing, isLit));
+  }
+  function drawThing(p, game, thing, isLit) {
+    if (thing.kaiju) drawKaiju(p, game, isLit);
+    else if (thing.tail) drawTail(p, game, isLit);
+    else if (thing.rise) drawMonster(p, game, thing, isLit);
+    else if (thing.r) drawRock(p, game, thing, isLit);
+    else if (thing.boat) drawBoarding(p, game, thing, isLit);
+    else if (thing.cachalot) drawCachalot(p, game, isLit);
+    else if (thing.whale) drawWhale(p, game, thing, isLit);
+    else if (thing.to) drawDrifter(p, game, thing, isLit);
+    else if (thing.drowning) drawDrowning(p, game, thing, isLit);
+    else if (thing.crews) drawSailors(p, game, thing, isLit);
+    else if (thing.grabbed) drawGrabbed(p, game, thing, isLit);
+    else drawBoat(p, game, thing, isLit);
   }
 
   /** Rocks and boats in the water under them. All of them are drawn before anything that stands on it, so none covers a boat. There are none on the ice. */
@@ -186,7 +195,7 @@ export function makeView(canvas, icy = false) {
     for (const boat of [...game.boats, ...game.specials, ...game.pirates]) {
       if (boat.sunk) continue;
       const { picture, w, h, x, y, under } = standing(game, boat, isLit);
-      mirror(p, picture, x + w / 2, y + h - under, time, { left: boat.left, strong: (isLit ? 0.45 : 0.6) * leavingAlpha(boat.leaving), tall: h - under });
+      mirror(p, picture, x + w / 2, y + h - under, time, { left: boat.left, strong: (isLit ? 0.45 : 0.6) * leavingAlpha(boat.leaving) * hereOf(boat), tall: h - under });
     }
   }
   /** Less of a rock than of a boat, so it doesn't look any bigger than it is. */
@@ -432,9 +441,11 @@ export function makeView(canvas, icy = false) {
   }
 
   /** Fish jump where the fishing boat wants to go, until its nets are full, and where the whales can be led. */
-  function drawFish({ fish, shoal, boats, whales, dueWhales, clock }) {
-    const spot = fish && boats.some((b) => b.fishing && !b.sunk && !b.docked && b.net < 1) ? fish : whales.length || dueWhales.length ? shoal : null;
-    if (!spot) return;
+  const fishSpot = ({ fish, shoal, boats, whales, dueWhales, dawn, dusk }) => (dawn || dusk ? null : fish && boats.some((b) => b.fishing && !b.sunk && !b.docked && b.net < 1) ? fish : whales.length || dueWhales.length ? shoal : null);
+  function drawFish({ clock }) {
+    const spot = fishAt;
+    if (!spot || !fishy) return;
+    g.globalAlpha = fishy;
     for (let i = 0; i < 3; i++) {
       const at = clock * 0.55 + i / 3, t = (at % 1) * 2.2, turn = Math.floor(at), from = spot.x - 9 + ((turn * 5 + i * 7) % 11), y = Math.round(spot.y + ((turn * 3 + i * 4) % 7) - 3);
       if (t < 1) {
@@ -459,6 +470,7 @@ export function makeView(canvas, icy = false) {
       const a = (i / 16) * Math.PI * 2 + clock * 0.4;
       if (i % 2) g.fillRect(Math.round(spot.x + Math.cos(a) * 13), Math.round(spot.y + 2 + Math.sin(a) * 7), 2, 1);
     }
+    g.globalAlpha = 1;
   }
 
   /** Where its crates stand: how far from its back, and how far down in its picture the deck is. */
@@ -469,7 +481,7 @@ export function makeView(canvas, icy = false) {
     // One that a whale rammed is low in the water, and so is one with full holds. Squid pull one down a bit more all the time.
     const low = boat.docked ? 0 : Math.max(boat.leaks || boat.heavy ? 2 : 0, (boat.pulled ?? 0) * h * 0.5), under = Math.min(h, Math.round(boat.sunk ? low * (boat.pulled ? 1 : 0) + boat.sunk * 9 : low));
     // Everything on it and around it goes by `x` and `y`, or it shakes against the boat.
-    return { picture, lamp: pictures.lamp, w, h, under, x: fine(boat.x - w / 2 + (boat.fired ? kickOf(game, boat) : 0)), y: fine(boat.y - h + 3 + Math.sin(time * 2 + boat.rocking) * 0.9) + under };
+    return { picture, lamp: pictures.lamp, w, h, under, x: fine(boat.x - w / 2 + behindDock(boat) + (boat.fired ? kickOf(game, boat) : 0)), y: fine(boat.y - h + 3 + Math.sin(time * 2 + boat.rocking) * 0.9) + under };
   }
   /** The middle of its deck, where whoever is on it sits. */
   function deckOf(game, boat, isLit) {
@@ -1045,13 +1057,13 @@ export function makeView(canvas, icy = false) {
     if (!has(game, "dock")) return;
     g.fillStyle = "#ffd257";
     for (const [r, much] of [[9, 0.12], [5, 0.25]]) {
-      g.globalAlpha = much + Math.sin(clock * 2.3) * 0.03;
+      g.globalAlpha = (much + Math.sin(clock * 2.3) * 0.03) * lamps;
       for (let j = -r; j <= r; j++) {
         const half = Math.floor(Math.sqrt(r * r - j * j));
         g.fillRect(dock.x + 1 - half, dock.y - 4 + j, half * 2 + 1, 1);
       }
     }
-    drawReach(game.place, dock, DOCK_LAMP);
+    drawReach(game.place, dock, DOCK_LAMP, 0.5 * lamps);
   }
   /** How far the pie reaches that pirates are eating. The dots blink faster and faster, until it goes off. */
   function drawFuses({ place, pirates }) {
@@ -1095,18 +1107,20 @@ export function makeView(canvas, icy = false) {
     g.fillStyle = "#ffe27a";
     const x = fine(ship.x), y = fine(ship.y) - 9;
     for (const [r, much] of [[8, 0.14], [5, 0.25]]) {
-      g.globalAlpha = much + Math.sin(clock * 2.3) * 0.03;
+      g.globalAlpha = (much + Math.sin(clock * 2.3) * 0.03) * lamps;
       for (let j = -r; j <= r; j++) {
         const half = Math.floor(Math.sqrt(r * r - j * j));
         g.fillRect(x - half, y + j, half * 2 + 1, 1);
       }
     }
-    if (hasRoom(game)) drawReach(place, ship, LIGHTSHIP);
+    if (hasRoom(game)) drawReach(place, ship, LIGHTSHIP, 0.5 * lamps);
+    g.globalAlpha = lamps;
     g.fillStyle = "#d2a56b";
     for (const boat of game.boats) if (boat.tied && !boat.sunk) {
       const side = Math.sign(boat.tied), from = fine(ship.x + side * 6), to = fine(boat.x - side * 5);
       if ((to - from) * side > 0) g.fillRect(Math.min(from, to), fine(ship.y) - 1, Math.abs(to - from), 1);
     }
+    g.globalAlpha = 1;
   }
 
   /** An arrow over the lighthouse's door, while the keeper is somewhere else and could start the night there. With a ship in, it's over the dock. */
@@ -1161,7 +1175,12 @@ export function makeView(canvas, icy = false) {
     shine(g, tower, lamp, giant ? 34 : 21, pushes ? "#6fbcff" : giant ? "#ffd98a" : "#ffb84d", 0.75 * glow);
   }
 
-  function draw(game, hint = null) {
+  /** `rules` is the game. What's on its way out of sight is only in what's drawn of it. */
+  function draw(rules, hint = null) {
+    /** How much of what only comes at night is still there in the morning. */
+    const stays = (rules.mode === "ashore" && !rules.dawn) || rules.dusk > 0 ? 1 : ease(rocksUp, 0.45, 1);
+    const goingDown = (m) => (stays === 1 ? m : m.t < m.rise ? { ...m, stays: (m.stays ?? 1) * stays } : { ...m, t: Math.max(m.t, m.rise + m.stay + SINKING * (1 - stays)) });
+    const game = stays < 1 || leaving.all.length ? { ...rules, monsters: [...rules.monsters, ...leaving.all].map(goingDown) } : rules;
     const { place, dawn } = game, start = game.mode === "ashore" && !dawn, evening = start || game.dusk > 0, passed = start ? 0 : 1 - game.dusk / DUSK, clock = game.clock + (evening ? passed * DUSK : 0);
     const now = evening ? passed : 1, look = lookAt(now, dawn), day = dayAt(now, dawn);
     // Only an evening that comes after a day starts with the sun where that left it.
@@ -1178,8 +1197,6 @@ export function makeView(canvas, icy = false) {
     if (evening) drawPath(g, place, look, (pace.sun ?? sunsetAt(place)).x, time, 1 - ease(passed, 0.3, 0.6));
     drawPath(g, place, look, moonAt(place).x, time, ease(now, 0.62, 1) * (1 - ease(dawn, 0, 0.8)), MOON_PATH);
     drawSurf(g, place, look, time);
-    /** How much of what only comes at night is still there in the morning. */
-    const stays = evening ? 1 : ease(rocksUp, 0.45, 1);
     if (evening && daylight) daylight.drawSails(g, 1 - ease(now, 0.1, 0.45));
     frost?.draw(g, false);
     if (evening) {
@@ -1191,10 +1208,8 @@ export function makeView(canvas, icy = false) {
       drawRising(game, rocksUp, clock, true);
       if (game.sirens && !isHidden(game, game.sirens.rock)) drawSirens(g, { ...game, sirens: { ...game.sirens, gone: Math.max(game.sirens.gone, (1 - rocksUp) * GO_UNDER) } }, true);
       mirrors(g, { ...game, rocks: [] }, true);
-      things(g, game, true, [...game.boats, ...game.specials, ...game.pirates, ...game.monsters.map((m) => (m.t < m.rise ? { ...m, stays } : { ...m, t: Math.max(m.t, m.rise + m.stay + SINKING * (1 - stays)) }))]);
-      g.globalAlpha = stays;
-      things(g, game, true, [...game.adrift, ...game.drift, ...game.under, ...game.boarding]);
-      g.globalAlpha = 1;
+      // Whoever is in the water goes in their own time (comings.js).
+      things(g, game, true, [...game.boats, ...game.specials, ...game.pirates, ...game.monsters, ...game.adrift, ...game.drift, ...game.under, ...game.boarding]);
     } else {
       drawPacks(g, game, false);
       mirrors(g, game, dawn > 0.5);
@@ -1203,7 +1218,7 @@ export function makeView(canvas, icy = false) {
     if (dawn < 1 && !evening) drawFog(g, game);
     if (glow > 0.02) drawLight(game);
     for (const m of game.monsters) if (m.eats) drawScraps(g, m, clock);
-    for (const m of game.monsters) drawBubbles(m, game.tamed, stays);
+    for (const m of game.monsters) drawBubbles(m, game.tamed, m.stays);
     if (game.kaiju && !evening) {
       if (game.kaiju.blow) drawBubbles(game.kaiju.blow, false);
       drawWay(g, game);
@@ -1211,16 +1226,15 @@ export function makeView(canvas, icy = false) {
       for (const own of game.specials) if (own.kind === "battleship" && !own.sunk && !own.comes) drawGuns(g, game, own);
       drawShells(g, game);
     }
-    if (!evening && !dawn) {
-      drawFish(game);
-      drawNotes(game);
-    }
+    if (!evening) drawFish(game);
+    if (!evening && !dawn) drawNotes(game);
 
     drawLand(game, day);
     drawLamp(game, day);
-    if (!evening && !dawn) drawDockLamp(game);
+    lamps = (start ? 0 : ease(now, 0.75, 1)) * (1 - ease(dawn, 0, 0.7));
+    if (lamps) drawDockLamp(game);
     if (!evening && !dawn) drawFuses(game);
-    if (!evening && !dawn) drawLightship(game);
+    if (lamps) drawLightship(game);
     if (!evening && !dawn) drawLed(game);
     drawWayIn(game, clock);
     if (day.much < 1) drawKeeper(g, game);

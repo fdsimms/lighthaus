@@ -174,6 +174,7 @@ npm run odds -- ruin       # what each broken thing does in the ruined lighthous
 | `src/breeze.js` | Draws what the wind moves on land: the grass, the flag, the laundry and the smoke |
 | `src/traces.js` | Draws what the run leaves on the island: a crate for every 2 supplies, a chalk mark for every night, and a wreck |
 | `src/brush.js` | Small tools for drawing that all of these use |
+| `src/comings.js` | How whoever is in the water, boats and sea monsters come into sight and go, so nothing on the sea is there or gone all at once |
 | `src/fine.js` | Lets what floats or walks move by less than one of the game's pixels, so it doesn't shake |
 | `src/pictures.js` | The boats, the pirates, the monster, the sirens, the keeper and the buttons, as rows of letters |
 | `src/start.js` | What every page starts with. It asks whether any file has changed before the game starts, so that a browser never mixes new files with old ones it kept |

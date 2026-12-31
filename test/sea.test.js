@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { SURFACES } from "../src/comings.js";
 import { placeFor, shore } from "../src/place.js";
 import { ADRIFT, BOARDING, atSea, BLINDED, DUSK, farOut, FISHING, GUTTERS, isUp, newGame, onRocks, PIRATES_ROOM, pool, reaches, seenFrom, startNight, step, useTool } from "../src/sea.js";
 import { leads, person, playNight, seeded, shareLost, WINDOWS } from "./player.js";
@@ -364,7 +365,8 @@ test("sailors are seen climbing onto the boat that picks them up, unless it sink
     assert.equal(boat.aboard, 1);
     assert.equal(g.boarding.length, 1);
     if (sinks) boat.sunk = 0.01;
-    assert.equal(run(g, BOARDING + 0.1).some((e) => e.what === "boarded"), !sinks);
+    // They have only just gone into the water, so they come up first.
+    assert.equal(run(g, SURFACES + BOARDING + 0.1).some((e) => e.what === "boarded"), !sinks);
     assert.equal(g.boarding.length, 0);
   }
 });
