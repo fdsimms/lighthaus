@@ -1,7 +1,9 @@
 // What a day on the island says: each thing there is to do, what came of it, what's coming tonight, and the letters from the keeper before.
 import { canDo, canMake, grown, TAMED } from "./day.js";
+import { DINNERS } from "./dinners.js";
 import { DANGERS, isOn, much } from "./forecasts.js";
 import { drifts } from "./fog.js";
+import { DINNER_WORDS } from "./oilwords.js";
 import { FOLK } from "./peoplewords.js";
 import { repairedNow } from "./ruinwords.js";
 import { LANTERNS } from "./sea.js";
@@ -67,6 +69,7 @@ export function cameOf(game, did) {
   if (did.what === "repair") return repairedNow(did.repaired, game);
   if (did.what === "dock") return did.tamed ? "It's on your side now. It leaves your boats alone and goes after pirates." : `It ate all three. ${much(game, "monsters") ? "Only small ones come tonight." : "It won't touch a boat tonight."}\nFed ${did.fed} of ${TAMED} days.`;
   if (did.what === "lighthouse") return `You can see your face in it.\n${cleaned(game)}`;
+  if (did.dinner) return DINNER_WORDS[did.dinner].did;
   if (did.what === "camp") return did.who === "sailor" ? "He's helping you today. You have time for one more thing." : FOLK[did.who].did;
   if (did.what === "garden") return `You picked ${did.supplies} sunflowers. That's ${did.supplies} supplies.`;
   if (did.what === "shed") return `${UPGRADES[did.made].name} finished. ${UPGRADES[did.made].does}`;
@@ -80,7 +83,7 @@ const TONIGHT = {
 };
 /** What's coming tonight, one line for each danger. */
 export function boardOf(game) {
-  const rocks = game.eased.rocks ? [{ id: "rocks", sorted: true, words: `${LANTERNS} rocks lit` }] : [];
+  const rocks = game.eased.rocks ? [{ id: "rocks", sorted: true, words: `${LANTERNS} rocks lit` }] : [], dinner = DINNERS.filter((id) => game.eased[id]).map((id) => ({ id, sorted: true, words: DINNER_WORDS[id].name }));
   return Object.keys(DANGERS).filter((id) => isOn(game, id) || (id === "fog" && isFoggy(game))).flatMap((id) => {
     const left = much(game, id), [some, more, none, less] = TONIGHT[id];
     // There's fog on the rocks also when none drifts in.
@@ -88,5 +91,5 @@ export function boardOf(game) {
     if (id === "monsters" && game.tamed) return [{ id, sorted: true, words: "On your side" }];
     if (game.eased[id]) return [{ id, sorted: true, words: left ? less : none }];
     return left ? [{ id, sorted: false, words: left > 1 ? more : some }] : [];
-  }).concat(rocks);
+  }).concat(rocks, dinner);
 }

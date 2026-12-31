@@ -1,12 +1,13 @@
 // A simulated player, for testing how hard a night is. Its aim is perfect, so a person loses more boats than it does.
 import { placeFor } from "../src/place.js";
-import { atSea, blastOf, DOCK_LAMP, isDragged, isHidden, lights, newGame, nextSpecial, onRocks, reachOf, seenFrom, startNight, STAYS, step, useTool } from "../src/sea.js";
+import { atSea, blastOf, DOCK_LAMP, eatersAt, isDragged, isHidden, landing, lights, newGame, nextSpecial, onRocks, reachOf, seenFrom, startNight, STAYS, step, useTool } from "../src/sea.js";
 import { goHome, shipIsIn, stay } from "../src/home.js";
 import { GUNS } from "../src/kaiju.js";
 import { iceAt, THIN } from "../src/ice.js";
 import { inFog } from "../src/fog.js";
 import { hasVeils } from "../src/veil.js";
 import { boatsOn, needs, perBoat } from "../src/supplies.js";
+import { BOOM, canCook, serve } from "../src/dinners.js";
 import { askFor, canDo, canHelp, canMake, comb, doJob, make, parts, repair } from "../src/day.js";
 import { much, pickForecast } from "../src/forecasts.js";
 import { takePrize } from "../src/prizes.js";
@@ -89,6 +90,8 @@ function eitherLight(game) {
 }
 function decide(game, { dodges = true, fights = true, chases = true, rescues = true, fishes = true, meets = true, gathers = false, spreads = !gathers, tools = false, feeds = true, looks = true, minds = true, loads = "alike", lures = true } = {}) {
   if (tools) useTools(game);
+  if (tools && game.tools.stew) throwStew(game);
+  if (tools && game.tools.pie) throwPie(game);
   if (chases && game.sirens && !game.sirens.gone && !has(game, "wax")) {
     Object.assign(game.aim, { x: game.sirens.rock.x, y: game.sirens.rock.y });
     return void (game.shining = true);
@@ -151,6 +154,7 @@ function wayTo(game, boat, to, { dodges = true, spreads = true, looks = true } =
       if (spreads) for (const b of sailing) if (b !== boat && (d + 4 < 20 || !b.down) && ((x - b.x) / 15) ** 2 + ((y - b.y) / 9) ** 2 < 1) cost += 160;
       // Dynamite that's floating about.
       for (const s of game.specials) if (s.kind === "dynamite" && isDragged(game, s) && s !== boat && ((x - s.x) / 17) ** 2 + ((y - s.y) / 10) ** 2 < 1) cost += 200;
+      if (dodges) for (const ship of game.pirates) if (ship.pie && Math.hypot(x - ship.x, (y - ship.y) * 1.3) < BOOM + 4) cost += 60 + d * 4;
       if (dodges) for (const m of game.monsters) if (m.t < m.rise + m.stay && ((x - m.x) / (reachOf(m).x + 4)) ** 2 + ((y - m.y) / (reachOf(m).y + 4)) ** 2 < 1) cost += 60 + d * 4;
     }
     if (cost < least) [least, best] = [cost, a];
@@ -219,6 +223,22 @@ function useTools(game) {
   if (game.oil < 45) useTool(game, "oil");
   // One dynamite boat at a time, or they set each other off.
   if (!inTrouble.length && game.clock > 1 && !(nextSpecial(game) === "dynamite" && game.specials.some((s) => s.kind === "dynamite"))) useTool(game, "boat");
+}
+
+/** The cook's leftovers (dinners.js) are thrown away from every boat: right by pirates who are after one, or as far away as possible when a sea monster is coming up under one. */
+function throwStew(game) {
+  const { place } = game, sailing = game.boats.filter((b) => atSea(b) && !b.towed && b.x > 0), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), room = (at) => Math.min(99, ...sailing.map((b) => far(b, at)));
+  if (!sailing.length || sailing.some((b) => b.warn) || game.thrown.length || game.monsters.some((m) => m.eats)) return;
+  const spots = Array.from({ length: 40 }, (_, i) => ({ x: 20 + (i % 8) * ((place.edge - 60) / 8), y: place.horizon + 16 + Math.floor(i / 8) * ((place.low - place.horizon - 20) / 5) })).filter((at) => room(at) > 34 && landing(game, at)), best = (list) => list.sort((a, b) => room(b) - room(a))[0];
+  const spot = best(spots.filter((at) => game.pirates.some((ship) => !ship.sunk && !ship.loaded && far(ship, at) < 26))) ?? (!game.tamed && game.monsters.some((m) => m.t < m.rise - 1.5 && room(m) < 34) && best(spots));
+  if (spot) useTool(game, "stew", spot);
+}
+
+/** A pie for the pirates who are closest to catching a boat, while there's still room for that one to get away. */
+function throwPie(game) {
+  const sailing = game.boats.filter((b) => atSea(b) && !b.towed && b.x > 0), far = (ship) => Math.min(...sailing.map((b) => Math.hypot(b.x - ship.x, (b.y - ship.y) * 1.3)));
+  const [ship] = game.pirates.filter((one) => !one.sunk && !one.loaded && one.x > 2 && game.clock - one.seen > 1 && far(one) > 24 && far(one) < 90).sort((a, b) => far(a) - far(b));
+  if (ship && eatersAt(game, ship)) useTool(game, "pie", ship);
 }
 
 /** The light has to come on right at it, and then it can go straight to where it should be. */
@@ -352,7 +372,7 @@ function wreckPirates(game) {
   const sailing = game.boats.filter((b) => atSea(b) && !b.towed && b.x > 0), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   // With hardly any rocks left it goes after them with dynamite as soon as they're there, because they have to be far from the boats for it.
   const early = has(game, "blast") && game.rocks.length < 5;
-  const [close] = game.pirates.filter((ship) => !ship.sunk && !ship.loaded && ship.x > 4 && sailing.some((b) => far(b, ship) < (early ? 160 : 70))).sort((a, b) => Math.min(...sailing.map((s) => far(a, s))) - Math.min(...sailing.map((s) => far(b, s))));
+  const [close] = game.pirates.filter((ship) => !ship.sunk && !ship.loaded && !ship.pie && !game.thrown.some((one) => one.to === ship) && ship.x > 4 && sailing.some((b) => far(b, ship) < (early ? 160 : 70))).sort((a, b) => Math.min(...sailing.map((s) => far(a, s))) - Math.min(...sailing.map((s) => far(b, s))));
   // A boat about to hit a rock comes first.
   const soon = (b) => !b.down && [1, 2, 3].some((t) => onRocks(game, b.x + (Math.cos(b.a) * b.speed + game.wind) * t, b.y + Math.sin(b.a) * b.speed * 0.78 * t, 4));
   if (!close || sailing.some(soon)) return false;
@@ -366,10 +386,11 @@ function wreckPirates(game) {
 }
 
 /** Plays one night to its end. `play` is called before every step, and `watch` with what happened in it. */
-export function playNight({ night, size, seed, has: held = {}, broken = [], lens = "clear", veiled = true, tonight = null, play = () => {}, watch = () => {} }) {
-  const game = newGame(placeFor(...size), seeded(seed), { broken, lens, veiled });
+export function playNight({ night, size, seed, has: held = {}, broken = [], lens = "clear", veiled = true, tonight = null, dinner = null, play = () => {}, watch = () => {} }) {
+  const game = newGame(placeFor(...size), seeded(seed), { broken, lens, veiled, oily: !!dinner });
   // So that every night is played to its end.
   Object.assign(game, { night, endless: true, has: { ...held }, tonight });
+  if (dinner && dinner !== "nothing") serve(game, dinner);
   // These have been out since an earlier night, like they are in most of a run.
   for (const kind of ["decoy", "lightship"]) if (held[kind]) game.specials.push({ ...lightshipAt(game), kind, a: Math.PI, left: true, speed: 12, age: 0, sunk: 0, rocking: 0 });
   startNight(game);
@@ -391,8 +412,17 @@ export function shareLost(options, nights = 40) {
   return lost / all;
 }
 
+/** What the cook should make (dinners.js): the first of these that he can, for what there's most of tonight. */
+export const COOKS = {
+  coffee: () => ["coffee"], pie: () => ["pie"], stew: () => ["stew"], nothing: () => [],
+  best: (game) => ["pirates", "monsters"].sort((a, b) => much(game, b) - much(game, a)).map((id) => ({ pirates: "pie", monsters: "stew" }[id])).concat("coffee"),
+};
 /** Who it asks at the camp: the one who does the most for what's coming. */
-function asks(game) {
+function asks(game, cooks) {
+  if (game.oily) {
+    const dinner = COOKS[cooks](game).find((id) => canCook(game, id));
+    return askFor(game, dinner && !game.day.guest ? "cook" : game.day.guest ? "sailor" : game.people.find((who) => who !== "cook" && canHelp(game, who)), dinner);
+  }
   const missing = (id) => parts(game, id).filter((there) => !there).length, low = game.supplies < needs(game) + 2;
   const best = [low && "cook", game.offer.length && !game.offer.some((id) => !missing(id)) && game.offer.some((id) => missing(id) === 1) && "carpenter", "sailor", "balloonist", "cook", "pirate", "singer", "carpenter"];
   return askFor(game, best.find((who) => who && canHelp(game, who) && (who === "sailor" ? game.day.guest : game.people.includes(who))));
@@ -409,9 +439,9 @@ function repairs(game, left) {
  * "make" for the shed or else the beach for what's missing, "need" for the garden when there's too little for tonight without two boats,
  * and "ripe" for the garden once it has grown as far as it does.
  */
-export function spendDay(game, first = ["camp", "make", "need", "dock", "lighthouse", "garden"]) {
+export function spendDay(game, first = ["camp", "make", "need", "dock", "lighthouse", "garden"], cooks = "best") {
   const things = {
-    camp: () => asks(game),
+    camp: () => asks(game, cooks),
     make: () => {
       const id = game.offer.find((one) => canMake(game, one));
       if (id) return make(game, id);
@@ -446,8 +476,8 @@ export const PICKS = {
 };
 
 /** Plays a whole run, spending its days as `day` says, and answers which night it ended on. `found` are the upgrades earlier runs added, and `people` who moved in during them. */
-export function playRun({ size, seed, found = [], day = undefined, forecast = PICKS.needed, people = [], has: held = {}, broken = [], lens = "clear", veiled = true, hauls = true, prizes = true, play = person(), longest = 30, sails = false, watch = () => {} }) {
-  const game = newGame(placeFor(...size), seeded(seed), { found, people, broken, lens, veiled, hauls, prizes });
+export function playRun({ size, seed, found = [], day = undefined, forecast = PICKS.needed, people = [], has: held = {}, broken = [], lens = "clear", veiled = true, hauls = true, prizes = true, oily = false, cooks = "best", play = person(), longest = 30, sails = false, watch = () => {} }) {
+  const game = newGame(placeFor(...size), seeded(seed), { found, people, broken, lens, veiled, hauls, prizes, oily });
   Object.assign(game.has, held);
   while (game.mode !== "over" && game.night < longest) {
     if (shipIsIn(game)) {
@@ -463,8 +493,8 @@ export function playRun({ size, seed, found = [], day = undefined, forecast = PI
       const id = forecast(game);
       if (pickForecast(game, id)) takePrize(game, id);
     }
-    if (game.day && day) typeof day === "function" ? day(game) : spendDay(game, day);
-    else if (game.day) spendDay(game);
+    if (game.day && day) typeof day === "function" ? day(game) : spendDay(game, day, cooks);
+    else if (game.day) spendDay(game, undefined, cooks);
     watch(game);
     startNight(game);
     while (game.mode === "play" && game.clock < 300) {

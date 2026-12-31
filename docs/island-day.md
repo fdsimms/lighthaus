@@ -65,7 +65,8 @@ Still open:
 
 - To decide: what supplies are. One number is easy to read. Food, oil and wood would be three reasons to want one boat more than another, and then a
   boat has to show from far away what it carries.
-- To decide: whether the night's oil comes out of them. That would make a long night cost something.
+  On `test.html` since 31 December 2026: supplies are oil, and a boat with a green lamp brings food for the cook instead (`src/dinners.js`). Wood is left out until the owner has tried it.
+- To decide: whether the night's oil comes out of them. On `test.html` it does, and it's the same amount however long the light is on, so nobody has to save light.
 
 ## People who move in (the owner's idea, 28 December 2026)
 
