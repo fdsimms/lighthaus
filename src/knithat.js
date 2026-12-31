@@ -3,10 +3,10 @@
 import { box } from "./brush.js";
 
 const HAT = [
-  ".c........c.",
-  ".cc.####.cc.",
-  ".Cc#ppPP#cC.",
-  "..#pPPPPP#..",
+  "#c#......#c#",
+  "#cc######cc#",
+  "#Cc#ppPP#cC#",
+  ".##pPPPPP##.",
   ".#yyyPPyyy#.",
   ".#ykyPPyky#.",
   ".#yyyPPyyy#.",

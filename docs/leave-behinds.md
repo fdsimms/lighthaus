@@ -29,6 +29,6 @@ These are what the owner pointed out in the mocks, and what was found on small w
 
 - The hat is in every picture of his face and of him from behind (`face/knit-*`, `film/knit-*`), knit out of the same clay model as his other one. The owner asked for that: "this makes me want to see
   the knit sea monster hat in the close up lol".
-- When he's as small as he is on the island, there's only room for two horns and two big eyes. More than that couldn't be told apart.
+- When he's as small as he is on the island, there's only room for two horns and two big eyes. More than that couldn't be told apart. The horns have a dark edge, or they get lost in front of the lit cottage at sunset.
 - The goodbye shows the lighthouse the way it's painted. `film/go0-spiral.webp` and the others like it are only what's different from the bands, and go over them.
 - A new way to paint it needs a case in `painted` (`src/keepsakeart.js`) and eight of those pictures. `test/film.test.js` fails without them.

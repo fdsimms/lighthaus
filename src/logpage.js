@@ -39,7 +39,7 @@ export function openLog(sheets, { log, kept, sounds, looks, island }) {
       const from = (kind, id) => FEATS[giverOf(kind, id)].how, sail = (id) => { const more = COAT_NAMES.indexOf(id) - homes; return more > 1 ? `Sail home ${more} more times.` : homes ? "Sail home once more." : "Sail home."; };
       return `<h3>The keeper's coat</h3><div class="looks">${look("coat", null, "Each keeper's own", true)}${COAT_NAMES.map((id) => look("coat", id, name(id), hasCoat(log, homes, id), id in FEAT_COATS ? from("coat", id) : sail(id))).join("")}</div>
 <h3>The keeper's hat</h3><div class="looks">${look("hat", null, "Rain hat", true)}${Object.keys(HATS).map((id) => look("hat", id, HATS[id], hasHat(log, id), from("hat", id))).join("")}</div>
-<h3>The lighthouse</h3><div class="looks">${Object.keys(PAINTS).map((id) => look("paint", id, PAINTS[id].name, hasPaint(log, id), hasPaint(log, id) ? "" : from("paint", id))).join("")}</div>
+<h3>The lighthouse's paint</h3><div class="looks">${Object.keys(PAINTS).map((id) => look("paint", id, PAINTS[id].name, hasPaint(log, id), hasPaint(log, id) ? "" : from("paint", id))).join("")}</div>
 <h3>The lighthouse's pattern</h3><div class="looks">${Object.keys(PATTERNS).map((id) => look("pattern", id, PATTERNS[id].name, hasPattern(keepsakes, id), "Leave this behind when you sail home.")).join("")}</div>`;
     },
   };
