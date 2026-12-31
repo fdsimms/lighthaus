@@ -25,3 +25,9 @@ test("nothing else that's as new as that is used without being there for them", 
   const src = new URL("../src/", import.meta.url), older = readFileSync(new URL("older.js", src), "utf8"), newer = /\.(findLast|findLastIndex|toSorted|toReversed|toSpliced|with|groupBy|fromAsync|union|intersection|difference|isSubsetOf)\(/g;
   for (const file of readdirSync(src)) for (const [, name] of readFileSync(new URL(file, src), "utf8").matchAll(newer)) assert.ok(older.includes(`"${name}"`), `${file} uses ${name}`);
 });
+
+test("no file waits for something outside of a function, which iPhones from before iOS 15 can't read", () => {
+  const src = new URL("../src/", import.meta.url), plain = (code) => code.replace(/^import\s[^;]*;/gm, "").replace(/^export\s*(?:\{[^}]*\}|\*)[^;]*;/gm, "").replace(/^export (?:default )?/gm, "").replace(/import\.meta\.url/g, '""');
+  assert.throws(() => new Function(plain('import { a } from "./a.js";\nif (a) {\n  await a();\n}')));
+  for (const file of readdirSync(src)) assert.doesNotThrow(() => new Function(`"use strict";${plain(readFileSync(new URL(file, src), "utf8"))}`), file);
+});

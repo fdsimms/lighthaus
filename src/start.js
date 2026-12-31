@@ -13,7 +13,8 @@ export async function freshen(url, get, asked = new Set()) {
   return asked;
 }
 
-if (globalThis.document) {
+/** It's a function because an iPhone from before iOS 15 can't read a file with an `await` outside of one, and then nothing starts at all. */
+async function start() {
   const ask = async (url, cache = "no-cache") => (await fetch(url, { cache })).text(), game = new URL("main.js", import.meta.url).href;
   // A style sheet is on the page already, so one that has changed is put there again.
   const styles = [...document.querySelectorAll("link[rel=stylesheet]")].map(async (link) => {
@@ -24,3 +25,4 @@ if (globalThis.document) {
   await Promise.race([Promise.allSettled([freshen(game, (url) => ask(url)), ...styles]), new Promise((ok) => setTimeout(ok, WAITS * 1000))]);
   await import(game);
 }
+if (globalThis.document) start();
