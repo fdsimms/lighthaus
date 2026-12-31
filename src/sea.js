@@ -504,8 +504,12 @@ function newBoat(game) {
 const HEAVY = 0.3;
 export function turn(boat, x, y, rate, dt) {
   if (boat.heavy) rate *= HEAVY;
+  boat.a += clamp(bearing(boat, { x, y }), -rate * dt, rate * dt);
+}
+/** How far to the right of where a boat is going something is, from -π to π. */
+function bearing(boat, { x, y }) {
   const by = Math.atan2((y - boat.y) * 1.3, x - boat.x) - boat.a;
-  boat.a += clamp(Math.atan2(Math.sin(by), Math.cos(by)), -rate * dt, rate * dt);
+  return Math.atan2(Math.sin(by), Math.cos(by));
 }
 
 function sail(game, boat, dt, happened) {
@@ -637,12 +641,17 @@ function boatAhead(game, boat) {
   });
 }
 
-/** In the dark they watch for each other. A crew that follows the light looks at nothing else. */
+/** How far to the side of another boat one goes to stay clear of it. */
+const ASIDE = 1.7;
+/** In the dark they watch for each other, and go past instead of turning right around. A crew that follows the light looks at nothing else. */
 function steerClear(game, boat, dt, room = 28, rate = 2) {
   const special = fromDock(game, boat.x, boat.y) > HARBOR && game.specials.find((s) => s.kind === "dynamite" && Math.hypot(s.x - boat.x, (s.y - boat.y) * 1.3) < 30);
   const near = special || game.boats.find((b) => canHit(game, boat, b) && Math.hypot(b.x - boat.x, (b.y - boat.y) * 1.3) < room);
-  if (near) turn(boat, boat.x * 2 - near.x, boat.y * 2 - near.y, rate, dt);
-  return !!near;
+  if (!near) return false;
+  const by = bearing(boat, near), a = boat.a + by + (by > 0 ? -ASIDE : ASIDE);
+  if (special) turn(boat, boat.x * 2 - near.x, boat.y * 2 - near.y, rate, dt);
+  else if (Math.abs(by) < ASIDE) turn(boat, boat.x + Math.cos(a) * 20, boat.y + (Math.sin(a) * 20) / 1.3, rate, dt);
+  return true;
 }
 
 /** Both sink. When only one did, the other came back for its sailors, and leading everyone in a bunch was still the best way to play. */
@@ -1145,6 +1154,11 @@ function steer(game, boat, dt, happened) {
   const listens = isLit(game, boat) || (isHunted(game, boat) && seesLight(game, boat));
   if (has(game, "dock") && fromDock(game, boat.x, boat.y) < DOCK_LAMP && !listens && (!boat.fishing || boat.net)) return comeIn(game, boat, game.place.dock, dt);
   const sees = seesLight(game, boat);
+  if (!listens && isGoingIn(game, boat, sees)) {
+    boat.seen = clock;
+    if (!steerClear(game, boat, dt)) turn(boat, game.place.dock.x, game.place.dock.y, 0.9, dt);
+    return goOn(game, boat, boat.speed, dt);
+  }
   if (sees && isGiant(game)) {
     boat.seen = boat.sure = clock;
     if (!steerClear(game, boat, dt, 18, 4)) follow(game, boat, goalOf(game, boat), turnsAt(game), dt);
@@ -1160,10 +1174,25 @@ function steer(game, boat, dt, happened) {
     return comeIn(game, boat, afloat(game, "lightship"), dt);
   } else if (!has(game, "horn") && (boat.seen ? clock - boat.seen > PATIENCE : boat.age > NEW)) {
     // By its own age: by the clock, every boat but the first turned to the closest rock the moment that it was there.
-    const far = (rock) => Math.hypot(rock.x - boat.x, rock.y - boat.y), [rock] = game.rocks.filter((r) => !r.lantern).sort((a, b) => far(a) - far(b));
+    // One that's ahead of it, or it would turn right around for one that it has passed.
+    const far = (rock) => Math.hypot(rock.x - boat.x, rock.y - boat.y), [rock] = game.rocks.filter((r) => !r.lantern && Math.abs(bearing(boat, r)) < Math.PI / 2).sort((a, b) => far(a) - far(b));
     if (rock) turn(boat, rock.x, rock.y, 0.9, dt);
   }
   return goOn(game, boat, boat.speed * (sees ? LIT : 1), dt);
+}
+
+/** From how close a boat that has been pointed at the dock goes on in, and how well it has to be pointed there. */
+const HOMEWARD = 55, POINTED = 0.6;
+/**
+ * Whether a boat has been led to the dock, and only has to go on. Then no light that's farther out than it is takes it back to sea, unless it's right on the boat
+ * (the owner's point, 31 December 2026: "i get them close to the dock but all of a sudden they're back out to sea"). It saw the light go to the next boat, and turned right around
+ * after it. One that's closer to the dock still leads it, around a rock for example, and so does a warning lens. Not on the ice, where the light has to open the way,
+ * and not while somebody is unloading at a broken dock, because the others have to be kept away from it then.
+ */
+function isGoingIn(game, boat, sees) {
+  const { dock } = game.place, far = fromDock(game, boat.x, boat.y), at = sees && closestLight(game, boat);
+  if (!boat.seen || game.icy || game.unloading || far > HOMEWARD || (boat.fishing && !boat.net) || Math.abs(bearing(boat, dock)) > POINTED) return false;
+  return !sees || (!isWarning(game) && fromDock(game, at.x, at.y) > far);
 }
 
 /** Whether a sea monster, pirates or a whale are close enough to a boat to lead it away from them. */
