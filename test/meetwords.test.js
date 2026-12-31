@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { cardOf, isStillOut, MEETS, whoIsNew } from "../src/meetwords.js";
+import { cardOf, EXPLAINS, isStillOut, MEETS, whoComes, whoIsNew } from "../src/meetwords.js";
 import { PEOPLE } from "../src/people.js";
 import { staged } from "../src/staged.js";
 import { placeFor } from "../src/place.js";
 import { newGame, startNight, step, useTool } from "../src/sea.js";
 import { setUp, usual } from "../src/trying.js";
-import { seeded, WINDOWS } from "./player.js";
+import { NEW } from "../src/nightwords.js";
+import { person, playRun, seeded, WINDOWS } from "./player.js";
 
 const place = placeFor(390, 750);
 /** A night with nobody out there yet. */
@@ -118,4 +119,34 @@ test("every picture that's named is there", () => {
   const layered = [...src.matchAll(/layers\("([a-z-]+)"(, sail\(at\))?\)/g)].flatMap(([, name, colors]) => ["back", ...(colors ? sails.map((_, i) => `body${i}`) : ["body"]), "front"].map((part) => `meet/${name}-${part}`));
   assert.ok(named.length >= 14 && layered.length === 62, `${named.length} ${layered.length}`);
   for (const name of [...named, ...layered]) assert.ok(existsSync(new URL(`../${name}.webp`, import.meta.url)), name);
+});
+test("while a boat is about to hit something only a danger gets an intro, because its card says what to do", () => {
+  const near = at({ warn: true }), game = { ...night(), boats: [near] };
+  assert.equal(who(game), undefined);
+  assert.equal(who({ ...game, boats: [{ ...near, warn: false }] }), "boat");
+  assert.equal(who({ ...game, boats: [{ ...near, sunk: 1 }, at({})] }), "boat");
+  assert.equal(who({ ...game, pirates: [at({})] }), "pirates");
+  assert.equal(who({ ...game, monsters: [at({ t: 1, rise: 4, stay: 3 })] }), "monster");
+});
+test("nobody turns up whose pictures weren't loaded when the night started, over whole runs", () => {
+  const seen = new Set();
+  for (let seed = 1; seed <= 6; seed++) {
+    const how = person();
+    let night = 0, coming;
+    playRun({ size: WINDOWS.computer, seed, has: seed % 2 ? { decoy: 1, lightship: 1, rescue: 1 } : {}, play(game) {
+      how(game);
+      if (night !== game.night) [night, coming] = [game.night, whoComes(game)];
+      const met = new Set(coming), one = whoIsNew(game, met);
+      // An upgrade that came on a boat can be used the same night.
+      if (one && !(one.who in game.has)) assert.fail(`${one.who} on night ${night}`);
+      for (const who of coming) seen.add(who);
+    } });
+  }
+  for (const who of ["boat", "monster", "pirates", "fishing", "load"]) assert.ok(seen.has(who), who);
+});
+test("what an evening leaves to an intro is something it would have said, and there's an intro for it", () => {
+  for (const [id, who] of Object.entries(EXPLAINS)) {
+    assert.ok(id in NEW || id === "lightship", id);
+    assert.ok(MEETS.includes(who), who);
+  }
 });

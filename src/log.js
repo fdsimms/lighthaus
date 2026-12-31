@@ -3,12 +3,13 @@
 import { FEATS, giverOf } from "./feats.js";
 import { drifts } from "./fog.js";
 import { DANGERS, isOn } from "./forecasts.js";
+import { MEETS } from "./meetwords.js";
 import { FIRST_PAINT, PAINTS } from "./paint.js";
 import { COAT_NAMES, FEAT_COATS } from "./coats.js";
 
 const NONE = () => ({ nights: 0, boats: 0, sent: 0, pirates: 0, sailors: 0, made: 0, repaired: 0 });
-/** `run` is this run's part of it, and `tonight` what the feats of one night ask for. `welcomed` is whether the first letter has been read. */
-export const newLog = () => ({ runs: 0, ...NONE(), feats: [], met: [], coat: null, paint: FIRST_PAINT, welcomed: false, run: NONE(), tonight: { used: 0, pirates: 0, fog: false } });
+/** `run` is this run's part of it, and `tonight` what the feats of one night ask for. `welcomed` is whether the first letter has been read, and `introduced` is who has had an intro (meet.js). */
+export const newLog = () => ({ runs: 0, ...NONE(), feats: [], met: [], introduced: [], coat: null, paint: FIRST_PAINT, welcomed: false, run: NONE(), tonight: { used: 0, pirates: 0, fog: false } });
 
 /** Only what there is, for a log that was kept by another version of the game. */
 export function cleanLog(was) {
@@ -16,7 +17,7 @@ export function cleanLog(was) {
   if (!was || typeof was !== "object") return log;
   log.runs = count(was.runs);
   for (const what of Object.keys(NONE())) log[what] = count(was[what]), log.run[what] = count(was.run?.[what]);
-  Object.assign(log, { feats: ids(was.feats, FEATS), met: ids(was.met, DANGERS), welcomed: !!was.welcomed });
+  Object.assign(log, { feats: ids(was.feats, FEATS), met: ids(was.met, DANGERS), introduced: [...new Set(Array.isArray(was.introduced) ? was.introduced : [])].filter((who) => MEETS.includes(who)), welcomed: !!was.welcomed });
   Object.assign(log.tonight, { used: count(was.tonight?.used), pirates: count(was.tonight?.pirates), fog: !!was.tonight?.fog });
   if (Object.hasOwn(PAINTS, was.paint)) log.paint = was.paint;
   if (COAT_NAMES.includes(was.coat)) log.coat = was.coat;
