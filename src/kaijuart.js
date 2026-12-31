@@ -2,7 +2,7 @@
 // how the shape under it is turned to the light, which comes from the left like everywhere else. Each pose is worked out once, for the dark and for the light.
 import { glow as shine } from "./sky.js";
 import { fine } from "./fine.js";
-import { FLIES, GUNS, inRange, isStanding, SCALE, showsOf, SIZE, SLAMS, SMASHES, strideOf, TAKES } from "./kaiju.js";
+import { APART, FLIES, GUNS, inRange, isStanding, SCALE, showsOf, SIZE, SLAMS, SMASHES, strideOf, TAKES } from "./kaiju.js";
 import { paper } from "./pictures.js";
 import { reachOf } from "./sea.js";
 import { calm } from "./settings.js";
@@ -204,12 +204,19 @@ export function drawSwell(p, { kaiju: k, clock }, isLit) {
 /** How tall it stands over the water right now, which is where its marks go. */
 export const tallOf = (game) => Math.round(SIZE.y * showsOf(game) * outOf(game.kaiju));
 
+/** How many rows of its picture are out of the water. */
+const rowsOf = (game, out = outOf(game.kaiju)) => Math.min(H, Math.round((H - (FOOT - SIZE.y)) * showsOf(game) * out + (FOOT - SIZE.y) * Math.min(1, out * 2)));
+/** Where it looks from, between its eyes. */
+export function eyesOf(game) {
+  const { kaiju: k } = game, [a, b] = poseOf(nowOf(game)).eyes;
+  return { x: k.x - MID + (a[0] + b[0]) / 2, y: k.y - rowsOf(game) + (a[1] + b[1]) / 2 };
+}
 export function drawKaiju(p, game, isLit) {
   const { kaiju: k, clock } = game;
   drawSwell(p, game, isLit);
   if (!isStanding(k)) return;
   drawBehind(p, game, isLit, false);
-  const pose = poseOf(nowOf(game)), out = outOf(k), rows = Math.min(H, Math.round((H - (FOOT - SIZE.y)) * showsOf(game) * out + (FOOT - SIZE.y) * Math.min(1, out * 2))), still = calm.matches, y = fine(k.y), [foam, thin] = FOAM(isLit);
+  const pose = poseOf(nowOf(game)), out = outOf(k), rows = rowsOf(game, out), still = calm.matches, y = fine(k.y), [foam, thin] = FOAM(isLit);
   if (rows < 1) return;
   const shake = still ? 0 : k.part === "hurt" ? Math.sin(clock * 45) * 1.6 : k.part === "rises" ? Math.sin(clock * 30) * 0.6 : 0, x = fine(k.x - MID + shake), top = fine(k.y - rows + (still ? 0 : Math.abs(Math.sin(clock * 1.8)) * 0.9));
   p.drawImage(pose[isLit ? "lit" : "dark"], 0, 0, W, Math.ceil(y - top), x, top, W, Math.ceil(y - top));
@@ -305,45 +312,94 @@ export function drawTail(p, game, isLit) {
 }
 
 // ===== The battleship's guns =====
-/** A flash at its guns, and smoke, right after they fired. */
-export function drawGuns(p, { clock }, { x, y, left, fired }) {
-  const t = clock - fired, side = left ? -1 : 1;
-  if (t > 1.2 || t < 0) return;
-  for (const [dx, i] of [[13, 0], [-9, 1]]) {
-    const gx = x + side * dx, gy = y - 10;
-    if (t < 0.16) { p.fillStyle = "#fff7d0"; p.fillRect(Math.round(gx - 3), Math.round(gy - 3), 6, 5); p.fillStyle = "#ffb03d"; p.fillRect(Math.round(gx + side * 3 - 2), Math.round(gy - 2), 5, 3); }
+/** How far it's pushed back by its own guns, away from where they shoot. */
+export const kickOf = ({ clock }, { fired = -9, left }) => {
+  let much = 0;
+  if (!calm.matches) for (let i = 0; i < 3; i++) { const t = clock - fired - i * APART; if (t > 0 && t < 0.3) much = Math.max(much, 1 - t / 0.3); }
+  return (left ? 1 : -1) * Math.round(much * 3);
+};
+/** Its guns get bright once they're locked on. Every shot is a flash that lights up the water too, and leaves smoke. */
+export function drawGuns(p, game, { x, y, left, fired = -9 }) {
+  const { clock, kaiju: k } = game, side = left ? -1 : 1, gun = (i) => [x + side * [13, 5, 13][i], y - [10, 13, 10][i]];
+  if (k.locked) {
+    const hot = calm.matches ? 1 : 0.45 + 0.55 * Math.abs(Math.sin(k.locked * 16));
+    p.globalAlpha = hot;
+    for (const i of [0, 1]) { const [gx, gy] = gun(i); p.fillStyle = "#ff5a3c"; p.fillRect(fine(gx - 2), fine(gy - 1), 4, 3); p.fillStyle = "#ffe6a0"; p.fillRect(fine(gx - 1), fine(gy), 2, 1); }
+    p.globalAlpha = 1;
+  }
+  for (let i = 0; i < 3; i++) {
+    const t = clock - fired - i * APART, [gx, gy] = gun(i);
+    if (t < 0 || t > 1.7) continue;
+    if (t < 0.2) {
+      const big = 1 - t / 0.2;
+      p.fillStyle = "#ffb03d";
+      p.globalAlpha = 0.5 * big;
+      for (let j = -5; j <= 5; j++) { const half = Math.round(26 * big * Math.sqrt(1 - (j / 5.5) ** 2)); p.fillRect(Math.round(x + side * 10 - half), Math.round(y + 3 + j), half * 2, 1); }
+      p.globalAlpha = 1;
+      // A star with a long point in the direction of the shot.
+      for (const [color, r] of [["#ff7a2e", 9], ["#ffd257", 6.5], ["#fffbe6", 4]]) {
+        p.fillStyle = color;
+        for (let j = -Math.ceil(r); j <= r; j++) { const n = (1 - Math.abs(j) / (r + 0.5)) ** 1.7, back = Math.round(r * 0.7 * n), on = Math.round(r * 2.3 * n * (0.6 + big * 0.4)); p.fillRect(fine(gx - (side > 0 ? back : on)), fine(gy + j * 0.8), Math.max(1, back + on), 1); }
+      }
+    }
     if (calm.matches) continue;
-    p.fillStyle = "#c9d0e0";
-    for (let k = 0; k < 5; k++) { p.globalAlpha = 0.65 * (1 - t / 1.2); const big = 1 + Math.round(t * 3 + (k % 2)); p.fillRect(Math.round(gx + side * (2 + t * (8 + k * 4)) - big / 2), Math.round(gy - t * (5 + k * 3) - i), big, big); }
+    for (let n = 0; n < 9; n++) {
+      const old = t / 1.7, big = Math.round(2 + t * 4 + (n % 3)), far = 4 + (1 - Math.exp(-t * 3)) * (8 + n * 3.2);
+      p.globalAlpha = 0.8 * (1 - old) ** 1.4;
+      p.fillStyle = n % 3 ? "#8f94b4" : "#c9d0e0";
+      p.fillRect(fine(gx + side * far - big / 2), fine(gy - t * (5 + (n * 7) % 9) + Math.sin(n * 2.3) * 3 - big / 2), big, big);
+    }
     p.globalAlpha = 1;
   }
 }
 
-/** Three of them, in an arc, each with a bit of a trail. */
+/** Three of them, in an arc, each bright enough to follow, with fire and then smoke behind it. */
 export function drawShells(p, { kaiju: k }) {
-  for (const { t, from, to } of k?.shells ?? []) for (let i = 0; i < 6; i++) {
-    const u = (t - i * 0.022) / FLIES;
-    if (u < 0 || u > 1) continue;
-    p.fillStyle = i ? (i < 3 ? "#ffb03d" : "#b8604a") : "#fff7d0";
-    p.fillRect(Math.round(mix(from.x, to.x, u)) - 1, Math.round(mix(from.y, to.y, u) - Math.sin(u * Math.PI) * 24) - 1, i > 3 ? 1 : 2, i > 3 ? 1 : 2);
+  for (const { t, from, to } of k?.shells ?? []) {
+    const at = (u) => [mix(from.x, to.x, u), mix(from.y, to.y, u) - Math.sin(u * Math.PI) * 26];
+    for (let i = 17; i >= 0; i--) {
+      const u = (t - i * 0.016) / FLIES;
+      if (u < 0 || u > 1) continue;
+      const [x, y] = at(u), big = i ? (i < 5 ? 3 : i < 11 ? 2 : 1) : 4;
+      p.globalAlpha = i < 7 ? 1 : 1 - (i - 6) / 13;
+      p.fillStyle = i ? (i < 3 ? "#ffd257" : i < 6 ? "#ff8a3d" : i < 9 ? "#b8604a" : "#8f94b4") : "#fffbe6";
+      p.fillRect(fine(x - big / 2), fine(y - big / 2), big, big);
+    }
+    p.globalAlpha = 1;
   }
 }
 
-/** How far the guns reach, and a frame around the kaiju that closes while they aim. */
+/**
+ * The ring around the kaiju that the ship has to be in, with as much of it filled in as the guns are locked on. While they do, a frame closes around the kaiju, and a line of
+ * dots goes to it from the ship. When they're locked on it all turns red and blinks, and that means they're about to fire.
+ */
 export function drawAim(p, game, reach) {
   const { kaiju: k, clock, specials } = game, own = specials.find((s) => s.kind === "battleship" && !s.sunk && !s.comes);
   if (!own || k.part !== "wades") return;
-  const can = inRange(game, own), beat = calm.matches ? 0.5 : 0.5 + 0.5 * Math.sin(clock * 6);
-  p.fillStyle = can ? "#ffd257" : "#9fb4e6";
-  reach(own, GUNS, can ? 0.75 : 0.4);
-  if (!can || k.shells.length) return;
-  const tall = tallOf(game), y = fine(k.y - tall * 0.52), x = fine(k.x), room = Math.round(6 + 14 * (1 - k.aimed) + (k.lit ? 0 : beat * 3)), long = 5;
-  for (const [color, off] of [["#24152e", 1], [k.lit ? "#ffd257" : beat > 0.4 ? "#fff7d0" : "#c9b98a", 0]]) {
-    p.fillStyle = color;
+  const can = inRange(game, own), { aimed, locked } = k, red = locked > 0, beat = calm.matches ? 1 : 0.5 + 0.5 * Math.sin(clock * 6), blink = red && !calm.matches && Math.floor(locked * 13) % 2;
+  if (k.shells.length) return;
+  p.fillStyle = can || red ? "#ffd257" : "#c4d4ff";
+  reach(k, GUNS, can || red ? 0.6 : 0.65 + 0.35 * beat, 1, can || red ? 1 : 2);
+  if (aimed) p.fillStyle = red ? (blink ? "#fff0d8" : "#ff4a38") : "#ffd257", reach(k, GUNS, 1, red ? 1 : aimed, 2);
+  if (!aimed && !can) return;
+  const tall = tallOf(game), y = fine(k.y - tall * 0.52), x = fine(k.x), gun = { x: own.x + (own.left ? -13 : 13), y: own.y - 10 }, far = Math.hypot(x - gun.x, y - gun.y), room = Math.round(red ? 11 + Math.max(0, 1 - locked / 0.12) * 5 : 15 + 17 * (1 - aimed) ** 1.4 + (can ? 0 : 3));
+  // From the gun to the frame.
+  p.fillStyle = red ? (blink ? "#fff0d8" : "#ff4a38") : can ? "#ffd257" : "#a9bdf0";
+  for (let d = 5 + (calm.matches || red ? 0 : (clock * 22) % 6), end = far - room * 0.8; d < end; d += red ? 3 : 6) {
+    const on = red || d < far * aimed;
+    p.globalAlpha = on ? 1 : 0.35;
+    p.fillRect(fine(mix(gun.x, x, d / far)), fine(mix(gun.y, y, d / far)), on ? 2 : 1, on ? 2 : 1);
+  }
+  p.globalAlpha = 1;
+  const long = red ? 8 : 6, color = red ? (blink ? "#fff0d8" : "#ff4a38") : can ? "#ffd257" : "#a9bdf0";
+  for (const [fill, off] of [["#24152e", 1], [color, 0]]) {
+    p.fillStyle = fill;
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
       const cx = x + sx * room, cy = y + sy * room;
       p.fillRect((sx < 0 ? cx : cx - long) - off, cy - 1 - off, long + off * 2, 2 + off * 2);
       p.fillRect(cx - 1 - off, (sy < 0 ? cy : cy - long) - off, 2 + off * 2, long + off * 2);
     }
+    // Locked on: a cross in the middle of it as well.
+    if (red) for (const [dx, dy, w, h] of [[-room - 5, -1, 6, 2], [room - 1, -1, 6, 2], [-1, -room - 5, 2, 6], [-1, room - 1, 2, 6], [-2, -2, 4, 4]]) p.fillRect(x + dx - off, y + dy - off, w + off * 2, h + off * 2);
   }
 }

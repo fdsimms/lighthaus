@@ -11,7 +11,7 @@ import { whereFoggy } from "./veil.js";
 import { drawWhale } from "./whales.js";
 import { CLIMB, isAt, onPath } from "./island.js";
 import { isLitUp } from "./kaiju.js";
-import { drawAim, drawGuns, drawKaiju, drawShells, drawTail, sculptNext } from "./kaijuart.js";
+import { drawAim, drawGuns, drawKaiju, drawShells, drawTail, kickOf, sculptNext } from "./kaijuart.js";
 import { goBy, pace } from "./pace.js";
 import { adriftOn, blinded, boatPicture, cargoes, catches, isFarOut, keeperOf, leaping, bigMonster, monster, notes, paper, rockPicture, siren, sizeOf } from "./pictures.js";
 import { shore } from "./place.js";
@@ -38,6 +38,7 @@ const SPLASHES = {
   wreck: { count: 14, colors: ["#7a4630", "#c98a55", "#dfe8ff"], wide: 0, x: 16, up: [4, 24], long: [0.6, 1.3] },
   cheer: { count: 12, colors: ["#ffd257", "#fff7d0", "#ff8a3d"], wide: 0, x: 14, up: [8, 30], long: [0.6, 1.2] },
   spots: { count: 5, colors: ["#fff7d0", "#ffd257"], wide: 5, x: 7, up: [8, 20], long: [0.3, 0.6] },
+  shell: { count: 26, colors: ["#fff7d0", "#ffd257", "#ff8a3d", "#e0604f"], wide: 6, x: 34, up: [10, 44], long: [0.3, 0.8] },
   blast: { count: 60, colors: ["#fff7d0", "#ffd257", "#ff8a3d", "#e0604f", "#8d86a8"], wide: 8, x: 42, up: [12, 62], long: [0.5, 1.3] },
   bigblast: { count: 100, colors: ["#fff7d0", "#ffd257", "#ff8a3d", "#e0604f", "#8d86a8"], wide: 16, x: 70, up: [16, 80], long: [0.6, 1.6] },
   rubble: { count: 22, colors: ["#d9cdb0", "#a08d8a", "#6c6380", "#8fc4e8"], wide: 6, x: 26, up: [18, 58], long: [0.7, 1.5] },
@@ -453,7 +454,7 @@ export function makeView(canvas, icy = false) {
     // One that a whale rammed is low in the water, and so is one with full holds.
     const under = boat.sunk ? Math.min(h, Math.round(boat.sunk * 9)) : (boat.leaks || boat.heavy) && !boat.docked ? 2 : 0;
     // Everything on it and around it goes by `x` and `y`, or it shakes against the boat.
-    return { picture, lamp: pictures.lamp, w, h, under, x: fine(boat.x - w / 2), y: fine(boat.y - h + 3 + Math.sin(time * 2 + boat.rocking) * 0.9) + under };
+    return { picture, lamp: pictures.lamp, w, h, under, x: fine(boat.x - w / 2 + (boat.fired ? kickOf(game, boat) : 0)), y: fine(boat.y - h + 3 + Math.sin(time * 2 + boat.rocking) * 0.9) + under };
   }
   /** The middle of its deck, where whoever is on it sits. */
   function deckOf(game, boat, isLit) {
@@ -1024,12 +1025,13 @@ export function makeView(canvas, icy = false) {
     }
     drawReach(game.place, dock, DOCK_LAMP);
   }
-  /** A ring of dots as far as a lamp shines, or dynamite reaches. */
-  function drawReach(place, at, far, bright = 0.5) {
+  /** A ring of dots as far as a lamp shines, or dynamite or guns reach. `much` of it is drawn, from the top on, and `tall` is how thick the dots are. */
+  function drawReach(place, at, far, bright = 0.5, much = 1, tall = 1) {
     g.globalAlpha = bright;
-    for (let i = 0; i < 40; i++) {
-      const a = (i / 40) * Math.PI * 2, x = fine(at.x + Math.cos(a) * far), y = fine(at.y + (Math.sin(a) * far) / 1.3);
-      if (y > place.horizon + 2 && x < shore(place, Math.max(place.top, y)) - 4) g.fillRect(x, y, 2, 1);
+    const dots = tall > 1 && far > 40 ? 80 : 40;
+    for (let i = 0; i < dots * much; i++) {
+      const a = (i / dots) * Math.PI * 2 - Math.PI / 2, x = fine(at.x + Math.cos(a) * far), y = fine(at.y + (Math.sin(a) * far) / 1.3);
+      if (y > place.horizon + 2 && x < shore(place, Math.max(place.top, y)) - 4) g.fillRect(x, y, 1 + tall, tall);
     }
     g.globalAlpha = 1;
   }
@@ -1162,8 +1164,8 @@ export function makeView(canvas, icy = false) {
     for (const m of game.monsters) drawBubbles(m, game.tamed, stays);
     if (game.kaiju && !evening) {
       if (game.kaiju.blow) drawBubbles(game.kaiju.blow, false);
-      drawAim(g, game, (at, far, much) => drawReach(place, at, far, much));
-      for (const own of game.specials) if (own.fired && !own.sunk) drawGuns(g, game, own);
+      drawAim(g, game, (...more) => drawReach(place, ...more));
+      for (const own of game.specials) if (own.kind === "battleship" && !own.sunk && !own.comes) drawGuns(g, game, own);
       drawShells(g, game);
     }
     if (!evening && !dawn) {

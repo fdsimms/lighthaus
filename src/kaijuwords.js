@@ -4,11 +4,11 @@ import { HITS, inRange } from "./kaiju.js";
 export const KAIJU_NIGHT = "Something huge is out there tonight.";
 const TIMES = ["You didn't hit it.", "You hit it once.", "You hit it twice."];
 
-/** Goes over `tell` in main.js. `first` is true the first time that it's asked about something, and `closeUp` is the keeper's face (closeup.js). */
+/** Goes over `tell` in main.js. `first` is true the first time that it's asked about something, and `closeUp` is what's shown before it (closeup.js). */
 export function kaijuTell({ game, say, sounds, view, feel, finish, first, closeUp, tell }) {
   const boom = (kind, x, y, much) => (feel.hit(much), view.burst(kind, x, y));
-  /** What to do with the light now. */
-  const next = () => (inRange(game) ? "Hold the light on the kaiju." : "Lead the battleship to the kaiju.");
+  /** What to do with the ship now. */
+  const next = () => (inRange(game) ? "Keep the ship in the ring." : "Lead the ship back into the ring.");
   const churning = ({ blow }) => !!blow && blow.t < blow.rise;
   /** It stands there, and roars. */
   function roars({ x, y, hits }) {
@@ -17,6 +17,10 @@ export function kaijuTell({ game, say, sounds, view, feel, finish, first, closeU
     say(hits ? "The kaiju is closer now, and faster." : "A kaiju is coming for your lighthouse.\nDon't let it get there.");
   }
   return {
+    thuds({ much }) {
+      sounds.thuds(much);
+      feel.hit(0.7 + much * 1.3);
+    },
     swells() {
       sounds.rumble();
       say(first("swells") ? "Something is coming up out of the sea." : "The kaiju is coming up again.");
@@ -26,8 +30,8 @@ export function kaijuTell({ game, say, sounds, view, feel, finish, first, closeU
       boom("bigsplash", x, y, 3);
     },
     rose(one) {
-      // The first time it cuts to his face, and back.
-      if (!(first("face") && closeUp.show(() => roars(one)))) roars(one);
+      // The first time they look at each other before that.
+      if (!(first("face") && closeUp.show(game, () => roars(one)))) roars(one);
     },
     stomps({ much }) {
       sounds.stomp(much);
@@ -39,14 +43,26 @@ export function kaijuTell({ game, say, sounds, view, feel, finish, first, closeU
       for (const { x, y } of rocks) view.burst("rubble", x, y);
     },
     shipComes: () => sounds.hoot(),
-    shipHere: ({ again }) => say(`${again ? "Another battleship is here." : "A battleship came to help."}\nLead the ship to the kaiju.`),
+    shipHere: ({ again }) => say(`${again ? "Another battleship is here." : "A battleship came to help."}\nLead it into the ring around the kaiju.`),
     canShoot() {
-      if (!churning(game.kaiju)) say(`The battleship can shoot from here.\n${next()}`);
+      sounds.aim(0);
+      if (!churning(game.kaiju) && (first("canShoot") || first("canShoot again"))) say("The guns are locking on.\nKeep the ship in the ring until they fire.");
+    },
+    tooFar({ much }) {
+      if (much > 0.12 && !churning(game.kaiju)) say("The ship is too far away to shoot.\nLead it back into the ring.");
     },
     aims: ({ much }) => sounds.aim(much),
-    fires() {
-      sounds.guns();
-      feel.hit(1.6);
+    locked() {
+      sounds.locked();
+      say("The guns are locked on!");
+    },
+    fires({ nth }) {
+      sounds.gun(nth);
+      feel.hit(1.5 + nth * 0.7);
+    },
+    shellHit({ x, y }) {
+      sounds.shell();
+      boom("shell", x, y, 2);
     },
     kaijuHit({ hits, x, y }) {
       sounds.blast(true);

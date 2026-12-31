@@ -253,9 +253,25 @@ export const sounds = {
   },
   /** The battleship's horn, shorter and higher than a passenger ship's. */
   hoot: () => [0, 0.42].forEach((late, i) => [146.83, 220].forEach((pitch) => tone(pitch, 0.3 + i * 0.5, "sawtooth", 0.075, 0, { late, attack: 0.03, hold: 0.18 + i * 0.4, under: 700, far: 0.7 }))),
-  /** The guns turn toward it, a bit more every time. */
-  aim: (much) => (hiss(0.04, 2100, 1500, 0.1, { sharp: 5, attack: 0.001 }), tone(293.66 * 2 ** Math.round(much * 2 - 0.5), 0.1, "square", 0.03, 0, { under: 1800 })),
-  guns: () => [0, 0.1, 0.2].forEach((late) => (thud(120, 0.5, 0.36, late), hiss(0.5, 1800, 140, 0.3, { late, attack: 0.002, kind: "lowpass", far: 0.7 }))),
+  /** The guns lock on: a beep, higher and shorter the further along they are. It ends on an A, which wants to go up to the D of `locked`. */
+  aim: (much) => (hiss(0.03, 2100, 1500, 0.1, { sharp: 5, attack: 0.001 }), tone([293.66, 349.23, 440, 587.33, 880][Math.min(4, Math.floor(much * 5))], 0.11 - much * 0.05, "square", 0.045, 0, { under: 2600, hold: 0.03 })),
+  /** They're locked on. */
+  locked() {
+    for (const [pitch, loud] of [[1174.66, 0.045], [587.33, 0.04]]) tone(pitch, 0.8, "square", loud, 0, { under: 3200, hold: 0.7, far: 0.1 });
+    thud(180, 0.25, 0.25);
+  },
+  /** One of the three shots: a crack, and then a boom that goes on out over the water. The last one is the biggest. */
+  gun(nth) {
+    const much = [0.8, 0.85, 1.1][nth];
+    hiss(0.07, 5200, 2200, 0.34 * much, { attack: 0.001 });
+    thud(150, 0.7, 0.55 * much);
+    thud(64, 1.2, 0.4 * much);
+    hiss(1.1, 1500, 110, 0.34 * much, { attack: 0.002, kind: "lowpass", far: 0.9 });
+  },
+  shell() {
+    thud(110, 0.4, 0.4);
+    hiss(0.45, 2600, 260, 0.26, { attack: 0.002, far: 0.5 });
+  },
   /** The water under the ship. It gets higher until the tail comes up. */
   churn() {
     tone(73.42, 2.6, "triangle", 0.16, 60, { attack: 0.5, under: 700 });
@@ -266,15 +282,33 @@ export const sounds = {
     hiss(1.1, 1700, 240, 0.34, { attack: 0.004, far: 0.5 });
     hiss(1.5, 3600, 1300, 0.1, { late: 0.15, attack: 0.1, far: 0.6 });
   },
-  /** The cut to the keeper's face, and the one to his eyes, which is `closer`. D with an E flat against it, and his heart. */
-  face(closer = false) {
-    const long = closer ? 1.15 : 2.25, much = closer ? 0.6 : 1;
+  /** Steps, far away and on the ground. Every one is louder. */
+  thuds(much) {
+    thud(46, 1.3, 0.2 + much * 0.35);
+    hiss(1.1, 190, 60, 0.1 + much * 0.16, { attack: 0.03, kind: "lowpass", far: 0.8 });
+  },
+  /**
+   * They look at each other (closeup.js): a drum for every cut. The kaiju gets something low that goes up from D to F to A, and he gets a high string that shakes. The last one
+   * of him is only the wind.
+   */
+  look(who, nth, long) {
+    if (nth === 6) return hiss(long, 620, 480, 0.05, { attack: 0.35, sharp: 5, far: 0.3 });
+    const much = 0.5 + nth * 0.1;
+    thud(who === "keeper" ? 120 : 72, 0.6, 0.62 * much);
+    hiss(0.12, 1400, 500, 0.16 * much, { attack: 0.001, kind: "lowpass" });
+    const hold = Math.max(0.05, long - 0.14);
+    if (who === "keeper") for (let at = 0; at < long - 0.06; at += 0.075) for (const pitch of [[587.33, 622.25], [698.46, 739.99]][nth > 3 ? 1 : 0]) tone(pitch, 0.075, "sawtooth", 0.012 + at * 0.012, 0, { late: at, attack: 0.02, under: 2400, far: 0.5 });
+    else for (const [part, loud] of [[1, 0.2], [1.006, 0.16], [2, 0.07], [3.01, 0.03]]) tone([36.71, 36.71, 0, 43.65, 0, 55][nth] * part, long, "sawtooth", loud * much, 0, { under: 320, attack: 0.05, hold, far: 0.1 });
+  },
+  /** The cuts to the keeper's head, his face and his eyes: `closer` is 0, 1 or 2. D with an E flat against it, and his heart. */
+  face(long, closer) {
+    const much = [1, 0.75, 0.6][closer], hold = Math.max(0.05, long - 0.12);
     thud(150, 1.1, 0.5 * much);
     hiss(0.18, 1800, 900, 0.3 * much, { attack: 0.001, kind: "lowpass" });
     for (const pitch of [73.42, 103.8, 146.83, 155.56]) tone(pitch, 1.3, "sawtooth", 0.09 * much, 0, { under: 900, dull: 130 });
-    for (const [pitch, loud] of [[36.71, 0.16], [36.95, 0.16], [73.42, 0.1], [146.83, 0.04], [155.56, 0.035]]) tone(pitch, long, "sawtooth", loud, 0, { under: 420, hold: long - 0.12, far: 0 });
-    if (closer) for (const pitch of [1174.66, 1244.5, 1251]) tone(pitch, long, "sine", 0.012, 0, { attack: 0.4, hold: 0.6, far: 0 });
-    for (const at of closer ? [0.15, 0.75] : [0.65, 1.5]) for (const [late, loud] of [[0, 0.4], [0.2, 0.26]]) tone(82, 0.2, "sine", loud, -42, { late: at + late, far: 0 });
+    for (const [pitch, loud] of [[36.71, 0.16], [36.95, 0.16], [73.42, 0.1], [146.83, 0.04], [155.56, 0.035]]) tone(pitch, long, "sawtooth", loud, 0, { under: 420, hold, far: 0 });
+    if (closer === 2) for (const pitch of [1174.66, 1244.5, 1251]) tone(pitch, long, "sine", 0.012, 0, { attack: 0.5, hold: long - 0.6, far: 0 });
+    for (let at = 0.45; at < long - 0.2; at += 0.62) for (const [late, loud] of [[0, 0.4], [0.2, 0.26]]) tone(82, 0.2, "sine", loud, -42, { late: at + late, far: 0 });
   },
   // ===== The page's own =====
   /** A button. */

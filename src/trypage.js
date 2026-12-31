@@ -22,7 +22,7 @@ const FIGHT = { night: 8, dangers: { ...Object.fromEntries(Object.keys(usual(1))
 
 const KEPT = "tiny-lighthouse-test-night", MUCH = ["None", "Some", "More"], WHERE_WORDS = { away: "Not there", comes: "At sea", here: "Lives here" };
 
-/** `start` is given the choice. Answers with how to show the page again, and whether it's there. */
+/** `start` is given the choice, and whether it's the same one again. Answers with how to show the page again, and whether it's there. */
 export function tryPage(root, start) {
   let choice = cleaned({ night: 4 });
   try { choice = cleaned(JSON.parse(localStorage.getItem(KEPT)) ?? choice); } catch {}
@@ -32,7 +32,7 @@ export function tryPage(root, start) {
   const yesNo = (id, name) => `<button class="pick" data-yes="${id}">${name}</button>`;
   const trials = (ids) => `<div class="picks trials">${ids.map((id) => `<button class="pick" data-has="${id}">${UPGRADE_ICONS[id]}<span><b>${UPGRADES[id].name}</b>${UPGRADES[id].does}</span></button>`).join("")}</div>`;
   root.innerHTML = `<div class="setup"><h2>Test a night</h2>
-<h3>A kaiju fight</h3><p class="why">A kaiju swims around, closer and closer to the lighthouse. Lead a battleship to it with your light, and then shine the light on the kaiju, so the guns can hit it.</p>
+<h3>A kaiju fight</h3><p class="why">A kaiju swims around, closer and closer to the lighthouse. A battleship comes to help. Lead it into the ring around the kaiju with your light, and keep it there until its guns fire.</p>
 <button class="big" id="tryfight">Start the fight</button>
 <h3>Any other night</h3>
 <div class="line"><span>Night</span><div class="seg"><button data-by="-1" aria-label="An earlier night">−</button><output id="trynight"></output><button data-by="1" aria-label="A later night">+</button></div></div>
@@ -80,10 +80,10 @@ ${trials(SET)}
     root.querySelector("#trygo").textContent = `Start ${choice.from} ${choice.night}`;
   }
   let last = null;
-  function begin(picked) {
+  function begin(picked, again = false) {
     last = picked;
     root.hidden = true;
-    start(structuredClone(picked));
+    start(structuredClone(picked), again);
   }
   root.addEventListener("click", (e) => {
     const el = e.target.closest("button");
@@ -114,7 +114,7 @@ ${trials(SET)}
   return {
     get open() { return !root.hidden; },
     /** The last one that was started. */
-    again: () => begin(last),
+    again: () => begin(last, true),
     show() {
       root.hidden = false;
       show();

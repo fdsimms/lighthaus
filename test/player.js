@@ -2,7 +2,7 @@
 import { placeFor } from "../src/place.js";
 import { atSea, blastOf, DOCK_LAMP, isDragged, isHidden, lights, newGame, nextSpecial, onRocks, reachOf, seenFrom, startNight, STAYS, step, useTool } from "../src/sea.js";
 import { goHome, shipIsIn, stay } from "../src/home.js";
-import { GUNS, inRange, showsOf, SIZE } from "../src/kaiju.js";
+import { GUNS } from "../src/kaiju.js";
 import { iceAt, THIN } from "../src/ice.js";
 import { inFog } from "../src/fog.js";
 import { hasVeils } from "../src/veil.js";
@@ -182,16 +182,16 @@ export function person({ forgets = 0.2, blind = false, ...how } = {}) {
 }
 
 /**
- * The fight with the kaiju (kaiju.js), by somebody who looks up about twice a second and doesn't hold the light quite where they meant to: the battleship to where it can
- * shoot, the light on the kaiju, and, for one who `flees`, back to the ship when the water under it churns. The other boats get the light when it needs none.
+ * The fight with the kaiju (kaiju.js), by somebody who looks up about twice a second and doesn't hold the light quite where they meant to: the battleship into the ring
+ * around the kaiju, along with it as it goes, and, for one who `flees`, out of the way when the water under it churns. The other boats get the light when it needs none.
  */
-export function fighter({ flees = true } = {}) {
+export function fighter({ flees = true, slow = 0.4 } = {}) {
   let next = 0, last = 0;
   return (game) => {
     if (game.clock < last) next = 0;
     last = game.clock;
     if (game.clock < next) return;
-    next = game.clock + 0.4 + game.random() * 0.4;
+    next = game.clock + slow + game.random() * slow;
     const { kaiju: k, place, aim } = game, ship = game.specials.find((s) => s.kind === "battleship" && !s.sunk && !s.comes), reach = reachOf({ big: true });
     const to = (x, y) => (Object.assign(aim, { x: x + (game.random() - 0.5) * 8, y: y + (game.random() - 0.5) * 6 }), (game.shining = true));
     if (!ship || !["wades", "swells", "rises"].includes(k.part)) return void (game.boats.some(atSea) ? leads(game) : (game.shining = false));
@@ -199,12 +199,11 @@ export function fighter({ flees = true } = {}) {
     if (flees && blow && blow.t < blow.rise && Math.hypot((ship.x - blow.x) / (reach.x + 5), (ship.y - blow.y) / (reach.y + 4)) < 1) {
       // Whichever way is the longest way from it and from the kaiju, on the water.
       const ways = Array.from({ length: 12 }, (_, i) => ({ x: ship.x + Math.cos((i * Math.PI) / 6) * 20, y: ship.y + Math.sin((i * Math.PI) / 6) * 14 })).filter((at) => at.x > 8 && at.x < place.edge - 6 && at.y > place.horizon + 8 && at.y < place.low - 4 && !onRocks(game, at.x, at.y, 6));
-      const good = (at) => Math.hypot(at.x - blow.x, (at.y - blow.y) * 1.7) + Math.min(40, Math.hypot(at.x - k.x, (at.y - k.y) * 1.3)) * 0.5, [way] = ways.sort((a, b) => good(b) - good(a));
+      const good = (at) => Math.hypot(at.x - blow.x, (at.y - blow.y) * 1.7) + Math.min(30, Math.hypot(at.x - k.x, (at.y - k.y) * 1.3)) * 0.5 - Math.max(0, Math.hypot(at.x - k.x, (at.y - k.y) * 1.3) - GUNS + 8) * 0.7, [way] = ways.sort((a, b) => good(b) - good(a));
       return void to(way?.x ?? ship.x - 20, way?.y ?? ship.y);
     }
-    if (inRange(game, ship)) return void to(k.x, k.y - SIZE.y * showsOf(game) * 0.5);
-    if (apart > GUNS - 6) return void to(ship.x + ((k.x - ship.x) / apart) * 20, ship.y + ((k.y - ship.y) / apart) * 20);
-    game.shining = false;
+    if (apart > GUNS * 0.75) return void to(ship.x + ((k.x - ship.x) / apart) * 16, ship.y + ((k.y - ship.y) / apart) * 16);
+    game.boats.some(atSea) ? leads(game) : (game.shining = false);
   };
 }
 

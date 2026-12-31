@@ -16,7 +16,7 @@ import { isAt, walk, walkTo } from "./island.js";
 import { hasCoat, note } from "./log.js";
 import { isBroken } from "./ruin.js";
 import { canPick, isWarning, LENSES } from "./lens.js";
-import { isFighting } from "./kaiju.js";
+import { hurry, isFighting } from "./kaiju.js";
 import { KAIJU_NIGHT, kaijuTell } from "./kaijuwords.js";
 import { showLenses } from "./lenspage.js";
 import { openLetter, openLog } from "./logpage.js";
@@ -48,7 +48,7 @@ const $ = (id) => document.getElementById(id);
 const icy = document.body.dataset.place === "ice";
 /** On test.html any night can be set up (trying.js), and nothing is kept from it. */
 const testing = document.body.dataset.place === "test";
-const sea = $("sea"), main = sea.parentElement, view = makeView(sea, icy), feel = makeFeel(sea, main), menu = makeMenu(main), sheets = makeSheets(main), closeUp = makeCloseUp(main, () => paused);
+const sea = $("sea"), main = sea.parentElement, view = makeView(sea, icy), feel = makeFeel(sea, main), menu = makeMenu(main), sheets = makeSheets(main), closeUp = makeCloseUp(sea, main, () => paused);
 const here = () => placeFor(innerWidth, innerHeight, devicePixelRatio || 1);
 const many = (n, what) => `${n} ${what}${n === 1 ? "" : "s"}`;
 
@@ -669,6 +669,7 @@ function goDark(dusk) {
   // Somebody's very first night starts with what to do. After that, these lines come instead of it.
   if (wrong && !hinted && !told.includes("boats")) told.push("boats");
   if (game.kaiju) closeUp.prepare();
+  if (game.kaiju && told.includes("face")) hurry(game.kaiju);
   say((isFighting(game) ? KAIJU_NIGHT : null) ?? whatsLit(hinted ? null : wrong) ?? whatsTried() ?? (oneNight() ? "Guide the boats in." : tonight?.set && night > 1 ? `Tonight uses ${needs(game)} supplies.\nA boat that gets in brings ${perBoat(game)}.` : icy ? ICE_TONIGHT[night - 1] : night === LAST_NIGHT ? "The last boat tonight is your ship home. Get it to the dock." : whatsNew() ?? lightshipOut() ?? "Guide the boats in."));
   if (dusk) feel.nightCard(`Night ${night}`, icy ? [] : Object.keys(DANGERS).filter((id) => isOn(game, id) && much(game, id) > 0).map((id) => DANGER_ICONS[id]), game);
   showTop();
@@ -857,8 +858,7 @@ let worry = 0;
 function hear(dt) {
   const much = dangerOf(game), at = day.isOpen, light = at ? 1 : menu.isOpen || going ? 0.5 : game.dusk ? (0.5 * game.dusk) / DUSK : game.dawn ?? 0;
   if (!paused) worry += (much - worry) * Math.min(1, dt * (much > worry ? 3 : 0.7));
-  if (closeUp.isOpen) duck(0, 0.01);
-  else duck(paused ? 0.35 : 1, paused ? 0.25 : 0.02);
+  duck(closeUp.isOpen ? 0 : paused ? 0.35 : 1, paused ? 0.25 : 0.02);
   playMusic(setup?.open ? null : sceneOf(game, { day: at, title: menu.isOpen, won }), worry);
   playAmbience(dt, { day: light, wind: Math.min(1, Math.abs(game.wind) / 3.4), fire: at ? day.fire : 0, shore: at && day.shore });
 }
@@ -871,8 +871,12 @@ function frame(now) {
   requestAnimationFrame(frame);
   const way = () => (paused ? 0 : Math.sign([...keys].reduce((sum, key) => sum + MOVES[key][0], 0)));
   hear(dt);
-  // The night waits while his face is there.
-  if (closeUp.isOpen) return void (paused || closeUp.move(dt));
+  // The night waits while they look at each other, but the sea doesn't stand still.
+  if (closeUp.isOpen) {
+    if (paused) return;
+    if (closeUp.looks !== null) view.move(game, dt), view.draw({ ...game, clock: game.clock + closeUp.looks }, null);
+    return closeUp.move(dt);
+  }
   if (day.isOpen) {
     if (held && !paused && !sheets.isOpen) day.follow(finger.x, finger.y, dt);
     return day.move(goes, way());
@@ -912,8 +916,8 @@ function start(was) {
   const from = cleanRun(was?.run ?? was, icy);
   if (from) run = from;
   if (testing) {
-    setup = tryPage($("setup"), (choice) => {
-      told = [];
+    setup = tryPage($("setup"), (choice, again) => {
+      told = again ? ["face"] : [];
       setUp(game, choice);
       fitView();
       game.day ? openDay() : goDark(0);
