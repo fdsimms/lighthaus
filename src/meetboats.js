@@ -6,7 +6,7 @@ import { hash, twinkle } from "./shipintro.js";
 import { faceOf } from "./stare.js";
 
 /** Where the rest of a face goes on the picture of it, for the ones where only a part changes. */
-const LOOKS = { x: 175, y: 60 }, HAPPY = { x: 122, y: 44 }, BITTEN = { x: 208, y: 42 };
+const LOOKS = { x: 175, y: 60 }, HAPPY = { x: 146, y: 40 }, BITTEN = { x: 208, y: 42 };
 /** Where the end of the fuse is, up close and on the raft. */
 const FUSE = [147, 95], TIP = [326, 85];
 
