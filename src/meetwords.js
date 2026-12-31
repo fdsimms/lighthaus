@@ -19,6 +19,7 @@ const WHERE = {
   boat: (game) => !singing(game) && out(game, game.boats.filter((b) => !b.fishing && !b.load && !b.ferry && !b.who)),
   fishing: (game) => !singing(game) && out(game, game.boats.filter((b) => b.fishing)),
   monster: (game) => !game.tamed && game.monsters.find((m) => m.t > 0.6 && m.t < m.rise - 1),
+  squid: (game) => game.packs.find((pack) => pack.t > 1 && !pack.gone && isThere(game, pack)),
   pirates: (game) => out(game, game.pirates),
   sirens: (game) => singing(game) && game.sirens.rock,
   cook: comes("cook", true), carpenter: comes("carpenter"), pirate: comes("pirate"), balloonist: comes("balloonist"), singer: comes("singer", true),
@@ -38,7 +39,7 @@ export function whoIsNew(game, met) {
   return null;
 }
 /** Whether whoever got an intro is still out there, for the name over them. */
-export const isStillOut = (game, one) => !one.sunk && !one.docked && (game.sirens?.rock === one || [game.boats, game.specials, game.pirates, game.monsters, game.drift].some((list) => list.includes(one)));
+export const isStillOut = (game, one) => !one.sunk && !one.docked && !one.gone && (game.sirens?.rock === one || [game.boats, game.specials, game.pirates, game.monsters, game.packs, game.drift].some((list) => list.includes(one)));
 /** What an evening doesn't have to explain when there are intros (`NEW`, nightwords.js). */
 export const EXPLAINED = ["boats", "monsters", "pirates", "fish", "sirens", "lightship"];
 
@@ -47,6 +48,7 @@ const CARDS = {
   boat: (pushes) => ({ name: "Boat", says: pushes ? ["It flees from your light.", "Push it around the rocks and to the dock, from behind.", "It brings supplies."] : ["Hold on the water to shine the light, and it sails there.", "Lead it around the rocks to the dock.", "It brings supplies."] }),
   fishing: (pushes) => ({ name: "Fishing boat", says: [`${pushes ? "Push" : "Lead"} it to the jumping fish first. It stays there until its nets are full.`, `Then ${pushes ? "push" : "lead"} it to the dock. Its fish are worth extra oil.`, "Keep pirates away from it while it fishes."] }),
   monster: (pushes) => ({ name: "Sea monster", says: ["Bubbles mean that it's coming up.", pushes ? "Shine the light on the bubbles to scare it away." : "Steer your boats away from the bubbles.", "It sinks whatever it can reach, and that goes for pirates too."] }),
+  squid: (pushes) => ({ name: "Squid", says: pushes ? ["They go after your boats in the dark, and pull them under.", "Shine the light right on the squid to scare them off.", "When they're far from every boat, they lose track and leave."] : ["They come to your light, and see it from farther away than boats do.", "While the light is on a boat, they grab the boat and pull it under.", "Shine the light somewhere else, and lead them far away from your boats."] }),
   pirates: (pushes) => ({ name: "Pirates", says: ["They go after your boats, and sink them.", pushes ? "They flee from your light too, so push them onto a rock." : "They follow your light too, so lead them onto a rock."] }),
   sirens: (pushes, wax) => ({ name: "Sirens", says: wax ? ["They sing, and whoever hears them sails onto the rocks.", "Your boats can't hear them, but pirates can."] : [`While they sing, boats sail to them and don't ${pushes ? "flee from" : "follow"} your light.`, "Shine it on the sirens until they leave."] }),
   cook: () => ({ name: "Cook", says: ["He's looking for a home.", "Bring his houseboat in, and he'll live on your island.", `By day he can make soup, and that's ${COOKED} more supply.`] }),

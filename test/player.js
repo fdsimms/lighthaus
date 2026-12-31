@@ -12,6 +12,7 @@ import { askFor, canDo, canHelp, canMake, comb, doJob, make, parts, repair } fro
 import { much, pickForecast } from "../src/forecasts.js";
 import { takePrize } from "../src/prizes.js";
 import { isWarning } from "../src/lens.js";
+import { AWAY, heldBy, isUpThere, LURED, SHALLOWS } from "../src/squid.js";
 import { EXTRA, isBroken, price } from "../src/ruin.js";
 import { has, UPGRADES } from "../src/upgrades.js";
 
@@ -58,6 +59,7 @@ function remember(game, forgets, last, blind) {
  * Leads the boat in most trouble, or the closest one, around the rocks. What it bothers with: `dodges` the bubbles, `fights` pirates
  * once they're close to a boat, `chases` the sirens off, `rescues` the sailors in the water, and `fishes` before it leads the fishing boat in.
  * It `meets` whoever could move in: it leads their boats in, and takes one to them when they're in the water.
+ * Squid that are close to a boat it `lures` away with the light, or, with "flicks", it only puts the light down until they have let go.
  * On the icy sea it `feeds` whales once they're close to a boat, and `looks` where the icebergs and the ice are.
  * It `spreads` boats out, or it `gathers` them into a bunch and leads that like one boat. `tools` is whether it uses what's on the buttons.
  */
@@ -86,7 +88,7 @@ function eitherLight(game) {
   if (trouble() >= first || Math.hypot(lights({ ...game, broken: ["lens"], aim })[1].x - at.x, lights({ ...game, broken: ["lens"], aim })[1].y - at.y) > 3) Object.assign(aim, at);
   game.lit = lit;
 }
-function decide(game, { dodges = true, fights = true, chases = true, rescues = true, fishes = true, meets = true, gathers = false, spreads = !gathers, tools = false, feeds = true, looks = true, minds = true, loads = "alike" } = {}) {
+function decide(game, { dodges = true, fights = true, chases = true, rescues = true, fishes = true, meets = true, gathers = false, spreads = !gathers, tools = false, feeds = true, looks = true, minds = true, loads = "alike", lures = true } = {}) {
   if (tools) useTools(game);
   if (tools && game.tools.stew) throwStew(game);
   if (tools && game.tools.pie) throwPie(game);
@@ -96,6 +98,7 @@ function decide(game, { dodges = true, fights = true, chases = true, rescues = t
   }
   // They can be left to a decoy.
   if (fights && wreckPirates(game)) return;
+  if (lures && leadSquid(game, lures)) return;
   if (feeds && feedWhales(game)) return;
   if (dodges && (has(game, "red") || isWarning(game)) && scare(game)) return;
   const { dock } = game.place, far = (b) => Math.hypot(b.x - dock.x, b.y - dock.y), sailing = game.boats.filter((b) => atSea(b) && !b.towed && !b.tied);
@@ -304,6 +307,37 @@ function scare(game) {
   const m = game.monsters.find((one) => one.t < one.rise && game.boats.some((b) => atSea(b) && !b.towed && Math.hypot(b.x - one.x, b.y - one.y) < 40));
   if (!m) return false;
   Object.assign(game.aim, { x: m.x, y: m.y });
+  return (game.shining = true);
+}
+
+/** Which packs it's leading away right now. */
+const leading = new WeakSet();
+/** How close a pack gets to a boat before it's led away. With a warning lens it's closer, because the light gets them off a boat again. */
+const TOO_CLOSE = { false: 30, true: 20 };
+/**
+ * With squid close to a boat: shines the light where they see it and no boat does, a bit farther away all the time, until they lose track. With a warning lens it scares them off with it.
+ * Not when a boat that they don't have is about to hit something.
+ */
+function leadSquid(game, how) {
+  const { place } = game, pushes = isWarning(game), far = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.3), sailing = game.boats.filter((b) => atSea(b) && !b.towed && !b.tied && b.x > 0 && far(b, place.dock) > SHALLOWS);
+  const soon = (b) => !b.down && [0.7, 1.4, 2.1].some((t) => onRocks(game, b.x + (Math.cos(b.a) * b.speed + game.wind) * t, b.y + Math.sin(b.a) * b.speed * 0.78 * t, 4)), held = (b) => heldBy(game, b) > 0;
+  const close = (pack) => Math.min(...sailing.map((b) => far(b, pack)));
+  for (const pack of game.packs) if (!isUpThere(pack) || !sailing.length || close(pack) > AWAY + 12) leading.delete(pack);
+  else if (close(pack) < TOO_CLOSE[pushes]) leading.add(pack);
+  const [pack] = game.packs.filter((one) => leading.has(one)).sort((a, b) => close(a) - close(b));
+  if (!pack || sailing.some((b) => soon(b) && !held(b))) return false;
+  if (how === "flicks") return sailing.some(held) && ((game.shining = false), true);
+  if (pushes) {
+    // From the boat's side, so that they flee from the boat as well.
+    const [boat] = [...sailing].sort((a, b) => far(a, pack) - far(b, pack)), long = far(boat, pack) || 1;
+    Object.assign(game.aim, { x: pack.x + ((boat.x - pack.x) / long) * 9, y: pack.y + ((boat.y - pack.y) / long) * 6 });
+    return (game.shining = true);
+  }
+  const see = seenFrom(game), room = (at) => Math.min(...sailing.map((b) => Math.hypot((b.x - at.x) / see.x, (b.y - at.y) / see.y)));
+  const spots = [0.95, 0.7, 0.45].flatMap((part) => Array.from({ length: 16 }, (_, i) => ({ x: pack.x + Math.cos((i * Math.PI) / 8) * see.x * LURED * part, y: pack.y + Math.sin((i * Math.PI) / 8) * see.y * LURED * part })));
+  const [best] = spots.filter((at) => at.x > 6 && at.x < place.edge - 4 && at.y > place.horizon + 8 && at.y < place.low - 4).sort((a, b) => room(b) - room(a));
+  if (!best) return false;
+  Object.assign(game.aim, best);
   return (game.shining = true);
 }
 

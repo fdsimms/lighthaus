@@ -23,6 +23,7 @@ import { isWarning } from "./lens.js";
 import { isBroken, UNLOADS } from "./ruin.js";
 import { calm } from "./settings.js";
 import { cloudsOf, coastOf, drawClouds, drawSun, glow as shine, milkyWay, MOON, moonAt, sunsetAt } from "./sky.js";
+import { drawGrip, drawPacks } from "./squidart.js";
 import { traces } from "./traces.js";
 import { has } from "./upgrades.js";
 import { drawPath, drawSurf, drawWaves, mirror, seaLook, wavesOn } from "./water.js";
@@ -457,8 +458,8 @@ export function makeView(canvas, icy = false) {
   /** Its picture, where that goes, and how much of it is under water. */
   function standing(game, boat, isLit) {
     const pictures = boatPicture(boat, sizeOf(game.place, boat.y)), picture = pictures[isLit ? "lit" : "dark"], { width: w, height: h } = picture;
-    // One that a whale rammed is low in the water, and so is one with full holds.
-    const under = boat.sunk ? Math.min(h, Math.round(boat.sunk * 9)) : (boat.leaks || boat.heavy) && !boat.docked ? 2 : 0;
+    // One that a whale rammed is low in the water, and so is one with full holds. Squid pull one down a bit more all the time.
+    const low = boat.docked ? 0 : Math.max(boat.leaks || boat.heavy ? 2 : 0, (boat.pulled ?? 0) * h * 0.5), under = Math.min(h, Math.round(boat.sunk ? low * (boat.pulled ? 1 : 0) + boat.sunk * 9 : low));
     // Everything on it and around it goes by `x` and `y`, or it shakes against the boat.
     return { picture, lamp: pictures.lamp, w, h, under, x: fine(boat.x - w / 2 + (boat.fired ? kickOf(game, boat) : 0)), y: fine(boat.y - h + 3 + Math.sin(time * 2 + boat.rocking) * 0.9) + under };
   }
@@ -565,6 +566,7 @@ export function makeView(canvas, icy = false) {
         p.fillRect(back(Math.round(2 + Math.cos(a) * wide), 1), y + h + 1 + Math.round(Math.sin(a) * 4 + 1), 1, 1);
       }
     }
+    if (game.packs.length) drawGrip(p, game, boat, isLit, { left: x, top: y, wide: w, water: y + h - under });
   }
 
   /** The smoke of the ship that's here for the keeper, and on the way home the keeper himself, waving at the back of it. */
@@ -687,6 +689,7 @@ export function makeView(canvas, icy = false) {
       lit.globalAlpha = 1;
     }
     frost?.draw(lit, true);
+    drawPacks(lit, game, true);
     mirrors(lit, game, true);
     things(lit, game, true);
     drawFog(lit, game, true);
@@ -875,6 +878,7 @@ export function makeView(canvas, icy = false) {
     }
     p.globalAlpha = 1;
     const near = ({ x, y }) => [[0, 0], [0, -10], [-9, 0], [9, 0]].some(([dx, dy]) => inFog(game, x + dx, y + dy, 1.14));
+    drawPacks(p, game, isLit, ({ x, y }) => inFog(game, x, y, 1.14));
     for (const rock of game.rocks) if (near(rock)) drawOnRock(p, game, rock, isLit);
     things(p, game, isLit || dawn > 0.5, [...game.boats, ...game.specials, ...game.pirates, ...game.monsters, ...game.adrift, ...game.drift, ...game.under, ...game.boarding, ...kaijuOf(game)].filter((o) => near(o.boat ?? o.grabbed ?? o)));
   }
@@ -1172,6 +1176,7 @@ export function makeView(canvas, icy = false) {
       things(g, game, passed < 0.5, [...game.specials]);
     } else if (rocksUp < 1) {
       // Everything that belongs to the night goes down first, and then the rocks do.
+      drawPacks(g, game, false);
       drawRising(game, rocksUp, clock, true);
       if (game.sirens && !isHidden(game, game.sirens.rock)) drawSirens(g, { ...game, sirens: { ...game.sirens, gone: Math.max(game.sirens.gone, (1 - rocksUp) * GO_UNDER) } }, true);
       mirrors(g, { ...game, rocks: [] }, true);
@@ -1180,6 +1185,7 @@ export function makeView(canvas, icy = false) {
       things(g, game, true, [...game.adrift, ...game.drift, ...game.under, ...game.boarding]);
       g.globalAlpha = 1;
     } else {
+      drawPacks(g, game, false);
       mirrors(g, game, dawn > 0.5);
       things(g, game, dawn > 0.5);
     }

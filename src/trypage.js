@@ -19,6 +19,11 @@ const CLEARED = [["None", 0], ["Half", MOST_CLEARED / 2], ["Nearly all", MOST_CL
 /** A whole run that starts with the dynamite boat, on the first day when the shed can make what goes with it. */
 const DYNAMITE_RUN = { night: 3, from: "day", ends: "supplies", has: ["dynamite"] };
 
+/** A night with a pack of squid (squid.js), and no pirates or sea monsters that would get in the way of trying it. They're the one danger that isn't in `DANGERS`, because it would be in the forecasts then. */
+const SQUID = "Squid", SQUID_NIGHT = { night: 4, dangers: { ...usual(4), monsters: 0, pirates: 0, squid: 1 } };
+
+/** The long scenes (opening.js, goodbye.js). */
+const FILMS = { opening: "The opening", goodbye: "Sailing home" };
 const KEPT = "tiny-lighthouse-test-night", MUCH = ["None", "Some", "More"], WHERE_WORDS = { away: "Not there", comes: "At sea", here: "Lives here" };
 
 /** `start` is given the choice, and whether it's the same one again. `introduce` shows somebody's intro, and answers whether it could. Answers with how to show the page again, and whether it's there. */
@@ -26,15 +31,19 @@ export function tryPage(root, start, introduce) {
   let choice = cleaned({ night: 4 });
   try { choice = cleaned(JSON.parse(localStorage.getItem(KEPT)) ?? choice); } catch {}
 
-  const danger = (id) => `<div class="line"><span>${DANGER_ICONS[id]}${DANGERS[id].name}</span><div class="seg" role="group" aria-label="${DANGERS[id].name}">${MUCH.map((word, i) => `<button data-danger="${id}" data-much="${i}">${word}</button>`).join("")}</div></div>`;
+  const danger = (id, name = DANGERS[id].name) => `<div class="line"><span>${DANGER_ICONS[id]}${name}</span><div class="seg" role="group" aria-label="${name}">${MUCH.map((word, i) => `<button data-danger="${id}" data-much="${i}">${word}</button>`).join("")}</div></div>`;
   const person = (who) => `<div class="line"><span>${faces[who]}${nameOf(who)}</span><div class="seg" role="group" aria-label="${nameOf(who)}">${WHERE.map((where) => `<button data-person="${who}" data-where="${where}">${WHERE_WORDS[where]}</button>`).join("")}</div></div>`;
   const yesNo = (id, name) => `<button class="pick" data-yes="${id}">${name}</button>`;
   const trials = (ids) => `<div class="picks trials">${ids.map((id) => `<button class="pick" data-has="${id}">${UPGRADE_ICONS[id]}<span><b>${UPGRADES[id].name}</b>${UPGRADES[id].does}</span></button>`).join("")}</div>`;
   root.innerHTML = `<div class="setup"><h2>Test a night</h2>
 <h3>Oil and dinners</h3><p class="why">Supplies are oil here, and you lose when it runs out. How long your light is on makes no difference. The cook lives with you and makes one dinner a day. You pick which, and he needs food for it. A boat with a green lamp or a fishing boat can bring some.</p>
 <button class="big" id="tryoil">Start an oil run</button><p class="why">It starts on the day before night 3, and goes on until you run out or sail home.</p>
+<h3>A squid pack</h3><p class="why">Six squid come up, flashing red, and swim to your light. If the light is on a boat, they pull the boat under. Shine the light somewhere else to lead them away, then go back for the boat. No pirates or sea monsters come that night.</p>
+<button class="big" id="trysquid">Start a night with squid</button>
 <h3>A kaiju fight</h3><p class="why">A kaiju swims around, closer and closer to the lighthouse. A battleship comes to help. Lead it into the ring around the kaiju with your light, and keep it there until its guns fire. It takes six hits.</p>
 <button class="big" id="tryfight">Start the fight</button>
+<h3>Opening and goodbye</h3><p class="why">The opening plays the first time anybody starts the game. The goodbye plays when you've sailed home.</p>
+<div class="picks">${Object.entries(FILMS).map(([which, name]) => `<button class="pick" data-meet="${which}">${name}</button>`).join("")}</div>
 <h3>Intros</h3><p class="why">Press one to play it. The nights you test don't stop for intros, unless you turn that on here. A kaiju fight always has its own two.</p>
 <div class="picks" id="trymeets">${INTROS.map(([who, name]) => `<button class="pick" data-meet="${who}">${name}</button>`).join("")}</div><p class="why" id="trymeetsaid" role="status" hidden>Couldn't load the pictures. Check your connection, then try again.</p>
 <div class="picks all one"><button class="pick" id="tryintros">Play intros during nights too</button></div>
@@ -49,7 +58,7 @@ ${trials(TRIALS.filter((id) => !UPGRADES[id].with))}
 ${trials(SET)}
 <div class="line" id="trycleared"><span>Rocks blown up before</span><div class="seg" role="group" aria-label="Rocks blown up before">${CLEARED.map(([word, many]) => `<button data-cleared="${many}">${word}</button>`).join("")}</div></div>
 <div class="picks all one"><button class="pick" id="tryrun">Start a dynamite run</button></div><p class="why">It starts on the day before night 3, with only the Dynamite boat. One of the three things in the shed always goes with it.</p>
-<h3>Dangers</h3>${Object.keys(DANGERS).map(danger).join("")}
+<h3>Dangers</h3>${Object.keys(DANGERS).map((id) => danger(id)).join("")}${danger("squid", SQUID)}
 <div class="picks all one">${yesNo("veils", "Fog on the rocks")}</div>
 <h3>Boats</h3><div class="picks">${yesNo("fish", "Fishing boat")}${yesNo("load", "Boat with an upgrade")}${yesNo("food", "Boat with food")}${yesNo("ship", "Your ship home")}</div>
 <h3>People</h3>${Object.keys(PEOPLE).map(person).join("")}
@@ -100,6 +109,7 @@ ${trials(SET)}
     // What's picked for the other nights stays as it is.
     const { intros } = choice;
     if (el.id === "tryfight") return begin(cleaned({ ...FIGHT, intros }));
+    if (el.id === "trysquid") return begin(cleaned({ ...SQUID_NIGHT, intros }));
     if (el.id === "tryoil") return begin(cleaned({ ...OIL_RUN, intros }));
     if (el.id === "tryintros") {
       choice.intros = !intros;

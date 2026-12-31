@@ -1,10 +1,10 @@
 // Plays the music in tunes.js: which tune, one bar after the other, and which of Tinpan's voices (keys.js) each part is played on.
 import { isStruck, makeKick, makeNote, RATE, SHAPES } from "./keys.js";
 import { soundDesk } from "./sound.js";
-import { barLength, barOf, SCENES } from "./tunes.js";
+import { barLength, barOf, beatIn, SCENES } from "./tunes.js";
 
-/** How long one tune takes to go under the next. */
-const OVER = 1.8;
+/** How long one tune takes to go under the next, and under one that starts at once. */
+const OVER = 1.8, SOON = 0.4;
 
 /**
  * Who plays what in tunes.js, on which of Tinpan's voices (keys.js). `up` is in octaves, `velocity` is how hard it's hit, and `loud` is how much of it there is.
@@ -82,7 +82,7 @@ function playNote(audio, to, who, pitch, at, seconds, loud) {
 
 /** One bar, onto whatever `to` is. test/ and the page both use it. */
 function playBar(audio, to, name, bar, at, danger = 0) {
-  const { beat } = SCENES[name];
+  const beat = beatIn(name, bar);
   for (const note of barOf(name, bar, danger)) playNote(audio, to, note.with, note.pitch, at + note.at * beat, note.beats * beat, note.loud);
 }
 
@@ -98,7 +98,7 @@ export function playMusic(name, much = 0) {
     if (now) {
       const { gain, send } = now;
       gain.gain.cancelScheduledValues(t);
-      gain.gain.setTargetAtTime(0, t, OVER / 4);
+      gain.gain.setTargetAtTime(0, t, (SCENES[name]?.bars ? SOON : OVER) / 4);
       setTimeout(() => (gain.disconnect(), send.disconnect()), OVER * 1000 + 6000);
     }
     now = name && start(name);
@@ -107,13 +107,13 @@ export function playMusic(name, much = 0) {
   // After a page was away for a while, it doesn't try to catch up.
   if (now.next < t) now.next = t + 0.05;
   while (now.next < t + 0.35) {
-    playBar(audio, now.gain, name, now.bar++, now.next, danger);
-    now.next += barLength(name);
+    playBar(audio, now.gain, name, now.bar, now.next, danger);
+    now.next += barLength(name, now.bar++);
   }
   function start(name) {
     const gain = audio.createGain(), send = audio.createGain();
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(1, t + OVER);
+    gain.gain.exponentialRampToValueAtTime(1, t + (SCENES[name].bars ? 0.02 : OVER));
     send.gain.value = 0.35;
     gain.connect(music.dry);
     gain.connect(send).connect(music.wet);

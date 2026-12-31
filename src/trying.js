@@ -28,6 +28,7 @@ export const usual = (night) => ({
   load: LOADS.includes(night) ? 1 : 0,
   food: FOODS.includes(night) ? 1 : 0, // only when supplies are oil
   ship: night >= LAST_NIGHT ? 1 : 0,
+  squid: 0,
   kaiju: 0,
 });
 

@@ -3,6 +3,7 @@
 // and `npm run odds -- forecasts` what more or none of each danger does to a night. `npm run odds -- ice` is about the icy sea,
 // `npm run odds -- lenses` how far whole runs get with each lens, `npm run odds -- veils` what fog on the rocks does,
 // `npm run odds -- loads` what the boat with an upgrade does to whole runs, and which boat to bring in first,
+// `npm run odds -- squid` what a pack of squid does (only on the test page), with each lens,
 // `npm run odds -- prizes` what it does that a worse night brings something,
 // `npm run odds -- dinners` what supplies that are oil do to whole runs, and each of the cook's dinners (dinners.js),
 // and `npm run odds -- ruin` about the ruined lighthouse: what each broken thing does to a night, and how far one run after the other gets while it's repaired.
@@ -14,6 +15,7 @@ import { LENSES } from "../src/lens.js";
 import { RUIN } from "../src/ruin.js";
 import { UPGRADES } from "../src/upgrades.js";
 import { shareLostOnIce } from "./onice.js";
+import { usual } from "../src/trying.js";
 import { leads, person, PICKS, playRun, shareLost, WINDOWS } from "./player.js";
 
 const [what = "nights", name] = process.argv.slice(2);
@@ -91,6 +93,14 @@ else if (what === "upgrades") {
   }));
   console.log(`\nWhole runs with the cook there, with supplies and with oil, by a player more like a person, ${name}`);
   console.table(table);
+} else if (what === "squid") {
+  const share = (night, lens, squid, play) => `${Math.round(100 * shareLost({ night, size: WINDOWS[name], lens, tonight: { set: { ...usual(night), load: 0, ship: 0, squid } }, play }, 40))}%`;
+  const rows = [["No squid", 0], ["Leads them off", 1], ["Ignores them", 1, { lures: false }], ["Only puts the light down", 1, { lures: "flicks" }], ["Two packs, leads them off", 2], ["Two packs, ignores them", 2, { lures: false }]];
+  for (const lens of Object.keys(LENSES)) {
+    const table = Object.fromEntries(rows.filter(([, , how]) => how?.lures !== "flicks" || lens === "clear").map(([label, squid, how]) => [label, Object.fromEntries([4, 6, 8].flatMap((night) => [[`${night}, perfect aim`, share(night, lens, squid, (game) => leads(game, how))], [`${night}, a person`, share(night, lens, squid, person(how))]]))]));
+    console.log(`\nBoats lost on nights 4, 6 and 8 with a pack of squid, ${LENSES[lens].name}, ${name}`);
+    console.table(table);
+  }
 } else if (what === "prizes") {
   const RUNS = 100, share = (n) => `${Math.round((100 * n) / RUNS)}%`, found = Object.keys(UPGRADES).filter((id) => UPGRADES[id].hidden);
   const table = Object.fromEntries([["Neither brings anything", { prizes: false }], ["Never takes it", { forecast: PICKS.never }], ["Always takes it", { forecast: PICKS.always }], ["Takes it when it's needed", {}]].map(([called, how]) => {

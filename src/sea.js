@@ -13,6 +13,7 @@ import { comingTonight, moveIn, PEOPLE } from "./people.js";
 import { BOATS_THEN, isComing, isFighting, isNearKaiju, isOnIt, moveKaiju, newKaiju, partsOf } from "./kaiju.js";
 import { isWarning, knownLens, WARNS } from "./lens.js";
 import { beside, DRIPS, isBroken, knownBroken, swingOn, TURNED, UNLOADS } from "./ruin.js";
+import { isSquidNear, movePacks, slowedBy, squidOf } from "./squid.js";
 import { boatsOn, bring, cargo, counted, drop, isLost, needs, startsWith } from "./supplies.js";
 import { anyLeft, findNew, has, offerThree } from "./upgrades.js";
 
@@ -33,7 +34,7 @@ const pick = (game, list) => list[Math.floor(game.random() * list.length)];
 /** The same game in a window of another size. */
 export function moveTo(game, place) {
   const was = game.place;
-  for (const thing of [...game.boats, ...game.rocks, ...game.monsters, ...game.pirates, ...game.adrift, ...game.under, ...game.boarding, ...game.drift, ...game.drift.map((one) => one.to), ...game.whales, ...game.specials, ...(game.fish ? [game.fish] : []), ...game.fog.filter((one) => one.home).map((one) => one.home), ...(game.shoal ? [game.shoal] : []), ...game.fog, game.aim, ...(game.swing ? [game.swing] : []), ...partsOf(game)]) {
+  for (const thing of [...game.boats, ...game.rocks, ...game.monsters, ...game.pirates, ...game.adrift, ...game.under, ...game.boarding, ...game.drift, ...game.drift.map((one) => one.to), ...game.whales, ...game.packs, ...squidOf(game), ...game.specials, ...(game.fish ? [game.fish] : []), ...game.fog.filter((one) => one.home).map((one) => one.home), ...(game.shoal ? [game.shoal] : []), ...game.fog, game.aim, ...(game.swing ? [game.swing] : []), ...partsOf(game)]) {
     thing.x *= place.W / was.W;
     thing.y *= place.H / was.H;
   }
@@ -101,6 +102,7 @@ export function newGame(place, random = Math.random, { best = 0, found = [], let
     sirens: null, nextSirens: Infinity,
     wind: 0, fog: [], clock: 0, ending: 0, dawn: 0,
     waiting: 0, // how long for the rescue boat, with every other boat in
+    packs: [], duePacks: [], // on the test page: the squid that are out there, and when they come (squid.js)
     kaiju: null, // on the test page: the one that's coming for the lighthouse, and what it's doing (kaiju.js)
     ice: null, dueBergs: [], whales: [], dueWhales: [], shoal: null, // only on the icy sea: the ice, the whales, when they and the icebergs come, and where the fish are
   };
@@ -120,7 +122,7 @@ export const DUSK = 5;
 /** `dusk` is how long until it's dark, and nothing comes before that. */
 export function startNight(game, dusk = 0) {
   const { night, place } = game;
-  Object.assign(game, { mode: "play", dusk, boats: [], monsters: [], pirates: [], adrift: [], under: [], boarding: [], drift: [], dueGuests: [], drowned: 0, holds: null, thrown: [], sirens: null, nextMonster: night === 3 ? 14 : 5, oil: 100, dry: 0, fresh: true, stopped: 0, swing: null, unloading: 0, unloads: null, cut: 0, kaiju: null, offer: [], forecasts: [], day: null, rescued: 0, brought: 0, clock: 0, ending: 0, waiting: 0, dawn: 0, letGo: false, smelt: false });
+  Object.assign(game, { mode: "play", dusk, boats: [], monsters: [], pirates: [], packs: [], duePacks: [], adrift: [], under: [], boarding: [], drift: [], dueGuests: [], drowned: 0, holds: null, thrown: [], sirens: null, nextMonster: night === 3 ? 14 : 5, oil: 100, dry: 0, fresh: true, stopped: 0, swing: null, unloading: 0, unloads: null, cut: 0, kaiju: null, offer: [], forecasts: [], day: null, rescued: 0, brought: 0, clock: 0, ending: 0, waiting: 0, dawn: 0, letGo: false, smelt: false });
   game.tools.bell = has(game, "bell");
   // Leftovers don't keep until the next night.
   for (const id of Object.keys(THROWN)) if (!game.eased[id]) delete game.tools[id];
@@ -143,6 +145,7 @@ export function startNight(game, dusk = 0) {
   game.wind = isOn(game, "wind") ? pick(game, [-1, 1]) * Math.min(3.4, 1.2 + night * 0.2) * Math.min(1, much(game, "wind")) : 0;
   // Away from the dock it only gave more time to steer.
   if (much(game, "wind") > 1) game.wind = 2.2 * Math.abs(game.wind);
+  if (isOn(game, "squid")) game.duePacks = Array.from({ length: much(game, "squid") }, (_, i) => 5 + i * 14 + between(game, 0, 3));
   game.dueGuests = comingTonight(game, game.due.at(-1));
   game.fog = rollIn(game);
   game.fog.unshift(...layVeils(game));
@@ -273,8 +276,9 @@ export function useTool(game, tool, at = null) {
 
 /**
  * Moves everything on by `dt` seconds. Answers with what happened, for the words and the sounds:
- * dark, poured (the cook's leftovers are in the water), hungry (pirates are here, and there's a pie for them), fed (they caught it), tick (a second less until it goes off), boom (it went off), veiled (there's fog on the rocks now), dry, docked, wrecked (by rocks, a monster, pirates, sirens, dynamite, a pie, ice, an iceberg or a whale), collided, blast, specialLost, decoyTaken, rescued, tied (to the lightship), waiting, second (the night's second boat came), piratesWrecked, bubble, surfaced, scared, netsDown, netsUp, aboard, boarded (all of them have climbed up),
+ * dark, poured (the cook's leftovers are in the water), hungry (pirates are here, and there's a pie for them), fed (they caught it), tick (a second less until it goes off), boom (it went off), veiled (there's fog on the rocks now), dry, docked, wrecked (by rocks, a monster, pirates, sirens, dynamite, a pie, ice, an iceberg, a whale or squid), collided, blast, specialLost, decoyTaken, rescued, tied (to the lightship), waiting, second (the night's second boat came), piratesWrecked, bubble, surfaced, scared, netsDown, netsUp, aboard, boarded (all of them have climbed up),
  * thuds, swells, rises, rose, kaijuNear, kaijuThere, crushed, shrugs, canShoot, tooFar, aims, locked, fires, shellHit, kaijuHit, goesUnder, kaijuGone, churns, slams, shipSunk, shipComes and shipHere (all of the kaiju, kaiju.js),
+ * squid (they're on their way up), squidUp, squidGrab, squidGone (all of the squid, squid.js),
  * taken (a boat had to turn around at a broken dock), guest (somebody who could move in is out there), driftedOff (and is gone again), singing, note, sirensGone, ship, home, morning, over. On the icy sea also berg, whale (one came), rammed (a boat, by a whale), whaleFed and kept (the last of its nights is over).
  */
 export function step(game, dt) {
@@ -330,6 +334,7 @@ export function step(game, dt) {
   for (const crew of game.boarding) if ((crew.t += dt) >= BOARDING && !crew.boat.sunk) happened.push({ what: "boarded", x: crew.boat.x, y: crew.boat.y });
   game.boarding = game.boarding.filter((crew) => crew.t < BOARDING && !crew.boat.sunk);
   if (game.mode === "play") for (const ship of game.pirates) sailPirates(game, ship, dt, happened);
+  if (game.mode === "play") movePacks(game, dt, happened, (boat) => (boat.pirates ? sinkPirates(game, boat, "squid", happened) : loseBoat(game, boat, "squid", happened)));
   if (game.mode === "play") for (const whale of game.whales) swim(game, whale, dt, happened);
   game.whales = game.whales.filter((whale) => whale.fed < EATING);
   if (game.mode === "play") for (const boat of game.specials) sailSpecial(game, boat, dt, happened);
@@ -477,7 +482,7 @@ function newBoat(game) {
     const x = fromSide ? -8 : between(game, place.W * 0.08, place.W * 0.5), y = fromSide ? between(game, place.horizon + 12, place.low - 14) : place.horizon + 4;
     // It can't see the rocks, so it's headed for one. There has to be time to do something about that.
     const rock = pick(game, game.rocks) ?? { x: place.W * 0.4, y: place.H * 0.6 }, a = Math.atan2((rock.y - y) * 1.3, rock.x - x) + between(game, -0.12, 0.12), clear = untilRock(game, { x, y, a }, speed, CLEAR);
-    const free = (!game.sirens || Math.hypot(x - game.sirens.rock.x, y - game.sirens.rock.y) > 46) && !game.boats.some((b) => atSea(b) && Math.hypot(b.x - x, b.y - y) < 40) && ![...game.pirates, ...game.whales].some((o) => !o.sunk && !o.fed && Math.hypot(o.x - x, o.y - y) < PIRATES_ROOM), good = clear + (free ? 3 : 0);
+    const free = (!game.sirens || Math.hypot(x - game.sirens.rock.x, y - game.sirens.rock.y) > 46) && !game.boats.some((b) => atSea(b) && Math.hypot(b.x - x, b.y - y) < 40) && ![...game.pirates, ...game.whales, ...game.packs].some((o) => !o.sunk && !o.fed && Math.hypot(o.x - x, o.y - y) < PIRATES_ROOM), good = clear + (free ? 3 : 0);
     if (!best || good > best.good) best = { x, y, a, good };
     if (good >= CLEAR + 3) break;
   }
@@ -1164,7 +1169,7 @@ function steer(game, boat, dt, happened) {
 /** Whether a sea monster, pirates or a whale are close enough to a boat to lead it away from them. */
 const isHunted = (game, boat) => {
   const near = (o) => Math.hypot(o.x - boat.x, (o.y - boat.y) * 1.3) < 42;
-  return game.monsters.some((m) => m.t < m.rise + m.stay && near(m)) || [...game.pirates, ...game.whales].some((o) => !o.sunk && !o.loaded && !o.fed && near(o));
+  return game.monsters.some((m) => m.t < m.rise + m.stay && near(m)) || [...game.pirates, ...game.whales].some((o) => !o.sunk && !o.loaded && !o.fed && near(o)) || squidOf(game).some(near);
 };
 /** Whether going from one place to another takes a boat to where a sea monster is, or is about to be. */
 const intoMonster = (game, from, to) => !game.tamed && game.monsters.some((m) => m.t < m.rise + m.stay && reaches(m, to.x, to.y, 3) && !reaches(m, from.x, from.y, 3));
@@ -1189,6 +1194,7 @@ function goOn(game, boat, speed, dt) {
     if (boat.shy) boat.shy += dt;
     return 0;
   }
+  if (game.packs.length) speed *= slowedBy(game, boat);
   if (has(game, "watch") && !boat.pirates && !boat.kind && rockAhead(game, boat, { x: Math.cos(boat.a) * speed + game.wind, y: Math.sin(boat.a) * speed * 0.78 })) speed *= 0.85;
   if (boat.x < 6 && boat.age > 3) turn(boat, W * 0.4, boat.y, 3, dt);
   leaveHorizon(game, boat, dt);
@@ -1225,7 +1231,7 @@ const iceAhead = (game, boat, on) => [0.5, 0.9, 1.3, 1.7].some((t) => isShut(gam
 function inDanger(game, boat, on) {
   if ((isCalled(game, boat) && !boat.down) || inBlast(game, boat) || rockAhead(game, boat, on) || boatAhead(game, boat) || bergAhead(game, boat, on) || iceAhead(game, boat, on)) return true;
   if ([...game.pirates, ...game.whales].some((o) => !o.sunk && !o.loaded && !o.fed && Math.hypot(o.x - boat.x, o.y - boat.y) < 32)) return true;
-  if (isNearKaiju(game, boat)) return true;
+  if (isNearKaiju(game, boat) || isSquidNear(game, boat)) return true;
   return !game.tamed && game.monsters.some((m) => m.t < m.rise + m.stay && (reaches(m, boat.x, boat.y, 2) || (isUp(m) && reaches(m, boat.x + on.x * 1.2, boat.y + on.y * 1.2, 2))));
 }
 
@@ -1300,17 +1306,8 @@ function sailPirates(game, ship, dt, happened) {
   if (eater || onRocks(game, ship.x, ship.y, 3)) {
     // They forget the rocks for a moment after the light has gone, too. Otherwise they stop short of one.
     if (eater || drawn || fooled) {
-      if (ship.pie) return goOff(game, ship, happened);
       if (eater) grab(eater, ship);
-      ship.sunk = 0.01;
-      const used = foundAgain(game).filter((tool) => !game.tools[tool]);
-      if (!eater && has(game, "loot")) game.looted++;
-      // Every ship was too much: one more rope each night saved as many boats as three other upgrades.
-      const loot = game.looted > 1 && used.length ? pick(game, used) : null;
-      if (loot) Object.assign(game, { looted: 0 }).tools[loot] = 1;
-      happened.push({ what: "piratesWrecked", loot, keg: leaveKeg(game, ship), by: eater ? "monster" : "rocks", x: ship.x, y: ship.y });
-      leavePirate(game, ship, happened);
-      return;
+      return sinkPirates(game, ship, eater ? "monster" : "rocks", happened);
     }
     Object.assign(ship, was);
   }
@@ -1329,6 +1326,19 @@ function sailPirates(game, ship, dt, happened) {
     return void happened.push({ what: "letGo", x: caught.x, y: caught.y });
   }
   loseBoat(game, caught, "pirates", happened);
+}
+
+/** `by` is what sank them: rocks, a sea monster or squid. A pie on board goes off right away. */
+function sinkPirates(game, ship, by, happened) {
+  if (ship.pie) return goOff(game, ship, happened);
+  ship.sunk = 0.01;
+  const used = foundAgain(game).filter((tool) => !game.tools[tool]);
+  if (by === "rocks" && has(game, "loot")) game.looted++;
+  // Every ship was too much: one more rope each night saved as many boats as three other upgrades.
+  const loot = game.looted > 1 && used.length ? pick(game, used) : null;
+  if (loot) Object.assign(game, { looted: 0 }).tools[loot] = 1;
+  happened.push({ what: "piratesWrecked", loot, keg: leaveKeg(game, ship), by, x: ship.x, y: ship.y });
+  leavePirate(game, ship, happened);
 }
 
 /** Home with the decoy, around the rocks. The night is over for them. */
