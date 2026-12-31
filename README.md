@@ -114,6 +114,7 @@ npm run odds -- ruin       # what each broken thing does in the ruined lighthous
 | `src/meetart.js` | What the intros are drawn with: pictures that bob on the water, bubbles, spray, notes and stars |
 | `src/meetwords.js` | Who gets one and when, and what the cards say |
 | `src/nametag.js` | Their name, over them in the night right after it |
+| `src/poster.js` | Draws the card in an intro, and the name over somebody after it, each in their own color |
 | `src/staged.js` | A night that goes on by itself until somebody turns up, for the buttons on `test.html` that play an intro |
 | `src/meetsounds.js` | What they sound like |
 | `src/shipintro.js` | The battleship's intro |
@@ -145,7 +146,7 @@ npm run odds -- ruin       # what each broken thing does in the ruined lighthous
 | `src/dayart.js` | The small pictures only the day needs |
 | `src/daylight.js` | What the evening and the morning share with the day: the whole island and everything on it, in the light of any hour |
 | `src/pace.js` | The clock for the waves, the clouds and the wind, which runs on from day to night and back |
-| `day.css` | How the day's buttons and cards look |
+| `day.css` | Where the day's buttons and cards go, and what's on them |
 | `src/view.js` | Draws everything that moves |
 | `src/scenery.js` | Draws the sky, the water, the land and the lighthouse, once for each size of window |
 | `src/coast.js` | Draws the side of the island: the rock wall, the ladder down it, and the beach at its foot |
@@ -176,7 +177,8 @@ npm run odds -- ruin       # what each broken thing does in the ruined lighthous
 | `src/ambience.js` | The waves, the wind, the gulls, the crickets and the fire |
 | `src/campfire.js` | What the fire sounds like, worked out as numbers |
 | `src/mood.js` | Which tune fits, and how much danger there is |
-| `style.css`, `sheets.css` | How the night's buttons look, and how the title and the panels do |
+| `style.css`, `sheets.css` | Where the night's buttons go, and what's in the title and the panels |
+| `wood.css`, `wood/` | The painted boards that all of it is on, with the pictures of grain, worn paint, rope and a nail |
 | `manifest.json`, `icons/` | What it's called and looks like on a Home Screen |
 | `test/player.js` | The simulated players: one with perfect aim, and one more like a person |
 | `test/onice.js` | Whole nights on the icy sea |

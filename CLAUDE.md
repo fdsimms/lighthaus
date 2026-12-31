@@ -98,7 +98,10 @@ build step: keep it that way unless the owner says otherwise.
 - **A run ends on a panel of its own, won or lost** (`finish`, `src/main.js`; the owner's point, 28 December 2026). The keeper could walk right away, so the next press
   at a boat walked him off, and that was how the owner found out that it was over. The light goes out as soon as the run is lost. A night ends on one too (`showTally`), and it
   counts up what came of it. Its numbers come from `src/results.js`, which has tests.
-- **Something that covers the game is a sheet** (`src/sheets.js`), so that nothing under it can be pressed and Esc works. Its frame is a picture in `:root` of `style.css`.
+- **Something that covers the game is a sheet** (`src/sheets.js`), so that nothing under it can be pressed and Esc works.
+- **What there is to press or to read is on painted boards, and an intro's card is a poster** (the owner's choice, 31 December 2026: "i like the poster look specifically for the intros, but
+  boards for everything else", over a logbook and signal flags). `wood.css` has every board: a new one goes in its list and gets a `--paint`, and what's around it stays with the screen that it's on.
+  Gold wood is the thing to press, a gold line is what can be had right now, and gray wood is what can't. `src/poster.js` draws the posters, and each of them has a color in `INKS`, which a test checks can be read on.
 - **A run is kept each morning and by day, never in the middle of a night** (`checkpoint`, `src/main.js`). So a night that's left starts over, and the pause
   panel says so. It also means that leaving is a way to try a bad night again, until it's lost. Something new about a run that has to be there the next day goes in `runOf` and `cleanRun` (`src/saves.js`). `ice.html` keeps its run under a name of its own, and `test.html` keeps nothing.
 - **Feats and what they unlock never make a night easier** (`src/feats.js`): they're coats, paint and a line in the log.
