@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { DANGERS, knownForecasts, offerForecasts, pickForecast } from "../src/forecasts.js";
 import { placeFor } from "../src/place.js";
 import { newGame, reaches, startNight, step } from "../src/sea.js";
+import { isThick } from "../src/veil.js";
 import { person, playNight, playRun, seeded, shareLost, WINDOWS } from "./player.js";
 
 const game = (night, seed = 1) => Object.assign(newGame(placeFor(...WINDOWS.computer), seeded(seed)), { night });
@@ -44,7 +45,7 @@ test("the one that's picked comes in force, and the other one stays away", () =>
 
 test("each danger is more of what it says, or stays away", () => {
   const usual = start(8, null), more = (id) => start(8, { more: id }), none = (id) => start(8, { none: id });
-  assert.ok(drifting(more("fog")).length > drifting(usual).length && drifting(usual).length);
+  assert.ok(isThick(more("fog")) && !isThick(usual) && drifting(usual).length);
   assert.deepEqual(drifting(none("fog")), []);
   // A strong one always blows toward the dock, because away from it there's only more time to steer.
   for (let seed = 1; seed < 9; seed++) assert.ok(start(8, { more: "wind" }, seed).wind > Math.abs(usual.wind) * 2);

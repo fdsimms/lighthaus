@@ -13,12 +13,11 @@ function start({ size = WINDOWS.computer, night = 8, seed = 1, tonight = null, e
   return game;
 }
 
-test("none drifts in before night 7, or when the forecast says so, and more of it when it's thick", () => {
+test("none drifts in before night 7, or when the forecast says so", () => {
   assert.deepEqual(start({ night: 6 }).fog, []);
   assert.deepEqual(start({ tonight: { more: "wind", none: "fog" } }).fog, []);
   for (const size of Object.values(WINDOWS)) {
-    const usual = start({ size, night: 7 }).fog.length, thick = start({ size, tonight: THICK }).fog.length;
-    assert.ok(usual >= 2 && thick > usual, `${usual}, ${thick}`);
+    assert.ok(start({ size, night: 7 }).fog.length >= 2);
   }
 });
 

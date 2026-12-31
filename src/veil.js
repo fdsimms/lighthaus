@@ -8,6 +8,7 @@
 // didn't, which wasn't what the owner meant.
 //
 // The fog that drifts in from night 7 (fog.js) parts in the same way. Like sea.js, which calls this at every step, it never draws or touches the page.
+import { much } from "./forecasts.js";
 import { drifts, rockTall } from "./fog.js";
 import { isWarning } from "./lens.js";
 
@@ -23,6 +24,13 @@ export const CLEAN = { far: 1.6, long: 2 };
  * Without this, 7, 20 and 26% of runs got home with that lens on a phone upright, sideways and on a computer, against 18, 29 and 50% with the clear one. With it, 16, 34 and 51% do.
  */
 export const FLEES = { far: 2, long: 3 };
+/**
+ * On a night with thick fog the patches are this many times as big, so they say less about where their rocks are, and the light keeps them open for this much of the time (the
+ * owner's choice, 31 December 2026, over leaving it as it was). When there was only more of what drifts in, nobody lost more boats, because every rock had fog on it anyway.
+ * Now 7 to 9 more in 100 are lost. In a tall window that takes bigger ones than in a wide one.
+ */
+export const THICK = { wide: 1.3, tall: 1.55, long: 0.4 };
+export const isThick = (game) => drifts(game) && much(game, "fog") > 1;
 /** How long it takes the light to get all the way through, where it comes on. */
 const CUTS = 0.15;
 /** How long it takes a patch to lie down on its rocks, and how much later than the first one the last one starts. */
@@ -41,6 +49,10 @@ const between = (game, a, b) => a + game.random() * (b - a);
 /** Whether all of a rock is in there, its top too. */
 const covers = ({ x, y, rx, ry }, rock) => [[-rock.r - 2, 1], [rock.r + 2, 1], [0, 3], [-3, -rockTall(rock)], [3, -rockTall(rock)]].every(([dx, dy]) => ((rock.x + dx - x) / rx) ** 2 + ((rock.y + dy - y) / ry) ** 2 < 0.92);
 
+const patchOf = (game) => {
+  const shape = game.place.wide ? "wide" : "tall", { x, y, all } = PATCH[shape], big = isThick(game) ? THICK[shape] : 1;
+  return { x: x * big, y: y * big, all: all * big * big };
+};
 /** How much bigger or smaller they are tonight. The more rocks there are, the smaller: at full size, seven of them ran together into one cloud over the whole sea. */
 const sizeFor = ({ place, rocks }, { x, y, all }) => Math.min(1, Math.sqrt((all * (place.edge - 4) * (place.low - place.horizon)) / (rocks.length * Math.PI * x * y)));
 /** How much two of them run together: 0 when there's clear water in between. */
@@ -49,7 +61,7 @@ const meets = (a, b) => Math.max(0, 1.2 - Math.hypot((a.x - b.x) / (a.rx + b.rx)
 /** A patch on every rock, or one on two of them that are close together, with clear water between them where there's room. They come from where the wind does, and `home` is where they lie down. */
 export function layVeils(game) {
   if (!hasVeils(game) || !game.rocks.length) return [];
-  const { place, rocks, wind } = game, full = PATCH[place.wide ? "wide" : "tall"], size = sizeFor(game, full), side = Math.sign(wind) || (game.random() < 0.5 ? -1 : 1), veils = [];
+  const { place, rocks, wind } = game, full = patchOf(game), size = sizeFor(game, full), side = Math.sign(wind) || (game.random() < 0.5 ? -1 : 1), veils = [];
   for (const rock of rocks) {
     if (veils.some((one) => one.rocks.includes(rock))) continue;
     // Never too small for its rock, with some room for that to be anywhere in it.
@@ -99,16 +111,16 @@ const CELL = 2;
 export const newParted = ({ W, H }) => ({ across: Math.ceil(W / CELL) + 1, until: new Float32Array((Math.ceil(W / CELL) + 1) * (Math.ceil(H / CELL) + 1)) });
 const cellAt = ({ across }, x, y) => Math.floor(y / CELL) * across + Math.floor(x / CELL);
 
-const opens = (game, what) => (game.eased.fog ? CLEAN[what] : 1) * (isWarning(game) ? FLEES[what] : 1);
+const opens = (game, what) => (game.eased.fog ? CLEAN[what] : 1) * (isWarning(game) ? FLEES[what] : 1) * (what === "long" && isThick(game) ? THICK.long : 1);
 /** The fog parts here. The middle of it closes last. */
 export function part(game, { x, y }, rx, ry) {
-  const { parted, place } = game, open = OPEN * opens(game, "long");
+  const { parted, place } = game, open = OPEN * opens(game, "long"), closes = Math.min(CLOSES, open / 2);
   for (let row = Math.max(0, Math.floor((y - ry) / CELL)); row <= Math.min(place.H, y + ry) / CELL; row++) for (let col = Math.max(0, Math.floor((x - rx) / CELL)); col <= Math.min(place.W, x + rx) / CELL; col++) {
     const far = Math.hypot((col * CELL + 1 - x) / rx, (row * CELL + 1 - y) / ry);
     if (far >= 1) continue;
     const at = row * parted.across + col;
     // A little uneven, so that it doesn't close as a smooth ring.
-    parted.until[at] = Math.max(parted.until[at], game.clock + open - CLOSES * far - ((col * 7 + row * 13) % 5) * 0.06);
+    parted.until[at] = Math.max(parted.until[at], game.clock + open - closes * far - ((col * 7 + row * 13) % 5) * 0.06);
   }
 }
 /** Whether the fog is parted here right now. */

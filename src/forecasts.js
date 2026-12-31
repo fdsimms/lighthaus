@@ -12,7 +12,7 @@ export const DANGERS = {
   pirates: { name: "Pirates", from: 3, does: "More of their ships come.", none: "No pirates." },
   wind: { name: "Strong wind", from: 5, does: "It blows the boats in fast.", none: "No wind." },
   sirens: { name: "Sirens", from: 6, does: "They come early and return.", none: "No sirens." },
-  fog: { name: "Thick fog", from: 7, does: "More of it drifts over the sea.", none: "Fog only on the rocks." },
+  fog: { name: "Thick fog", from: 7, does: "It closes again sooner.", none: "Fog only on the rocks." },
 };
 const IDS = Object.keys(DANGERS);
 

@@ -6,8 +6,8 @@
 // is hidden when a night starts, so there's time to look, and every bank moves on again.
 import { isOn, much } from "./forecasts.js";
 
-/** How much of the sea it hides once it's there: usually, and when there's more of it. */
-const HIDES = [0, 0.3, 0.55];
+/** How much of the sea it hides once it's there. No more than that when it's thick: it's the patches on the rocks that are bigger then (`THICK`, veil.js). */
+const HIDES = 0.3;
 
 const between = (game, a, b) => a + game.random() * (b - a);
 
@@ -21,10 +21,9 @@ export const drifts = (game) => isOn(game, "fog") && much(game, "fog") > 0;
 export function rollIn(game) {
   const { place, wind } = game, { edge, horizon, low, wide } = place;
   // A clean lens doesn't take any of it away. The light opens more of it, for longer (`CLEAN`, veil.js), and only what lies on the rocks goes away.
-  const hides = drifts(game) ? HIDES[much(game, "fog")] : 0;
-  if (!hides) return [];
+  if (!drifts(game)) return [];
   const side = Math.sign(wind) || (game.random() < 0.5 ? -1 : 1), rx = wide ? 42 : 30, ry = wide ? 15 : 18;
-  const count = Math.max(2, Math.round((hides * (edge + 2 * rx) * (low - horizon - 12)) / (Math.PI * rx * ry)));
+  const count = Math.max(2, Math.round((HIDES * (edge + 2 * rx) * (low - horizon - 12)) / (Math.PI * rx * ry)));
   // Each has a height of its own, in no order, so that they don't come in as a stair.
   const rows = Array.from({ length: count }, (_, i) => ({ i, at: game.random() })).sort((a, b) => a.at - b.at).map(({ i }) => i);
   return rows.map((row, i) => {

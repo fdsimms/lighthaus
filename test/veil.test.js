@@ -8,7 +8,7 @@ import { placeFor } from "../src/place.js";
 import { cleanRun, runOf, takeUp } from "../src/saves.js";
 import { isHidden, moveTo, newGame, pool, startNight, step } from "../src/sea.js";
 import { setUp } from "../src/trying.js";
-import { CLEAN, CLOSES, FLEES, hasVeils, isParted, OPEN, SETTLES, STAGGERED, whereFoggy } from "../src/veil.js";
+import { CLEAN, CLOSES, FLEES, hasVeils, isParted, OPEN, SETTLES, STAGGERED, THICK, whereFoggy } from "../src/veil.js";
 import { person, playRun, seeded, shareLost, WINDOWS } from "./player.js";
 
 const patch = (rock, more = {}) => ({ home: { x: rock.x, y: rock.y - 4, rx: 30, ry: 15 }, rocks: [rock], late: 0, side: 1, there: 1, vx: 0, seed: 1, x: rock.x, y: rock.y - 4, rx: 30, ry: 15, ...more });
@@ -23,8 +23,8 @@ const boat = (x, y, more = {}) => ({ x, y, a: 0, speed: 9, color: 0, rocking: 0,
 /** Shines the light there for a while, and lets go again. */
 const shine = (g, { x, y }, seconds = 0.5) => { Object.assign(g, { shining: true, aim: { x, y } }); run(g, seconds); g.shining = false; };
 const run = (g, seconds) => { const all = []; for (let i = 0; i < Math.round(seconds * 30); i++) all.push(...step(g, 1 / 30)); return all; };
-function begin(size, seed, night, more = {}) {
-  const g = Object.assign(newGame(placeFor(...size), seeded(seed), more), { night });
+function begin(size, seed, night, more = {}, tonight = null) {
+  const g = Object.assign(newGame(placeFor(...size), seeded(seed), more), { night, tonight });
   startNight(g, 4);
   return g;
 }
@@ -255,4 +255,29 @@ test("it's said what to do about it, and a clean lens does what it says", () => 
   for (const one of words(3)) assert.ok(one.includes("gone until morning") && !one.includes("drifts in"));
   assert.deepEqual(words(8).map((one) => [one.includes("gone until morning"), one.includes("still drifts in")]), [[true, true], [true, false]]);
   for (const one of words(8, { veiled: false })) assert.ok(one.includes("twice as long"));
+});
+
+test("thick fog lies in bigger patches and closes sooner, and a clean lens still gets rid of it", () => {
+  const more = { night: 8, tonight: { more: "fog" } }, wide = ({ fog }) => fog.filter((one) => one.home).reduce((sum, { home }, _, all) => sum + home.rx / all.length, 0);
+  for (const size of Object.values(WINDOWS)) {
+    let usual = 0, thick = 0;
+    for (let seed = 1; seed <= 20; seed++) usual += wide(begin(size, seed, 8)), thick += wide(begin(size, seed, 8, {}, more.tonight));
+    assert.ok(thick > usual * 1.2, `${usual / 20}, ${thick / 20}`);
+  }
+  const open = (how) => {
+    // Enough supplies that the run isn't lost, or there would be no light.
+    const g = empty({ supplies: 60, ...how }), [rock] = g.rocks;
+    let long = 0;
+    shine(g, rock);
+    while (!isHidden(g, rock) && long < 60) run(g, 0.1), long += 0.1;
+    return long;
+  };
+  assert.ok(Math.abs(open({ night: 8 }) - open(more) - OPEN * (1 - THICK.long)) < 0.5);
+  assert.ok(open({ ...more, eased: { fog: 1 } }) >= 60, "it's gone until morning");
+});
+
+test("thick fog costs boats, and minding what the light shows is still worth it", () => {
+  const lost = (more, how = {}) => Object.values(WINDOWS).reduce((sum, size) => sum + shareLost({ night: 8, size, has: { dock: 1, rudder: 1, watch: 1 }, play: person(how), ...more }, 90), 0) / 3, tonight = { more: "fog" };
+  const usual = lost({}), thick = lost({ tonight }), ignored = lost({ tonight }, { blind: true });
+  assert.ok(thick > usual + 0.03 && ignored > thick + 0.08, `${usual} as usual, ${thick} in thick fog, and ${ignored} for somebody who takes no notice of what the light shows`);
 });
