@@ -3,6 +3,7 @@ import "./older.js";
 import { playAmbience } from "./ambience.js";
 import { icons } from "./dayart.js";
 import { makeDay } from "./daypage.js";
+import { makeFishing } from "./fishingart.js";
 import { PRIZES } from "./daywords.js";
 import { FEATS } from "./feats.js";
 import { makeCloseUp } from "./closeup.js";
@@ -735,8 +736,9 @@ function begin() {
   if (shipIsIn(game)) return leaveOrStay();
   if (isAt(game) === "lighthouse" && game.day) openDay();
 }
+const fishing = testing ? makeFishing(sea) : null;
 const day = makeDay({
-  game, sea, sounds, calm, say, paint, noted: jot,
+  fishing, game, sea, sounds, calm, say, paint, noted: jot,
   repaired(what) {
     lasting.broken = lasting.broken.filter((id) => id !== what);
     fitView();
@@ -1071,12 +1073,14 @@ function start(was) {
   if (from) run = from;
   if (testing) {
     const films = { opening: () => opening, goodbye: (keepsakes) => goodbye({ coat: "yellow", next: "teal", keepsakes }) };
-    setup = tryPage($("setup"), (choice, again) => {
+    setup = tryPage($("setup"), (choice, again, fishes) => {
       introduces = choice.intros;
       told = [...(introduces ? Object.keys(EXPLAINS) : []), ...(again ? FOES : [])];
       setUp(game, choice);
       fitView();
       game.day ? openDay() : shipIsIn(game) ? toShip() : goDark(0);
+      // Without its pictures it looks as it does in the game.
+      if (fishes) fishing.load().then(() => day.isOpen && day.fish());
     }, async (who, keepsakes) => {
       const scene = films[who]?.(keepsakes);
       if (!scene) {
@@ -1089,6 +1093,7 @@ function start(was) {
     }, daylightFor(game.place, paint(), game.broken));
     setup.show();
     showTop();
+    fishing.load();
     meets.prepare().then(() => closeUp.prepare(...Object.values(films).map((scene) => scene())));
   } else if (from) goOn();
   else showMenu();
