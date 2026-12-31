@@ -9,7 +9,7 @@ import { makeCloseUp } from "./closeup.js";
 import { makeFeel } from "./feel.js";
 import { DANGERS, isOn, much, pickForecast } from "./forecasts.js";
 import { hintFor } from "./hint.js";
-import { FOOD_BOAT, inOil, SMELT, STEW, stockWords } from "./oilwords.js";
+import { boomWords, FOOD_BOAT, inOil, PIE, STEW, stockWords, THROWS } from "./oilwords.js";
 import { DANGER_ICONS, DINNER_ICONS, ICONS, LENS_ICONS, stockIcon, UPGRADE_ICONS } from "./pictures.js";
 import { ICE_TITLE, ICE_TONIGHT, ICE_WORDS, iceTell } from "./icewords.js";
 import { goHome, LAST_NIGHT, LEAVING, shipIsIn, stay } from "./home.js";
@@ -168,8 +168,10 @@ function showTop() {
   $("use-bell").hidden = !has(game, "bell");
   // When supplies are oil, there's none to pour in, and none to save.
   $("use-oil").hidden = game.oily;
-  $("use-stew").hidden = !game.eased.stew;
-  $("use-stew").setAttribute("aria-pressed", !!game.holds);
+  for (const id of Object.keys(THROWS)) {
+    $(`use-${id}`).hidden = !game.eased[id];
+    $(`use-${id}`).setAttribute("aria-pressed", game.holds?.what === id);
+  }
   $("oil").hidden = game.oily && !game.kaiju;
   showBoat();
   showStock();
@@ -321,9 +323,23 @@ const tell = {
   },
   bubble() {
     sounds.bubble();
-    if (!game.tools.stew || game.tamed || game.holds || told.includes("stew")) return;
-    told.push("stew");
-    say(STEW.coming);
+    if (!game.tamed) hintAt("stew");
+  },
+  hungry: () => hintAt("pie"),
+  tick: ({ left }) => sounds.tick(left),
+  fed({ x, y }) {
+    sounds.munch();
+    view.burst("crumbs", x, y - 8);
+    say(PIE.fed);
+  },
+  boom(one) {
+    const { x, y, kegs } = one;
+    sounds.blast(false);
+    if (one.pirates) sounds.cheer();
+    feel.hit(5);
+    view.burst("blast", x, y);
+    view.burst("crumbs", x, y - 8);
+    say(boomWords(one) + (kegs ? ` ${leftKeg()}` : ""));
   },
   poured({ x, y }) {
     sounds.splash();
@@ -398,11 +414,6 @@ const tell = {
     sounds.rope();
     say(room ? "A boat tied up at your lightship. It will come in when it's light." : "Two boats are at your lightship. There's no room for more.");
   },
-  smelt({ x, y }) {
-    sounds.horn();
-    view.burst("spots", x, y - 8);
-    say(SMELT);
-  },
   decoyTaken() {
     sounds.rope();
     say("The pirates took your decoy, and they're leaving with it.");
@@ -442,7 +453,7 @@ const tell = {
     if (by === "ice") sounds.crack();
     view.burst(by === "monster" ? "splash" : "wreck", x, y);
     const boat = ferry ? "your ship home" : who ? `${nameOf(who).replace("The", "the")}'s boat` : load ? `the ${withLoad(load)}` : "a boat", hit = ferry ? "Your ship home" : who ? `${nameOf(who)}'s boat` : load ? `The ${withLoad(load)}` : "A boat";
-    const how = { rocks: `${hit} hit the rocks.`, monster: `A sea monster sank ${boat}.`, pirates: `Pirates sank ${boat}.`, kaiju: `The kaiju sank ${boat}.`, sirens: `The sirens drew ${boat} onto the rocks.`, dynamite: `The dynamite sank ${boat}.`, ice: "A boat hit the ice.", berg: "A boat hit an iceberg.", whale: "A killer whale sank a boat." }[by];
+    const how = { rocks: `${hit} hit the rocks.`, monster: `A sea monster sank ${boat}.`, pirates: `Pirates sank ${boat}.`, kaiju: `The kaiju sank ${boat}.`, sirens: `The sirens drew ${boat} onto the rocks.`, dynamite: `The dynamite sank ${boat}.`, pie: `Your pie sank ${boat}.`, ice: "A boat hit the ice.", berg: "A boat hit an iceberg.", whale: "A killer whale sank a boat." }[by];
     say(how + andAfloat(guests, adrift));
   },
   blast({ big, x, y, rocks, sirens, monsters, pirates, kegs, more }) {
@@ -759,7 +770,7 @@ function finish(title, lines, found, { nights, word, longest = false, happy = wo
 function use(tool) {
   if (game.mode !== "play" || game.dusk || !game.tools[tool]) return;
   const words = TOOL_WORDS[tool], own = tool === "boat" && nextSpecial(game);
-  if (tool === "stew") return holdStew();
+  if (THROWS[tool]) return hold(tool);
   if (!useTool(game, tool)) return say(words.couldnt);
   jot({ what: "used" });
   sounds[{ bell: "toll", boat: "rope" }[tool] ?? tool]();
@@ -767,17 +778,24 @@ function use(tool) {
   showTop();
 }
 
-/** The keeper takes the leftovers in his hands, and the next tap on the water throws them there (the owner's idea, 31 December 2026, over leftovers that landed where the light was last). */
+/** The keeper takes a dinner in his hands, and the next tap throws it there (the owner's idea, 31 December 2026, over leftovers that landed where the light was last). */
 const isHolding = () => game.mode === "play" && !!game.holds;
-function holdStew() {
-  game.holds = game.holds ? null : { at: null };
-  if (!told.includes("stew")) told.push("stew");
+function hold(what) {
+  game.holds = game.holds?.what === what ? null : { what, at: null };
+  if (!told.includes(what)) told.push(what);
   sounds.latch();
-  say(game.holds ? STEW.held(game) : STEW.kept);
+  say(game.holds ? THROWS[what].held(game) : THROWS[what].kept);
   showTop();
 }
-function throwStew(at) {
-  if (!useTool(game, "stew", at)) return say(TOOL_WORDS.stew.couldnt);
+/** That there's something to throw, once a run, when there's somebody to throw it to. */
+function hintAt(what) {
+  if (!game.tools[what] || game.holds || told.includes(what)) return;
+  told.push(what);
+  say(THROWS[what].coming);
+}
+function throwIt(at) {
+  const { what } = game.holds;
+  if (!useTool(game, what, at)) return say(THROWS[what].couldnt);
   game.holds = null;
   jot({ what: "used" });
   sounds.huck();
@@ -814,7 +832,7 @@ sea.addEventListener("pointerdown", (e) => {
   if (paused || menu.isOpen || sheets.isOpen || setup?.open) return;
   e.preventDefault();
   // Another finger can hold the light meanwhile. This one doesn't turn it on, or it would bring the boats along.
-  if (isHolding()) return throwStew(pointed(e));
+  if (isHolding()) return throwIt(pointed(e));
   held = true;
   holder = e.pointerId;
   finger = { x: e.clientX, y: e.clientY };
@@ -863,7 +881,7 @@ addEventListener("keydown", (e) => {
     return;
   }
   if (setup?.open || going) return;
-  if (key === "Escape" && isHolding()) return holdStew();
+  if (key === "Escape" && isHolding()) return hold(game.holds.what);
   if (key === "p" || (key === "Escape" && !(day.isOpen && day.key(key)))) return pause();
   if (forecastSince && game.forecasts[key - 1]) return takeForecast(game.forecasts[key - 1]);
   if (day.isOpen && !MOVES_ONLY.includes(key)) {
@@ -883,7 +901,7 @@ addEventListener("keydown", (e) => {
   }
   if (MOVES[key] && !(key === " " && e.target.tagName === "BUTTON")) {
     e.preventDefault();
-    if (key === " " && isHolding()) return void (e.repeat || ((threw = true), throwStew(game.holds.at ?? game.aim)));
+    if (key === " " && isHolding()) return void (e.repeat || ((threw = true), throwIt(game.holds.at ?? game.aim)));
     if (key === " " && threw) return;
     keys.add(key);
     // Between nights, up and down turn him around instead (island.js).

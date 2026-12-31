@@ -2,7 +2,7 @@
 // One dinner a day, the keeper picks which, and each one changes the night after it. Like sea.js, this never draws or touches the page.
 //
 // Food only comes from the sea: on a boat with a green lamp, which brings no oil, and in a fishing boat's nets. So getting some takes the light away from a boat that brings oil. That's the
-// choice. None of the three takes a danger away, because asking for help takes no time (day.js): for a simulated player pirates catch about a third as many boats with the pie, and sea monsters get
+// choice. None of the three takes a danger away, because asking for help takes no time (day.js): for a simulated player pirates catch about half as many boats with the pie, and sea monsters get
 // half as many with the stew (`npm run odds -- dinners` is about whole runs).
 import { isOn, much } from "./forecasts.js";
 
@@ -25,17 +25,20 @@ export const canCook = (game, id) => DINNERS.includes(id) && game.food > 0 && is
 /** Gets it ready for tonight. */
 export function serve(game, id) {
   game.eased[id] = 1;
-  if (id === "stew") game.tools.stew = POTS;
+  if (THROWN[id]) game.tools[id] = THROWN[id];
 }
 
 /** With strong coffee, crews turn their boats this much faster. */
 export const COFFEE = 1.25;
+/** The ones that the keeper holds and throws at night (`toss`, sea.js), and how many there are. */
+export const THROWN = { stew: 2, pie: 1 };
+/** How many seconds the monster that comes for the leftovers takes to come up and to eat. */
+export const SMELLS_IT = 3, EATS = 10;
 /**
- * How far from the dock a burnt pie can be smelled, and for how many seconds pirates who were that close feel too sick to go after a boat. When they only stayed out of there, it was no use at
- * all: they were around for longer, because fewer of them got wrecked. With more of either (90, 14) they hardly caught a boat anymore.
+ * The bomb pie (the owner's idea, 31 December 2026, over a burnt one that made pirates sick from the dock). `TAPPED` is how close to a pirate ship somebody has to tap. The pirates catch it and eat it
+ * for `BURNS` seconds, and then everything within `BOOM` of their ship goes with them, the player's boats too. While they eat, they only go at
+ * `DAWDLES` times their speed, unless the light is on them. They follow it as fast as ever, so that's the time to lead them away, or to more pirates.
  */
-export const SMELL = 76, SICK = 10;
-/** How many times leftovers can be thrown into the sea, and how many seconds the monster that comes for them takes to come up and to eat. */
-export const POTS = 2, SMELLS_IT = 3, EATS = 10;
+export const TAPPED = 26, BURNS = 3, BOOM = 22, DAWDLES = 0.3;
 /** How many seconds the keeper takes to wind up before he throws them. */
 export const WINDS_UP = 0.35;

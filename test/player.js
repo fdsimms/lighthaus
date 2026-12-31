@@ -1,13 +1,13 @@
 // A simulated player, for testing how hard a night is. Its aim is perfect, so a person loses more boats than it does.
 import { placeFor } from "../src/place.js";
-import { atSea, blastOf, DOCK_LAMP, isDragged, isHidden, landing, lights, newGame, nextSpecial, onRocks, reachOf, seenFrom, startNight, STAYS, step, useTool } from "../src/sea.js";
+import { atSea, blastOf, DOCK_LAMP, eatersAt, isDragged, isHidden, landing, lights, newGame, nextSpecial, onRocks, reachOf, seenFrom, startNight, STAYS, step, useTool } from "../src/sea.js";
 import { goHome, shipIsIn, stay } from "../src/home.js";
 import { GUNS } from "../src/kaiju.js";
 import { iceAt, THIN } from "../src/ice.js";
 import { inFog } from "../src/fog.js";
 import { hasVeils } from "../src/veil.js";
 import { boatsOn, needs, perBoat } from "../src/supplies.js";
-import { canCook, serve } from "../src/dinners.js";
+import { BOOM, canCook, serve } from "../src/dinners.js";
 import { askFor, canDo, canHelp, canMake, comb, doJob, make, parts, repair } from "../src/day.js";
 import { much, pickForecast } from "../src/forecasts.js";
 import { takePrize } from "../src/prizes.js";
@@ -89,6 +89,7 @@ function eitherLight(game) {
 function decide(game, { dodges = true, fights = true, chases = true, rescues = true, fishes = true, meets = true, gathers = false, spreads = !gathers, tools = false, feeds = true, looks = true, minds = true, loads = "alike" } = {}) {
   if (tools) useTools(game);
   if (tools && game.tools.stew) throwStew(game);
+  if (tools && game.tools.pie) throwPie(game);
   if (chases && game.sirens && !game.sirens.gone && !has(game, "wax")) {
     Object.assign(game.aim, { x: game.sirens.rock.x, y: game.sirens.rock.y });
     return void (game.shining = true);
@@ -150,6 +151,7 @@ function wayTo(game, boat, to, { dodges = true, spreads = true, looks = true } =
       if (spreads) for (const b of sailing) if (b !== boat && (d + 4 < 20 || !b.down) && ((x - b.x) / 15) ** 2 + ((y - b.y) / 9) ** 2 < 1) cost += 160;
       // Dynamite that's floating about.
       for (const s of game.specials) if (s.kind === "dynamite" && isDragged(game, s) && s !== boat && ((x - s.x) / 17) ** 2 + ((y - s.y) / 10) ** 2 < 1) cost += 200;
+      if (dodges) for (const ship of game.pirates) if (ship.pie && Math.hypot(x - ship.x, (y - ship.y) * 1.3) < BOOM + 4) cost += 60 + d * 4;
       if (dodges) for (const m of game.monsters) if (m.t < m.rise + m.stay && ((x - m.x) / (reachOf(m).x + 4)) ** 2 + ((y - m.y) / (reachOf(m).y + 4)) ** 2 < 1) cost += 60 + d * 4;
     }
     if (cost < least) [least, best] = [cost, a];
@@ -227,6 +229,13 @@ function throwStew(game) {
   const spots = Array.from({ length: 40 }, (_, i) => ({ x: 20 + (i % 8) * ((place.edge - 60) / 8), y: place.horizon + 16 + Math.floor(i / 8) * ((place.low - place.horizon - 20) / 5) })).filter((at) => room(at) > 34 && landing(game, at)), best = (list) => list.sort((a, b) => room(b) - room(a))[0];
   const spot = best(spots.filter((at) => game.pirates.some((ship) => !ship.sunk && !ship.loaded && far(ship, at) < 26))) ?? (!game.tamed && game.monsters.some((m) => m.t < m.rise - 1.5 && room(m) < 34) && best(spots));
   if (spot) useTool(game, "stew", spot);
+}
+
+/** A pie for the pirates who are closest to catching a boat, while there's still room for that one to get away. */
+function throwPie(game) {
+  const sailing = game.boats.filter((b) => atSea(b) && !b.towed && b.x > 0), far = (ship) => Math.min(...sailing.map((b) => Math.hypot(b.x - ship.x, (b.y - ship.y) * 1.3)));
+  const [ship] = game.pirates.filter((one) => !one.sunk && !one.loaded && one.x > 2 && game.clock - one.seen > 1 && far(one) > 24 && far(one) < 70).sort((a, b) => far(a) - far(b));
+  if (ship && eatersAt(game, ship)) useTool(game, "pie", ship);
 }
 
 /** The light has to come on right at it, and then it can go straight to where it should be. */
@@ -329,7 +338,7 @@ function wreckPirates(game) {
   const sailing = game.boats.filter((b) => atSea(b) && !b.towed && b.x > 0), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   // With hardly any rocks left it goes after them with dynamite as soon as they're there, because they have to be far from the boats for it.
   const early = has(game, "blast") && game.rocks.length < 5;
-  const [close] = game.pirates.filter((ship) => !ship.sunk && !ship.loaded && ship.x > 4 && sailing.some((b) => far(b, ship) < (early ? 160 : 70))).sort((a, b) => Math.min(...sailing.map((s) => far(a, s))) - Math.min(...sailing.map((s) => far(b, s))));
+  const [close] = game.pirates.filter((ship) => !ship.sunk && !ship.loaded && !ship.pie && !game.thrown.some((one) => one.to === ship) && ship.x > 4 && sailing.some((b) => far(b, ship) < (early ? 160 : 70))).sort((a, b) => Math.min(...sailing.map((s) => far(a, s))) - Math.min(...sailing.map((s) => far(b, s))));
   // A boat about to hit a rock comes first.
   const soon = (b) => !b.down && [1, 2, 3].some((t) => onRocks(game, b.x + (Math.cos(b.a) * b.speed + game.wind) * t, b.y + Math.sin(b.a) * b.speed * 0.78 * t, 4));
   if (!close || sailing.some(soon)) return false;

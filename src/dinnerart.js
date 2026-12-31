@@ -1,25 +1,9 @@
-// What the cook's dinners look like at night, with the keeper throwing the leftovers, and oil that floats or lies around (dinners.js, supplies.js). Only the test page has these so far. view.js and traces.js draw everything else.
+// What the cook's dinners look like at night, with the keeper throwing some of them, and oil that floats or lies around (dinners.js, supplies.js). Only the test page has these so far. view.js and traces.js draw everything else.
 import { WINDS_UP } from "./dinners.js";
 import { fine } from "./fine.js";
 import { calm } from "./settings.js";
 
 const dot = (p, color, x, y, w = 1, h = 1) => ((p.fillStyle = color), p.fillRect(x, y, w, h));
-
-/** The burnt pie on its plate at the end of the dock, and the smoke from it. */
-export function drawPie(g, { dock }, clock) {
-  const x = dock.x + 3, y = dock.y - 3;
-  dot(g, "#dfe8ff", x - 1, y, 9, 1);
-  dot(g, "#7a4630", x, y - 2, 7, 2);
-  dot(g, "#3a2430", x + 1, y - 3, 5, 1);
-  for (const at of [1, 3, 5]) dot(g, "#ff8a3d", x + at, y - 2);
-  for (let i = 0; i < 9; i++) {
-    const t = calm.matches ? (i + 0.5) / 9 : (clock * 0.16 + i / 9) % 1, sways = Math.sin(t * 7 + i * 2.1 + (calm.matches ? 0 : clock * 0.6)) * (1.5 + t * 4);
-    g.globalAlpha = 0.55 * (1 - t);
-    const wide = t < 0.3 ? 2 : 3;
-    dot(g, i % 3 ? "#a08aa8" : "#c9a4a0", fine(x + 2 - t * 9 + sways), fine(y - 5 - t * 27), wide, wide - 1);
-  }
-  g.globalAlpha = 1;
-}
 
 /** Steam from the coffee on a boat. `x` and `y` are on its deck. */
 export function drawSteam(p, clock, x, y, seed, color = "#fff7e6") {
@@ -31,12 +15,6 @@ export function drawSteam(p, clock, x, y, seed, color = "#fff7e6") {
   p.globalAlpha = 1;
 }
 
-/** Over pirates who are sick from the smell of the pie. It gets less as they get better, and it can be seen in the dark. */
-export function drawSick(p, clock, x, y, { sick, rocking }) {
-  const many = Math.min(3, Math.ceil(sick / 3));
-  for (let i = 0; i < many; i++) drawSteam(p, clock, x + (i - (many - 1) / 2) * 5, y - (i % 2) * 2, rocking + i * 0.37, "#b4e04a");
-}
-
 /** Something small in letters. `turns` is how many quarters it has been turned. */
 function put(p, rows, colors, x, y, turns = 0) {
   for (let i = 0; i < turns; i++) rows = [...rows[0]].map((_, a) => rows.map((row) => row[a]).reverse().join(""));
@@ -45,35 +23,63 @@ function put(p, rows, colors, x, y, turns = 0) {
 const POT = [".osoos.", "MmmmmmM", ".wmmmd.", ".wmmmd.", ".mmmdd."], TIN = { M: "#dfe5f5", w: "#c3cbe6", m: "#8d95bd", d: "#565d86", o: "#ff9a5c", s: "#eef8ff" };
 /** What's left of a fish. */
 const BONES = ["w..w.w..ww.", "ww.w.w.wwww", ".wwwwwwwkww", "ww.w.w.wwww", "w..w.w..ww."], BONE = { w: "#f4f8ff", k: "#241a33" };
+/** The bomb pie in his hands, and a bigger one for when it's on its way. */
+const PIE = ["...k...", "..crc..", ".crcrc.", "ddddddd", ".ttttt."], BIG_PIE = ["....k....", "...crc...", ".crcrcrc.", "crcrcrcrc", "ddddddddd", ".ttttttt.", "..sssss.."];
+const CRUST = { c: "#f0bd78", r: "#d8344e", d: "#a8683c", t: "#dfe5f5", s: "#8d95bd", k: "#8d86a8" };
+/** The spark on a fuse. */
+function drawSpark(p, clock, x, y) {
+  const on = calm.matches || Math.sin(clock * 17) > 0;
+  dot(p, on ? "#fff7d0" : "#ffb03d", x - 1, y, 3, 1);
+  dot(p, on ? "#fff7d0" : "#ffb03d", x, y - 1, 1, 3);
+}
 /**
- * The keeper up at the lamp with the pot over his head, and how he swings it when he throws what's in it. `who` is how he looks (`keeperOf`, pictures.js), and to the right is where the sea is.
- * `since` is how long ago he started to, or null while he only holds it.
+ * The keeper up at the lamp with the pot or the pie over his head, and how he swings it when he throws. `who` is how he looks (`keeperOf`, pictures.js), and to the right is where the sea is.
+ * `one` is what he's throwing (`toss`, sea.js), or null while he only `holds` it.
  */
-export function drawHucker(p, who, since, clock) {
-  const winds = since !== null && since < WINDS_UP && !calm.matches;
+export function drawHucker(p, who, one, holds, clock) {
+  const since = one?.t ?? null, pie = (one ?? holds).what === "pie", winds = since !== null && since < WINDS_UP && !calm.matches;
   if (since === null || since < WINDS_UP) {
     const back = winds ? Math.round((since / WINDS_UP) * 3) : 0, up = winds || calm.matches ? 0 : Math.floor(clock * 2.5) % 2;
     p.drawImage(who.waving, -back, 0);
-    put(p, POT, TIN, 3 - back * 2, -4 - up + (back > 1), 0);
+    const x = 3 - back * 2, y = -4 - up + (back > 1);
+    if (pie) return put(p, PIE, CRUST, x, y), drawSpark(p, clock, x + 3, y - 1);
+    put(p, POT, TIN, x, y);
     if (!winds) drawSteam(p, clock, 6, -5, 0.3);
     return;
   }
   p.drawImage(who.threw, 1, 0);
-  put(p, POT, { ...TIN, o: null, s: null }, 12, 3, 1);
+  if (!pie) put(p, POT, { ...TIN, o: null, s: null }, 12, 3, 1);
 }
-/** What he has thrown, in the air from the pot at `from` to where it lands. A fish's bones go first, over and over, and the rest comes after them. */
+/** What he has thrown, in the air from his hands at `from` to where it lands. A fish's bones go first, over and over, and the rest comes after them. A pie leaves sparks behind. */
 export function drawThrown(g, from, one) {
   const part = (one.t - WINDS_UP) / (one.long - WINDS_UP), high = 16 + Math.hypot(one.x - from.x, one.y - from.y) * 0.16;
   const at = (u) => ({ x: from.x + (one.x - from.x) * u, y: from.y + (one.y - from.y) * u - 4 * high * u * (1 - u) });
   // With less motion there's only the way that it goes.
   if (calm.matches) return void Array.from({ length: 24 }, (_, i) => at(i / 23)).forEach(({ x, y }) => dot(g, "#ffc9a8", Math.round(x), Math.round(y), 2, 1));
   if (part <= 0) return;
-  for (const [i, color] of ["#ff9a5c", "#69c07a", "#d2a56b", "#ff9a5c", "#eef8ff", "#d2a56b", "#ff9a5c", "#9fd0ee"].entries()) {
+  const pie = one.what === "pie";
+  if (pie) for (let i = 0; i < 9; i++) {
+    const u = part - 0.02 - i * 0.02, { x, y } = at(u);
+    if (u > 0) dot(g, i < 3 ? "#fff7d0" : i < 6 ? "#ffd257" : "#ff8a3d", fine(x + Math.sin(i * 5) * (1 + i * 0.3)), fine(y + Math.cos(i * 7) * (1 + i * 0.3)), i < 5 ? 2 : 1, i < 3 ? 2 : 1);
+  }
+  else for (const [i, color] of ["#ff9a5c", "#69c07a", "#d2a56b", "#ff9a5c", "#eef8ff", "#d2a56b", "#ff9a5c", "#9fd0ee"].entries()) {
     const u = part - 0.03 - i * 0.022, { x, y } = at(u), wide = (i % 3) - 1;
     if (u > 0) dot(g, color, fine(x + wide * 3 * u + Math.sin(i * 5) * 3), fine(y + Math.cos(i * 7) * 3), i % 3 ? 2 : 3, 2);
   }
-  const { x, y } = at(part), turns = Math.floor((one.t - WINDS_UP) * 11) % 4, [w, h] = turns % 2 ? [5, 11] : [11, 5];
-  put(g, BONES, BONE, fine(x - w / 2), fine(y - h / 2), turns);
+  const { x, y } = at(part), turns = Math.floor((one.t - WINDS_UP) * 11) % 4, [rows, colors] = pie ? [BIG_PIE, CRUST] : [BONES, BONE], [w, h] = turns % 2 ? [rows.length, rows[0].length] : [rows[0].length, rows.length];
+  put(g, rows, colors, fine(x - w / 2), fine(y - h / 2), turns);
+}
+
+const HEART = [".h.h.", "hhhhh", ".hhh.", "..h.."], OH_NO = ["hh", "hh", "hh", "..", "hh"];
+/** Over pirates who are eating the pie: they love it, until right before it goes off. `left` is how many seconds that is, and `x` and `y` the top of their ship. It can be seen in the dark. */
+export function drawFeast(p, clock, x, y, left) {
+  if (left < 1.2) return put(p, OH_NO, { h: "#ff6b5b" }, x - 1 + (calm.matches ? 0 : Math.floor(clock * 12) % 2), y - 8);
+  for (let i = 0; i < 3; i++) {
+    const t = calm.matches ? 0.2 + i * 0.25 : (clock * 0.55 + i / 3) % 1;
+    p.globalAlpha = Math.min(1, (1 - t) * 2.5);
+    put(p, HEART, { h: i % 2 ? "#ffb3c0" : "#ff7f98" }, fine(x - 3 + (i - 1) * 7 + Math.sin(t * 5 + i) * 1.5), fine(y - 1 - t * 13));
+  }
+  p.globalAlpha = 1;
 }
 
 /** What was thrown into the sea for a monster, until that has eaten it. It bobs around where the monster comes up. */

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { askFor, atCamp, canHelp } from "../src/day.js";
-import { canCook, DINNERS, EATS, FOODS, hasFood, MEALS, POTS, serve, SICK, SMELL, SMELLS_IT, WINDS_UP } from "../src/dinners.js";
+import { BURNS, canCook, DINNERS, EATS, FOODS, hasFood, MEALS, serve, SMELLS_IT, TAPPED, THROWN, WINDS_UP } from "../src/dinners.js";
 import { getReady } from "../src/home.js";
 import { cardOf, MEETS, whoIsNew } from "../src/meetwords.js";
 import { cookOffers, dinnerFor, DINNER_WORDS, FOOD_BOAT, inOil, menuOf, menuWords } from "../src/oilwords.js";
@@ -132,22 +132,64 @@ test("with strong coffee boats turn faster", () => {
   assert.ok(turned("coffee") > turned(null) * 1.15, `${turned("coffee")} and ${turned(null)}`);
 });
 
-test("pirates who come close to a burnt pie can't catch anyone for a while, and it's said once", () => {
-  let caughtSick = 0, smelt = 0;
-  for (let seed = 1; seed <= 12; seed++) {
-    let said = 0;
-    playNight({ night: 8, tonight: { more: "pirates" }, size: WINDOWS.computer, seed, dinner: "pie", play: person(), watch: (game, happened) => {
-      said += happened.filter((e) => e.what === "smelt").length;
-      for (const ship of game.pirates) {
-        if (!ship.sunk && !ship.loaded && fromDock(game, ship) < SMELL - 2) assert.ok(ship.sick > SICK - 1);
-        if (ship.sick > 0 && ship.loaded && ship.loaded < AT * 2) caughtSick++;
-      }
-    } });
-    assert.ok(said <= 1);
-    smelt += said;
+/** Pirates and boats at these places, nobody else, and a pie to throw. */
+const withPie = (ships, boats = [], more = {}) => {
+  const game = night({ dangers: { ...NONE, pirates: 1 } }), low = game.place.horizon + 50, all = { a: 0, speed: 0, seen: -9, sunk: 0, rocking: 0, left: false, age: 20 };
+  serve(game, "pie");
+  return Object.assign(game, { rocks: [], due: [900], supplies: 99, duePirates: [], shining: false, pirates: ships.map((x) => ({ ...all, pirates: true, x, y: low })), boats: boats.map((x) => ({ ...all, x, y: low, color: 0, warn: false, docked: 0, aboard: 0, net: 0, sure: 0 })), ...more });
+};
+const plays = (game, seconds) => Array.from({ length: Math.round(seconds / AT) }, () => step(game, AT)).flat();
+
+test("pirates catch a pie that's thrown near them, eat it, and blow up, with everybody around them", () => {
+  const game = withPie([90, 104, 160], [82, 200]), [ship, close, away] = game.pirates;
+  assert.equal(useTool(game, "pie"), false, "nobody has said where");
+  assert.equal(useTool(game, "pie", { x: 90, y: ship.y - TAPPED * 2 }), false, "there's nobody there");
+  assert.equal(game.tools.pie, THROWN.pie);
+  assert.equal(useTool(game, "pie", { x: 86, y: ship.y - 6 }), true);
+  assert.equal(game.tools.pie, THROWN.pie - 1);
+  ship.x += 3;
+  const { long } = game.thrown[0], flies = plays(game, long + AT * 2);
+  assert.deepEqual([flies.filter((e) => e.what === "fed").length, ship.pie > BURNS - 0.2, !!close.pie], [1, true, false], "it goes where the ship is by then");
+  assert.ok(!game.lit, "it doesn't take any light");
+  const eats = plays(game, BURNS - 0.5);
+  assert.deepEqual([eats.filter((e) => e.what === "tick").map((e) => e.left), ship.sunk, game.boats[0].sunk], [[2, 1], 0, 0], "they have better things to do than catching a boat");
+  const goes = plays(game, 0.6);
+  assert.deepEqual(goes.filter((e) => e.what === "boom").map((e) => [e.pirates, e.monsters]), [[2, 0]]);
+  assert.deepEqual(goes.filter((e) => e.what === "wrecked").map((e) => e.by), ["pie"]);
+  assert.deepEqual([ship, close, away].map((one) => one.sunk > 0), [true, true, false]);
+  assert.deepEqual(game.boats.map((b) => b.sunk > 0), [true, false]);
+});
+
+test("a pie goes off right away when its ship hits a rock or a sea monster gets it, and rocks stay", () => {
+  const rock = { x: 90, y: 0, r: 9 }, monster = { x: 92, y: 0, rise: 0, stay: 9, t: 1, nextBubble: 99 };
+  for (const [what, much] of [["rocks", { rocks: [rock] }], ["monsters", { monsters: [monster] }]]) {
+    const game = withPie([90], [], much), [ship] = game.pirates;
+    for (const one of game[what]) one.y = ship.y;
+    Object.assign(ship, { pie: BURNS, away: BURNS, seen: game.clock });
+    const happened = plays(game, 0.2);
+    assert.deepEqual(happened.filter((e) => ["boom", "piratesWrecked"].includes(e.what)).map((e) => [e.what, e.pirates, e.monsters]), [["boom", 1, what === "monsters" ? 1 : 0]]);
+    assert.deepEqual([game.rocks.length, game.monsters.length], [what === "rocks" ? 1 : 0, 0]);
   }
-  assert.ok(smelt > 8, `${smelt} of 12 nights`);
-  assert.equal(caughtSick, 0);
+});
+
+test("a pie blows up in the water when its ship has gone down by then, and it doesn't keep", () => {
+  const game = withPie([90]), [ship] = game.pirates;
+  assert.equal(useTool(game, "pie", ship), true);
+  ship.sunk = 0.01;
+  assert.deepEqual(plays(game, 2).filter((e) => ["boom", "fed"].includes(e.what)).map((e) => [e.what, e.pirates]), [["boom", 0]]);
+  Object.assign(game, { eased: {} });
+  game.tools.pie = 1;
+  startNight(game);
+  assert.equal(game.tools.pie, undefined);
+});
+
+test("somebody with a pie is told when there are pirates, and nobody else is", () => {
+  for (const dinner of ["pie", "coffee"]) {
+    const game = night({ dangers: { ...NONE, pirates: 1 } });
+    serve(game, dinner);
+    Object.assign(game, { due: [900], supplies: 99 });
+    assert.equal(plays(game, 60).some((e) => e.what === "hungry"), dinner === "pie");
+  }
 });
 
 test("a monster comes up where the leftovers are thrown, and it eats whoever sails in there", () => {
@@ -155,9 +197,9 @@ test("a monster comes up where the leftovers are thrown, and it eats whoever sai
   serve(game, "stew");
   Object.assign(game, { rocks: [], due: [900], supplies: 99, duePirates: [], monsters: [coming] });
   assert.equal(useTool(game, "stew"), false, "nobody has said where");
-  assert.equal(game.tools.stew, POTS);
+  assert.equal(game.tools.stew, THROWN.stew);
   assert.equal(useTool(game, "stew", at), true);
-  assert.equal(game.tools.stew, POTS - 1);
+  assert.equal(game.tools.stew, THROWN.stew - 1);
   assert.deepEqual(game.monsters, [coming], "they aren't there yet");
   const { long } = game.thrown[0], happened = [];
   assert.ok(long > WINDS_UP && long < 2, "it doesn't take long");
@@ -210,7 +252,7 @@ test("leftovers don't land on a rock, next to the dock, on land or in the sky", 
     for (const at of [{ x: place.W - 5, y: place.top + 5 }, { x: 60, y: place.horizon - 30 }]) assert.equal(landing(game, at), null);
     serve(game, "stew");
     assert.equal(useTool(game, "stew", { x: 60, y: place.horizon - 30 }), false);
-    assert.equal(game.tools.stew, POTS, "it isn't used up");
+    assert.equal(game.tools.stew, THROWN.stew, "it isn't used up");
   }
 });
 

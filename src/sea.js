@@ -7,7 +7,7 @@ import { inFog, moveFog, rollIn } from "./fog.js";
 import { isOn, morePirates, much } from "./forecasts.js";
 import { breakIce, freeze, freezesAt, iceNight, ICE_NIGHTS, isShut, moveIce, refreeze, sendBerg } from "./ice.js";
 import { NOTHING_YET } from "./day.js";
-import { COFFEE, EATS, hasFood, MEALS, SICK, SMELL, SMELLS_IT, WINDS_UP } from "./dinners.js";
+import { BOOM, BURNS, COFFEE, DAWDLES, EATS, hasFood, MEALS, SMELLS_IT, TAPPED, THROWN, WINDS_UP } from "./dinners.js";
 import { getReady, LAST_NIGHT, moveShip, shipBerth } from "./home.js";
 import { comingTonight, moveIn, PEOPLE } from "./people.js";
 import { BOATS_THEN, isComing, isFighting, isNearKaiju, isOnIt, moveKaiju, newKaiju, partsOf } from "./kaiju.js";
@@ -17,7 +17,7 @@ import { boatsOn, bring, cargo, counted, drop, isLost, needs, startsWith } from 
 import { anyLeft, findNew, has, offerThree } from "./upgrades.js";
 
 /** The first two are found again in the morning. The bell and the special boats come back by themselves every night, for whoever has them. */
-export const TOOLS = ["oil", "rope", "bell", "boat", "stew"];
+export const TOOLS = ["oil", "rope", "bell", "boat", ...Object.keys(THROWN)];
 const FOUND_AGAIN = ["oil", "rope"];
 /** There's no spare oil when supplies are oil (supplies.js). */
 const foundAgain = (game) => FOUND_AGAIN.filter((tool) => !(tool === "oil" && game.oily));
@@ -76,8 +76,8 @@ export function newGame(place, random = Math.random, { best = 0, found = [], let
     looted: 0, // pirate ships wrecked since their treasure was last enough for a tool
     oil: 100, tools: toolsAtFirst({ oily }),
     stopped: 0, // how long the boats still stand still after the bell
-    holds: null, // while the keeper has the cook's leftovers in his hands: `at` is where they would go, when somebody is pointing somewhere (`landing`)
-    thrown: [], // the ones that are in the air: `x` and `y` are where they land, `t` is since he picked them up to throw, and `long` when they're there
+    holds: null, // while the keeper has a dinner in his hands: `what` it is, and `at` is where it would go, when somebody is pointing somewhere (`landing`)
+    thrown: [], // the ones that are in the air: `what` they are, `x` and `y` are where they land, `to` the ship that a pie is for, `t` is since he picked them up to throw, and `long` when they're there
     aim: { x: place.W * 0.45, y: place.horizon + (place.H - place.horizon) * 0.35 },
     broken: knownBroken(broken), // what's still to be repaired (ruin.js). It lasts from one run to the next
     lens: knownLens(lens), // what he put in the lamp for this run (lens.js)
@@ -123,7 +123,7 @@ export function startNight(game, dusk = 0) {
   Object.assign(game, { mode: "play", dusk, boats: [], monsters: [], pirates: [], adrift: [], under: [], boarding: [], drift: [], dueGuests: [], drowned: 0, holds: null, thrown: [], sirens: null, nextMonster: night === 3 ? 14 : 5, oil: 100, dry: 0, fresh: true, stopped: 0, swing: null, unloading: 0, unloads: null, cut: 0, kaiju: null, offer: [], forecasts: [], day: null, rescued: 0, brought: 0, clock: 0, ending: 0, waiting: 0, dawn: 0, letGo: false, smelt: false });
   game.tools.bell = has(game, "bell");
   // Leftovers don't keep until the next night.
-  if (!game.eased.stew) delete game.tools.stew;
+  for (const id of Object.keys(THROWN)) if (!game.eased[id]) delete game.tools[id];
   readySpecials(game);
   goIn(game);
   if (game.icy) return startOnIce(game);
@@ -264,7 +264,7 @@ export function useTool(game, tool, at = null) {
     if (!game.boats.some(atSea)) return false;
     game.stopped = BELL;
   }
-  if (tool === "stew" && !toss(game, at)) return false;
+  if (THROWN[tool] && !toss(game, tool, at)) return false;
   if (tool === "boat") sendSpecial(game);
   // There can be more than one of the player's own boats.
   game.tools[tool]--;
@@ -273,7 +273,7 @@ export function useTool(game, tool, at = null) {
 
 /**
  * Moves everything on by `dt` seconds. Answers with what happened, for the words and the sounds:
- * dark, poured (the cook's leftovers are in the water), veiled (there's fog on the rocks now), dry, docked, wrecked (by rocks, a monster, pirates, sirens, dynamite, ice, an iceberg or a whale), collided, blast, specialLost, decoyTaken, rescued, tied (to the lightship), waiting, second (the night's second boat came), piratesWrecked, bubble, surfaced, scared, netsDown, netsUp, aboard, boarded (all of them have climbed up),
+ * dark, poured (the cook's leftovers are in the water), hungry (pirates are here, and there's a pie for them), fed (they caught it), tick (a second less until it goes off), boom (it went off), veiled (there's fog on the rocks now), dry, docked, wrecked (by rocks, a monster, pirates, sirens, dynamite, a pie, ice, an iceberg or a whale), collided, blast, specialLost, decoyTaken, rescued, tied (to the lightship), waiting, second (the night's second boat came), piratesWrecked, bubble, surfaced, scared, netsDown, netsUp, aboard, boarded (all of them have climbed up),
  * thuds, swells, rises, rose, kaijuNear, kaijuThere, crushed, shrugs, canShoot, tooFar, aims, locked, fires, shellHit, kaijuHit, goesUnder, kaijuGone, churns, slams, shipSunk, shipComes and shipHere (all of the kaiju, kaiju.js),
  * taken (a boat had to turn around at a broken dock), guest (somebody who could move in is out there), driftedOff (and is gone again), singing, note, sirensGone, ship, home, morning, over. On the icy sea also berg, whale (one came), rammed (a boat, by a whale), whaleFed and kept (the last of its nights is over).
  */
@@ -308,7 +308,7 @@ export function step(game, dt) {
     // Nobody sails in while the kaiju is out there.
     if (!isFighting(game)) game.due = game.due.filter((at) => at > game.clock || (comes(game, { ferry: at === game.shipAt, load: at === game.meal?.at ? "food" : at === game.load?.at && game.load.id }, happened), false));
     // With no place far enough from every boat, they wait for one.
-    game.duePirates = game.duePirates.filter((at) => at > game.clock || !sendPirates(game));
+    game.duePirates = game.duePirates.filter((at) => at > game.clock || !sendPirates(game, happened));
     if (game.ice) moveIce(game, dt, game.lit ? pool(game) : null);
     game.dueGuests = game.dueGuests.filter(({ who, at }) => at > game.clock || (arrive(game, who, happened), false));
     game.drift = game.drift.filter((one) => float(game, one, dt, happened));
@@ -872,6 +872,8 @@ function floatClear(keg, dt) {
   if (part === 1) keg.clear = null;
 }
 
+/** Who can be sunk by something that blows up. */
+const canBlowUp = (game) => ({ boats: game.boats.filter((b) => atSea(b) && !b.towed && b.age > 2.5 && fromDock(game, b.x, b.y) > HARBOR), pirates: game.pirates.filter((ship) => !ship.sunk && (ship.x > 2 || ship.pie)) });
 /**
  * It goes off when it touches anything, and takes everything around it along, other dynamite a moment later. A small blast only takes the rock it's on.
  * A big one takes every rock around it, for the rest of the run. So there's less and less to hit, but less to wreck pirates on too, and more of them come
@@ -880,7 +882,7 @@ function floatClear(keg, dt) {
 function blowUp(game, special, happened) {
   const { x, y } = special, reach = blastOf(game), big = has(game, "blast");
   const near = (o, room) => Math.hypot(o.x - x, (o.y - y) * 1.3) < room;
-  const boats = game.boats.filter((b) => atSea(b) && !b.towed && b.age > 2.5 && fromDock(game, b.x, b.y) > HARBOR), pirates = game.pirates.filter((ship) => !ship.sunk && ship.x > 2);
+  const { boats, pirates } = canBlowUp(game);
   const up = game.monsters.filter((m) => isUp(m)), rock = game.rocks.find((r) => onRock(r, x, y, 4));
   if (special.fuse ? game.clock < special.fuse : !rock && !up.some((m) => reaches(m, x, y)) && ![...boats, ...pirates].some((b) => touch(b.x - x, b.y - y))) return;
   special.gone = true;
@@ -895,6 +897,17 @@ function blowUp(game, special, happened) {
   game.rocks = game.rocks.filter((r) => !rocks.includes(r));
   for (const other of game.specials) if (other.kind === "dynamite" && !other.gone && !other.clear && !(other.age < 1) && near(other, reach)) other.fuse ??= game.clock + FUSE;
   for (const boat of boats) if (near(boat, reach)) loseBoat(game, boat, "dynamite", happened);
+}
+
+/** The bomb pie goes off, with whoever ate it and everybody around them. Rocks stay, or there would soon be nothing left to wreck pirates on. */
+function goOff(game, { x, y }, happened) {
+  const near = (o, room = BOOM) => Math.hypot(o.x - x, (o.y - y) * 1.3) < room, { boats, pirates } = canBlowUp(game);
+  // Pirates and monsters count when only a part of them is inside the dots, and the player's own boats only when they really are.
+  const sunk = pirates.filter((ship) => near(ship, BOOM + 6)), monsters = game.monsters.filter((m) => isUp(m) && near(m, BOOM + 6));
+  happened.push({ what: "boom", x, y, pirates: sunk.length, monsters: monsters.length, kegs: sunk.filter((ship) => leaveKeg(game, ship)).length });
+  for (const ship of sunk) Object.assign(ship, { sunk: 0.01, pie: 0 }), leavePirate(game, ship, happened);
+  game.monsters = game.monsters.filter((m) => !monsters.includes(m));
+  for (const boat of boats) if (near(boat)) loseBoat(game, boat, "pie", happened);
 }
 
 // ===== Sailors in the water =====
@@ -1245,10 +1258,11 @@ function farFromBoats(game) {
   return free.length ? pick(game, free) : null;
 }
 /** Answers whether there was a place for them. */
-function sendPirates(game) {
+function sendPirates(game, happened) {
   const at = farFromBoats(game);
   if (!at) return false;
   game.pirates.push({ pirates: true, ...at, a: at.x < 0 ? 0 : Math.PI / 2, speed: usualSpeed(game.night), rocking: between(game, 0, 9), age: 0, seen: -9, left: false, sunk: 0 });
+  if (game.tools.pie) happened.push({ what: "hungry" });
   return true;
 }
 
@@ -1256,14 +1270,13 @@ function sailPirates(game, ship, dt, happened) {
   const { clock, place } = game;
   ship.age += dt;
   if (ship.sunk) return void (ship.sunk += dt);
+  if (ship.pie) {
+    const left = Math.ceil(ship.pie);
+    if ((ship.pie -= dt) <= 0) return goOff(game, ship, happened);
+    if (Math.ceil(ship.pie) < left) happened.push({ what: "tick", left: left - 1 });
+  }
   if (ship.loaded) return void sailOff(game, ship, dt);
   if (ship.away > 0) ship.away -= dt;
-  // They smell the cook's burnt pie (dinners.js).
-  if (game.eased.pie && fromDock(game, ship.x, ship.y) < SMELL) {
-    ship.away = ship.sick = SICK;
-    if (!game.smelt) happened.push({ what: "smelt", x: ship.x, y: ship.y });
-    game.smelt = true;
-  } else if (ship.sick > 0) ship.sick -= dt;
   // Straight at a decoy, whatever is in the way.
   const decoy = decoyOut(game);
   if (singing(game)) {
@@ -1282,11 +1295,12 @@ function sailPirates(game, ship, dt, happened) {
   }
   const was = { x: ship.x, y: ship.y };
   const drawn = clock - ship.seen < 1, fooled = !!decoy && !singing(game);
-  goOn(game, ship, ship.speed * (singing(game) ? 1 : drawn ? 2.2 : fooled ? CHASE : ship.age < ARRIVING ? 0.6 : 1), dt);
+  goOn(game, ship, ship.speed * (singing(game) ? 1 : drawn ? 2.2 : fooled ? CHASE : ship.pie ? DAWDLES : ship.age < ARRIVING ? 0.6 : 1), dt);
   const eater = game.monsters.find((m) => isUp(m) && reaches(m, ship.x, ship.y));
   if (eater || onRocks(game, ship.x, ship.y, 3)) {
     // They forget the rocks for a moment after the light has gone, too. Otherwise they stop short of one.
     if (eater || drawn || fooled) {
+      if (ship.pie) return goOff(game, ship, happened);
       if (eater) grab(eater, ship);
       ship.sunk = 0.01;
       const used = foundAgain(game).filter((tool) => !game.tools[tool]);
@@ -1505,22 +1519,33 @@ export function landing(game, { x, y }) {
 }
 /** What comes up for them, for how far it reaches (`reachOf`). */
 export const eaterOf = (game) => ({ big: much(game, "monsters") > 1 && !game.tamed });
-/** The keeper throws them there from up at the lamp. Answers whether that's somewhere they can land. */
-function toss(game, at) {
-  const there = at && landing(game, at), { tower, lamp } = game.place;
+/** The pirates who would catch a pie that's thrown here: the closest ones, unless they have one. */
+export function eatersAt(game, { x, y }) {
+  const far = (ship) => Math.hypot(ship.x - x, (ship.y - 5 - y) * 1.3);
+  return game.pirates.filter((ship) => !ship.sunk && !ship.pie && !game.thrown.some((one) => one.to === ship) && far(ship) < TAPPED).sort((a, b) => far(a) - far(b))[0] ?? null;
+}
+/** The keeper throws it there from up at the lamp. Answers whether that's somewhere it can go. */
+function toss(game, what, at) {
+  const to = what === "pie" && at ? eatersAt(game, at) : null, there = what === "pie" ? to : at && landing(game, at), { tower, lamp } = game.place;
   if (!there) return false;
-  game.thrown.push({ ...there, t: 0, long: WINDS_UP + 0.45 + Math.hypot(there.x - tower, there.y - lamp) / 380 });
+  game.thrown.push({ what, to, x: there.x, y: there.y, t: 0, long: WINDS_UP + 0.45 + Math.hypot(there.x - tower, there.y - lamp) / 380 });
   return true;
 }
 /**
- * They're in the water. A monster comes up right there to eat, and so does one that was already on its way up to a boat. No other one comes until it's done.
+ * A pie goes where its ship is by then, or off where that went down. Leftovers are in the water: a monster comes up right there to eat, and so does one that was already on its way up to a boat. No other one comes until it's done.
  * It still sinks whoever gets too close, pirates included.
  */
 function moveThrown(game, dt, happened) {
   for (const one of game.thrown) {
     one.t += dt;
+    if (one.to && !one.to.sunk) Object.assign(one, { x: one.to.x, y: one.to.y });
     if (one.t < one.long) continue;
-    const { x, y } = one;
+    const { x, y, to } = one;
+    if (one.what === "pie") {
+      if (to.sunk) goOff(game, one, happened);
+      else Object.assign(to, { pie: BURNS, away: BURNS }), happened.push({ what: "fed", x, y });
+      continue;
+    }
     game.monsters = game.monsters.filter((m) => m.eats || m.t >= m.rise);
     game.monsters.push({ x, y, ...eaterOf(game), eats: true, rise: SMELLS_IT, stay: EATS, t: 0, nextBubble: 0 });
     game.nextMonster = Math.max(game.nextMonster, game.clock + SMELLS_IT + EATS + between(game, 1, 3));

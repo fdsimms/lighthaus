@@ -28,7 +28,7 @@ export const stockWords = (game, words) => (game.oily ? inOil(words) : words);
 /** The three dinners: `does` is on the menu, `did` once it's made, and `useless` why there's no use for it today. */
 export const DINNER_WORDS = {
   coffee: { name: "Strong coffee", does: "Boats turn faster tonight.", did: "Every crew gets some.\nBoats turn faster tonight." },
-  pie: { name: "Burnt pie", does: "Pirates who smell it at the dock get too sick to catch boats for a while.", did: "The whole dock smells of it.\nPirates who come inside the dots tonight get too sick to catch boats for a while.", useless: "There are no pirates tonight." },
+  pie: { name: "Bomb pie", does: "Throw it to a pirate ship. The pirates eat it, and then they blow up.", did: "Don't eat this one.\nTonight, press Pie and tap a pirate ship. Keep your boats away when it blows up.", useless: "There are no pirates tonight." },
   stew: { name: "Fish stew", does: "Throw the leftovers in the sea, and pick where the monster comes up.", did: "There are leftovers for the sea monster.\nTonight, press Stew and tap the water. It comes up there, away from your boats.", useless: "There are no sea monsters tonight." },
 };
 const dinners = (n) => `${n} dinner${n === 1 ? "" : "s"}`;
@@ -48,13 +48,28 @@ export const FOOD_BOAT = {
   isIn: (game) => `You got food for ${dinners(MEALS.boat)}.\n${isThere(game) ? "The cook can make one tomorrow." : "It keeps until you have a cook."}`,
   waited: `You got food for ${dinners(MEALS.boat)}.`,
 };
-/** At night, about the leftovers (`hold`, `toss`), and the pie. `coming` is only said once a run, when there are bubbles for the first time. */
+/**
+ * At night, about what the keeper throws (`hold` in main.js, `toss` in sea.js): once he has it in his hands, when he puts it away, and where it can't go. `coming` is only said once a run, when
+ * there are bubbles or pirates for the first time.
+ */
 export const STEW = {
   held: ({ tamed }) => `Tap the water where you want ${tamed ? "your" : "the"} sea monster.\nPress Stew again to keep the leftovers.`,
-  kept: "You kept the leftovers.",
+  kept: "You kept the leftovers.", couldnt: "The leftovers can't land there.\nTap open water, away from the dock.",
   coming: "A sea monster is coming up. Press Stew, then tap the water to send it there.",
   landed: ({ tamed }) => (tamed ? "Your sea monster is coming up there to eat. It goes after pirates." : "A sea monster is coming up there to eat. Keep your boats away from it."),
 };
-export const SMELT = "The burnt pie made the pirates sick.\nThey can't catch a boat until the green is gone.";
+export const PIE = {
+  held: () => "Tap a pirate ship to throw the pie there.\nPress Pie again to keep it.",
+  kept: "You kept the pie.", couldnt: "There are no pirates there.\nTap a pirate ship.",
+  coming: "Pirates are here. Press Pie, then tap their ship.",
+  fed: "The pirates are eating your pie. It blows up in a few seconds, so keep your boats away.",
+};
+/** What a pie took with it. */
+export function boomWords({ pirates, monsters }) {
+  const them = pirates > 1 ? `${pirates} pirate ships` : pirates ? "the pirates" : "", all = [them, monsters ? "a sea monster" : ""].filter(Boolean).join(" and ");
+  return all ? `Your pie blew up ${all}.` : "Your pie blew up in the water.";
+}
+/** The two that he throws, by their button. */
+export const THROWS = { stew: STEW, pie: PIE };
 /** On the cook's card (meetwords.js), and the cook's first morning. */
 export const COOKS_DINNER = "By day he makes one dinner, if there's food for it. You pick what it is, and each one helps you in another way that night.";

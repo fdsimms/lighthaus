@@ -763,10 +763,10 @@ export const stockIcon = (game) => (game.oily ? ICONS.oil : ICONS.crate);
 export const DINNER_ICONS = {
   food: icon([".....n......", "..n.nnn.ss..", ".nnooo.scss.", "nnoooosssssc", "tttttttttttt", "tbbbbbbbbbbt", "tttttttttttt", "tbbbbbbbbbbt", "tbbbbbbbbbbt", "tttttttttttt"]),
   coffee: icon(["...c...c....", "....c...c...", "...c...c....", "............", "ccccccccc...", "cbbbbbbbccc.", "cccccccccc.c", "cscccccccc.c", "cscccccccccc", ".cccccccc...", "..cccccc....", "ssssssssss.."]),
-  pie: icon(["..m....m....", ".m..m...m...", "..m..m.m....", "............", "...bmmbbb...", "..bmmmmbmb..", ".bmmbmmmmmb.", "tttttttttttt", ".tbtbtbtbt..", "..tttttttt..", "cccccccccccc", "..ssssssss.."]),
+  pie: icon([".........g..", ".......mgcg.", "......m..g..", "......m.....", "...trtrtr...", "..trtrtrtrt.", ".trtrtrtrtrt", "bbbbbbbbbbbb", ".tbtbtbtbtb.", "..bbbbbbbb..", "..ssssssss..", "...wwwwww..."]),
   stew: icon(["....c..c....", "...c..c.....", "............", "..nn.oo.ss..", ".noosssonns.", "mmmmmmmmmmmm", ".mcmmmmmmmw.", "mmcmmmmmmmwm", "mmcmmmmmmmwm", ".mmmmmmmmww.", ".mmmmmmmmww.", "..mmmmmmww.."]),
 };
-ICONS.stew = DINNER_ICONS.stew;
+Object.assign(ICONS, { stew: DINNER_ICONS.stew, pie: DINNER_ICONS.pie });
 /** One for each danger in a forecast (forecasts.js). */
 export const DANGER_ICONS = {
   monsters: icon(["...nnn......", "..nn.nn.....", "..n...n..nn.", ".....nn.nn.n", "....nn..n...", "...nn..nn...", "...nn..nn...", "...nnn.nnn..", "ss.nnn.nnn.s", "..ss..ss..ss"]),
