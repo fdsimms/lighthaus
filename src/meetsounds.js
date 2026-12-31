@@ -14,6 +14,13 @@ const drip = (late, pitch = 1174.66) => tone(pitch, 0.08, "sine", 0.07, 480, { l
 /** Something wet that comes loose. */
 const squelch = (late) => (hiss(0.16, 420, 1500, 0.24, { late, sharp: 2.5, attack: 0.02 }), tone(92, 0.18, "sine", 0.2, 120, { late, attack: 0.02 }));
 
+/** A gull. */
+const squawk = (late, loud) => [[1, 0.06], [1.5, 0.03]].forEach(([up, much]) => tone(880 * up, 0.2, "sawtooth", much * loud, -260 * up, { late, attack: 0.02, hold: 0.06, under: 3800, far: 0.4 }));
+/** A big dog. */
+const woof = (late, loud) => (tone(196, 0.16, "sawtooth", 0.17 * loud, -80, { late, attack: 0.012, under: 1000, far: 0.4 }), hiss(0.12, 900, 400, 0.2 * loud, { late, attack: 0.008, far: 0.4 }));
+/** A guitar on a beach. */
+const surf = (late) => [[0, 146.83], [0.13, 146.83], [0.26, 185], [0.39, 220], [0.52, 293.66], [0.71, 246.94], [0.84, 220]].forEach(([at, pitch], i) => [1, 2, 3].forEach((up) => tone(pitch * up, i > 5 ? 0.7 : 0.2, "sawtooth", 0.05 / up, 0, { late: late + at, attack: 0.003, under: 2600, dull: 700, far: 0.8 })));
+
 export const meetSounds = {
   /** Back to the little one, with its name over it. */
   back() {
@@ -167,5 +174,96 @@ export const meetSounds = {
     fanfare();
     for (let i = 0; i < 4; i++) tone(130 + i * 22, 0.14, "sine", 0.16, 150, { late: 1.1 + i * 0.17, attack: 0.02 });
     drip(2.05);
+  },
+  /** It says one thing, and that's enough. */
+  gull() {
+    thud(73, 0.8, 0.5);
+    squawk(0.12, 1), squawk(0.42, 0.7);
+  },
+  /** It burns, and somebody notices. */
+  fuse(long) {
+    hiss(long, 5200, 7600, 0.13, { attack: 0.02, sharp: 0.9 });
+    for (let at = 0.05, i = 0; at < long; at += 0.07, i++) if (i % 3) hiss(0.02, 3000 + (i % 5) * 700, 2200, 0.16, { late: at, sharp: 5, attack: 0.001 });
+    tone(146.83, long, "triangle", 0.1, 90, { attack: long * 0.6, far: 0.5 }), squawk(long - 0.4, 0.5);
+  },
+  dynamite() {
+    fanfare(true);
+    hiss(2.4, 5200, 6400, 0.06, { attack: 0.1 });
+    [0.42, 0.6, 0.78, 1.02, 1.3].forEach((late, i) => squawk(late, 0.8 - i * 0.14));
+  },
+  /** For somebody who has seen a lot of cold water. */
+  noble(long) {
+    thud(73, 0.8, 0.45);
+    for (const [late, pitch] of [[0, 146.83], [0.3, 220], [0.6, 293.66], [0.9, 369.99]]) for (const off of [-6, 6]) tone(pitch, long - late, "sawtooth", 0.024, 0, { late, attack: 0.08, hold: (long - late) * 0.5, under: 1200, detune: off, far: 0.6 });
+  },
+  /** And he's a very good boy. */
+  happy(long) {
+    woof(0, 1);
+    for (let at = 0.3, i = 0; at < long; at += 0.12, i++) hiss(0.09, i % 2 ? 1500 : 2300, i % 2 ? 900 : 1700, 0.1, { late: at, attack: 0.02, sharp: 1.2 });
+  },
+  rescue() {
+    fanfare();
+    woof(1.1, 0.8), woof(1.36, 0.9);
+    for (const late of [1.9, 2.2]) chime(1174.66, 0.8, 0.06, late);
+  },
+  /** All that gold. */
+  gold() {
+    thud(65, 0.8, 0.45);
+    [293.66, 369.99, 440, 587.33, 739.99, 880, 1174.66].forEach((pitch, i) => tone(pitch, 1.2, "triangle", 0.055, 0, { late: 0.05 + i * 0.05, attack: 0.006, far: 0.7 }));
+    for (const [late, pitch] of [[0.25, 2349.32], [0.6, 2959.96], [0.95, 2349.32]]) chime(pitch, 0.9, 0.07, late);
+  },
+  /** Somebody was hungry. */
+  bites() {
+    thud(110, 0.18, 0.5);
+    for (const [late, loud] of [[0, 0.4], [0.05, 0.3], [0.11, 0.2], [0.45, 0.14], [0.66, 0.13], [0.87, 0.11]]) hiss(0.07, 1500, 500, loud, { late, attack: 0.001, sharp: 1.1 }), hiss(0.03, 3400, 1800, loud * 0.5, { late: late + 0.02, attack: 0.001 });
+    tone(220, 0.3, "sine", 0.1, -70, { late: 1.05, attack: 0.05 });
+  },
+  decoy() {
+    fanfare(true);
+    for (let i = 0; i < 9; i++) chime([1174.66, 1479.98, 1760, 2349.32][i * 3 % 4], 0.25, 0.045, 0.95 + i * 0.075);
+  },
+  /** Nothing but a lamp that's off, and the sea. */
+  hums(long) {
+    for (const [pitch, loud] of [[73.42, 0.12], [110, 0.06]]) tone(pitch, long, "sawtooth", loud, 0, { under: 260, attack: 0.2, hold: long * 0.5, far: 0.4 });
+    hiss(long, 500, 900, 0.1, { attack: long * 0.5, far: 0.5 });
+  },
+  /** It's on, and he was ready for it. */
+  lamp(long) {
+    thud(98, 0.25, 0.6), hiss(0.06, 4200, 1600, 0.3, { attack: 0.001 });
+    for (const pitch of [146.83, 293.66]) tone(pitch, long, "square", 0.014, 0, { late: 0.03, attack: 0.02, hold: long * 0.6, under: 2400 });
+    surf(0.25);
+  },
+  lightship() {
+    fanfare();
+    surf(0.95);
+    for (const [pitch, loud] of [[73.42, 0.12], [110, 0.07]]) tone(pitch, 1.1, "sawtooth", loud, 0, { late: 2.3, under: 480, attack: 0.08, hold: 0.7, far: 0.8 });
+  },
+  /** Something in there is humming. */
+  crate(long) {
+    thud(58, 0.8, 0.5);
+    [587.33, 739.99, 1108.73, 1479.98].forEach((pitch, i) => tone(pitch, long - i * 0.15, "sine", 0.045, 6, { late: i * 0.15, attack: 0.25, hold: long * 0.3, far: 0.8 }));
+  },
+  /** Oh. */
+  sees(long) {
+    thud(73, 0.5, 0.4);
+    for (const pitch of [293.66, 369.99, 440, 587.33, 880]) for (const off of [-9, 0, 9]) tone(pitch, long, "triangle", 0.026, 0, { attack: 0.12, hold: long * 0.5, detune: off, far: 0.8 });
+    [1174.66, 1479.98, 1760, 2349.32].forEach((pitch, i) => chime(pitch, 1, 0.05, 0.2 + i * 0.12));
+  },
+  load() {
+    fanfare();
+    for (let i = 0; i < 7; i++) thud(i % 2 ? 98 : 73, 0.12, 0.2, 0.95 + i * 0.2), hiss(0.06, 700, 300, 0.07, { late: 0.95 + i * 0.2 });
+    chime(1174.66, 0.8, 0.06, 1.5), chime(1760, 0.9, 0.05, 1.62);
+  },
+  /** One violin, and it has been a long time. */
+  tear(long) {
+    for (const [late, holds, pitch] of [[0.1, 0.65, 293.66], [0.7, 0.45, 349.23], [1.1, 0.45, 329.63], [1.5, long - 1.5, 293.66]]) for (const [up, loud] of [[1, 0.06], [2, 0.022]]) tone(pitch * up, holds + 0.1, "sawtooth", loud, 0, { late, attack: 0.09, hold: holds * 0.5, under: 1700, far: 0.7 });
+    tone(146.83, long, "triangle", 0.06, 0, { attack: 0.4, hold: long * 0.4, far: 0.6 });
+    drip(long - 0.25, 587.33);
+  },
+  /** The horn that he has been waiting for. */
+  ferry() {
+    fanfare();
+    for (const [late, long] of [[1, 0.5], [1.7, 1.6]]) for (const [pitch, loud] of [[73.42, 0.11], [110, 0.08], [146.83, 0.07], [185, 0.04], [220, 0.035]]) tone(pitch, long, "sawtooth", loud, 0, { late, attack: 0.06, hold: long * 0.6, under: 900, far: 0.8 });
+    [587.33, 739.99, 880, 1174.66].forEach((pitch, i) => chime(pitch, 1.2, 0.05, 2 + i * 0.16));
   },
 };

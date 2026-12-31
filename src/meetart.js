@@ -66,6 +66,16 @@ export function fly(stage, at, x, y) {
   stage.dot(at, "#10131f", fx, fy, 4, 3), stage.dot(at, "#10131f", fx + 1, fy - 1, 2, 5);
   if (sits || Math.floor(t * 30) % 2) stage.dot(at, "#c8d8f0", fx - 2, fy - 2, 3, 1), stage.dot(at, "#c8d8f0", fx + 3, fy - 2, 3, 1);
 }
+/** Steam or smoke, from `x` and `y`. */
+export function steam(stage, at, x, y, { count = 5, high = 44, side = -26, big = 7, color = "#c8d0e4" } = {}) {
+  if (calm.matches) return;
+  for (let i = 0; i < count; i++) {
+    const age = (stage.since * 0.7 + i / count) % 1, r = 2 + Math.round(age * big), wide = (row) => Math.round(Math.sqrt(r * r - row * row));
+    stage.g.globalAlpha = 0.45 * (1 - age);
+    for (let row = -r; row <= r; row++) stage.dot(at, color, x + age * side + Math.sin(age * 9 + i) * 3 - wide(row), y - age * high + row, wide(row) * 2 + 1);
+    stage.g.globalAlpha = 1;
+  }
+}
 /** A lamp that glares. */
 export function glow(stage, at, x, y, big, color) {
   for (const [far, dim] of [[1, 0.14], [0.62, 0.2], [0.34, 0.34]]) for (let row = -Math.round(big * far); row <= big * far; row++) {
@@ -74,4 +84,11 @@ export function glow(stage, at, x, y, big, color) {
     stage.dot(at, color, x - half, y + row, half * 2 + 1);
   }
   stage.g.globalAlpha = 1;
+}
+/** A drop that goes down somebody's face: `{ x, y, falls }` for where it is, `since` it began. `way` is where it is and when: [seconds, x, y]. The last bit is a fall. */
+export function rolls(since, way) {
+  const next = way.findIndex(([when]) => when > since), [was, to] = [way[next - 1], way[next]];
+  if (!was || !to) return null;
+  const part = (since - was[0]) / (to[0] - was[0]), falls = to === way.at(-1), far = falls ? part ** 2 : part;
+  return { x: Math.round(was[1] + (to[1] - was[1]) * far), y: Math.round(was[2] + (to[2] - was[2]) * far), falls };
 }
