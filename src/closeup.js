@@ -1,11 +1,17 @@
 // Shows what isn't the game for a moment, over all of it: the keeper and the kaiju looking at each other (stare.js), and somebody who has just turned up (shipintro.js, meet.js). The night
-// waits for as long as it takes. A press skips to the end, which is a card with a name and what it does if there is one, so nobody misses that. Everything in it cuts.
+// waits for as long as it takes. A press skips to the end, which is a card with a name and what it does if there is one, so nobody misses that. Everything in it cuts. The opening and the
+// goodbye (opening.js, goodbye.js) are longer. They have a tune and a button to skip them, so that a press somewhere else doesn't.
+import { dyed } from "./dye.js";
 import { eyesOf } from "./kaijuart.js";
 import { calm } from "./settings.js";
 
 const clamp = (v, low = 0, high = 1) => Math.max(low, Math.min(high, v));
 /** It can't be skipped right away. Whoever was just pressing somewhere else would miss it. */
 const SKIPS = 1, READS = 0.7;
+/** How long the screen stays black for a long one whose pictures aren't there yet, in seconds. After that the game goes on without it. */
+const WAITS = 5;
+/** What a picture is called, for one that's `{ name, ... }` too. */
+const called = (one) => one.name ?? one;
 
 const load = (name) => new Promise((ok, no) => {
   const image = new Image();
@@ -16,11 +22,12 @@ const load = (name) => new Promise((ok, no) => {
 
 /**
  * `sea` is what the game is drawn on, `main` is what it's put over, and `isPaused` whether there's a panel over that. What's shown is a scene: `names` of its pictures, `plan(still)` for
- * everything in it in order, each with how `long` it is, `paint(stage, one)` and `hear(one, plan)`, and maybe a `card` of `{ name, says }` at the end that waits for a press.
+ * everything in it in order, each with how `long` it is, `paint(stage, one)` and `hear(one, plan)`, and maybe a `card` of `{ name, says }` at the end that waits for a press. One with a `tune`
+ * (tunes.js) is a long one.
  */
 export function makeCloseUp(sea, main, isPaused, nameTag) {
   const pictures = {};
-  let canvas = null, g = null, card = null, t = -1, then = null, game = null, scene = null, plan = [], end = 0, shown = null;
+  let canvas = null, g = null, card = null, button = null, before = null, waits = -1, t = -1, then = null, game = null, scene = null, plan = [], end = 0, shown = null;
 
   function fit() {
     const dots = devicePixelRatio || 1;
@@ -82,7 +89,7 @@ export function makeCloseUp(sea, main, isPaused, nameTag) {
      * how many pixels should fit, down on a wide screen and across on a phone that's upright. What's left on a very tall screen stays black, unless it `floats`. Answers where the picture is.
      */
     put({ x, y, tall, across, floats }, [first, ...others], [jx, jy] = [0, 0]) {
-      const [w, h] = room(), [, , width, height] = first.part ?? [0, 0, pictures[first.name ?? first].width, pictures[first.name ?? first].height], covers = floats ? 1 : Math.max(Math.ceil(w / width), Math.ceil(h / height)), size = Math.max(1, Math.min(Math.floor(w / across), Math.max(covers, Math.round(h / tall))));
+      const [w, h] = room(), [, , width, height] = first.part ?? [0, 0, pictures[called(first)].width, pictures[called(first)].height], covers = floats ? 1 : Math.max(Math.ceil(w / width), Math.ceil(h / height)), size = Math.max(1, Math.min(Math.floor(w / across), Math.max(covers, Math.round(h / tall))));
       const at = (middle, long, room, by) => (room > long ? Math.round((room - long) / 2) : -Math.round(clamp(middle + by - room / 2, 0, long - room))) * size, left = at(x, width, w / size, jx), top = at(y, height, h / size, jy);
       stage.clear();
       g.save();
@@ -91,9 +98,9 @@ export function makeCloseUp(sea, main, isPaused, nameTag) {
       g.restore();
       return { left, top, size };
     },
-    /** One more over them: a name, or `{ name, x, y, part, dim }`. `part` is the `[x, y, wide, tall]` of it that's used. */
+    /** One more over them: a name, or `{ name, x, y, part, dim, dye }`. `part` is the `[x, y, wide, tall]` of it that's used, and `dye` the color of what can have another one in it (dye.js). */
     over({ left, top, size }, one) {
-      const of = pictures[one.name ?? one], { x = 0, y = 0, part, dim = 1 } = one, [px, py, wide, tall] = part ?? [0, 0, of.width, of.height];
+      const of = one.dye ? dyed(pictures[one.name], one.name, one.dye) : pictures[called(one)], { x = 0, y = 0, part, dim = 1 } = one, [px, py, wide, tall] = part ?? [0, 0, of.width, of.height];
       g.globalAlpha = dim;
       g.drawImage(of, px, py, wide, tall, left + Math.round(x) * size, top + Math.round(y) * size, wide * size, tall * size);
       g.globalAlpha = 1;
@@ -103,7 +110,14 @@ export function makeCloseUp(sea, main, isPaused, nameTag) {
       g.fillRect(left + Math.round(x) * size, top + Math.round(y) * size, wide * size, tall * size);
     },
   };
+  /** A long one is black until all of its pictures are there. */
+  function begin() {
+    waits = -1;
+    paint();
+    scene.hear(shown, plan);
+  }
   function paint() {
+    if (waits >= 0) return stage.clear();
     shown = plan.findLast(({ at }) => at <= t);
     if (shown.card && !card) openCard();
     scene.paint(stage, shown);
@@ -122,19 +136,39 @@ export function makeCloseUp(sea, main, isPaused, nameTag) {
     card.querySelector("button").focus({ preventScroll: true });
   }
 
+  /** The way out of a long one. */
+  function openSkip() {
+    before = document.activeElement;
+    button = Object.assign(document.createElement("button"), { className: "skips", textContent: "Skip" });
+    button.addEventListener("click", close);
+    main.append(button);
+    button.focus({ preventScroll: true });
+  }
+
   function quit() {
-    t = -1;
+    t = waits = -1;
     nameTag.hide();
     canvas?.remove();
     card?.remove();
-    card = null;
+    button?.remove();
+    card = button = null;
     removeEventListener("keydown", skip, true);
   }
   function close() {
     quit();
+    before?.focus({ preventScroll: true });
+    before = null;
     then();
   }
   function skip(e) {
+    if (scene.tune) {
+      // Nothing that's pressed reaches the game, and only the button and Escape skip it.
+      if (e.type === "pointerdown") return e.preventDefault();
+      e.stopPropagation();
+      if (e.target === button && !e.repeat && ["Enter", " "].includes(e.key)) return;
+      e.preventDefault();
+      return void (e.key === "Escape" && !e.repeat && close());
+    }
     if (e.repeat || isPaused()) return;
     if (e.type === "pointerdown" || !["Tab", "Escape"].includes(e.key)) e.preventDefault(), e.stopPropagation();
     else return;
@@ -159,42 +193,56 @@ export function makeCloseUp(sea, main, isPaused, nameTag) {
     addEventListener("pointerup", () => setTimeout(() => removeEventListener("click", stop, true), 60), { capture: true, once: true });
   }
 
-  const has = (one) => one.names.every((name) => pictures[name]);
+  const has = (one) => one.names.every((name) => pictures[called(name)]), comes = (one) => one.names.every((name) => called(name) in pictures);
   return {
     get isOpen() { return t >= 0; },
     /** How long it has been going, for as long as the game is still what's shown. Then the sea keeps moving. */
     get looks() { return t >= 0 && shown?.who ? t : null; },
     /** The game that's looked at. On the test page that isn't the one behind it. */
     get game() { return game; },
+    /** What should be playing with it, for a long one that has begun. */
+    get tune() { return t >= 0 && waits < 0 ? scene.tune ?? null : null; },
     quit,
     /** Pictures are only loaded when somebody may see them soon. One that doesn't come is asked for again the next time. */
-    prepare: (...scenes) => Promise.all(scenes.flatMap(({ names }) => names).filter((name) => !(name in pictures)).map(async (name) => {
-      pictures[name] = null;
-      try { pictures[name] = await load(name); } catch { delete pictures[name]; }
+    prepare: (...scenes) => Promise.all(scenes.flatMap(({ names }) => names).map(async (one) => {
+      const name = called(one);
+      if (!(name in pictures)) {
+        pictures[name] = null;
+        try { pictures[name] = await load(name); } catch { delete pictures[name]; }
+      }
+      // Before it's shown, because that takes a moment.
+      if (one.dye && pictures[name]) dyed(pictures[name], name, one.dye);
     })),
-    /** Answers whether it's there. It isn't when the pictures haven't come yet, and then the night just goes on. When it's shown `from` nothing, there's no game to look at first. */
+    /**
+     * Answers whether it's there. It isn't when the pictures haven't come yet, and then the night just goes on. A long one waits for them a while, as long as they're on their way. When it's
+     * shown `from` nothing, there's no game to look at first.
+     */
     show(one, from, after) {
-      if (t >= 0 || !has(one)) return false;
+      if (t >= 0 || !(has(one) || (one.tune && comes(one)))) return false;
       if (!canvas) {
         canvas = Object.assign(document.createElement("canvas"), { id: "closeup" });
         canvas.addEventListener("pointerdown", skip);
         g = canvas.getContext("2d");
       }
-      [t, then, game, scene, end] = [0, after, from, one, 0];
+      [t, waits, then, game, scene, end] = [0, has(one) ? -1 : 0, after, from, one, 0];
       plan = [...one.plan(calm.matches).filter(({ who }) => from || !who), ...(one.card ? [{ card: true, long: Infinity }] : [])].map((each) => ({ ...each, at: (end += each.long) - each.long }));
       if (one.card) plan.at(-1).at = plan.reduce((sum, { long }) => sum + (long === Infinity ? 0 : long), 0);
       // Pictures of the same thing, one after the other, are one shot.
       for (const [i, each] of plan.entries()) each.from = each.shot && each.shot === plan[i - 1]?.shot ? plan[i - 1].from : each.at;
       fit();
       main.append(canvas);
-      paint();
       addEventListener("keydown", skip, true);
-      one.hear(shown, plan);
+      if (one.tune) openSkip();
+      if (waits < 0) begin(); else paint();
       return true;
     },
     /** Moves it on, once for every picture. */
     move(dt) {
       if (t < 0) return;
+      if (waits >= 0) {
+        if (has(scene)) return begin();
+        return (waits += dt) > WAITS || !comes(scene) ? close() : undefined;
+      }
       t += dt;
       if (t >= end) return close();
       const was = shown;

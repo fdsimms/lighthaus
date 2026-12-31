@@ -21,6 +21,8 @@ const DYNAMITE_RUN = { night: 3, from: "day", ends: "supplies", has: ["dynamite"
 /** A night with a pack of squid (squid.js), and no pirates or sea monsters that would get in the way of trying it. They're the one danger that isn't in `DANGERS`, because it would be in the forecasts then. */
 const SQUID = "Squid", SQUID_NIGHT = { night: 4, dangers: { ...usual(4), monsters: 0, pirates: 0, squid: 1 } };
 
+/** The long scenes (opening.js, goodbye.js). */
+const FILMS = { opening: "The opening", goodbye: "Sailing home" };
 const KEPT = "tiny-lighthouse-test-night", MUCH = ["None", "Some", "More"], WHERE_WORDS = { away: "Not there", comes: "At sea", here: "Lives here" };
 
 /** `start` is given the choice, and whether it's the same one again. `introduce` shows somebody's intro, and answers whether it could. Answers with how to show the page again, and whether it's there. */
@@ -37,6 +39,8 @@ export function tryPage(root, start, introduce) {
 <button class="big" id="trysquid">Start a night with squid</button>
 <h3>A kaiju fight</h3><p class="why">A kaiju swims around, closer and closer to the lighthouse. A battleship comes to help. Lead it into the ring around the kaiju with your light, and keep it there until its guns fire. It takes six hits.</p>
 <button class="big" id="tryfight">Start the fight</button>
+<h3>Opening and goodbye</h3><p class="why">The opening plays the first time anybody starts the game. The goodbye plays when you've sailed home.</p>
+<div class="picks">${Object.entries(FILMS).map(([which, name]) => `<button class="pick" data-meet="${which}">${name}</button>`).join("")}</div>
 <h3>Intros</h3><p class="why">Everybody gets one the first time you see them at night. You can also play one here.</p>
 <div class="picks" id="trymeets">${INTROS.map(([who, name]) => `<button class="pick" data-meet="${who}">${name}</button>`).join("")}</div><p class="why" id="trymeetsaid" role="status" hidden>Couldn't load the pictures. Check your connection, then try again.</p>
 <h3>Any other night</h3>

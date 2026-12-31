@@ -6,11 +6,13 @@ import { makeDay } from "./daypage.js";
 import { PRIZES } from "./daywords.js";
 import { FEATS } from "./feats.js";
 import { makeCloseUp } from "./closeup.js";
+import { coatOf } from "./coats.js";
 import { makeFeel } from "./feel.js";
 import { DANGERS, isOn, much, pickForecast } from "./forecasts.js";
 import { hintFor } from "./hint.js";
 import { DANGER_ICONS, ICONS, LENS_ICONS, UPGRADE_ICONS } from "./pictures.js";
 import { ICE_TITLE, ICE_TONIGHT, ICE_WORDS, iceTell } from "./icewords.js";
+import { goodbye } from "./goodbye.js";
 import { goHome, LAST_NIGHT, LEAVING, shipIsIn, stay } from "./home.js";
 import { isAt, walk, walkTo } from "./island.js";
 import { hasCoat, note } from "./log.js";
@@ -23,6 +25,7 @@ import { EXPLAINED } from "./meetwords.js";
 import { KAIJU_NIGHT, kaijuTell, SCENES } from "./kaijuwords.js";
 import { showLenses } from "./lenspage.js";
 import { openLetter, openLog } from "./logpage.js";
+import { isFirst, opening } from "./opening.js";
 import { makeMenu } from "./menu.js";
 import { dangerOf, sceneOf } from "./mood.js";
 import { playMusic } from "./music.js";
@@ -471,7 +474,7 @@ const tell = {
     keep();
     sounds.home();
     won = true;
-    finish("You sailed home", [`You kept the light for ${many(nights, "night")}.`, ...(game.homes > 1 ? [`You've sailed home ${game.homes} times.`] : ["Somebody else has the light now."])], found);
+    film(farewell(), () => finish("You sailed home", [`You kept the light for ${many(nights, "night")}.`, ...(game.homes > 1 ? [`You've sailed home ${game.homes} times.`] : ["Somebody else has the light now."])], found));
   },
   over({ longest, found }) {
     keep();
@@ -496,6 +499,15 @@ function later(ms, act) {
 }
 const paint = () => (logs ? log.paint : undefined);
 const fitView = () => view.fit(game.place, paint(), game.broken);
+/** One of the long scenes, and then what comes after it, right away if there's nothing to show. */
+function film(scene, after) {
+  if (!scene) return after();
+  $("top").hidden = true;
+  closeUp.prepare(scene);
+  closeUp.show(scene, null, after) || after();
+}
+/** For the keeper who has gone on board, or who still might when it's `early`. The icy sea has another lighthouse. */
+const farewell = (early = 0) => (icy ? null : goodbye({ coat: coatOf(game, 1 - early), next: coatOf(game, -early), paint: paint() }));
 /** Whatever was going on is put away, and it's evening on the island again, with nobody playing. */
 function clear() {
   waits++;
@@ -533,6 +545,7 @@ function showMenu() {
     ],
   });
   showTop();
+  if (logs && isFirst(log, lasting)) closeUp.prepare(opening);
 }
 /** Another coat or paint was picked in the log. */
 function looks() {
@@ -555,10 +568,11 @@ function askNew() {
   });
 }
 function newRun() {
-  const first = logs && !log.welcomed;
+  const first = logs && !log.welcomed, opens = first && isFirst(log, lasting);
   clear();
   dropRun();
   told = [];
+  if (opens) return film(opening, () => begins("clear", first));
   // Nothing has begun until there's a lens in the lamp.
   if (canPick(game.broken) && !icy) {
     $("top").hidden = true;
@@ -626,6 +640,7 @@ function leaveOrStay() {
     keep();
     dropRun();
     free = false;
+    if (!icy) closeUp.prepare(farewell());
     view.cheer(LEAVING);
     tellAshore("Sailing home", ["Somebody else has the light now."]);
   } else {
@@ -679,6 +694,7 @@ function goDark(dusk) {
   // Somebody's very first night starts with what to do. After that, these lines come instead of it.
   if (wrong && !hinted && !told.includes("boats")) told.push("boats");
   if (game.kaiju) closeUp.prepare(...SCENES);
+  if (!icy && game.shipAt) closeUp.prepare(farewell(1));
   if (game.kaiju && told.includes("face")) hurry(game.kaiju);
   say((isFighting(game) ? KAIJU_NIGHT : null) ?? whatsLit(hinted ? null : wrong) ?? whatsTried() ?? (oneNight() ? "Guide the boats in." : tonight?.set && night > 1 ? `Tonight uses ${needs(game)} supplies.\nA boat that gets in brings ${perBoat(game)}.` : icy ? ICE_TONIGHT[night - 1] : night === LAST_NIGHT ? "The last boat tonight is your ship home. Get it to the dock." : whatsNew() ?? lightshipOut() ?? "Guide the boats in."));
   if (dusk) feel.nightCard(`Night ${night}`, icy ? [] : Object.keys(DANGERS).filter((id) => isOn(game, id) && much(game, id) > 0).map((id) => DANGER_ICONS[id]), game);
@@ -868,8 +884,9 @@ let worry = 0;
 function hear(dt) {
   const much = dangerOf(game), at = day.isOpen, light = at ? 1 : menu.isOpen || going ? 0.5 : game.dusk ? (0.5 * game.dusk) / DUSK : game.dawn ?? 0;
   if (!paused) worry += (much - worry) * Math.min(1, dt * (much > worry ? 3 : 0.7));
-  duck(closeUp.isOpen ? 0 : paused ? 0.35 : 1, paused ? 0.25 : 0.02);
-  playMusic(setup?.open ? null : sceneOf(game, { day: at, title: menu.isOpen, won }), worry);
+  const tune = closeUp.tune;
+  duck(tune ? 1 : closeUp.isOpen ? 0 : paused ? 0.35 : 1, paused ? 0.25 : 0.02);
+  playMusic(tune ?? (setup?.open ? null : sceneOf(game, { day: at, title: menu.isOpen, won })), worry);
   playAmbience(dt, { day: light, wind: Math.min(1, Math.abs(game.wind) / 3.4), fire: at ? day.fire : 0, shore: at && day.shore });
 }
 
@@ -933,7 +950,12 @@ function start(was) {
       setUp(game, choice);
       fitView();
       game.day ? openDay() : goDark(0);
-    }, (who) => meets.show(who, game.place));
+    }, async (who) => {
+      const scene = { opening, goodbye: goodbye({ coat: "yellow", next: "teal" }) }[who];
+      if (!scene) return meets.show(who, game.place);
+      await closeUp.prepare(scene);
+      return closeUp.isOpen || closeUp.show(scene, null, () => {});
+    });
     setup.show();
     showTop();
     meets.prepare();

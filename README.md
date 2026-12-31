@@ -103,6 +103,11 @@ npm run odds -- ruin       # what each broken thing does in the ruined lighthous
 | `src/squidart.js` | Draws them, under the water and on a boat |
 | `src/squidwords.js` | What the game says about them |
 | `src/stare.js`, `face/` | The scene before the fight: he and the kaiju look at each other, closer and closer, and then there's his face |
+| `src/opening.js` | The opening: the first keeper gets there, lights the lamp, and sees another light far out. It's shown the first time anybody starts the game |
+| `src/goodbye.js` | The goodbye, after he has sailed home: the island gets smaller, and the next keeper lights the lamp |
+| `src/film.js`, `film/` | What both are drawn with: light, glitter on the water, gulls and the lamp, and their pictures |
+| `src/filmsounds.js` | What's heard in both, besides their tune |
+| `src/dye.js`, `src/filmparts.js` | Puts the keeper's coat and the lighthouse's paint in those pictures in the colors they have in the game, and which colors in them those are |
 | `src/meet.js`, `meet/` | Everybody's intro, the first time that they turn up. Only on `test.html` so far |
 | `src/meetpeople.js` | The intros of the people who can move in |
 | `src/meetboats.js` | The intros of the player's own boats, the one with an upgrade, and the ship home |
