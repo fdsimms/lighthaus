@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { placeFor } from "../src/place.js";
-import { APART, BOATS_THEN, DIVES, FLIES, goalOf, GUNS, HITS, hurry, inRange, isComing, isFighting, isLitUp, isOnIt, isStanding, isStraight, LOCKED, mouthOf, SIZE, showsOf, SLAMS, TAKES, wayLeft } from "../src/kaiju.js";
+import { APART, AT as WHERE, BOATS_THEN, DIVES, FLIES, goalOf, GUNS, HITS, hurry, inRange, isComing, isFighting, isLitUp, isOnIt, isStanding, isStraight, LOCKED, mouthOf, SIZE, showsOf, SLAMS, TAKES, wayLeft } from "../src/kaiju.js";
 import { atSea, lights, moveTo, newGame, onRocks, reachOf, startNight, step, useTool } from "../src/sea.js";
 import { setUp, usual } from "../src/trying.js";
 import { dangerOf, sceneOf } from "../src/mood.js";
@@ -434,4 +434,16 @@ test("one that it has in its mouth when it dives still counts, and one for a kai
   Object.assign(under.kaiju, { part: "sinks", t: 1.25 });
   const all = go(under, 2.5);
   assert.ok(all.includes("boom") && !all.includes("fed") && under.kaiju.hits === 3);
+});
+
+test("every hit leaves its hole in a place of its own, off its eyes and its mouth", () => {
+  assert.equal(WHERE.length, HITS);
+  const holes = WHERE.map(([[dx, up, part]]) => ({ dx, y: up * SIZE.y, part }));
+  for (const [i, one] of holes.entries()) {
+    assert.ok(["body", "shell", "head"].includes(one.part), `hit ${i + 1} is in a part that moves (kaijuart.js, movedBy)`);
+    assert.ok(Math.abs(one.dx) < SIZE.x / 2 && one.y > 4 && one.y < SIZE.y, `hit ${i + 1} is on it`);
+    // Its eyes are at about 35 up, and its mouth at 27.
+    assert.ok(Math.abs(one.dx) > 9 || one.y > 41 || one.y < 21, `hit ${i + 1} is off its face`);
+    for (const [j, other] of holes.entries()) if (j < i) assert.ok(Math.hypot(one.dx - other.dx, one.y - other.y) > 7, `hits ${j + 1} and ${i + 1} are two holes`);
+  }
 });

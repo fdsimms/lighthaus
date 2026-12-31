@@ -2,6 +2,7 @@
 // lobster's tail, in a shell with coral and somebody's mast on it. It has to stay a creature of its own: the first one stood upright and had a lizard's head and a row of plates down its back,
 // which was too close to Godzilla (the owner's point, 31 December 2026). It's too big for letters, so it's put together from round shapes, and every pixel gets its shade from
 // how the shape under it is turned to the light, which comes from the left like everywhere else. Each pose is worked out once, for the dark and for the light.
+// It keeps this look (the owner's choice, 31 December 2026, over one with plainer shapes and a dark line around them). What the shells do to it is what was changed: `woundsOf`.
 import { glow as shine } from "./sky.js";
 import { fine } from "./fine.js";
 import { drawFeast } from "./dinnerart.js";
@@ -82,8 +83,10 @@ function shapes({ low = 0, high = 0, jaw = 0, step = 0, head = 0, bow = 0, look 
   ];
 }
 
-/** Where it's cracked open for how bad it is (`stageOf`), from one place to another. */
-const GASHES = [[], [[18, 24, 21, 31], [48, 20, 44, 27]], [[18, 24, 21, 31], [21, 31, 17, 36], [48, 20, 44, 27], [44, 27, 49, 32], [33, 17, 36, 22], [27, 49, 32, 54], [41, 52, 45, 47]]];
+/** What has broken off the edge of its shell for how bad it is (`stageOf`): how far to the side and how far down, and how big. */
+const BITES = [[], [[33, 26, 8.5]], [[33, 26, 9.5], [9, 17, 6.5], [-37, 57, 7]]];
+/** How far each part of it that gets hit has moved in a pose, from where it is when it stands still, in its picture's pixels. What a shell did to it moves along with that part. */
+const movedBy = ({ step = 0, head = 0, bow = 0, look = 0 }) => ({ body: [0, 0], shell: [step * SCALE, bow * 0.4 * SCALE], head: [(step * 1.6 + head + look * 4) * SCALE, bow * SCALE] });
 /** Answers with the pose in the light and in the dark, and where its eyes and mouth are. */
 function sculpt(pose, stage) {
   const all = shapes(pose, stage), high = new Float32Array(W * H).fill(-99), of = new Array(W * H), px = (x, y) => y * W + x, step = (pose.step ?? 0) * SCALE, bow = (pose.bow ?? 0) * SCALE, jaw = pose.jaw ?? 0, hx = MID + (1 + (pose.head ?? 0) + (pose.look ?? 0) * 9) * SCALE + step * 1.6, hy = HEAD * SCALE + bow;
@@ -95,6 +98,14 @@ function sculpt(pose, stage) {
     if (h > high[i]) high[i] = h, of[i] = part.of;
     high[i] += (near * near) / 10;
   }
+  const moved = movedBy(pose);
+  for (const [n, [dx, down, big]] of BITES[stage].entries()) {
+    const cx = MID + dx * SCALE + moved.shell[0], cy = down * SCALE + moved.shell[1], r = big * SCALE;
+    for (let y = Math.max(0, Math.floor(cy - r - 2)); y < cy + r + 2; y++) for (let x = Math.max(0, Math.floor(cx - r - 2)); x < Math.min(W, cx + r + 2); x++) {
+      const i = px(x, y), far = Math.hypot(x + 0.5 - cx, y + 0.5 - cy) - r * (0.8 + 0.4 * hash(Math.round(Math.atan2(y - cy, x - cx) * 2), n));
+      if (far < 0 && of[i] === "shell") of[i] = undefined, high[i] = -99;
+    }
+  }
   // Warts, and how the shell grew, ring by ring: a little higher or lower than what's around them.
   const bumps = high.slice(), apex = [MID + 9, 12];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -105,11 +116,6 @@ function sculpt(pose, stage) {
     if (of[i] === "shell") { const far = Math.hypot(x - apex[0], (y - apex[1]) * 0.9), a = Math.atan2(y - apex[1], x - apex[0]); bumps[i] += ((far / 5.2 + 0.12 * Math.sin(a * 7)) % 1) * 2.4 + Math.sin(a * 17) * 0.55; }
     if (of[i] === "fin") bumps[i] += Math.sin((x - MID) * 0.9 + y * 0.8) * 0.6;
     if (of[i] === "wood") bumps[i] += (hash(x, y >> 1) - 0.5) * 0.6;
-  }
-  for (const [ax, ay, bx, by] of GASHES[stage]) for (let y = ay - 2; y <= by + 2; y++) for (let x = Math.min(ax, bx) - 3; x <= Math.max(ax, bx) + 3; x++) {
-    const i = px(x, y), long = Math.hypot(bx - ax, by - ay), t = clamp(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / long ** 2), far = Math.hypot(x - mix(ax, bx, t), y - mix(ay, by, t)) - 1.5 * Math.sin(Math.PI * clamp(t, 0.1, 0.9));
-    if (far < 0.35 && ["skin", "belly", "shell"].includes(of[i])) of[i] = "mouth", bumps[i] -= 1.6;
-    else if (far < 1.3 && of[i]) bumps[i] += 0.7;
   }
   const at = (list, x, y) => (x < 0 || y < 0 || x >= W || y >= H ? -99 : list[px(x, y)]);
   const shade = new Float32Array(W * H);
@@ -140,7 +146,7 @@ function sculpt(pose, stage) {
     detail(p, dark, { hx, hy, jaw, of, px });
     return p.canvas;
   });
-  return { lit: pictures[0], dark: pictures[1], eyes: [[hx - 4.4, hy - 1.8], [hx + 4.4, hy - 1.8]], lamp: [hx - 17 * SCALE, hy - 18.5 * SCALE] };
+  return { lit: pictures[0], dark: pictures[1], of, moved, wounds: {}, eyes: [[hx - 4.4, hy - 1.8], [hx + 4.4, hy - 1.8]], lamp: [hx - 17 * SCALE, hy - 18.5 * SCALE] };
 }
 
 /** Teeth, nostrils, barnacles and weed: single pixels, on top. */
@@ -224,7 +230,7 @@ export function drawSwell(p, { kaiju: k, clock }, isLit) {
   for (let i = 0; i < 10 * t; i++) { const at = (clock * (0.8 + (i % 3) * 0.2) + i * 0.37) % 1; p.fillStyle = foam; p.fillRect(Math.round(x + (hash(i, 2) - 0.5) * wide * 1.6), Math.round(y - high - at * 7), i % 3 ? 1 : 2, i % 3 ? 1 : 2); }
 }
 
-/** How tall it stands over the water right now, which is where its marks go. */
+/** How tall it stands over the water right now, for what goes off around it. */
 export const tallOf = (game) => Math.round(SIZE.y * showsOf(game) * outOf(game.kaiju));
 
 /** How many rows of its picture are out of the water. */
@@ -243,7 +249,7 @@ export function drawKaiju(p, game, isLit) {
   if (rows < 1) return;
   const shake = still ? 0 : k.part === "hurt" ? Math.sin(clock * 45) * 1.6 : k.stung > STUNG - 0.3 ? Math.sin(clock * 45) : k.part === "rises" ? Math.sin(clock * 30) * 0.6 : 0, x = fine(k.x - MID + shake), top = fine(k.y - rows + (still ? 0 : Math.abs(Math.sin(clock * 1.8)) * 0.9));
   p.drawImage(pose[isLit ? "lit" : "dark"], 0, 0, W, Math.ceil(y - top), x, top, W, Math.ceil(y - top));
-  drawMarks(p, game, x, y);
+  drawWounds(p, game, pose, isLit, x, top, y);
   drawEyes(p, k, pose, x, top, y, isLit);
   drawLure(p, game, pose, x, top, y);
   if (k.pie) drawFeast(p, clock, Math.round(k.x), Math.round(top) + 6, k.pie);
@@ -265,26 +271,77 @@ export function drawKaiju(p, game, isLit) {
   // And where its legs go in.
   if (rows > 26) for (const dx of [-25, -21, 23, 27]) p.fillStyle = dx % 2 ? foam : thin, p.fillRect(Math.round(k.x + dx - 2 + (still ? 0 : Math.sin(clock * 2.6 + dx))), Math.round(y) - 1, 5, 1);
   drawBehind(p, game, isLit, true);
-  if (!still) drawSmoke(p, game, y);
+  if (!still) drawSmoke(p, game, isLit, y);
 }
 
-/** Where every shell hit it: soot that glows for a moment, and from the third time on a wound that doesn't stop glowing. */
-function drawMarks(p, { kaiju: k, clock, place }, x, y) {
-  const tall = SIZE.y * showsOf({ kaiju: k, place });
-  for (let nth = 0; nth < k.hits; nth++) for (const [i, [dx, up]] of AT[nth % AT.length].entries()) {
-    const mx = Math.round(x + MID + dx * 0.9), my = Math.round(k.y - tall * up), deep = nth >= DIVES - 1 && i !== 1, hot = nth === k.hits - 1 ? clamp(1 - (clock - k.hitAt) / 2.6) : 0;
-    if (my > y - 3) continue;
-    const dot = (color, ox, oy, w = 1, h = 1) => (p.fillStyle = color, p.fillRect(mx + ox, my + oy, w, h));
-    for (const [ox, oy, w, h] of [[-1, -1, 3, 2], [-2, 0, 2, 1], [1, 1, 2, 1], [0, -2, 1, 1]]) dot("#120a1c", ox, oy, w, h);
-    if (deep) dot("#8c2430", -1, 0, 2, 1), dot("#e0502e", 0, 0), dot("#ffb347", 0, 0, hot > 0.4 || Math.sin(clock * 3 + nth + i) > 0.2 ? 1 : 0, 1);
-    else if (hot) dot(hot > 0.6 ? "#ffd257" : hot > 0.3 ? "#ff7a3c" : "#8c2430", 0, 0), dot(hot > 0.5 ? "#ff7a3c" : "#6b2030", -1, -1);
+/** What can be hit in each part of it: an arm that's in front isn't. */
+/** Which way each hole is torn: a round one with a light in it looked like one more eye. */
+const LIES = [0.5, -0.35, -0.6, 1.2, 0.9, 0.2];
+const HITS_ON = { body: ["skin", "belly"], shell: ["shell", "fin"], head: ["skin"] };
+/**
+ * What the shells have done to it so far, for one pose: for every hit a hole that's burning inside, with a broken edge and cracks around it. They used to be specks of soot at a height over the
+ * water, so they looked like flecks, and stayed where they were while it came up or sank (the owner's points, 31 December 2026). These are part of its body, and move with the part they're in.
+ */
+function woundsOf(pose, hits) {
+  return (pose.wounds[hits] ??= (() => {
+    const { of, moved, eyes } = pose, all = [0, 1].map(() => paper(W, H)), fires = [];
+    for (let nth = 0; nth < hits; nth++) {
+      // Only the first of the three shells leaves something: a hole for each was too much to make out.
+      const [dx, up, part] = AT[nth % AT.length][0], cx = Math.round(MID + dx + moved[part][0]), cy = Math.round(FOOT - SIZE.y * up + moved[part][1]), deep = nth >= DIVES - 1, big = deep ? 3.7 : 2.9;
+      const on = (x, y) => x >= 0 && y >= 0 && x < W && y < H && HITS_ON[part].includes(of[y * W + x]) && eyes.every(([ex, ey]) => Math.abs(x - ex) > 3.5 || Math.abs(y - ey) > 3);
+      const dot = (x, y, color) => { if (on(x, y)) for (const dark of [0, 1]) all[dark].fillStyle = color(RAMPS[of[y * W + x]][dark], dark), all[dark].fillRect(x, y, 1, 1); };
+      // The cracks: each starts at the hole, and turns a little as it goes. They catch the light on one side, or they'd be lost between its warts.
+      const fire = [], turn = LIES[nth % LIES.length], torn = (x, y) => { const along = x * Math.cos(turn) + y * Math.sin(turn), over = y * Math.cos(turn) - x * Math.sin(turn); return Math.hypot(along * 0.72, over * 1.3 + Math.sin(along * 1.7 + nth) * 0.7) - big * (0.8 + 0.34 * hash(Math.round(along), nth + 3)); };
+      for (let k = 0, many = deep ? 5 : 4; k < many; k++) {
+        let a = 0.4 + (k / many) * Math.PI * 2 + hash(nth, k) * 0.7, x = cx + Math.cos(a) * big, y = cy + Math.sin(a) * big * 0.85;
+        for (let n = 0, long = (deep ? 4 : 3) + Math.floor(hash(k, nth) * 4); n < long; n++) dot(Math.round(x), Math.round(y) + 1, (ramp) => ramp[5]), dot(Math.round(x), Math.round(y), (ramp) => ramp[0]), deep && n < 3 && on(Math.round(x), Math.round(y)) && fire.push([Math.round(x), Math.round(y), 0.05 - n * 0.12]), x += Math.cos(a), y += Math.sin(a), a += (hash(n + k * 7, nth) - 0.5) * 1.3;
+      }
+      for (let y = -6; y <= 6; y++) for (let x = -7; x <= 7; x++) {
+        const far = torn(x, y);
+        if (far < 0) dot(cx + x, cy + y, (ramp, dark) => (dark ? "#12061c" : "#240a10")), far < -1 && on(cx + x, cy + y) && fire.push([cx + x, cy + y, -far / big]);
+        // The edge that faces the light catches it.
+        else if (far < 1.1) dot(cx + x, cy + y, (ramp) => (x + y > -1 ? ramp[6] : ramp[1]));
+      }
+      if (fire.length) fires.push({ nth, deep, fire, x: cx, y: cy });
+    }
+    return { lit: all[0].canvas, dark: all[1].canvas, fires };
+  })());
+}
+function drawWounds(p, { kaiju: k, clock }, pose, isLit, x, top, y) {
+  if (!k.hits) return;
+  const { lit, dark, fires } = woundsOf(pose, k.hits), rows = Math.min(H, Math.ceil(y - top));
+  p.drawImage(isLit ? lit : dark, 0, 0, W, rows, x, top, W, rows);
+  // It's white hot in there right after a hit, and then it glows: a little after the first two, and like a fire from the third one on.
+  for (const { nth, deep, fire, x: cx, y: cy } of fires) {
+    const hot = nth === k.hits - 1 ? clamp(1 - (clock - k.hitAt) / 2.6) : 0, burns = (deep ? 0.62 : 0.36) + hot * 0.6 + (calm.matches ? 0 : 0.07 * Math.sin(clock * 5 + nth * 2));
+    for (const [gx, gy, far] of fire) {
+      if (top + gy > y - 2) continue;
+      const v = burns + far * 0.7 - 0.36 + (hash(gx, gy + (calm.matches ? 0 : Math.floor(clock * 7))) - 0.5) * 0.16;
+      p.fillStyle = v > 0.95 ? "#fff3c0" : v > 0.72 ? "#ffc247" : v > 0.48 ? "#ff7a2e" : v > 0.26 ? "#c23a22" : "#6e1a24";
+      p.fillRect(x + gx, top + gy, 1, 1);
+    }
+    // And from then on it smokes, too.
+    if (deep && !calm.matches && top + cy < y - 3) for (let i = 0; i < 5; i++) {
+      const at = (clock * 0.42 + i / 5 + nth * 0.37) % 1, big = 2 + Math.round(at * 2.4);
+      p.globalAlpha = 0.95 * (1 - at) ** 0.7 * Math.min(1, at * 8);
+      p.fillStyle = i % 2 ? "#6a6f92" : "#9aa0c4";
+      p.fillRect(fine(x + cx + Math.sin(at * 5 + i + nth) * (1 + at * 2.5) - big / 2), fine(top + cy - 2 - at * 15), big, big);
+      p.globalAlpha = 1;
+    }
   }
 }
-/** The smoke of the shells, all over its chest. Then it clears, and there it still is. */
-function drawSmoke(p, { kaiju: k, clock, place }, y) {
+/** The smoke of the shells, all over its chest, and what they knock off it. Then it clears, and there it still is. */
+function drawSmoke(p, { kaiju: k, clock, place }, isLit, y) {
   const t = clock - k.hitAt, long = 1.9;
   if (t < 0 || t > long || k.part === "under") return;
-  const tall = SIZE.y * showsOf({ kaiju: k, place });
+  const tall = SIZE.y * showsOf({ kaiju: k, place }), breaks = stageOf(k) > stageOf({ hits: k.hits - 1 });
+  // What the shells knocked off it flies away and drops in the sea, and a lot more of it when a piece of its shell and the mast break off.
+  for (let i = 0; i < (breaks ? 22 : 9); i++) {
+    const [dx, up] = breaks && i % 2 ? [i % 4 > 1 ? 20 : -10, 0.86] : AT[(k.hits - 1) % AT.length][0], side = hash(i, 6) - 0.5, px = k.x + dx + side * 62 * t, py = k.y - tall * up - (24 + 30 * hash(i, 7)) * t + 62 * t * t, big = 1 + Math.floor(hash(i, 8) * (breaks ? 3 : 2));
+    if (py > y) continue;
+    p.fillStyle = RAMPS[i % 3 ? "shell" : "claw"][isLit ? 0 : 1][2 + (i % 4)];
+    p.fillRect(fine(px), fine(py), big, Math.max(1, big - (i % 2)));
+  }
   for (let i = 0; i < 26; i++) {
     const [dx, up] = AT[(k.hits - 1) % AT.length][i % 3], old = clamp(t / (long * (0.6 + 0.4 * hash(i, 1)))), big = Math.round(3 + 5 * hash(i, 2) + old * 4), sx = k.x + dx + (hash(i, 3) - 0.5) * (12 + old * 22), sy = k.y - tall * up + (hash(i, 4) - 0.5) * 12 - old * (7 + 9 * hash(i, 5));
     if (old >= 1 || sy + big / 2 > y) continue;
