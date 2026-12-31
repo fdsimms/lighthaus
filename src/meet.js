@@ -1,12 +1,12 @@
 // Everybody who's out at sea gets an intro, the first time that they turn up (the owner's idea, 31 December 2026: "goofy intros for all of the different types of thing", "kind of as a 'new
 // challenger appeared!' sort of vibe"). First the little thing in the game, with a ! over it. Then a close-up that takes it far too seriously. Then a card that says what it does. Then the
 // little one again, with its name over it, which stays there for a moment in the night (nametag.js).
-// They were all built as models, like the battleship, and there's a picture of each in meet/. Only on the test page so far.
+// They were all built as models, like the battleship, and there's a picture of each in meet/. In the game each comes up once, ever, and it's kept with the log (log.js).
 import { along, bobs, bubbles, clamp, float, fly, glow, layers, shine, sings, spray, steam } from "./meetart.js";
 import { CRAFTS } from "./meetboats.js";
 import { PEOPLES } from "./meetpeople.js";
 import { meetSounds as sounds } from "./meetsounds.js";
-import { cardOf, isStillOut, MEETS, whoIsNew } from "./meetwords.js";
+import { cardOf, EXPLAINS, isStillOut, MEETS, whoComes, whoIsNew } from "./meetwords.js";
 import { isFarOut, sailOf, SAILS } from "./pictures.js";
 import { calm } from "./settings.js";
 import { shipIntro, twinkle } from "./shipintro.js";
@@ -15,14 +15,14 @@ import { staged } from "./staged.js";
 import { stare } from "./stare.js";
 
 /** How many seconds there are between two of them, at least. */
-const APART = 2.5;
+const APART = 5;
 /** The one that came up has the same sail in its pictures as in the game. */
 const sail = (at) => `body${at ? sailOf(at) : 1}`;
 
 /** Where the strip of her singing goes on her face, and how big each picture in it is. */
 const SINGS = { x: 159, y: 114, wide: 208, tall: 226 };
-/** The hermit crab that lives in one of her shells, side by side: only its eyes, out and looking at you, looking up at her, and with its claws up. When each of them starts, in seconds, and it's in again at the end. */
-const CRAB = { x: 216, y: 162, wide: 48, tall: 41 }, PEEKS = [[0.8, 0], [1.3, 1], [2.5, 2], [3.5, 1], [3.8, 3], [3.95, 1], [4.1, 3], [4.25, 1], [4.4, 3], [4.9, 1], [5.3, 0], [5.6, -1]], AGAIN = 10;
+/** The same on her card, where she sings too (the owner's point, 31 December 2026: the notes came out of a closed mouth). First the one for when she takes a breath, then the one for the loud notes. */
+const MOUTHS = { x: 229, y: 122, wide: 48, tall: 55 };
 
 /** How each is shown: how much of the game around it, how tall it is there (`speck` far out), then the cuts and how long each is, and what the card has behind it. Each `y` and `x` is what's in the middle. */
 const ACTS = {
@@ -107,7 +107,7 @@ const ACTS = {
   // Beautiful, and something's wrong with her. She blinks, and has a cat's eyes after that ("that was good"), and then her mouth goes much too far (the owner's choice, 31 December 2026: "drop dead
   // beautiful but in a weird way", with nothing about her too angular).
   sirens: {
-    look: { across: 58, low: -12, tall: 22 }, names: () => ["meet/siren-face", "meet/siren-sings", "meet/siren-crab", ...layers("siren")],
+    look: { across: 58, low: -12, tall: 22 }, names: () => ["meet/siren-face", "meet/siren-sings", "meet/siren-mouths", ...layers("siren")],
     cuts: [["looks", 1.25], ["blinks", 0.95], ["sings", 2.5]],
     /** `nth` is which of the pictures of her: 0 is the whole one, and the rest are in a strip, with only the part that changes. */
     face: (stage, nth, y) => stage.put({ x: 259, y, tall: 236, across: 230 }, ["meet/siren-face", ...(nth ? [{ name: "meet/siren-sings", x: SINGS.x, y: SINGS.y, part: [(nth - 1) * SINGS.wide, 0, SINGS.wide, SINGS.tall] }] : [])]),
@@ -122,10 +122,11 @@ const ACTS = {
       if (holds > 0 || calm.matches) sings(stage, at, 258, 270, { far: 230 });
     },
     card(stage) {
-      const at = float(stage, { x: 256, y: 160, tall: 262, across: 232 }, "siren"), peeks = calm.matches ? 1 : PEEKS.findLast(([from]) => stage.since % AGAIN >= from)?.[1] ?? -1;
-      // The crab was the owner's pick (31 December 2026), out of mismatched shells, a chipped one, and this.
-      if (peeks >= 0) stage.over(at, { name: "meet/siren-crab", x: CRAB.x, y: CRAB.y, part: [peeks * CRAB.wide, 0, CRAB.wide, CRAB.tall] });
-      sings(stage, at, 251, 159, { count: 7, far: 170, size: 1, near: 78 });
+      const at = float(stage, { x: 256, y: 160, tall: 262, across: 232 }, "siren"), sung = stage.since % 3.2;
+      // One long line with a few louder notes in it, a breath, and again.
+      const mouth = calm.matches ? -1 : sung > 2.9 ? 0 : [[0.5, 0.95], [1.3, 1.5], [1.7, 2.5]].some(([from, to]) => sung >= from && sung < to) ? 1 : -1;
+      if (mouth >= 0) stage.over(at, { name: "meet/siren-mouths", x: MOUTHS.x, y: MOUTHS.y, part: [mouth * MOUTHS.wide, 0, MOUTHS.wide, MOUTHS.tall] });
+      sings(stage, at, 253, 152, { count: 7, far: 170, size: 1, near: 78 });
       twinkle(stage, at, [370, 262, 100, 66], 36);
     },
     hear: { looks: sounds.beauty, blinks: sounds.cat, sings: sounds.aria, card: sounds.sirens },
@@ -150,19 +151,39 @@ function sceneOf(who, game, at) {
 /** The ones that can be seen again on the test page, and what each is called there. */
 export const INTROS = [...MEETS.map((who) => [who, cardOf(who).name]), ["ship", "Battleship"], ["kaiju", "Kaiju"]];
 
-/** `closeUp` is what they're shown with (closeup.js), `nameTag` is for the name over them, and `draw` draws a game. Each comes up once, until the page is opened again. */
-export function makeMeets(closeUp, nameTag, draw) {
-  const met = new Set(), scene = (who, ...where) => ({ ship: shipIntro, kaiju: stare })[who] ?? sceneOf(who, ...where);
-  let ended = -Infinity;
+/**
+ * `closeUp` is what they're shown with (closeup.js), `nameTag` is for the name over them, and `draw` draws a game. Each comes up once: `met` answers with who has been, and `keep` is called after somebody
+ * is added. No more than `most` come up in one night, or somebody who's in the middle of a run when this is new to them gets eight of them, one right after the other.
+ */
+export function makeMeets(closeUp, nameTag, draw, { met = (() => { const all = []; return () => all; })(), keep = () => {}, most = Infinity } = {}) {
+  const scene = (who, ...where) => ({ ship: shipIntro, kaiju: stare })[who] ?? sceneOf(who, ...where), isNew = (who) => !met().includes(who);
+  /** Which boat comes first isn't known, so it's all the sails there are. */
+  const scenes = (who) => [scene(who), ...(who === "boat" ? SAILS.map((_, i) => scene("boat", null, { color: i / SAILS.length })) : [])];
+  let ended = -Infinity, shown = 0, coming = [], asked = new Set();
+  const load = (who) => asked.has(who) || (asked.add(who), closeUp.prepare(...scenes(who)));
   return {
-    prepare: () => closeUp.prepare(...INTROS.map(([who]) => scene(who)), ...SAILS.map((_, i) => scene("boat", null, { color: i / SAILS.length }))),
+    prepare: () => closeUp.prepare(...INTROS.flatMap(([who]) => scenes(who))),
+    /** When a night starts: loads whoever may get one in it. */
+    tonight(game) {
+      [shown, coming, asked] = [0, whoComes(game).filter(isNew), new Set()];
+      coming.forEach(load);
+    },
+    /** Whether something that the evening would explain gets an intro tonight, and whether that can be shown by now. */
+    explains: (id) => coming.includes(EXPLAINS[id]),
+    isReady: (id) => scenes(EXPLAINS[id]).every(closeUp.isReady),
     /** Shows whoever has just turned up, if there's anybody. */
     look(game) {
-      if (closeUp.isOpen || performance.now() - ended < APART * 1000) return;
-      const one = whoIsNew(game, met);
+      if (closeUp.isOpen || shown >= most || performance.now() - ended < APART * 1000) return;
+      const one = whoIsNew(game, new Set(met()));
       if (!one) return;
       const { who, at } = one;
-      if (closeUp.show(scene(who, game, at), game, () => ((ended = performance.now()), nameTag.follow(cardOf(who).name, () => isStillOut(game, at) && { x: at.x, y: at.y - above(who, game, at) })))) met.add(who);
+      load(who); // Something that was only found tonight can be used tonight.
+      if (closeUp.show(scene(who, game, at), game, () => {
+        ended = performance.now();
+        met().push(who);
+        keep();
+        nameTag.follow(cardOf(who).name, () => isStillOut(game, at) && { x: at.x, y: at.y - above(who, game, at) });
+      })) shown++;
     },
     /** Shows one by itself, in a night that nobody plays. Answers whether it could. */
     async show(who, place) {

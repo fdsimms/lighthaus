@@ -86,3 +86,11 @@ test("a log that was kept wrong is still a log", () => {
   assert.deepEqual({ runs: log.runs, boats: log.boats, feats: log.feats, met: log.met, paint: log.paint, coat: log.coat }, { runs: 0, boats: 12, feats: ["boat"], met: [], paint: FIRST_PAINT, coat: null });
   assert.deepEqual(cleanLog(JSON.parse(JSON.stringify(log))), log);
 });
+test("whoever has had an intro is kept, and only somebody there is one for", () => {
+  assert.deepEqual(newLog().introduced, []);
+  assert.deepEqual(cleanLog({ introduced: ["boat", "boat", "cook", "toString", "kraken", 3] }).introduced, ["boat", "cook"]);
+  assert.deepEqual(cleanLog({ introduced: "boat" }).introduced, []);
+  const log = cleanLog({ introduced: ["boat"] });
+  note(log, newGame(placeFor(390, 750)), { what: "began" });
+  assert.deepEqual(log.introduced, ["boat"], "a new run doesn't start over");
+});

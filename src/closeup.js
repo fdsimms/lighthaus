@@ -203,6 +203,8 @@ export function makeCloseUp(sea, main, isPaused, nameTag) {
     /** What should be playing with it, for a long one that has begun. */
     get tune() { return t >= 0 && waits < 0 ? scene.tune ?? null : null; },
     quit,
+    /** Whether all the pictures of it are here. */
+    isReady: has,
     /** Pictures are only loaded when somebody may see them soon. One that doesn't come is asked for again the next time. */
     prepare: (...scenes) => Promise.all(scenes.flatMap(({ names }) => names).map(async (one) => {
       const name = called(one);
