@@ -69,7 +69,8 @@ test("on the test page he's at the dock with his ship in, and can sail home righ
   assert.deepEqual(g.keepsakes, kept);
   // Both ways to look at the island are nights that there are.
   for (const sight of Object.values(SIGHTS)) assert.equal(cleaned(sight).night, sight.night);
-  assert.deepEqual([cleaned(SIGHTS.night).intros, cleaned({}).intros], [false, true]);
+  // Nobody's intro stops a night that's only for looking.
+  assert.equal(cleaned({ intros: true, ...SIGHTS.night }).intros, false);
 });
 
 test("in the knit hat too, his eyes have a whole picture under what's different", () => {

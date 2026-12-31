@@ -209,7 +209,7 @@ test("a wreck shows the rock it was on, and fog with no rock left in it goes awa
 
 test("minding what the light shows works clearly better than ignoring it, in every window", async () => {
   for (const [name, size] of Object.entries(WINDOWS)) {
-    const lost = (how) => [2, 4, 6].reduce((sum, night) => sum + shareLost({ night, size, play: person(how) }, 40), 0) / 3, minds = lost({}), ignores = lost({ blind: true });
+    const lost = (how) => [2, 4, 6].reduce((sum, night) => sum + shareLost({ night, size, play: person(how) }, 100), 0) / 3, minds = lost({}), ignores = lost({ blind: true });
     assert.ok(minds < ignores * 0.85, `${name}: ${minds}, ${ignores}`);
   }
 });

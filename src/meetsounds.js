@@ -135,8 +135,9 @@ export const meetSounds = {
     fanfare();
     for (const [late, pitch] of [[1, 587.33], [1.14, 739.99], [1.28, 880]]) chime(pitch, 0.7, 0.07, late), hiss(0.05, 3400, 2200, 0.08, { late, sharp: 4, attack: 0.001 });
   },
-  /** Somebody who knows what she's doing. */
+  /** Somebody who knows what she's doing. The hammer comes down when the picture shakes (`BLOWS`, meetpeople.js). */
   winks(long) {
+    for (const late of [0, 0.42, 0.84]) thud(196, 0.1, 0.5, late), hiss(0.05, 2600, 900, 0.2, { late, attack: 0.001 }), chime(1760, 0.25, 0.04, late);
     thud(73, 0.6, 0.45);
     for (const [late, pitch] of [[0, 146.83], [0.18, 185], [0.36, 220]]) for (const off of [-7, 7]) tone(pitch, long - late, "sawtooth", 0.022, 0, { late, attack: 0.03, hold: long * 0.5, under: 1300, detune: off, far: 0.4 });
     chime(1174.66, 0.6, 0.05, 0.4);

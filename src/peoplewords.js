@@ -1,5 +1,6 @@
 // What's said about the people who move in (people.js): when they show up at sea, on their first morning, and at the camp.
 import { atCamp, canHelp, COOKED } from "./day.js";
+import { cookOffers } from "./oilwords.js";
 import { PEOPLE } from "./people.js";
 import { LANTERNS } from "./sea.js";
 import { has } from "./upgrades.js";
@@ -19,7 +20,7 @@ export const FOLK = {
     chat: ["\"Everything tastes better with smoke in it,\" the cook says.", "\"My boat was too small for the big pot,\" the cook says.", "\"Seaweed is a vegetable,\" the cook says."],
   },
   carpenter: {
-    seen: "A carpenter is holding on to what's left of her boat.\nGet another one to her.",
+    seen: "A carpenter's boat sank, and she built a porch out of it.\nGet another boat to her.",
     first: "She has looked at your shed for a long time. She has a few ideas.",
     does: "You need one part less.", did: "She has a part put aside for you.\nWhatever you make in the shed today needs one less.", useless: "There's nothing to make today.",
     chat: ["\"I built that boat myself,\" the carpenter says. \"I'd rather not talk about it.\"", "\"Who hung this door?\" the carpenter asks.", "\"Measure twice,\" the carpenter says. \"Then do what the wood wants.\""],
@@ -47,6 +48,7 @@ export const nameOf = (who) => PEOPLE[who]?.name ?? FOLK[who].name;
 
 /** What asking them would do today, or why it wouldn't. */
 export function offerOf(game, who) {
+  if (who === "cook" && game.oily) return cookOffers(game);
   if (canHelp(game, who)) return FOLK[who].does;
   if (game.day.resting === who) return `${PEOPLE[who].he} helped yesterday.`;
   if (who === "singer" && has(game, "wax")) return "Your boats can't hear sirens.";

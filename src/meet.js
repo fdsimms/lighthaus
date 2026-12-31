@@ -153,9 +153,10 @@ export const INTROS = [...MEETS.map((who) => [who, cardOf(who).name]), ["ship", 
 
 /**
  * `closeUp` is what they're shown with (closeup.js), `nameTag` is for the name over them, and `draw` draws a game. Each comes up once: `met` answers with who has been, and `keep` is called after somebody
- * is added. No more than `most` come up in one night, or somebody who's in the middle of a run when this is new to them gets eight of them, one right after the other.
+ * is added. No more than `most` come up in one night, or somebody who's in the middle of a run when this is new to them gets eight of them, one right after the other. None do while they aren't `wanted`, and
+ * then the evening says it in words.
  */
-export function makeMeets(closeUp, nameTag, draw, { met = (() => { const all = []; return () => all; })(), keep = () => {}, most = Infinity } = {}) {
+export function makeMeets(closeUp, nameTag, draw, { met = (() => { const all = []; return () => all; })(), keep = () => {}, most = Infinity, wanted = () => true } = {}) {
   const scene = (who, ...where) => ({ ship: shipIntro, kaiju: stareIn(where[0]) })[who] ?? sceneOf(who, ...where), isNew = (who) => !met().includes(who);
   /** Which boat comes first isn't known, so it's all the sails there are. */
   const scenes = (who, game) => [scene(who, game), ...(who === "boat" ? SAILS.map((_, i) => scene("boat", null, { color: i / SAILS.length })) : [])];
@@ -163,9 +164,9 @@ export function makeMeets(closeUp, nameTag, draw, { met = (() => { const all = [
   const load = (who, game) => asked.has(who) || (asked.add(who), closeUp.prepare(...scenes(who, game)));
   return {
     prepare: () => closeUp.prepare(...INTROS.flatMap(([who]) => scenes(who))),
-    /** When a night starts: loads whoever may get one in it, or nobody in a night without `any`. */
-    tonight(game, any = true) {
-      [shown, coming, asked] = [0, any ? whoComes(game).filter(isNew) : [], new Set()];
+    /** When a night starts: loads whoever may get one in it. */
+    tonight(game) {
+      [shown, coming, asked] = [0, wanted() ? whoComes(game).filter(isNew) : [], new Set()];
       for (const who of coming) load(who, game);
     },
     /** Whether something that the evening would explain gets an intro tonight, and whether that can be shown by now. */
@@ -173,7 +174,7 @@ export function makeMeets(closeUp, nameTag, draw, { met = (() => { const all = [
     isReady: (id, game) => scenes(EXPLAINS[id], game).every(closeUp.isReady),
     /** Shows whoever has just turned up, if there's anybody. */
     look(game) {
-      if (closeUp.isOpen || shown >= most || performance.now() - ended < APART * 1000) return;
+      if (!wanted() || closeUp.isOpen || shown >= most || performance.now() - ended < APART * 1000) return;
       const one = whoIsNew(game, new Set(met()));
       if (!one) return;
       const { who, at } = one;

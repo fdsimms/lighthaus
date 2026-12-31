@@ -7,9 +7,10 @@ import { inFog, moveFog, rollIn } from "./fog.js";
 import { isOn, morePirates, much } from "./forecasts.js";
 import { breakIce, freeze, freezesAt, iceNight, ICE_NIGHTS, isShut, moveIce, refreeze, sendBerg } from "./ice.js";
 import { NOTHING_YET } from "./day.js";
+import { BOOM, BURNS, COFFEE, DAWDLES, EATS, hasFood, MEALS, SMELLS_IT, TAPPED, THROWN, WINDS_UP } from "./dinners.js";
 import { getReady, LAST_NIGHT, moveShip, shipBerth } from "./home.js";
 import { comingTonight, moveIn, PEOPLE } from "./people.js";
-import { BOATS_THEN, isComing, isFighting, isNearKaiju, isOnIt, moveKaiju, newKaiju, partsOf } from "./kaiju.js";
+import { BOATS_THEN, eatsPie, isComing, isFighting, isNearKaiju, isOnIt, isStanding, mouthOf, moveKaiju, newKaiju, partsOf, wantsPie } from "./kaiju.js";
 import { isWarning, knownLens, WARNS } from "./lens.js";
 import { beside, DRIPS, isBroken, knownBroken, swingOn, TURNED, UNLOADS } from "./ruin.js";
 import { isSquidNear, movePacks, slowedBy, squidOf } from "./squid.js";
@@ -17,8 +18,11 @@ import { boatsOn, bring, cargo, counted, drop, isLost, needs, startsWith } from 
 import { anyLeft, findNew, has, offerThree } from "./upgrades.js";
 
 /** The first two are found again in the morning. The bell and the special boats come back by themselves every night, for whoever has them. */
-export const TOOLS = ["oil", "rope", "bell", "boat"];
+export const TOOLS = ["oil", "rope", "bell", "boat", ...Object.keys(THROWN)];
 const FOUND_AGAIN = ["oil", "rope"];
+/** There's no spare oil when supplies are oil (supplies.js). */
+const foundAgain = (game) => FOUND_AGAIN.filter((tool) => !(tool === "oil" && game.oily));
+export const toolsAtFirst = ({ oily }) => ({ oil: oily ? 0 : 1, rope: 1 });
 /** How far a sea monster reaches from its middle, and how much farther a big one does. */
 const REACH = { x: 16, y: 9 }, BIG_REACH = { x: 22, y: 12.5 };
 export const reachOf = ({ big }) => (big ? BIG_REACH : REACH);
@@ -52,7 +56,7 @@ export function moveTo(game, place) {
  * upgrades that earlier runs added. `homes` is how many keepers have sailed home (home.js). `people` moved in during earlier runs, and
  * `newcomers` are the ones of them who haven't been met by day yet (people.js). `icy` is the test with the ice and the whales (ice.js).
  */
-export function newGame(place, random = Math.random, { best = 0, found = [], letters = 0, homes = 0, people = [], newcomers = [], coat = null, broken = [], lens = "clear", veiled = true, icy = false, hauls = true, prizes = true } = {}) {
+export function newGame(place, random = Math.random, { best = 0, found = [], letters = 0, homes = 0, people = [], newcomers = [], coat = null, broken = [], lens = "clear", veiled = true, icy = false, hauls = true, prizes = true, oily = false } = {}) {
   const game = {
     place, random, best, found, homes, coat, icy,
     mode: "ashore", // ashore, play, pause, sailing (home) or over
@@ -63,6 +67,7 @@ export function newGame(place, random = Math.random, { best = 0, found = [], let
     trials: false, // whether the shed can make the ones that are only on the test page (upgrades.js)
     prizes, brings: null, // whether one of the two forecasts brings something (false is only to compare the game with one without), and what that is today (prizes.js)
     hauls, load: null, // whether a boat with an upgrade on it comes on some nights, and when it does tonight and what's on it (`sendLoad`)
+    oily, meal: null, // whether supplies are oil (only on the test page), and then when a boat with food on it comes tonight (dinners.js)
     cleared: 0, // how many rocks big blasts took out of this run's sea
     forecasts: [], tonight: null, // the two to pick from, and which danger there is more of and which there is none of
     supplies: icy ? null : startsWith(broken), // what ends a run once it's gone (supplies.js)
@@ -70,8 +75,10 @@ export function newGame(place, random = Math.random, { best = 0, found = [], let
     ...NOTHING_YET(), // what a day leaves behind (day.js)
     people: [...people], newcomers: [...newcomers],
     looted: 0, // pirate ships wrecked since their treasure was last enough for a tool
-    oil: 100, tools: { oil: 1, rope: 1 },
+    oil: 100, tools: toolsAtFirst({ oily }),
     stopped: 0, // how long the boats still stand still after the bell
+    holds: null, // while the keeper has a dinner in his hands: `what` it is, and `at` is where it would go, when somebody is pointing somewhere (`landing`)
+    thrown: [], // the ones that are in the air: `what` they are, `x` and `y` are where they land, `to` the ship that a pie is for, `t` is since he picked them up to throw, and `long` when they're there
     aim: { x: place.W * 0.45, y: place.horizon + (place.H - place.horizon) * 0.35 },
     broken: knownBroken(broken), // what's still to be repaired (ruin.js). It lasts from one run to the next
     lens: knownLens(lens), // what he put in the lamp for this run (lens.js)
@@ -106,7 +113,7 @@ export function newGame(place, random = Math.random, { best = 0, found = [], let
 
 export function startOver(game) {
   // Whoever moved in is still there (people.js).
-  Object.assign(game, { night: 1, saved: 0, lost: 0, looted: 0, cleared: 0, has: {}, offer: [], forecasts: [], tonight: null, specials: [], tools: { oil: 1, rope: 1 }, ...NOTHING_YET(), people: game.people, newcomers: game.newcomers });
+  Object.assign(game, { night: 1, saved: 0, lost: 0, looted: 0, cleared: 0, has: {}, offer: [], forecasts: [], tonight: null, specials: [], tools: toolsAtFirst(game), ...NOTHING_YET(), people: game.people, newcomers: game.newcomers });
   if (counted(game)) game.supplies = startsWith(game.broken);
 }
 
@@ -116,8 +123,10 @@ export const DUSK = 5;
 /** `dusk` is how long until it's dark, and nothing comes before that. */
 export function startNight(game, dusk = 0) {
   const { night, place } = game;
-  Object.assign(game, { mode: "play", dusk, boats: [], monsters: [], pirates: [], packs: [], duePacks: [], adrift: [], under: [], boarding: [], drift: [], dueGuests: [], drowned: 0, sirens: null, nextMonster: night === 3 ? 14 : 5, oil: 100, dry: 0, fresh: true, stopped: 0, swing: null, unloading: 0, unloads: null, cut: 0, kaiju: null, offer: [], forecasts: [], day: null, rescued: 0, brought: 0, clock: 0, ending: 0, waiting: 0, dawn: 0, letGo: false });
+  Object.assign(game, { mode: "play", dusk, boats: [], monsters: [], pirates: [], packs: [], duePacks: [], adrift: [], under: [], boarding: [], drift: [], dueGuests: [], drowned: 0, holds: null, thrown: [], sirens: null, nextMonster: night === 3 ? 14 : 5, oil: 100, dry: 0, fresh: true, stopped: 0, swing: null, unloading: 0, unloads: null, cut: 0, kaiju: null, offer: [], forecasts: [], day: null, rescued: 0, brought: 0, clock: 0, ending: 0, waiting: 0, dawn: 0, letGo: false, smelt: false });
   game.tools.bell = has(game, "bell");
+  // Leftovers don't keep until the next night.
+  for (const id of Object.keys(THROWN)) if (!game.eased[id]) delete game.tools[id];
   readySpecials(game);
   goIn(game);
   if (game.icy) return startOnIce(game);
@@ -129,6 +138,7 @@ export function startNight(game, dusk = 0) {
   const { set } = game.tonight ?? {};
   game.shipAt = (set ? set.ship : night >= LAST_NIGHT) ? game.due.at(-1) : null;
   game.load = sendLoad(game);
+  game.meal = hasFood(game) ? { at: ownGap(game) } : null;
   game.duePirates = Array.from({ length: !much(game, "pirates") || !isOn(game, "pirates") ? 0 : (night < 7 ? 1 : 2) + (much(game, "pirates") > 1) + morePirates(game) }, (_, i) => 5 + i * (morePirates(game) ? 7 : 9) + between(game, 0, 3));
   game.fish = (set ? set.fish || has(game, "nets") : night === 4 || has(game, "nets") || (night > 4 && game.random() < 0.6)) ? fishingSpot(game) : null;
   // Twice as much of something comes twice as soon, and none of it never does.
@@ -155,14 +165,19 @@ const hasLoad = (game) => game.hauls && !game.icy && (game.tonight?.set ? game.t
  * lost. What's on it is one of the ones that the shed could make.
  */
 function sendLoad(game) {
-  if (!hasLoad(game)) return null;
+  return hasLoad(game) ? { at: ownGap(game), id: offerThree(game)[0] } : null;
+}
+/** Makes room for one more boat, and answers when that comes. */
+function ownGap(game) {
   const { due } = game, i = Math.floor(game.random() * Math.max(1, due.length - 1)), gap = due.length > 1 ? due[i + 1] - due[i] : 5, at = due[i] + gap;
   game.due = [...due.slice(0, i + 1), at, ...due.slice(i + 1).map((later) => later + gap)];
   if (game.shipAt > due[i]) game.shipAt += gap;
-  return { at, id: offerThree(game)[0] };
+  if (game.load?.at > due[i]) game.load.at += gap;
+  return at;
 }
-/** It works as soon as it's in, if there's anything it does tonight. */
+/** It works as soon as it's in, if there's anything it does tonight. Food is for the days after it. */
 function unload(game, id) {
+  if (id === "food") return void (game.food += MEALS.boat);
   game.has[id] = has(game, id) + 1;
   if (id === "bell") game.tools.bell = 1;
   if (!(id in SPECIALS)) return;
@@ -178,7 +193,7 @@ function startOnIce(game) {
   freeze(game);
   Object.assign(game, {
     due: Array.from({ length: boats }, (_, i) => 0.6 + i * apart), dueBergs: Array.from({ length: bergs }, (_, i) => 5 + i * 8), dueWhales: Array.from({ length: whales }, (_, i) => 7 + i * 9),
-    whales: [], duePirates: [], shipAt: null, load: null, fish: null, nextMonster: Infinity, nextSirens: Infinity, wind: 0, fog: [],
+    whales: [], duePirates: [], shipAt: null, load: null, meal: null, fish: null, nextMonster: Infinity, nextSirens: Infinity, wind: 0, fog: [],
   });
 }
 
@@ -217,7 +232,7 @@ export function seenFrom(game) {
 }
 
 /** The light doesn't leave the sea. */
-const onWater = (place, { x, y }) => ({ x: clamp(x, 4, y > place.top ? shore(place, y) + 6 : place.edge + 4), y: clamp(y, place.horizon + 4, place.H - 4) });
+export const onWater = (place, { x, y }) => ({ x: clamp(x, 4, y > place.top ? shore(place, y) + 6 : place.edge + 4), y: clamp(y, place.horizon + 4, place.H - 4) });
 /**
  * Where the light is: where it's pointed, unless the gears are rusty, and a second one with a cracked lens (ruin.js). The one that's pointed comes first.
  * The view gives a `size` of its own, because there the light gets wider slowly.
@@ -240,7 +255,7 @@ export const isHidden = (game, rock) => inFog(game, rock.x, rock.y) && !isParted
 export const BELL = 5;
 
 /** Uses one of the tools. Answers whether it did anything. */
-export function useTool(game, tool) {
+export function useTool(game, tool, at = null) {
   if (game.mode !== "play" || game.dusk || !game.tools[tool]) return false;
   if (tool === "oil") game.oil = Math.min(100, game.oil + 50);
   if (tool === "rope") {
@@ -253,6 +268,7 @@ export function useTool(game, tool) {
     if (!game.boats.some(atSea)) return false;
     game.stopped = BELL;
   }
+  if (THROWN[tool] && !toss(game, tool, at)) return false;
   if (tool === "boat") sendSpecial(game);
   // There can be more than one of the player's own boats.
   game.tools[tool]--;
@@ -261,8 +277,8 @@ export function useTool(game, tool) {
 
 /**
  * Moves everything on by `dt` seconds. Answers with what happened, for the words and the sounds:
- * dark, veiled (there's fog on the rocks now), dry, docked, wrecked (by rocks, a monster, pirates, sirens, dynamite, ice, an iceberg, a whale or squid), collided, blast, specialLost, decoyTaken, rescued, tied (to the lightship), waiting, second (the night's second boat came), piratesWrecked, bubble, surfaced, scared, netsDown, netsUp, aboard, boarded (all of them have climbed up),
- * thuds, swells, rises, rose, kaijuNear, kaijuThere, crushed, shrugs, canShoot, tooFar, aims, locked, fires, shellHit, kaijuHit, goesUnder, kaijuGone, churns, slams, shipSunk, shipComes and shipHere (all of the kaiju, kaiju.js),
+ * dark, poured (the cook's leftovers are in the water), hungry (pirates are here, and there's a pie for them), fed (they caught it), tick (a second less until it goes off), boom (it went off), veiled (there's fog on the rocks now), dry, docked, wrecked (by rocks, a monster, pirates, sirens, dynamite, a pie, ice, an iceberg, a whale or squid), collided, blast, specialLost, decoyTaken, rescued, tied (to the lightship), waiting, second (the night's second boat came), piratesWrecked, bubble, surfaced, scared, netsDown, netsUp, aboard, boarded (all of them have climbed up),
+ * thuds, swells, rises, rose, kaijuNear, goesStraight, kaijuThere, crushed, shrugs, canShoot, tooFar, aims, locked, fires, shellHit, kaijuHit, goesUnder, kaijuGone, churns, slams, shipSunk, shipComes and shipHere (all of the kaiju, kaiju.js),
  * squid (they're on their way up), squidUp, squidGrab, squidFar (they've been led far enough away), squidGone (all of the squid, squid.js),
  * taken (a boat had to turn around at a broken dock), guest (somebody who could move in is out there), driftedOff (and is gone again), singing, note, sirensGone, ship, home, morning, over. On the icy sea also berg, whale (one came), rammed (a boat, by a whale), whaleFed and kept (the last of its nights is over).
  */
@@ -289,20 +305,21 @@ export function step(game, dt) {
     if (isBroken(game, "gears")) swingOn(game, dt);
     game.unloading = Math.max(0, game.unloading - dt);
     game.stopped = Math.max(0, game.stopped - dt);
-    // Nobody saves oil with the kaiju out there. The light is on nearly all the time then, and it was gone before the second hit.
-    if ((game.lit || isBroken(game, "tank")) && game.oil > 0 && !isFighting(game)) {
+    // Nobody saves oil with the kaiju out there. The light is on nearly all the time then, and it was gone before the second hit. When supplies are oil, a night uses as much either way.
+    if (!game.oily && (game.lit || isBroken(game, "tank")) && game.oil > 0 && !isFighting(game)) {
       game.oil = Math.max(0, game.oil - ((game.lit ? 4.1 * (isGiant(game) ? GIANT.burns : 1) : 0) + (isBroken(game, "tank") ? DRIPS : 0)) * dt);
       if (!game.oil) happened.push({ what: "dry" });
     }
     // Nobody sails in while the kaiju is out there.
-    if (!isFighting(game)) game.due = game.due.filter((at) => at > game.clock || (comes(game, { ferry: at === game.shipAt, load: at === game.load?.at && game.load.id }, happened), false));
+    if (!isFighting(game)) game.due = game.due.filter((at) => at > game.clock || (comes(game, { ferry: at === game.shipAt, load: at === game.meal?.at ? "food" : at === game.load?.at && game.load.id }, happened), false));
     // With no place far enough from every boat, they wait for one.
-    game.duePirates = game.duePirates.filter((at) => at > game.clock || !sendPirates(game));
+    game.duePirates = game.duePirates.filter((at) => at > game.clock || !sendPirates(game, happened));
     if (game.ice) moveIce(game, dt, game.lit ? pool(game) : null);
     game.dueGuests = game.dueGuests.filter(({ who, at }) => at > game.clock || (arrive(game, who, happened), false));
     game.drift = game.drift.filter((one) => float(game, one, dt, happened));
     game.dueBergs = game.dueBergs.filter((at) => at > game.clock || !(sendBerg(game) && happened.push({ what: "berg" })));
     game.dueWhales = game.dueWhales.filter((at) => at > game.clock || !(sendWhale(game) && happened.push({ what: "whale" })));
+    moveThrown(game, dt, happened);
     moveMonsters(game, dt, happened);
     moveSirens(game, dt, happened);
     moveKaiju(game, dt, happened, (boat) => loseBoat(game, boat, "kaiju", happened));
@@ -371,7 +388,7 @@ function endNight(game, dt, happened) {
   }
   const used = needs(game);
   if (counted(game)) game.supplies -= used;
-  const gone = FOUND_AGAIN.filter((tool) => !game.tools[tool]), gifts = has(game, "box") ? gone : gone.length && game.brought ? [pick(game, gone)] : [];
+  const gone = foundAgain(game).filter((tool) => !game.tools[tool]), gifts = has(game, "box") ? gone : gone.length && game.brought ? [pick(game, gone)] : [];
   for (const tool of gifts) game.tools[tool] = 1;
   if (game.icy && game.night >= ICE_NIGHTS.length) {
     Object.assign(game, { mode: "over", best: game.night });
@@ -422,6 +439,8 @@ export const DOCK_LAMP = 64;
 const usualSpeed = (night) => 8.2 + Math.min(4, night * 0.35);
 /** How much faster one goes while it sees the light, and how fast it turns to it. */
 const LIT = 1.25, helm = (game) => (has(game, "rudder") ? 4.6 : 2.6);
+/** The same for one with a crew on it. They can have had the cook's coffee (dinners.js). */
+const turnsAt = (game) => helm(game) * (game.eased.coffee ? COFFEE : 1);
 
 function comes(game, { ferry, load }, happened) {
   const boat = newBoat(game);
@@ -486,8 +505,12 @@ function newBoat(game) {
 const HEAVY = 0.3;
 export function turn(boat, x, y, rate, dt) {
   if (boat.heavy) rate *= HEAVY;
+  boat.a += clamp(bearing(boat, { x, y }), -rate * dt, rate * dt);
+}
+/** How far to the right of where a boat is going something is, from -π to π. */
+function bearing(boat, { x, y }) {
   const by = Math.atan2((y - boat.y) * 1.3, x - boat.x) - boat.a;
-  boat.a += clamp(Math.atan2(Math.sin(by), Math.cos(by)), -rate * dt, rate * dt);
+  return Math.atan2(Math.sin(by), Math.cos(by));
 }
 
 function sail(game, boat, dt, happened) {
@@ -536,7 +559,8 @@ function sail(game, boat, dt, happened) {
     Object.assign(boat, { berth: freeBerth(game, boat), docked: 0.01, warn: false, towed: false, left: false, tied: 0 });
     game.oil = Math.min(100, game.oil + 25 + boat.net * CATCH);
     getIn(game, boat);
-    if (boat.net >= 1 && has(game, "nets")) for (const tool of FOUND_AGAIN) game.tools[tool] = 1;
+    if (boat.net >= 1 && has(game, "nets")) for (const tool of foundAgain(game)) game.tools[tool] = 1;
+    if (boat.net >= 1 && game.oily) game.food += MEALS.fish;
     happened.push({ what: "docked", load: boat.load, net: boat.net, dropped: boat.dropped ?? 0, crews: boat.aboard, ferry: boat.ferry, who: boat.who, guests: moveIn(game, boat) });
   }
 }
@@ -618,12 +642,17 @@ function boatAhead(game, boat) {
   });
 }
 
-/** In the dark they watch for each other. A crew that follows the light looks at nothing else. */
+/** How far to the side of another boat one goes to stay clear of it. */
+const ASIDE = 1.7;
+/** In the dark they watch for each other, and go past instead of turning right around. A crew that follows the light looks at nothing else. */
 function steerClear(game, boat, dt, room = 28, rate = 2) {
   const special = fromDock(game, boat.x, boat.y) > HARBOR && game.specials.find((s) => s.kind === "dynamite" && Math.hypot(s.x - boat.x, (s.y - boat.y) * 1.3) < 30);
   const near = special || game.boats.find((b) => canHit(game, boat, b) && Math.hypot(b.x - boat.x, (b.y - boat.y) * 1.3) < room);
-  if (near) turn(boat, boat.x * 2 - near.x, boat.y * 2 - near.y, rate, dt);
-  return !!near;
+  if (!near) return false;
+  const by = bearing(boat, near), a = boat.a + by + (by > 0 ? -ASIDE : ASIDE);
+  if (special) turn(boat, boat.x * 2 - near.x, boat.y * 2 - near.y, rate, dt);
+  else if (Math.abs(by) < ASIDE) turn(boat, boat.x + Math.cos(a) * 20, boat.y + (Math.sin(a) * 20) / 1.3, rate, dt);
+  return true;
 }
 
 /** Both sink. When only one did, the other came back for its sailors, and leading everyone in a bunch was still the best way to play. */
@@ -858,6 +887,8 @@ function floatClear(keg, dt) {
   if (part === 1) keg.clear = null;
 }
 
+/** Who can be sunk by something that blows up. */
+const canBlowUp = (game) => ({ boats: game.boats.filter((b) => atSea(b) && !b.towed && b.age > 2.5 && fromDock(game, b.x, b.y) > HARBOR), pirates: game.pirates.filter((ship) => !ship.sunk && (ship.x > 2 || ship.pie)) });
 /**
  * It goes off when it touches anything, and takes everything around it along, other dynamite a moment later. A small blast only takes the rock it's on.
  * A big one takes every rock around it, for the rest of the run. So there's less and less to hit, but less to wreck pirates on too, and more of them come
@@ -866,7 +897,7 @@ function floatClear(keg, dt) {
 function blowUp(game, special, happened) {
   const { x, y } = special, reach = blastOf(game), big = has(game, "blast");
   const near = (o, room) => Math.hypot(o.x - x, (o.y - y) * 1.3) < room;
-  const boats = game.boats.filter((b) => atSea(b) && !b.towed && b.age > 2.5 && fromDock(game, b.x, b.y) > HARBOR), pirates = game.pirates.filter((ship) => !ship.sunk && ship.x > 2);
+  const { boats, pirates } = canBlowUp(game);
   const up = game.monsters.filter((m) => isUp(m)), rock = game.rocks.find((r) => onRock(r, x, y, 4));
   if (special.fuse ? game.clock < special.fuse : !rock && !up.some((m) => reaches(m, x, y)) && ![...boats, ...pirates].some((b) => touch(b.x - x, b.y - y))) return;
   special.gone = true;
@@ -881,6 +912,17 @@ function blowUp(game, special, happened) {
   game.rocks = game.rocks.filter((r) => !rocks.includes(r));
   for (const other of game.specials) if (other.kind === "dynamite" && !other.gone && !other.clear && !(other.age < 1) && near(other, reach)) other.fuse ??= game.clock + FUSE;
   for (const boat of boats) if (near(boat, reach)) loseBoat(game, boat, "dynamite", happened);
+}
+
+/** The bomb pie goes off, with whoever ate it and everybody around them. Rocks stay, or there would soon be nothing left to wreck pirates on. */
+function goOff(game, { x, y }, happened) {
+  const near = (o, room = BOOM) => Math.hypot(o.x - x, (o.y - y) * 1.3) < room, { boats, pirates } = canBlowUp(game);
+  // Pirates and monsters count when only a part of them is inside the dots, and the player's own boats only when they really are.
+  const sunk = pirates.filter((ship) => near(ship, BOOM + 6)), monsters = game.monsters.filter((m) => isUp(m) && near(m, BOOM + 6));
+  happened.push({ what: "boom", x, y, pirates: sunk.length, monsters: monsters.length, kegs: sunk.filter((ship) => leaveKeg(game, ship)).length });
+  for (const ship of sunk) Object.assign(ship, { sunk: 0.01, pie: 0 }), leavePirate(game, ship, happened);
+  game.monsters = game.monsters.filter((m) => !monsters.includes(m));
+  for (const boat of boats) if (near(boat)) loseBoat(game, boat, "pie", happened);
 }
 
 // ===== Sailors in the water =====
@@ -1113,13 +1155,18 @@ function steer(game, boat, dt, happened) {
   const listens = isLit(game, boat) || (isHunted(game, boat) && seesLight(game, boat));
   if (has(game, "dock") && fromDock(game, boat.x, boat.y) < DOCK_LAMP && !listens && (!boat.fishing || boat.net)) return comeIn(game, boat, game.place.dock, dt);
   const sees = seesLight(game, boat);
+  if (!listens && isGoingIn(game, boat, sees)) {
+    boat.seen = clock;
+    if (!steerClear(game, boat, dt)) turn(boat, game.place.dock.x, game.place.dock.y, 0.9, dt);
+    return goOn(game, boat, boat.speed, dt);
+  }
   if (sees && isGiant(game)) {
     boat.seen = boat.sure = clock;
-    if (!steerClear(game, boat, dt, 18, 4)) follow(game, boat, goalOf(game, boat), helm(game), dt);
+    if (!steerClear(game, boat, dt, 18, 4)) follow(game, boat, goalOf(game, boat), turnsAt(game), dt);
   } else if (sees) {
     boat.seen = clock;
     boat.sure = 0;
-    toLight(game, boat, 5, helm(game), dt);
+    toLight(game, boat, 5, turnsAt(game), dt);
   } else if (steerClear(game, boat, dt)) {
     // Nothing else matters to it then.
   } else if (boat.sure && clock - boat.sure < PATIENCE) {
@@ -1128,10 +1175,25 @@ function steer(game, boat, dt, happened) {
     return comeIn(game, boat, afloat(game, "lightship"), dt);
   } else if (!has(game, "horn") && (boat.seen ? clock - boat.seen > PATIENCE : boat.age > NEW)) {
     // By its own age: by the clock, every boat but the first turned to the closest rock the moment that it was there.
-    const far = (rock) => Math.hypot(rock.x - boat.x, rock.y - boat.y), [rock] = game.rocks.filter((r) => !r.lantern).sort((a, b) => far(a) - far(b));
+    // One that's ahead of it, or it would turn right around for one that it has passed.
+    const far = (rock) => Math.hypot(rock.x - boat.x, rock.y - boat.y), [rock] = game.rocks.filter((r) => !r.lantern && Math.abs(bearing(boat, r)) < Math.PI / 2).sort((a, b) => far(a) - far(b));
     if (rock) turn(boat, rock.x, rock.y, 0.9, dt);
   }
   return goOn(game, boat, boat.speed * (sees ? LIT : 1), dt);
+}
+
+/** From how close a boat that has been pointed at the dock goes on in, and how well it has to be pointed there. */
+const HOMEWARD = 55, POINTED = 0.6;
+/**
+ * Whether a boat has been led to the dock, and only has to go on. Then no light that's farther out than it is takes it back to sea, unless it's right on the boat
+ * (the owner's point, 31 December 2026: "i get them close to the dock but all of a sudden they're back out to sea"). It saw the light go to the next boat, and turned right around
+ * after it. One that's closer to the dock still leads it, around a rock for example, and so does a warning lens. Not on the ice, where the light has to open the way,
+ * and not while somebody is unloading at a broken dock, because the others have to be kept away from it then.
+ */
+function isGoingIn(game, boat, sees) {
+  const { dock } = game.place, far = fromDock(game, boat.x, boat.y), at = sees && closestLight(game, boat);
+  if (!boat.seen || game.icy || game.unloading || far > HOMEWARD || (boat.fishing && !boat.net) || Math.abs(bearing(boat, dock)) > POINTED) return false;
+  return !sees || (!isWarning(game) && fromDock(game, at.x, at.y) > far);
 }
 
 /** Whether a sea monster, pirates or a whale are close enough to a boat to lead it away from them. */
@@ -1232,10 +1294,11 @@ function farFromBoats(game) {
   return free.length ? pick(game, free) : null;
 }
 /** Answers whether there was a place for them. */
-function sendPirates(game) {
+function sendPirates(game, happened) {
   const at = farFromBoats(game);
   if (!at) return false;
   game.pirates.push({ pirates: true, ...at, a: at.x < 0 ? 0 : Math.PI / 2, speed: usualSpeed(game.night), rocking: between(game, 0, 9), age: 0, seen: -9, left: false, sunk: 0 });
+  if (game.tools.pie) happened.push({ what: "hungry" });
   return true;
 }
 
@@ -1243,6 +1306,11 @@ function sailPirates(game, ship, dt, happened) {
   const { clock, place } = game;
   ship.age += dt;
   if (ship.sunk) return void (ship.sunk += dt);
+  if (ship.pie) {
+    const left = Math.ceil(ship.pie);
+    if ((ship.pie -= dt) <= 0) return goOff(game, ship, happened);
+    if (Math.ceil(ship.pie) < left) happened.push({ what: "tick", left: left - 1 });
+  }
   if (ship.loaded) return void sailOff(game, ship, dt);
   if (ship.away > 0) ship.away -= dt;
   // Straight at a decoy, whatever is in the way.
@@ -1263,7 +1331,7 @@ function sailPirates(game, ship, dt, happened) {
   }
   const was = { x: ship.x, y: ship.y };
   const drawn = clock - ship.seen < 1, fooled = !!decoy && !singing(game);
-  goOn(game, ship, ship.speed * (singing(game) ? 1 : drawn ? 2.2 : fooled ? CHASE : ship.age < ARRIVING ? 0.6 : 1), dt);
+  goOn(game, ship, ship.speed * (singing(game) ? 1 : drawn ? 2.2 : fooled ? CHASE : ship.pie ? DAWDLES : ship.age < ARRIVING ? 0.6 : 1), dt);
   const eater = game.monsters.find((m) => isUp(m) && reaches(m, ship.x, ship.y));
   if (eater || onRocks(game, ship.x, ship.y, 3)) {
     // They forget the rocks for a moment after the light has gone, too. Otherwise they stop short of one.
@@ -1290,10 +1358,11 @@ function sailPirates(game, ship, dt, happened) {
   loseBoat(game, caught, "pirates", happened);
 }
 
-/** `by` is what sank them: rocks, a sea monster or squid. */
+/** `by` is what sank them: rocks, a sea monster or squid. A pie on board goes off right away. */
 function sinkPirates(game, ship, by, happened) {
+  if (ship.pie) return goOff(game, ship, happened);
   ship.sunk = 0.01;
-  const used = FOUND_AGAIN.filter((tool) => !game.tools[tool]);
+  const used = foundAgain(game).filter((tool) => !game.tools[tool]);
   if (by === "rocks" && has(game, "loot")) game.looted++;
   // Every ship was too much: one more rope each night saved as many boats as three other upgrades.
   const loot = game.looted > 1 && used.length ? pick(game, used) : null;
@@ -1482,6 +1551,51 @@ function sendMonster(game) {
   return false;
 }
 
+/** Where the cook's leftovers land when they're thrown here (dinners.js), which is a bit to the side when there's a rock. Nowhere at all is `null`: on land, by the dock or in the sky. */
+export function landing(game, { x, y }) {
+  const { place } = game, isGood = (at) => at.x >= 16 && at.y >= place.horizon + 12 && at.y <= place.low && at.x <= (at.y > place.top - 10 ? shore(place, at.y) : place.edge) - 19 && fromDock(game, at.x, at.y) >= 40 && !onRocks(game, at.x, at.y, 8);
+  const ways = [0, 5, 10, 15].flatMap((far) => Array.from({ length: far ? 12 : 1 }, (_, i) => ({ x: x + Math.cos((i * Math.PI) / 6) * far, y: y + Math.sin((i * Math.PI) / 6) * far * 0.78 })));
+  return ways.find(isGood) ?? null;
+}
+/** What comes up for them, for how far it reaches (`reachOf`). */
+export const eaterOf = (game) => ({ big: much(game, "monsters") > 1 && !game.tamed });
+/** Who would catch a pie that's thrown here: the closest pirates, unless they have one, or the kaiju. */
+export function eatersAt(game, { x, y }) {
+  const far = (ship) => Math.hypot(ship.x - x, (ship.y - 5 - y) * 1.3);
+  return game.pirates.filter((ship) => !ship.sunk && !ship.pie && !game.thrown.some((one) => one.to === ship) && far(ship) < TAPPED).sort((a, b) => far(a) - far(b))[0] ?? (wantsPie(game, { x, y }) ? game.kaiju : null);
+}
+/** The keeper throws it there from up at the lamp. Answers whether that's somewhere it can go. */
+function toss(game, what, at) {
+  const to = what === "pie" && at ? eatersAt(game, at) : null, there = what === "pie" ? to?.kaiju ? mouthOf(game) : to : at && landing(game, at), { tower, lamp } = game.place;
+  if (!there) return false;
+  game.thrown.push({ what, to, x: there.x, y: there.y, t: 0, long: WINDS_UP + 0.45 + Math.hypot(there.x - tower, there.y - lamp) / 380 });
+  return true;
+}
+/**
+ * A pie goes where its ship or the kaiju is by then, or off where that went down. Leftovers are in the water: a monster comes up right there to eat, and so does one that was already on its way up to a boat. No other one comes until it's done.
+ * It still sinks whoever gets too close, pirates included.
+ */
+function moveThrown(game, dt, happened) {
+  for (const one of game.thrown) {
+    one.t += dt;
+    if (one.to?.kaiju) Object.assign(one, isStanding(one.to) ? mouthOf(game) : { x: one.to.x, y: one.to.y });
+    else if (one.to && !one.to.sunk) Object.assign(one, { x: one.to.x, y: one.to.y });
+    if (one.t < one.long) continue;
+    const { x, y, to } = one;
+    if (one.what === "pie") {
+      if (to.kaiju ? !eatsPie(game, happened) : to.sunk) goOff(game, one, happened);
+      else if (to.kaiju) continue;
+      else Object.assign(to, { pie: BURNS, away: BURNS }), happened.push({ what: "fed", x, y });
+      continue;
+    }
+    game.monsters = game.monsters.filter((m) => m.eats || m.t >= m.rise);
+    game.monsters.push({ x, y, ...eaterOf(game), eats: true, rise: SMELLS_IT, stay: EATS, t: 0, nextBubble: 0 });
+    game.nextMonster = Math.max(game.nextMonster, game.clock + SMELLS_IT + EATS + between(game, 1, 3));
+    happened.push({ what: "poured", x, y });
+  }
+  game.thrown = game.thrown.filter((one) => one.t < one.long);
+}
+
 function moveMonsters(game, dt, happened) {
   const { night, clock } = game, plenty = much(game, "monsters");
   if (isOn(game, "monsters") && !game.sirens && clock > game.nextMonster && game.monsters.length < (night < 6 || !plenty ? 1 : 2) + (plenty > 1 ? 2 : 0))
@@ -1489,7 +1603,7 @@ function moveMonsters(game, dt, happened) {
   for (const m of game.monsters) {
     const was = isUp(m);
     m.t += dt;
-    if ((has(game, "red") || isWarning(game)) && m.t < m.rise && isLit(game, m)) {
+    if ((has(game, "red") || isWarning(game)) && !m.eats && m.t < m.rise && isLit(game, m)) {
       m.lit = (m.lit ?? 0) + dt;
       if (m.lit > SCARED) happened.push({ what: "scared", x: m.x, y: m.y });
     }

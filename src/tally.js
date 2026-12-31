@@ -9,11 +9,11 @@ const boat = (inside) => `<i class="${inside ? "in" : "gone"}">${ICONS.sail}</i>
 const number = ({ sign = "", of }, now) => `${sign}${now}${of ? ` of ${of}` : ""}`;
 
 /** `feats` are the ones that were just done, and `found` the upgrades later runs can have. */
-export function showTally(sheets, sounds, { title, fleet = null, before = [], rows, lines = [], stamp, feats = [], found = [], buttons, name = "tally" }) {
+export function showTally(sheets, sounds, { title, fleet = null, before = [], rows, icon = ICONS.crate, lines = [], stamp, feats = [], found = [], buttons, name = "tally" }) {
   const said = (list) => (list.length ? `<p class="step">${list.join("<br>")}</p>` : "");
   const news = feats.length || found.length ? `<div class="news step"><h3>${feats.length ? (feats.length > 1 ? "New feats" : "New feat") : "New in the shed from now on"}</h3><ul>${feats.map((id) => `<li>${ICONS.medal}<span>${FEATS[id].name}</span></li>`).join("")}</ul>${feats.length && found.length ? "<h3>New in the shed from now on</h3>" : ""}${found.length ? `<ul>${found.map((id) => `<li>${UPGRADE_ICONS[id]}<span>${UPGRADES[id].name}</span></li>`).join("")}</ul>` : ""}</div>` : "";
   const html = `${said(before)}${fleet ? `<div class="fleet" role="img" aria-label="${fleet.in} of ${fleet.of} boats got in">${Array.from({ length: fleet.of }, (_, i) => boat(i < fleet.in)).join("")}</div>` : ""}
-<dl>${rows.map((row) => `<div class="step ${row.sum ? "sum" : ""}"><dt>${row.word}</dt><dd>${row.sum ? ICONS.crate : ""}<b>${number(row, row.to)}</b></dd></div>`).join("")}</dl>${said(lines)}${news}${stamp ? `<strong class="stamp step">${stamp}</strong>` : ""}`;
+<dl>${rows.map((row) => `<div class="step ${row.sum ? "sum" : ""}"><dt>${row.word}</dt><dd>${row.sum ? icon : ""}<b>${number(row, row.to)}</b></dd></div>`).join("")}</dl>${said(lines)}${news}${stamp ? `<strong class="stamp step">${stamp}</strong>` : ""}`;
   const sheet = sheets.open({ name, title, html, buttons }), { el, shade, press } = sheet;
   let skipped = calm.matches;
   const wait = (ms) => new Promise((done) => (skipped || !el.isConnected ? done() : setTimeout(done, ms))), steps = [...el.querySelectorAll(".step")];

@@ -1,7 +1,7 @@
 // Draws what keepers left behind (keepsakes.js), by day and at night, and how the lighthouse is painted. Things on the rock go under what the run left there (traces.js), and the others over
 // everything else on the island but the people. What never changes is drawn once and kept.
 import { box, mix } from "./brush.js";
-import { boarded } from "./decay.js";
+import { boarded, sagOf } from "./decay.js";
 import { fine, fineBox } from "./fine.js";
 import { pace } from "./pace.js";
 import { paintOf } from "./paint.js";
@@ -226,8 +226,9 @@ const THINGS = {
   },
   vane: {
     at: ({ cottage, top }) => ({ x: cottage + 14, y: top - 46 }),
-    draw(p, { cottage, top }, { when, tint, t, way }) {
-      const x = cottage + 14, y = top - 36;
+    draw(p, { cottage, top }, { when, tint, t, way, sinks }) {
+      // It goes down with the roof when that sags.
+      const x = cottage + 14, y = top - 36 + sinks;
       box(p, tint("#3a2c4e", 0.3), x, y - 10, 1, 11), box(p, tint("#8a78a8", 0.3), x - 3, y - 2, 7, 1), box(p, tint("#ffd257"), x, y - 3, 1, 1);
       lined(p, "vane", when, fine(x - 9 + Math.sin(t * 1.3) * 0.7), y - 13, { much: 0.28, flip: way < 0 });
     },
@@ -288,7 +289,7 @@ const ON_WALL = ["whale", "room"], ON_LAND = ["glass", "vane", "model", "figureh
 /** How long something new takes to drop into place, in seconds. */
 const DROPS = 0.45;
 const has = ({ keepsakes, broken }, id) => !!keepsakes?.things.includes(id) && !(id === "glass" && boarded(broken).cottage);
-const lookOf = ({ keepsakes }, when, paint) => ({ when, tint: toneOf(when), t: now(), way: pace.way, paint: paintOf(paint, when), pattern: (keepsakes ?? NOTHING).pattern });
+const lookOf = ({ keepsakes, broken = [] }, when, paint) => ({ sinks: sagOf(broken), when, tint: toneOf(when), t: now(), way: pace.way, paint: paintOf(paint, when), pattern: (keepsakes ?? NOTHING).pattern });
 
 /** What's on the rock itself, which goes under what the run left there. */
 export const drawOnWall = (p, place, game, when, paint) => drawAll(p, place, game, when, paint, ON_WALL);

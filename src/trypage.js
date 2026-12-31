@@ -5,11 +5,12 @@ import { lensPicks } from "./lenspage.js";
 import { drawKeepsakePicks, keepsakePicks, pressedKeepsake, pressKeepsakes } from "./keepsakepage.js";
 import { INTROS } from "./meet.js";
 import { PEOPLE } from "./people.js";
+import { inOil } from "./oilwords.js";
 import { nameOf } from "./peoplewords.js";
 import { DANGER_ICONS, UPGRADE_ICONS } from "./pictures.js";
 import { ruinPicks } from "./ruinpage.js";
 import { cargo, CREW, uses } from "./supplies.js";
-import { cleaned, FIGHT, HOMEWARD, MOST_CLEARED, SIGHTS, startsWith, TRY_NIGHTS, usual, WHERE } from "./trying.js";
+import { cleaned, FIGHT, HOMEWARD, MOST_CLEARED, OIL_RUN, SIGHTS, startsWith, TRY_NIGHTS, usual, WHERE } from "./trying.js";
 import { TRIALS, UPGRADES } from "./upgrades.js";
 
 const OTHERS = Object.keys(UPGRADES).filter((id) => !TRIALS.includes(id));
@@ -40,14 +41,17 @@ export function tryPage(root, start, introduce, island) {
   const trials = (ids) => `<div class="picks trials">${ids.map((id) => `<button class="pick" data-has="${id}">${UPGRADE_ICONS[id]}<span><b>${UPGRADES[id].name}</b>${UPGRADES[id].does}</span></button>`).join("")}</div>`;
   root.innerHTML = `<div class="setup"><h2>Test a night</h2>
 ${keepsakePicks()}
+<h3>Oil and dinners</h3><p class="why">Supplies are oil here, and you lose when it runs out. How long your light is on makes no difference. The cook lives with you and makes one dinner a day. You pick which, and he needs food for it. A boat with a green lamp or a fishing boat can bring some.</p>
+<button class="big" id="tryoil">Start an oil run</button><p class="why">It starts on the day before night 3, and goes on until you run out or sail home.</p>
 <h3>A squid pack</h3><p class="why">Six squid come up, flashing red, and swim to your light. If the light is on a boat, they pull the boat under. Shine the light somewhere else to lead them away, then go back for the boat. No pirates or sea monsters come that night.</p>
 <button class="big" id="trysquid">Start a night with squid</button>
-<h3>A kaiju fight</h3><p class="why">A kaiju swims around, closer and closer to the lighthouse. A battleship comes to help. Lead it into the ring around the kaiju with your light, and keep it there until its guns fire. It takes six hits.</p>
+<h3>A kaiju fight</h3><p class="why">A kaiju swims around, closer and closer to the lighthouse. A battleship comes to help. Lead it into the ring around the kaiju with your light, and keep it there until its guns fire. It takes six hits. You also have one bomb pie to throw at it, which counts as a hit.</p>
 <button class="big" id="tryfight">Start the fight</button>
 <h3>Opening and goodbye</h3><p class="why">The opening plays the first time anybody starts the game. The goodbye plays when you've sailed home.</p>
 <div class="picks">${Object.entries(FILMS).map(([which, name]) => `<button class="pick" data-meet="${which}">${name}</button>`).join("")}</div>
-<h3>Intros</h3><p class="why">Everybody gets one the first time you see them at night. You can also play one here.</p>
+<h3>Intros</h3><p class="why">Press one to play it. The nights you test don't stop for intros, unless you turn that on here. A kaiju fight always has its own two.</p>
 <div class="picks" id="trymeets">${INTROS.map(([who, name]) => `<button class="pick" data-meet="${who}">${name}</button>`).join("")}</div><p class="why" id="trymeetsaid" role="status" hidden>Couldn't load the pictures. Check your connection, then try again.</p>
+<div class="picks all one"><button class="pick" id="tryintros">Play intros during nights too</button></div>
 <h3>Any other night</h3>
 <div class="line"><span>Night</span><div class="seg"><button data-by="-1" aria-label="An earlier night">−</button><output id="trynight"></output><button data-by="1" aria-label="A later night">+</button></div></div>
 <h3>Start with</h3><div class="picks"><button class="pick" data-from="night">The night</button><button class="pick" data-from="day">The day before it</button></div>
@@ -61,11 +65,11 @@ ${trials(SET)}
 <div class="picks all one"><button class="pick" id="tryrun">Start a dynamite run</button></div><p class="why">It starts on the day before night 3, with only the Dynamite boat. One of the three things in the shed always goes with it.</p>
 <h3>Dangers</h3>${Object.keys(DANGERS).map((id) => danger(id)).join("")}${danger("squid", SQUID)}
 <div class="picks all one">${yesNo("veils", "Fog on the rocks")}</div>
-<h3>Boats</h3><div class="picks">${yesNo("fish", "Fishing boat")}${yesNo("load", "Boat with an upgrade")}${yesNo("ship", "Your ship home")}</div>
+<h3>Boats</h3><div class="picks">${yesNo("fish", "Fishing boat")}${yesNo("load", "Boat with an upgrade")}${yesNo("food", "Boat with food")}${yesNo("ship", "Your ship home")}</div>
 <h3>People</h3>${Object.keys(PEOPLE).map(person).join("")}
 <h3>Upgrades</h3><div class="picks">${OTHERS.map((id) => `<button class="pick" data-has="${id}" title="${UPGRADES[id].does}">${UPGRADE_ICONS[id]}${UPGRADES[id].name}</button>`).join("")}</div>
 <div class="picks all"><button class="pick" data-all="1">Pick all</button><button class="pick" data-all="0">Pick none</button></div>
-<h3>What ends it</h3><div class="picks"><button class="pick" data-ends="never">Nothing</button><button class="pick" data-ends="supplies">Running out of supplies, as in the game</button></div>
+<h3>What ends it</h3><div class="picks"><button class="pick" data-ends="never">Nothing</button><button class="pick" data-ends="supplies">Running out of supplies, as in the game</button><button class="pick" data-ends="oil">Running out of oil, with dinners</button></div>
 <p id="tryends"></p>
 </div><div class="setupgo"><button class="big" id="trygo"></button></div>`;
 
@@ -87,17 +91,21 @@ ${trials(SET)}
       if (cleared) press(el, choice.cleared === Number(cleared));
       if (by) el.disabled = choice.night + Number(by) < 1 || choice.night + Number(by) > TRY_NIGHTS;
     }
+    press(root.querySelector("#tryintros"), choice.intros);
     root.querySelector("#trycleared").hidden = !choice.has.includes("blast");
+    // Nobody can do anything with food otherwise.
+    root.querySelector("[data-yes=food]").hidden = choice.ends !== "oil";
     const heavy = choice.has.includes("heavy");
+    const supplies = `You start with ${startsWith(choice)} supplies.\nA boat that gets in brings ${cargo({ heavy })}.\nSailors who are picked up bring ${CREW}, and so does whoever moves in.\nNight ${choice.night} uses ${uses(choice.night)}, and each night after it uses 2 more.\nThe nights go on until you run out or sail home.`;
     root.querySelector("#tryends").textContent = {
       never: `Lose as many boats as you like.\nIt's over after this night.${heavy ? "\nSupplies aren't counted then, so Full holds only makes boats slow to turn." : ""}`,
-      supplies: `You start with ${startsWith(choice)} supplies.\nA boat that gets in brings ${cargo({ heavy })}.\nSailors who are picked up bring ${CREW}, and so does whoever moves in.\nNight ${choice.night} uses ${uses(choice.night)}, and each night after it uses 2 more.\nThe nights go on until you run out or sail home.`,
+      supplies, oil: `${inOil(supplies)}\nYou have food for 1 dinner.${choice.people.cook === "here" ? "" : " Pick \"Lives here\" for the cook under People, or nobody can make it."}`,
     }[choice.ends];
     root.querySelector("#trygo").textContent = `Start ${choice.from} ${choice.night}`;
   }
   const keepChoice = () => { try { localStorage.setItem(KEPT, JSON.stringify(choice)); } catch {} };
   /** A night with what keepers left behind in it. */
-  const withThem = (night) => cleaned({ ...night, keepsakes: choice.keepsakes });
+  const withThem = (night) => cleaned({ intros: choice.intros, ...night, keepsakes: choice.keepsakes });
   function keepThem(keepsakes) {
     choice = cleaned({ ...choice, keepsakes });
     keepChoice();
@@ -123,12 +131,19 @@ ${trials(SET)}
     const el = e.target.closest("button");
     if (!el) return;
     // What's picked for the other nights stays as it is.
+    const { intros } = choice;
     if (el.id === "tryfight") return begin(withThem(FIGHT));
     if (el.id === "trysquid") return begin(withThem(SQUID_NIGHT));
+    if (el.id === "tryoil") return begin(withThem(OIL_RUN));
     if (el.id === "trysail") return begin(withThem(HOMEWARD));
     if (el.dataset.sight) return begin(withThem(SIGHTS[el.dataset.sight]));
     const keepsakes = pressedKeepsake(el.dataset, choice.keepsakes);
     if (keepsakes) return keepThem(keepsakes);
+    if (el.id === "tryintros") {
+      choice.intros = !intros;
+      show();
+      return keepChoice();
+    }
     if (el.dataset.meet) return void meet(el);
     const { danger, much, person, where, yes, has, ends, from, by, all, cleared, broken, lens } = el.dataset;
     // Another night has its own dangers.

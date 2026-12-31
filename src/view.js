@@ -2,6 +2,8 @@
 import { DARK } from "./brush.js";
 import { blowing, drawFlag, drawGrass, drawLaundry, drawSmoke } from "./breeze.js";
 import { daylightFor } from "./daylight.js";
+import { drawCans, drawFeast, drawHucker, drawScraps, drawSteam, drawThrown } from "./dinnerart.js";
+import { BOOM, WINDS_UP } from "./dinners.js";
 import { boarded, CRACK, drips } from "./decay.js";
 import { LEAVING, shipIsIn } from "./home.js";
 import { copyRow, fine, fineBox, finePaper, readyFor, setSteps } from "./fine.js";
@@ -10,15 +12,16 @@ import { drawNorthernLights, drawSnow, makeFrost } from "./frost.js";
 import { whereFoggy } from "./veil.js";
 import { drawWhale } from "./whales.js";
 import { CLIMB, isAt, onPath } from "./island.js";
-import { isLitUp } from "./kaiju.js";
-import { drawAim, drawGuns, drawKaiju, drawShells, drawTail, kickOf, sculptNext } from "./kaijuart.js";
+import { isLitUp, SIZE } from "./kaiju.js";
+import { drawWay } from "./kaijuway.js";
+import { drawAim, drawGuns, drawKaiju, drawShells, drawTail, kickOf, sculptNext, tallOf } from "./kaijuart.js";
 import { drawKeepsakes, drawOnWall, lightKeepsakes, marksUntil } from "./keepsakeart.js";
 import { liftOf } from "./knithat.js";
 import { goBy, pace } from "./pace.js";
 import { adriftOn, blinded, boatPicture, cargoes, catches, isFarOut, keeperOf, leaping, bigMonster, monster, notes, paper, rockPicture, siren, sizeOf } from "./pictures.js";
 import { shore } from "./place.js";
 import { drawScenery } from "./scenery.js";
-import { ADRIFT, blastOf, BOARDING, brightness, DOCK_LAMP, DUSK, GRIP, hasRoom, HOLDS_ON, isCalled, isDragged, isGiant, isHidden, isUp, LIGHTSHIP, lights, pool, reachOf, seenFrom, singing, SINKING, UNDER } from "./sea.js";
+import { ADRIFT, blastOf, BOARDING, brightness, DOCK_LAMP, DUSK, eaterOf, eatersAt, GRIP, hasRoom, HOLDS_ON, isCalled, isDragged, isGiant, isHidden, isUp, landing, LIGHTSHIP, lights, pool, reachOf, seenFrom, singing, SINKING, UNDER } from "./sea.js";
 import { isWarning } from "./lens.js";
 import { isBroken, UNLOADS } from "./ruin.js";
 import { calm } from "./settings.js";
@@ -40,6 +43,7 @@ const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const SPLASHES = {
   wreck: { count: 14, colors: ["#7a4630", "#c98a55", "#dfe8ff"], wide: 0, x: 16, up: [4, 24], long: [0.6, 1.3] },
   cheer: { count: 12, colors: ["#ffd257", "#fff7d0", "#ff8a3d"], wide: 0, x: 14, up: [8, 30], long: [0.6, 1.2] },
+  crumbs: { count: 16, colors: ["#e8b06a", "#a8683c", "#c9304a", "#ff6b7a", "#fff0cf"], wide: 7, x: 14, up: [8, 26], long: [0.4, 0.9] },
   spots: { count: 5, colors: ["#fff7d0", "#ffd257"], wide: 5, x: 7, up: [8, 20], long: [0.3, 0.6] },
   shell: { count: 26, colors: ["#fff7d0", "#ffd257", "#ff8a3d", "#e0604f"], wide: 6, x: 34, up: [10, 44], long: [0.3, 0.8] },
   blast: { count: 60, colors: ["#fff7d0", "#ffd257", "#ff8a3d", "#e0604f", "#8d86a8"], wide: 8, x: 42, up: [12, 62], long: [0.5, 1.3] },
@@ -305,7 +309,7 @@ export function makeView(canvas, icy = false) {
 
   /** Sailors holding on to a ring, waving. They blink when there isn't much time left. */
   function drawSailors(p, game, { x, y, crews, t }, isLit) {
-    const { clock } = game;
+    const { clock } = game, floats = floatsOf(game);
     if (ADRIFT - t < 7 && Math.sin(clock * 9) > 0.35) return;
     const many = Math.min(3, crews + 1), at = fine(x - many * 3), water = fine(y + Math.sin(clock * 2 + x) * 0.8);
     for (let i = 0; i < many; i++) {
@@ -316,9 +320,11 @@ export function makeView(canvas, icy = false) {
       p.fillStyle = isLit ? "#5a3a30" : "#3a2a3a";
       p.fillRect(hx, water - 5, 3, 1);
     }
-    drawRing(p, at, water, many, isLit);
+    floats(p, at, water, many, isLit);
   }
 
+  /** What they're holding on to: a ring, or what was on their boat when supplies are oil. */
+  const floatsOf = ({ oily }) => (oily ? drawCans : drawRing);
   /** Every other part of it is white. */
   function drawRing(p, at, water, many, isLit) {
     for (let i = 0; i < many * 3; i++) {
@@ -368,7 +374,7 @@ export function makeView(canvas, icy = false) {
   /** The boat throws a rope, pulls them over to its side, and they jump up onto it one after the other. */
   function drawBoarding(p, game, one, isLit) {
     if (one.who) return drawFetched(p, game, one, isLit);
-    const { clock } = game, { x, y, crews, boat, t } = one;
+    const { clock } = game, { x, y, crews, boat, t } = one, floats = floatsOf(game);
     const many = Math.min(3, crews + 1), side = x < boat.x ? -1 : 1, thrown = calm.matches ? 1 : ease(t, 0, 0.25), pulled = calm.matches ? 0 : ease(t, 0.25, 0.8);
     const cx = x + (boat.x + side * 13 - x) * pulled, water = fine(y + (boat.y + 3 - y) * pulled + Math.sin(clock * 2 + x) * 0.8), at = fine(cx - many * 3), { x: middle, y: deck } = deckOf(game, boat, isLit);
     const gone = ease(t, BOARDING - (calm.matches ? 1.4 : 0.4), BOARDING);
@@ -379,7 +385,7 @@ export function makeView(canvas, icy = false) {
       p.fillRect(fine(rx), fine(ry), 1, 1);
     }
     p.globalAlpha = 1 - gone;
-    drawRing(p, at, water, many, isLit);
+    floats(p, at, water, many, isLit);
     p.globalAlpha = 1;
     for (let i = 0; i < many; i++) {
       const from = at + i * 6 + 1, to = middle + SEATS[i], jump = calm.matches ? 0 : ease(t, 0.75 + i * 0.25, 1.15 + i * 0.25);
@@ -400,7 +406,8 @@ export function makeView(canvas, icy = false) {
   }
 
   /** They let go and slip under one after the other, an arm last. The ring floats on without them, and drifts out of sight. */
-  function drawDrowning(p, { clock }, { x, y, crews, t }, isLit) {
+  function drawDrowning(p, { clock, oily }, { x, y, crews, t }, isLit) {
+    const floats = floatsOf({ oily });
     const many = Math.min(3, crews + 1), at = fine(x - many * 3), water = fine(y + Math.sin(clock * 2 + x) * 0.8);
     p.globalAlpha = 1 - (calm.matches ? ease(t, 0, UNDER) : ease(t, UNDER - 0.7, UNDER));
     for (let i = 0; i < many; i++) {
@@ -416,7 +423,7 @@ export function makeView(canvas, icy = false) {
       p.fillStyle = isLit ? "#dff1ff" : "#a9c4ee";
       for (let k = 0; k < 3; k++) if ((since * 3 + k / 3) % 1 < 0.6) p.fillRect(hx + ((k * 2 + Math.floor(since * 3)) % 4), water - 3 - k, 1, 1);
     }
-    drawRing(p, at, water, many, isLit);
+    floats(p, at, water, many, isLit);
     p.globalAlpha = 1;
   }
 
@@ -518,6 +525,8 @@ export function makeView(canvas, icy = false) {
         if (t < 0.7) p.fillRect(x + (w >> 1) + Math.round(side * (4 + t * 11)), y + h - 5 - Math.round(Math.sin((t / 0.7) * Math.PI) * 6), 1, 1);
       }
     }
+    if (game.eased.coffee && !boat.kind && !boat.pirates && !boat.docked && w > 9) drawSteam(p, game.clock, x + (w >> 1) - (boat.left ? -3 : 3), y + h - 6, boat.rocking);
+    if (boat.pie) drawFeast(p, game.clock, x + (w >> 1), y, boat.pie);
     if (boat.ferry) drawOnShip(p, game, boat, isLit, { x, y, w });
     p.globalAlpha = 1;
     if (boat.kind === "dynamite") {
@@ -913,9 +922,17 @@ export function makeView(canvas, icy = false) {
     }
     p.translate(tower - 15 + picture.width, lamp - 5 + down - liftOf(picture));
     p.scale(-1, 1);
-    p.drawImage(picture, 0, 0);
+    if (game.mode === "play" && (game.holds || game.thrown.length)) drawHucker(p, who, game.thrown.at(-1) ?? null, game.holds, game.clock);
+    else p.drawImage(picture, 0, 0);
     p.restore();
     railing(p, tower, lamp, isDay);
+  }
+  /** Where what he throws would land, or will, and how far a pie blows up or what comes up for leftovers reaches. It's crossed out where it can't. */
+  function drawLanding(game, what, at) {
+    const pie = what === "pie", there = at.to ?? (pie ? eatersAt(game, at) : landing(game, at)), kaiju = there?.kaiju && tallOf(game), { x, y } = kaiju ? { x: there.x, y: there.y - kaiju * 0.5 } : there ?? at, reach = kaiju ? { x: SIZE.x * 0.62, y: kaiju * 0.6 } : pie ? { x: BOOM, y: BOOM / 1.3 } : reachOf(eaterOf(game));
+    g.fillStyle = there ? "#ffd257" : "#ff6b5b";
+    if (!there) for (let i = -3; i <= 3; i++) for (const side of [-1, 1]) g.fillRect(Math.round(x) + i, Math.round(y) + i * side, 2, 2);
+    else for (let i = 0; i < 40; i++) if (i % 4 < 2) g.fillRect(Math.round(x + Math.cos((i * Math.PI) / 20) * reach.x), Math.round(y + Math.sin((i * Math.PI) / 20) * reach.y), 2, 1);
   }
   /** In the door at the bottom, from in front of it (1) to inside (0). */
   function drawInDoor(p, tower, top, who, out) {
@@ -1031,6 +1048,14 @@ export function makeView(canvas, icy = false) {
       }
     }
     drawReach(game.place, dock, DOCK_LAMP);
+  }
+  /** How far the pie reaches that pirates are eating. The dots blink faster and faster, until it goes off. */
+  function drawFuses({ place, pirates }) {
+    for (const ship of pirates) if (ship.pie) {
+      const isOn = calm.matches || Math.sin(20 / (ship.pie + 0.8)) > -0.2;
+      g.fillStyle = ship.pie < 1.2 ? "#ff6b5b" : "#ffd257";
+      if (isOn) drawReach(place, ship, BOOM, 0.9, 1, 2);
+    }
   }
   /** A ring of dots as far as a lamp shines, or dynamite or guns reach. `much` of it is drawn, from the top on, and `tall` is how thick the dots are. */
   function drawReach(place, at, far, bright = 0.5, much = 1, tall = 1) {
@@ -1173,9 +1198,11 @@ export function makeView(canvas, icy = false) {
     }
     if (dawn < 1 && !evening) drawFog(g, game);
     if (glow > 0.02) drawLight(game);
+    for (const m of game.monsters) if (m.eats) drawScraps(g, m, clock);
     for (const m of game.monsters) drawBubbles(m, game.tamed, stays);
     if (game.kaiju && !evening) {
       if (game.kaiju.blow) drawBubbles(game.kaiju.blow, false);
+      drawWay(g, game);
       drawAim(g, game, (...more) => drawReach(place, ...more));
       for (const own of game.specials) if (own.kind === "battleship" && !own.sunk && !own.comes) drawGuns(g, game, own);
       drawShells(g, game);
@@ -1188,11 +1215,17 @@ export function makeView(canvas, icy = false) {
     drawLand(game, day);
     drawLamp(game, day);
     if (!evening && !dawn) drawDockLamp(game);
+    if (!evening && !dawn) drawFuses(game);
     if (!evening && !dawn) drawLightship(game);
     if (!evening && !dawn) drawLed(game);
     drawWayIn(game, clock);
     if (day.much < 1) drawKeeper(g, game);
     if (day.much) daylight.tinted(g, day.hour, 0, (p) => drawKeeper(p, game, true), day.much);
+    if (game.mode === "play") {
+      if (game.holds?.at) drawLanding(game, game.holds.what, game.holds.at);
+      for (const one of game.thrown) drawLanding(game, one.what, one);
+      for (const one of game.thrown) drawThrown(g, { x: place.tower - 18, y: place.lamp }, one);
+    }
     if (frost && !calm.matches) drawSnow(g, place, clock);
     if (game.mode === "play" && !evening) drawMarks(game), drawUnloading(game);
     if (flash) {

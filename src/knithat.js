@@ -21,16 +21,18 @@ const LIFT = 4;
 const BACK = HAT.map((row) => row.replace(/[yk]/g, "p"));
 
 const made = new WeakMap();
-/** A picture of him with the hat on instead of the one in it. How much taller that is can be read from `liftOf`. */
-export function inKnitHat(picture, back = false) {
+/**
+ * A picture of him with the hat on instead of the one in it. How much taller that is can be read from `liftOf`. `back` is for one from behind, `handsUp` for one with his hands beside his head,
+ * and `right` is how far his head is from the left, compared to when he stands still.
+ */
+export function inKnitHat(picture, { back = false, handsUp = false, right = 0 } = {}) {
   if (made.has(picture)) return made.get(picture);
   const { width: w, height: h } = picture, canvas = Object.assign(document.createElement("canvas"), { width: w, height: h + LIFT }), p = canvas.getContext("2d");
   p.drawImage(picture, 0, LIFT);
   p.clearRect(2, LIFT, w - 4, 4);
   p.clearRect(1, LIFT + 1, w - 2, 3);
-  // His hands, when he waves.
-  for (const x of [0, w - 3]) p.drawImage(picture, x, 0, 3, 4, x, LIFT, 3, 4);
-  (back ? BACK : HAT).forEach((row, y) => [...row].forEach((k, x) => COLORS[k] && box(p, COLORS[k], x, y, 1, 1)));
+  (back ? BACK : HAT).forEach((row, y) => [...row].forEach((k, x) => COLORS[k] && box(p, COLORS[k], x + right, y, 1, 1)));
+  if (handsUp) for (const x of [0, w - 2]) p.drawImage(picture, x, 0, 2, 5, x, LIFT, 2, 5);
   made.set(picture, canvas);
   lifts.set(canvas, LIFT);
   return canvas;

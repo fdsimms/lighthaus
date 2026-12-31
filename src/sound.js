@@ -234,6 +234,15 @@ export const sounds = {
     hiss(0.3, 500, 1700, 0.13, { attack: 0.08 });
     tone(196, 0.2, "triangle", 0.1, 110, { late: 0.2 });
   },
+  /** Something that's thrown a long way. */
+  huck() {
+    hiss(0.42, 420, 2600, 0.16, { late: 0.24, attack: 0.16 });
+    tone(150, 0.16, "triangle", 0.12, 90, { late: 0.22 });
+  },
+  /** Three bites out of a pie. */
+  munch: () => [0, 0.17, 0.34].forEach((late, i) => (hiss(0.09, 1900 - i * 250, 700, 0.24, { late, sharp: 2, attack: 0.003 }), tone(150 - i * 12, 0.08, "triangle", 0.12, -40, { late }))),
+  /** A second less until something blows up, higher each time. */
+  tick: (left) => tone(587.33 * [2, 1.5, 1.25, 1][Math.min(3, left)], 0.07, "square", 0.045, 0, { attack: 0.002, under: 2600 }),
   latch: () => [0, 0.09].forEach((late, i) => (hiss(0.03, 3200 + i * 700, 2600, 0.2, { late, sharp: 6, attack: 0.001 }), tone(520 + i * 130, 0.09, "triangle", 0.06, 0, { late }))),
   // ===== The fight with the kaiju =====
   /** Something under the water, on its way up. */
@@ -248,6 +257,8 @@ export const sounds = {
     hiss(2, 3400, 1200, 0.1, { late: 0.15, attack: 0.3, far: 0.6 });
     thud(70, 0.9, 0.3);
   },
+  /** Somebody rings the bell on the dock as fast as they can. */
+  alarm: () => [0, 0.16, 0.32, 0.6, 0.76, 0.92].forEach((late, i) => (chime(i % 3 === 1 ? 1108.73 : 1174.66, 0.5, 0.06, late), chime(587.33, 0.35, 0.05, late))),
   /** Its roar: low, with something torn on top. Shorter and higher when it hurts. */
   kaiju(hurt = false) {
     const up = hurt ? 1.45 : 1, long = hurt ? 1.3 : 2.5;

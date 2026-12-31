@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { placeFor } from "../src/place.js";
-import { APART, BOATS_THEN, DIVES, FLIES, goalOf, GUNS, HITS, hurry, inRange, isComing, isFighting, isLitUp, isOnIt, isStanding, LOCKED, SIZE, showsOf, SLAMS, TAKES, wayLeft } from "../src/kaiju.js";
-import { atSea, lights, moveTo, newGame, onRocks, reachOf, startNight, step } from "../src/sea.js";
+import { APART, BOATS_THEN, DIVES, FLIES, goalOf, GUNS, HITS, hurry, inRange, isComing, isFighting, isLitUp, isOnIt, isStanding, isStraight, LOCKED, mouthOf, SIZE, showsOf, SLAMS, TAKES, wayLeft } from "../src/kaiju.js";
+import { atSea, lights, moveTo, newGame, onRocks, reachOf, startNight, step, useTool } from "../src/sea.js";
 import { setUp, usual } from "../src/trying.js";
+import { dangerOf, sceneOf } from "../src/mood.js";
+import { barLength, barOf } from "../src/tunes.js";
 import { fighter, seeded, WINDOWS } from "./player.js";
 
 const AT = 1 / 30, NONE = Object.fromEntries(Object.keys(usual(1)).map((id) => [id, 0]));
@@ -376,4 +378,60 @@ test("there's none on any night of a run", () => {
     assert.equal(g.kaiju, null);
     assert.equal(usual(night).kaiju, 0);
   }
+});
+
+test("before it gets to the lighthouse, it goes straight there for long enough to do something about it", () => {
+  for (const size of Object.keys(WINDOWS)) for (const seed of [1, 2, 3, 4]) {
+    const all = play(fight(size, seed)), at = (what) => all.filter((one) => one.what === what).map((one) => one.at);
+    const [near, straight, there] = ["kaijuNear", "goesStraight", "kaijuThere"].flatMap(at);
+    assert.equal(at("goesStraight").length, 1);
+    assert.ok(near < straight, `${near} and ${straight}`);
+    assert.ok(there - straight > 7 && there - straight < 14, `${size}, ${seed}: ${there - straight} seconds`);
+  }
+});
+
+test("its music is there once it is, and gets fuller and faster the closer it is", () => {
+  const g = fight("computer", 1), much = [];
+  assert.equal(sceneOf(g), null);
+  play(g, () => { if (isFighting(g) && !isComing(g)) assert.equal(sceneOf(g), "kaiju"), much.push(dangerOf(g)), isStraight(g) && assert.equal(dangerOf(g), 1); });
+  assert.ok(much[0] < 0.1 && much.at(-1) === 1 && much.every((one, i) => !i || one >= much[i - 1]));
+  const [far, near] = [0, 1].map((danger) => ({ notes: barOf("kaiju", 8, danger).length, long: barLength("kaiju", 8, danger) }));
+  assert.ok(near.notes > far.notes + 6 && near.long < far.long * 0.75, JSON.stringify([far, near]));
+});
+
+// ===== The bomb pie =====
+test("a bomb pie counts as one hit, and while it eats it hardly gets anywhere and doesn't strike", () => {
+  const g = fight("computer", 3);
+  assert.equal(g.tools.pie, 1);
+  for (let t = 0; t < 40 && !(g.kaiju.part === "wades" && g.kaiju.t > 1); t += 1 / 30) step(g, 1 / 30);
+  // Next to it there's nobody to eat it, and it isn't used up.
+  assert.equal(useTool(g, "pie", { x: g.kaiju.x - 60, y: g.kaiju.y }), false);
+  assert.ok(useTool(g, "pie", { x: g.kaiju.x + 8, y: g.kaiju.y - 20 }) && !g.tools.pie);
+  const all = [], from = {};
+  for (let t = 0; t < 8 && !g.kaiju.hits; t += 1 / 30) {
+    const was = g.kaiju.pie;
+    all.push(...step(g, 1 / 30));
+    if (!was && g.kaiju.pie) Object.assign(from, { left: g.kaiju.left, at: g.clock });
+    if (g.kaiju.pie) assert.equal(g.kaiju.blow, null), from.to = g.kaiju.left;
+  }
+  const ate = g.clock - from.at, [hit] = all.filter((one) => one.what === "kaijuHit");
+  assert.ok(all.some((one) => one.what === "fed" && one.kaiju) && hit.pie && hit.hits === 1 && g.kaiju.hits === 1);
+  assert.ok(ate > 2.8 && from.left - from.to < 0.4 * (ate / 96), `${from.left - from.to} in ${ate} seconds`);
+});
+test("one that it has in its mouth when it dives still counts, and one for a kaiju that's gone under goes off in the water", () => {
+  const ready = (hits) => { const g = fight("computer", 5); for (let t = 0; t < 40 && !(g.kaiju.part === "wades" && g.kaiju.t > 1); t += 1 / 30) step(g, 1 / 30); g.kaiju.hits = hits; return g; };
+  const go = (g, long) => { const all = []; for (let t = 0; t < long; t += 1 / 30) all.push(...step(g, 1 / 30)); return all.map((one) => one.what); };
+  const last = ready(5);
+  useTool(last, "pie", mouthOf(last));
+  go(last, 7);
+  assert.ok(last.kaiju.hits === 6 && ["falls", "gone"].includes(last.kaiju.part), last.kaiju.part);
+  const third = ready(2);
+  useTool(third, "pie", mouthOf(third));
+  go(third, 5.5);
+  assert.ok(third.kaiju.hits === 3 && ["hurt", "sinks", "under"].includes(third.kaiju.part));
+  const under = ready(3);
+  useTool(under, "pie", mouthOf(under));
+  Object.assign(under.kaiju, { part: "sinks", t: 1.25 });
+  const all = go(under, 2.5);
+  assert.ok(all.includes("boom") && !all.includes("fed") && under.kaiju.hits === 3);
 });

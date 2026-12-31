@@ -22,6 +22,11 @@ const PLAYERS = {
   reed: { voice: "organ", velocity: 80, loud: 0.26, attack: 0.03, long: (seconds) => seconds * 0.9 },
   pad: { voice: "warm", velocity: 80, loud: 0.3, under: 900, long: (seconds) => seconds },
   heart: { voice: "kick", loud: 0.22, long: () => 0.5 },
+  /** The fight with the kaiju: its tune, the chords that are hit under it, what growls all the way through, and the alarm. */
+  horn: { voice: "warm", velocity: 110, loud: 0.5, attack: 0.04, under: 1700, long: (seconds) => seconds * 0.95 },
+  brass: { voice: "warm", velocity: 100, loud: 0.3, attack: 0.02, under: 1100, long: (seconds) => seconds * 0.8 },
+  growl: { voice: "hollow", velocity: 90, loud: 0.15, under: 520, long: (seconds) => seconds * 0.7 },
+  alarm: { voice: "hollow", velocity: 70, loud: 0.035, under: 2400, long: (seconds) => seconds * 0.6 },
   low: { voice: "hollow", velocity: 80, loud: 0.05, under: 420, long: () => 0.26 },
 };
 /** The longest note there is, and how long the ones that ring are made. */
@@ -82,7 +87,7 @@ function playNote(audio, to, who, pitch, at, seconds, loud) {
 
 /** One bar, onto whatever `to` is. test/ and the page both use it. */
 function playBar(audio, to, name, bar, at, danger = 0) {
-  const beat = beatIn(name, bar);
+  const beat = beatIn(name, bar, danger);
   for (const note of barOf(name, bar, danger)) playNote(audio, to, note.with, note.pitch, at + note.at * beat, note.beats * beat, note.loud);
 }
 
@@ -108,7 +113,7 @@ export function playMusic(name, much = 0) {
   if (now.next < t) now.next = t + 0.05;
   while (now.next < t + 0.35) {
     playBar(audio, now.gain, name, now.bar, now.next, danger);
-    now.next += barLength(name, now.bar++);
+    now.next += barLength(name, now.bar++, danger);
   }
   function start(name) {
     const gain = audio.createGain(), send = audio.createGain();

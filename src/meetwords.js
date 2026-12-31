@@ -1,6 +1,7 @@
 // Who gets an intro (meet.js) the first time that they turn up, and what the card at the end of it says. That's where it's explained what they do (the owner's idea, 31 December 2026).
 import { COOKED } from "./day.js";
 import { isOn, much } from "./forecasts.js";
+import { COOKS_DINNER, inOil } from "./oilwords.js";
 import { isFighting } from "./kaiju.js";
 import { isWarning } from "./lens.js";
 import { isDragged, LANTERNS, singing } from "./sea.js";
@@ -23,7 +24,8 @@ const WHERE = {
   pirates: (game) => out(game, game.pirates),
   sirens: (game) => singing(game) && game.sirens.rock,
   cook: comes("cook", true), carpenter: comes("carpenter"), pirate: comes("pirate"), balloonist: comes("balloonist"), singer: comes("singer", true),
-  load: (game) => !singing(game) && out(game, game.boats.filter((b) => b.load)),
+  // The one with food for the cook has no upgrade to show. What it brings is said when it comes (`FOOD_BOAT`, oilwords.js).
+  load: (game) => !singing(game) && out(game, game.boats.filter((b) => b.load && b.load !== "food")),
   // As soon as it's more than a speck on the horizon.
   ferry: (game) => !singing(game) && out(game, game.boats.filter((b) => b.ferry && b.y > game.place.horizon + 13)),
   dynamite: own("dynamite"), rescue: own("rescue"), decoy: own("decoy"), lightship: own("lightship"),
@@ -64,7 +66,7 @@ const CARDS = {
   pirates: (pushes) => ({ name: "Pirates", says: ["They go after your boats, and sink them.", pushes ? "They flee from your light too, so push them onto a rock." : "They follow your light too, so lead them onto a rock."] }),
   sirens: (pushes, wax) => ({ name: "Sirens", says: wax ? ["They sing, and whoever hears them sails onto the rocks.", "Your boats can't hear them, but pirates can."] : [`While they sing, boats sail to them and don't ${pushes ? "flee from" : "follow"} your light.`, "Shine it on the sirens until they leave."] }),
   cook: () => ({ name: "Cook", says: ["He's looking for a home.", "Bring his houseboat in, and he'll live on your island.", `By day he can make soup, and that's ${COOKED} more supply.`] }),
-  carpenter: () => ({ name: "Carpenter", says: ["She's sitting on what's left of the boat that she built.", "Get another one to her, and she'll live on your island.", "By day she can help you in the shed, and then what you make needs one part less."] }),
+  carpenter: () => ({ name: "Carpenter", says: ["Her boat sank an hour ago, and she has built a porch out of it.", "Get another boat to her, and she'll live on your island.", "By day she can help you in the shed, and then what you make needs one part less."] }),
   pirate: () => ({ name: "Retired pirate", says: ["She's done with it all.", "Get a boat to her, and she'll live on your island.", "By day she can have a word with the others, and then the first boat they catch gets away."] }),
   balloonist: () => ({ name: "Balloonist", says: ["His balloon came down in the sea.", "Get a boat to him, and he'll live on your island.", `By day he can put up lanterns, and then boats steer around the ${LANTERNS} farthest rocks.`] }),
   singer: () => ({ name: "Singer", says: ["She sings very loud and very badly, and she thinks it's lovely.", "Bring her boat in, and she'll live on your island.", "By day you can ask her to sing from the rocks, and she drowns the sirens out.", "Then only boats close to the sirens hear them."] }),
@@ -79,4 +81,8 @@ const CARDS = {
 };
 export const MEETS = Object.keys(CARDS);
 /** `at` is the one that it's about, when there is one. */
-export const cardOf = (who, game = null, at = null) => CARDS[who](!!game && isWarning(game), !!game && has(game, "wax"), at, !!game && isDragged(game, { kind: who }));
+export function cardOf(who, game = null, at = null) {
+  const card = CARDS[who](!!game && isWarning(game), !!game && has(game, "wax"), at, !!game && isDragged(game, { kind: who }));
+  if (!game?.oily) return card;
+  return { ...card, says: who === "cook" ? [...card.says.slice(0, -1), COOKS_DINNER] : card.says.map(inOil) };
+}

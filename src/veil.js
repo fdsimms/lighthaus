@@ -149,5 +149,5 @@ export function partOn(game, dt, happened, pools, size) {
   const far = opens(game, "far") * game.cut;
   for (const at of pools) part(game, at, (size.x + 5) * far, (size.y + 5) * far);
   if (game.eased.fog && pools.length) clears(game);
-  for (const { what, x, y } of happened) if (["wrecked", "piratesWrecked", "specialLost"].includes(what)) part(game, { x, y: y - 4 }, 18, 13);
+  for (const { what, x, y } of happened) if (["wrecked", "piratesWrecked", "specialLost", "boom"].includes(what)) part(game, { x, y: y - 4 }, 18, 13);
 }

@@ -69,6 +69,7 @@ export const PLACES = {
   "film/lamp-flame2": [194, 177],
   "film/lamp-full": [0, 32],
   "film/lamp-small": [1, 68],
+  "film/night-top": [235, 190],
   "film/whole-dark": [195, 149],
   "film/whole-full": [195, 149],
   "film/whole-small": [195, 150],

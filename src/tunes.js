@@ -40,11 +40,16 @@ const NIGHT = {
   a: { chords: "Bm G D A Bm G Em F#m", tune: read("F#4:2 B4:1 D5:2 C#5:1 | B4:6 | A4:2 D5:1 F#5:2 E5:1 | C#5:6 | D5:2 F#5:1 D5:2 C#5:1 | B4:2 C#5:1 D5:2 B4:1 | G4:2 B4:1 E5:2 D5:1 | C#5:6") },
   b: { chords: "Bm A G D Em Bm G A", tune: read("B4:3 F#5:3 | E5:5 -:1 | D5:2 B4:1 G4:3 | A4:5 -:1 | G4:2 B4:1 E5:3 | D5:2 C#5:1 B4:3 | B4:2 D5:1 G5:3 | E5:6") },
 };
+/** For the fight with the kaiju: low, in B minor, and on the way up in its second part. */
+const KAIJU = {
+  a: { chords: "Bm Bm G F#m Bm Bm Em F#m", tune: read("B3:3 F#4:3 | D4:2 C#4:1 B3:3 | G4:3 D4:3 | C#4:6 | B3:3 F#4:3 | B4:2 A4:1 F#4:3 | G4:2 F#4:1 E4:3 | F#4:6") },
+  b: { chords: "Bm A G F#m Bm A G F#m", tune: read("B4:1 -:1 B4:1 D5:3 | C#5:1 -:1 C#5:1 E5:3 | D5:1 -:1 D5:1 G5:3 | F#5:6 | F#5:2 E5:1 D5:3 | E5:2 D5:1 C#5:3 | D5:2 C#5:1 B4:3 | A4:2 B4:1 C#5:3") },
+};
 
 /**
  * One for each part of the game. `order` is which part comes when, with `-` for the chords alone and `_` for hardly anything, so that nothing is heard twice in a row.
  * `beat` is how long a short beat is, in seconds. One with a number of `bars` ends after them, and starts at once instead of coming up from under the one before. `slower` is how long a beat is in
- * some of its bars, and `end` is what else there is in the last one, as `[at, beats, note, who, loud]`.
+ * some of its bars, `faster` is how much shorter one gets when what it's about is right there, and `end` is what else there is in the last one, as `[at, beats, note, who, loud]`.
  */
 export const SCENES = {
   title: { parts: LIGHT, order: "-aab_ab-", beat: 0.25, lead: "box", under: ["pad", "harp"], bass: true },
@@ -54,6 +59,8 @@ export const SCENES = {
   ship: { parts: LIGHT, order: "aba-", beat: 0.25, lead: "far", under: ["pad", "harp"], bass: true },
   dawn: { parts: LIGHT, order: "a-b_", beat: 0.26, lead: "box", under: ["pad", "harp"], bass: false },
   home: { parts: LIGHT, order: "abab", beat: 0.22, lead: "reed", second: "box", under: ["pad", "strum", "harp"], bass: true },
+  /** The fight (kaiju.js; the owner's idea, 31 December 2026: "there needs to be kaiju music"). The closer it is to the lighthouse, the more there is of it and the faster it goes. */
+  kaiju: { parts: KAIJU, order: "-abab", beat: 0.2, faster: 0.3, lead: "horn", under: ["steps"], bass: false },
   /** After a run that was lost. */
   over: { parts: LIGHT, order: "_-a_", beat: 0.34, lead: "box", under: ["pad"], bass: false },
   /** In the opening, the last bar never comes. It does in the goodbye, years later. */
@@ -66,6 +73,8 @@ export const SCENES = {
 
 /** The one or two chords of each bar. */
 export const chordsIn = ({ chords }) => chords.split(" ").map((bar) => bar.split(">"));
+/** What growls under the fight, and the two notes right next to each other that ring over it like an alarm once the kaiju is almost there. */
+const GROWL = [0, 0, 1, 0, 0, 2], ALARM = ["F#5", "G5"];
 const HARP = [0, 1, 2, 3, 2, 1], DROPS = [2, null, 3, null, null, 1];
 /**
  * What's played in one bar: `at` and `beats` in short beats, `pitch`, `with` what, and how `loud`. `danger` is from 0 to 1, and adds a heartbeat under it that gets
@@ -85,10 +94,18 @@ export function barOf(name, bar, danger = 0) {
   if (scene.bass && !thin) add(0, 2.6, chordAt(0)[0], "bass"), add(3, 2, chordAt(3)[0], "bass", 0.7);
   if (id in scene.parts) for (const { note, beats, at } of part.tune[i]) if (note !== "-") add(at, beats, note, scene.lead), scene.second && add(at, beats, note, scene.second, 0.6);
   if (bar === scene.bars - 1) for (const one of scene.end ?? []) add(...one);
+  if (scene.under.includes("steps")) {
+    // Its own steps, two in a bar, then three, and running at the end.
+    for (const [at, loud] of [[0, 1.5], [3, 1.1], ...(danger > 0.35 ? [[5, 0.8]] : []), ...(danger > 0.7 ? [[2, 0.9]] : [])]) add(at, 0.8, "B2", "heart", loud);
+    GROWL.forEach((k, at) => add(at, 0.8, chordAt(at)[k], "growl", (at % 3 ? 0.7 : 1) * (0.8 + danger * 0.4)));
+    for (const note of CHORDS[halves[0]].slice(1)) add(0, danger > 0.35 ? 1 : 2.5, note, "brass", 0.9), danger > 0.35 && add(3, 1, note, "brass", 0.7);
+    if (danger > 0.7) for (let at = 0; at < BEATS; at++) add(at, 0.7, ALARM[at % 2], "alarm", at % 3 ? 0.8 : 1);
+    return notes;
+  }
   if (danger > 0.15) for (const at of danger > 0.6 ? [0, 1, 3, 4] : [0, 1]) add(at, 0.8, "B2", "heart", danger * (at % 3 ? 0.6 : 1));
   if (danger > 0.6) for (const at of [0, 1.5, 3, 4.5]) add(at, 1, i % 2 ? "C#4" : "B3", "low", danger);
   return notes;
 }
 /** How long a short beat is in that bar, and how long all of the bar is, in seconds. */
-export const beatIn = (name, bar = 0) => SCENES[name].slower?.[bar] ?? SCENES[name].beat;
-export const barLength = (name, bar) => beatIn(name, bar) * BEATS;
+export const beatIn = (name, bar = 0, danger = 0) => SCENES[name].slower?.[bar] ?? SCENES[name].beat * (1 - (SCENES[name].faster ?? 0) * danger);
+export const barLength = (name, bar, danger) => beatIn(name, bar, danger) * BEATS;
