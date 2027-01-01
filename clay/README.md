@@ -1,6 +1,6 @@
 # The clay models
 
-The pictures in `meet/`, `face/`, `film/` and `fish/` are made of these: models written out in Python or C++, lit, and turned into pixel art. The game doesn't need any of it. It only loads the finished pictures, so nothing here runs when somebody plays.
+The pictures in `meet/`, `face/`, `film/`, `fish/` and `fire/` are made of these: models written out in Python or C++, lit, and turned into pixel art. The game doesn't need any of it. It only loads the finished pictures, so nothing here runs when somebody plays.
 
 ## Making a picture again
 
@@ -18,7 +18,7 @@ venv/bin/pip install -r requirements.txt
 venv/bin/python make.py cook
 ```
 
-That draws the cook's five pictures in `out/`, and says for each how it compares with the one in the game. Nothing in the game changes until you copy a picture from `out/` to `meet/`, `face/` or `film/`.
+That draws the cook's five pictures in `out/`, and says for each how it compares with the one in the game. Nothing in the game changes until you copy a picture from `out/` to `meet/`, `face/`, `film/` or `fire/`.
 
 The keeper, the whale and the squid are in C++, in [`cpp/`](#the-ones-in-c). They need a compiler as well: `g++` on Linux, or on a Mac what `xcode-select --install` gets.
 
@@ -50,6 +50,7 @@ Nothing is left to chance: every random number has a fixed start, so the same co
 | `singer.py` | The singer |
 | `crafts.py` | The dynamite boat, the rescue boat, the decoy, the lightship, the boat with a crate, and the ship home |
 | `puffin.py` | The puffins |
+| `campfire.py` | The campfire in the village: the place, whoever sits there, and them in a rowboat |
 | `cpp/` | The keeper, his knit hat, the boats he's in, the lamp, the island, the whale and the squid |
 
 ## Fishing
@@ -78,6 +79,14 @@ That takes about 4 minutes on a computer with four cores. It draws everything in
 | `fish.py` | The mackerel, the puffer and the flounder |
 | `sea.py` | The sky, the hills and the water |
 | `pixels.py`, `colors.json` | Turns it all into pixel art, and the colors that were picked for it |
+
+## The campfire
+
+`venv/bin/python make.py campfire` draws all 20 pictures in `fire/` in about 10 seconds. On 1 January 2027 they all came out the same, pixel for pixel.
+
+- **Only the bodies, the logs, the stones and the pot are clay of its own.** The heads are cut out of their pictures in `meet/`, and the keeper, his rowboat and the sky come out of `film/`. It reads the ones that are in the game, so when one of those changes, copy it there first and then make these again.
+- **Each head is cut along an outline that was drawn by hand** (`OUTLINE`). Somebody with a new head needs a new one.
+- **The singer is drawn too**, for when she's at the fire. She isn't in `fire/` yet, so `make.py` doesn't compare her.
 
 ## How one is put together
 
@@ -118,7 +127,5 @@ For these a ray goes out for every pixel, and Python is too slow for that. In ea
 What the owner likes and doesn't is in [docs/intros.md](../docs/intros.md). Read it before changing anybody.
 
 ## What isn't here
-
-- The campfire (`fire/`). The people at it are cut out of their pictures in `meet/`, so that has to be done again when one of those changes.
 
 The kaiju never had a model. The game draws it itself, in `src/kaijuart.js`.

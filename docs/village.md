@@ -163,7 +163,7 @@ Playing is in pixel art: the sea, the island, walking around. Clay is for when i
 - **The carpenter and the pirate have their new heads and hair at the fire too** (`docs/intros.md` says how they differ). Their pictures in `fire/` are cut out of the ones in `meet/`, so they have to be made again whenever those are.
 - **A scene is short and can be skipped**, and with less motion it's a still picture.
 - **The game goes on without a scene** when its pictures don't come, as it does now.
-- **The clay models of the carpenter, the pirate and the cook are in `clay/`**, with everybody else who has an intro, and the keeper (`clay/cpp/`). What the campfire's own pictures are made of isn't in this repo. Each new person and each new scene is a lot of work. To keep that small, the campfire is one picture of the fire with each person as a piece of their own, so any of them can be there
+- **The clay models of the carpenter, the pirate and the cook are in `clay/`**, with everybody else who has an intro, and the keeper (`clay/cpp/`). What the campfire's own pictures are made of is there too (`clay/campfire.py`). Each new person and each new scene is a lot of work. To keep that small, the campfire is one picture of the fire with each person as a piece of their own, so any of them can be there
   or not. That way 12 people take 12 sets of pictures, and not one for every group.
 
 ## What there is to lose
