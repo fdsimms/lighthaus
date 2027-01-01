@@ -32,9 +32,23 @@ Three lost boats, which is how a run ended before, was clearer. But one boat was
 ## How a day goes
 
 1. **Day.** There's time for three things, as now, but they're for the island and the people on it. Nothing by day is ever a race.
-2. **Evening.** A board says what's out there tonight. You pick who goes, or that nobody does.
+2. **Evening.** Everybody is at the campfire, and something turns up out on the water. You pick who goes, or that nobody does ("An evening", below).
 3. **Night.** You lead them out and back with the light, between the rocks and whatever else is in the water.
 4. **Morning.** Somebody new is at breakfast, or a chair is empty.
+
+## An evening
+
+**It's a scene you sit in, and who goes comes out of the conversation** (the owner, 31 December 2026: "something much more in depth than just portraits", over three mocks of a screen with a face and a button for each person).
+
+1. They're at the fire already, talking to each other and not to you.
+2. You sit down next to somebody, or in an empty seat, and there's time for one or two more things: ask something, poke the fire, only listen. So it takes many evenings to know them.
+3. Somebody sees a light out at sea, and they react to it and to each other.
+4. You give somebody the lantern, or keep it. They can say no, and somebody else can take it.
+5. You walk them down to the dock, and then you climb up to the light.
+
+- **A full one every few nights, and about 20 seconds in between.** A big scene every night would get old.
+- **What happened before is in it**: who went last time, who's missing, and what you did about it.
+- **It takes more writing than anything else in the game.** That's what would make people love it, and it has to be planned for like the pictures.
 
 ## Why anybody would be sent
 
@@ -143,6 +157,7 @@ Playing is in pixel art: the sea, the island, walking around. Clay is for when i
 
 **The campfire is where you get to know them**, and the last thing you see before somebody goes out. Two or three of them talk, and you only listen. When somebody is missing, their seat is empty and nobody sits there. There's a fire at the camp in the game already, and `src/campfire.js` is how it sounds.
 
+- **The carpenter doesn't wink.** Her shut eye is "too bulbous" and looks "like a tumor or something" (the owner, 1 January 2027), so use her picture with both eyes open (`meet/carpenter-grins`). The one that winks is `meet/carpenter-face`, which her intro in the game still has.
 - **A scene is short and can be skipped**, and with less motion it's a still picture.
 - **The game goes on without a scene** when its pictures don't come, as it does now.
 - **The clay model isn't in this repo.** Every picture is made outside it, so each new person and each new scene is work that can't be done here. To keep that small, the campfire is one picture of the fire with each person as a piece of their own, so any of them can be there
@@ -201,7 +216,7 @@ Three people, all with pictures already: the cook, the carpenter and the pirate.
 - **The first one to go missing by night 4 always comes back**, on the morning before night 5 or after it. With 1 in 4, most people who try it would never see it happen. Nothing on the test page says so until it's over.
 - **After night 5** a last morning shows who's there and who isn't.
 - **Boats pass by from night 2**, as many as on those nights now, so that a night is as busy as in the game.
-- **One evening at the campfire**, before night 4. It's in pixels in the test, so that nothing waits for clay pictures. The intros that the three have are in clay already.
+- **One full evening at the campfire**, before night 4, and short ones before the others. They use the clay faces there are, and stand-ins for the rest.
 - **No kaiju.** Whether everybody at once is as much fun as night 8 is now is a test of its own, after this one.
 - **No supplies**, and nothing ends it early.
 
@@ -209,7 +224,7 @@ What it takes:
 
 - A set of rules of its own (`src/village.js`): who lives there, who's out, who's missing, and when they come back. It never draws or touches the page, it uses `game.random`, and it has tests.
 - Villagers in boats, on top of what the player's own boats do in `src/sea.js`.
-- An evening panel to pick who goes, and the words for all of it. The panel gets a mock first. Nobody's strengths are on it.
+- The evenings at the fire, and the words for all of them. Nobody's strengths are said. An evening is played as a mock first.
 - A chair, a window that's lit or dark, and somebody washed up on the beach.
 - `npm run odds -- village`, with a simulated player more like a person. To start with, it should lose somebody in about 1 of 6 trips when it's careful, and sending the right one should work clearly better than sending anybody.
 
