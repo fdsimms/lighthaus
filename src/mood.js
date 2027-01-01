@@ -3,14 +3,15 @@ import { isComing, isFighting, isStraight, wayLeft } from "./kaiju.js";
 import { atSea, isUp, singing } from "./sea.js";
 import { isUpThere } from "./squid.js";
 
-/** Which of the tunes in tunes.js, and none of them while something huge is on its way. `day` is while he's on the island by day, `title` while the title is there, and `won` after a run that was. */
+/** Which of the tunes in tunes.js, and none of them while something huge is on its way, or once the night is over. `day` is while he's on the island by day, `title` while the title is there, and `won` after a run that was. */
 export function sceneOf(game, { day = false, title = false, won = false } = {}) {
   if (title) return "title";
   if (day) return "day";
   if (game.mode === "sailing" || (won && game.mode === "over")) return "home";
   if (game.mode === "over") return "over";
   if (game.mode === "ashore") return game.night > 1 || game.dawn ? "dawn" : "title";
-  if (isComing(game)) return null;
+  // Everything is quiet while he goes to bed (bedtime.js).
+  if (isComing(game) || game.keeper.bed) return null;
   if (isFighting(game)) return "kaiju";
   // Once it's out there. Nothing has gone wrong yet when it's just the last boat's turn.
   return game.boats.some((b) => b.ferry && !b.sunk) ? "ship" : "night";

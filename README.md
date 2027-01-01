@@ -112,11 +112,14 @@ npm run odds -- ruin       # what each broken thing does in the ruined lighthous
 | `src/film.js`, `film/` | What both are drawn with: light, glitter on the water, gulls and the lamp, and their pictures |
 | `src/filmsounds.js` | What's heard in both, besides their tune |
 | `src/dye.js`, `src/filmparts.js` | Puts the keeper's coat and the lighthouse's paint in those pictures in the colors they have in the game, and which colors in them those are |
-| `src/meet.js`, `meet/` | Everybody's intro, the first time that they turn up. The log keeps who has had one. On `test.html` they play from their own buttons, or during nights when that's turned on there |
+| `src/meet.js`, `meet/` | Everybody's intro, the first time that they turn up. The log keeps who has had one. On `test.html` they play from their own buttons, or with the nights when that's turned on there |
+| `src/debuts.js` | Who has their intro on which night: one new thing a night, and a danger the night before it comes |
+| `src/eve.js` | What's seen out there once the keeper has gone to bed: the view moves over to the water, and what comes tomorrow turns up and leaves again |
+| `src/bedtime.js`, `src/bedart.js` | The end of a night: he goes down and home, and his light goes out. The first is the rules, and the second draws it |
 | `src/meetpeople.js` | The intros of the people who can move in |
 | `src/meetboats.js` | The intros of the player's own boats, the one with an upgrade, and the ship home |
 | `src/meetart.js` | What the intros are drawn with: pictures that bob on the water, bubbles, spray, notes and stars |
-| `src/meetwords.js` | Who gets one and when, and what the cards say |
+| `src/meetwords.js` | Who gets one, and what the cards say |
 | `src/nametag.js` | Their name, over them in the night right after it |
 | `src/poster.js` | Draws the card in an intro, and the name over somebody after it, each in their own color |
 | `src/staged.js` | A night that goes on by itself until somebody turns up, for the buttons on `test.html` that play an intro |

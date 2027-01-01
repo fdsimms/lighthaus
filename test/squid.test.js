@@ -62,7 +62,9 @@ test("with the light on a boat they grab it, slow it down and pull it under", ()
 });
 
 test("they aren't led off when they only have no more boats left to pull under", () => {
-  const { g, boat } = meeting("computer", { x: 40 }), gone = play(g, () => (boat.sunk ? dark(g) : shine(g, boat)), (_, all) => count(all, "squidGone") > 0, 30).find((one) => one.what === "squidGone");
+  const { g, boat } = meeting("computer", { x: 40 });
+  g.due = [900]; // The night isn't over.
+  const gone = play(g, () => (boat.sunk ? dark(g) : shine(g, boat)), (_, all) => count(all, "squidGone") > 0, 30).find((one) => one.what === "squidGone");
   assert.equal(gone?.led, false);
 });
 

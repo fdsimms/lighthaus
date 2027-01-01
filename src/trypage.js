@@ -44,9 +44,9 @@ export function tryPage(root, start, introduce) {
 <button class="big" id="tryfight">Start the fight</button>
 <h3>Opening and goodbye</h3><p class="why">The opening plays the first time anybody starts the game. The goodbye plays when you've sailed home.</p>
 <div class="picks">${Object.entries(FILMS).map(([which, name]) => `<button class="pick" data-meet="${which}">${name}</button>`).join("")}</div>
-<h3>Intros</h3><p class="why">Press one to play it. The nights you test don't stop for intros, unless you turn that on here. The kaiju and its battleship always have theirs.</p>
+<h3>Intros</h3><p class="why">Press one to play it. The nights you test don't have intros, unless you turn that on here. The kaiju and its battleship always have theirs.</p>
 <div class="picks" id="trymeets">${INTROS.map(([who, name]) => `<button class="pick" data-meet="${who}">${name}</button>`).join("")}</div><p class="why" id="trymeetsaid" role="status" hidden>Couldn't load the pictures. Check your connection, then try again.</p>
-<div class="picks all one"><button class="pick" id="tryintros">Play intros during nights too</button></div>
+<div class="picks all one"><button class="pick" id="tryintros">Play intros with nights too</button></div><p class="why">A danger's intro comes at the end of the night before it: the sea monster after night 1, pirates after night 2, sirens after night 5, and the kaiju after night 7. Your ship home is seen after night 6.</p>
 <h3>Any other night</h3>
 <div class="line"><span>Night</span><div class="seg"><button data-by="-1" aria-label="An earlier night">−</button><output id="trynight"></output><button data-by="1" aria-label="A later night">+</button></div></div>
 <h3>Start with</h3><div class="picks"><button class="pick" data-from="night">The night</button><button class="pick" data-from="day">The day before it</button></div>

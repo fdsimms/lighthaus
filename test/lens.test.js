@@ -47,7 +47,7 @@ test("a warning light on a rock keeps a boat off it, and on bubbles it scares th
     run(g, 6);
     return one.sunk > 0;
   };
-  const scared = (lens) => run(empty(lens, { monsters: [{ x: 80, y: 120, rise: 3, stay: 3, t: 0, nextBubble: 9 }], aim: { x: 80, y: 120 } }), 3.2).some((e) => e.what === "scared");
+  const scared = (lens) => run(empty(lens, { due: [900], monsters: [{ x: 80, y: 120, rise: 3, stay: 3, t: 0, nextBubble: 9 }], aim: { x: 80, y: 120 } }), 3.2).some((e) => e.what === "scared");
   assert.deepEqual(["clear", "warning"].map(sunk), [true, false]);
   assert.deepEqual(["clear", "warning"].map(scared), [false, true]);
 });

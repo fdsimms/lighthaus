@@ -2,6 +2,7 @@
 // waits for as long as it takes. A press skips to the end, which is a card with a name and what it does if there is one, so nobody misses that. Everything in it cuts. The opening and the
 // goodbye (opening.js, goodbye.js) are longer. They have a tune and a button to skip them, so that a press somewhere else doesn't.
 import { dyed } from "./dye.js";
+import { onPath } from "./island.js";
 import { eyesOf } from "./kaijuart.js";
 import { makePoster } from "./poster.js";
 import { calm } from "./settings.js";
@@ -23,7 +24,7 @@ const load = (name) => new Promise((ok, no) => {
 
 /**
  * `sea` is what the game is drawn on, `main` is what it's put over, and `isPaused` whether there's a panel over that. What's shown is a scene: `names` of its pictures, `plan(still)` for
- * everything in it in order, each with how `long` it is, `paint(stage, one)` and `hear(one, plan)`, and maybe a `card` of `{ name, says }` at the end that waits for a press. One with a `tune`
+ * everything in it in order, each with how `long` it is, `paint(stage, one)` and `hear(one, plan)`, maybe `moves(dt, leaving)` for what goes on in it, and maybe a `card` of `{ name, says }` at the end that waits for a press. One with a `tune`
  * (tunes.js) is a long one.
  */
 export function makeCloseUp(sea, main, isPaused, nameTag) {
@@ -41,6 +42,14 @@ export function makeCloseUp(sea, main, isPaused, nameTag) {
     if (!shown.card || !card) return [w, h, 0, 0];
     const { left, top, under } = card.room(), dots = w / innerWidth, more = Math.round(under * dots);
     return left ? [Math.round(left * dots), h, more, 0] : [w, Math.round(top * dots), 0, more];
+  }
+
+  /** The keeper's face: up at the lamp, or wherever he is on the island. */
+  function whereHeIs() {
+    const { place, keeper } = game;
+    if (keeper.inside) return { x: place.tower - 9, y: place.lamp };
+    const { x, y } = onPath(place, keeper.far);
+    return { x, y: y - 11 };
   }
 
   /** What a scene draws with. */
@@ -61,9 +70,9 @@ export function makeCloseUp(sea, main, isPaused, nameTag) {
     jolt: (since, much, size = 1) => (calm.matches ? [0, 0] : [Math.sin(since * 90), Math.cos(since * 77)].map((v) => Math.round(v * much * Math.max(0, Math.min(1, 1 - since / 0.25))) * size)),
     /**
      * A part of the game, bigger, with a bar over and under it. `who` is the keeper, the kaiju, or anything with an `x` and a `y`. `across` is how many of its pixels fit in the shorter side,
-     * 0 for all of it, `low` how far below their eyes the middle is, and `up` how far over it the ! is, `alert` seconds later, or their name.
+     * 0 for all of it, `low` how far below their eyes the middle is, and `up` how far over it the ! is, `alert` seconds later, or their name. A `quiet` one doesn't come with a jolt, and gets no closer. The name goes when they're `gone`.
      */
-    look({ who, across, low = 0, at, alert, up = 15, name }) {
+    look({ who, across, low = 0, at, alert, up = 15, name, quiet, gone }) {
       const { width: w, height: h } = canvas, { place } = game, bar = Math.round(h * (w > h ? 0.11 : 0.15)), tall = h - bar * 2, sharp = sea.width / place.W;
       stage.clear();
       g.save();
@@ -74,10 +83,11 @@ export function makeCloseUp(sea, main, isPaused, nameTag) {
         g.drawImage(sea, (w - width * k) / 2, top, width * k, height * k);
         return g.restore();
       }
-      const k = (Math.min(w, tall) / across) * (1 + (calm.matches ? 0 : 0.035 * (t - at))), [wide, high] = [w / k, tall / k], { x, y } = who === "keeper" ? { x: place.tower - 9, y: place.lamp } : who === "kaiju" ? eyesOf(game) : who;
-      const left = clamp(x - wide / 2, 0, place.W - wide), top = clamp(y + low - high / 2, 0, place.H - high), [jx, jy] = stage.jolt(t - at, 3, Math.ceil(w / 400));
+      const k = (Math.min(w, tall) / across) * (1 + (calm.matches || quiet ? 0 : 0.035 * (t - at))), [wide, high] = [w / k, tall / k], { x, y } = who === "keeper" ? whereHeIs() : who === "kaiju" ? eyesOf(game) : who;
+      const left = clamp(x - wide / 2, 0, place.W - wide), top = clamp(y + low - high / 2, 0, place.H - high), [jx, jy] = quiet ? [0, 0] : stage.jolt(t - at, 3, Math.ceil(w / 400));
       g.drawImage(sea, left * sharp, top * sharp, wide * sharp, high * sharp, jx, bar + jy, w, tall);
-      if (name) nameTag.put(name, (jx + (x - left) * k) / (w / innerWidth), (bar + jy + (y - up - top) * k) / (w / innerWidth));
+      if (name && gone?.()) nameTag.hide();
+      else if (name) nameTag.put(name, (jx + (x - left) * k) / (w / innerWidth), (bar + jy + (y - up - top) * k) / (w / innerWidth));
       // Like over a boat that's in trouble.
       if (alert && t - at > alert) {
         const hop = calm.matches ? 0 : Math.max(0, 1 - (t - at - alert) / 0.16) * 3;
@@ -200,6 +210,8 @@ export function makeCloseUp(sea, main, isPaused, nameTag) {
     get looks() { return t >= 0 && shown?.who ? t : null; },
     /** The game that's looked at. On the test page that isn't the one behind it. */
     get game() { return game; },
+    /** Moves on what's looked at, when that isn't the night itself (eve.js), before it's drawn. */
+    moves: (dt) => scene.moves?.(dt, !!shown.name),
     /** What should be playing with it, for a long one that has begun. */
     get tune() { return t >= 0 && waits < 0 ? scene.tune ?? null : null; },
     quit,

@@ -1,12 +1,15 @@
 // Everybody who's out at sea gets an intro, the first time that they turn up (the owner's idea, 31 December 2026: "goofy intros for all of the different types of thing", "kind of as a 'new
-// challenger appeared!' sort of vibe"). First the little thing in the game, with a ! over it. Then a close-up that takes it far too seriously. Then a card that says what it does. Then the
+// challenger appeared!' sort of vibe"). They come before a night begins or after it's over, and never in the middle of one (debuts.js). First the little thing in the game, with a ! over it. Then a close-up that takes it far too seriously. Then a card that says what it does. Then the
 // little one again, with its name over it, which stays there for a moment in the night (nametag.js).
 // They were all built as models, like the battleship, and there's a picture of each in meet/. In the game each comes up once, ever, and it's kept with the log (log.js).
 import { along, bobs, bubbles, clamp, float, fly, glow, layers, shine, sings, spray, steam } from "./meetart.js";
+import { SEEN } from "./debuts.js";
+import { eveOut, LEAVES } from "./eve.js";
+import { eyesOf } from "./kaijuart.js";
 import { CRAFTS } from "./meetboats.js";
 import { PEOPLES } from "./meetpeople.js";
 import { meetSounds as sounds } from "./meetsounds.js";
-import { cardOf, EXPLAINS, isStillOut, MEETS, whoComes, whoIsNew } from "./meetwords.js";
+import { cardOf, comesWhen, EXPLAINS, isStillOut, MEETS, whereIs } from "./meetwords.js";
 import { isFarOut, sailOf, SAILS } from "./pictures.js";
 import { calm } from "./settings.js";
 import { shipIntro, twinkle } from "./shipintro.js";
@@ -14,8 +17,6 @@ import { sounds as others } from "./sound.js";
 import { staged } from "./staged.js";
 import { stare } from "./stare.js";
 
-/** How many seconds there are between two of them, at least. */
-const APART = 5;
 /** The one that came up has the same sail in its pictures as in the game. */
 const sail = (at) => `body${at ? sailOf(at) : 1}`;
 
@@ -135,8 +136,8 @@ const ACTS = {
   ...CRAFTS,
 };
 
-/** How far over them a name goes: just over their heads, and over the ! that a boat in danger has. */
-const above = (who, game, at) => (ACTS[who].look.speck && isFarOut(game.place, at.y) ? ACTS[who].look.speck : ACTS[who].look.tall) + (at.warn ? 13 : 2);
+/** How far over them a name goes: just over their heads, and over the ! that a boat in danger has. A sea monster that's up is taller than its bubbles. */
+const above = (who, game, at) => (ACTS[who].look.speck && isFarOut(game.place, at.y) ? ACTS[who].look.speck : at.rise && at.t > at.rise ? 15 : ACTS[who].look.tall) + (at.warn ? 13 : 2);
 
 /** The scene for closeup.js. `at` is where they are in the game. */
 function sceneOf(who, game, at) {
@@ -148,44 +149,67 @@ function sceneOf(who, game, at) {
     hear: (one) => (one.name ? sounds.back() : one.who ? others.spots() : act.hear[one.shot ?? "card"]?.(one.long)),
   };
 }
+/**
+ * The same for somebody who's out there at night while he's asleep (eve.js), from his window going dark to them leaving again, or null when there's no place for them. It begins on the water when it's
+ * `tonight` that they come. `heard` is called with what goes on meanwhile. For the kaiju it's how they look at each other (stare.js), and then it goes under.
+ */
+function eveScene(who, game, { tonight = false, heard }) {
+  const kaiju = who === "kaiju", look = kaiju ? { across: 74, low: 3 } : ACTS[who].look, out = eveOut(game, who, { low: look.low, tonight, still: calm.matches });
+  if (!out) return null;
+  const { night, at, cam, long, alert } = out, up = kaiju ? 30 : above(who, night, who === "monster" ? { ...at, t: at.rise + 1 } : at), first = { who: cam, ...look, up: up + 10, long, alert: kaiju ? Infinity : alert, quiet: true, begins: true };
+  const stood = { x: 0, y: 0 }, moves = (dt, leaving) => {
+    // The view stays where it was while the kaiju goes under.
+    if (kaiju && !leaving) Object.assign(stood, eyesOf(night));
+    for (const what of out.moves(dt, leaving)) heard(what, at);
+  };
+  if (kaiju) {
+    const { names, plan, paint, hear } = stare;
+    // The kaiju has just been seen, so it goes on with him.
+    return { game: night, moves, names, paint: (stage, one) => paint(stage, one), plan: (still) => [first, ...plan(still).slice(2), { who: stood, ...look, up: 14, long: LEAVES.kaiju, name: "Kaiju", gone: out.isGone }], hear: (one, all) => (one.begins ? undefined : one.name ? sounds.back() : hear(one, all)) };
+  }
+  const scene = sceneOf(who, night, at), card = cardOf(who, night, at);
+  return {
+    ...scene, game: night, moves, card: tonight ? card : { ...card, says: [...card.says, comesWhen(who, game.night)] }, back: { who: at, ...look, up, long: LEAVES[who], gone: out.isGone },
+    plan: () => [first, ...scene.plan().filter((one) => !one.who)],
+    hear: (one) => (one.begins ? undefined : scene.hear(one)),
+  };
+}
 /** The ones that can be seen again on the test page, and what each is called there. */
 export const INTROS = [...MEETS.map((who) => [who, cardOf(who).name]), ["ship", "Battleship"], ["kaiju", "Kaiju"]];
-
 /**
- * `closeUp` is what they're shown with (closeup.js), `nameTag` is for the name over them, and `draw` draws a game. Each comes up once: `met` answers with who has been, and `keep` is called after somebody
- * is added. No more than `most` come up in one night, or somebody who's in the middle of a run when this is new to them gets eight of them, one right after the other. None do while they aren't `wanted`, and
- * then the evening says it in words.
+ * `closeUp` is what they're shown with (closeup.js), `nameTag` is for the name over them, `draw` draws a game, and `heard` is called with what goes on in the scenes at night (eve.js). `meet` is called with
+ * whoever has just had theirs.
  */
-export function makeMeets(closeUp, nameTag, draw, { met = (() => { const all = []; return () => all; })(), keep = () => {}, most = Infinity, wanted = () => true } = {}) {
-  const scene = (who, ...where) => ({ ship: shipIntro, kaiju: stare })[who] ?? sceneOf(who, ...where), isNew = (who) => !met().includes(who);
+export function makeMeets(closeUp, nameTag, draw, { meet = () => {}, heard = () => {} } = {}) {
+  const scene = (who, ...where) => ({ ship: shipIntro, kaiju: stare })[who] ?? sceneOf(who, ...where);
   /** Which boat comes first isn't known, so it's all the sails there are. */
   const scenes = (who) => [scene(who), ...(who === "boat" ? SAILS.map((_, i) => scene("boat", null, { color: i / SAILS.length })) : [])];
-  let ended = -Infinity, shown = 0, coming = [], asked = new Set();
-  const load = (who) => asked.has(who) || (asked.add(who), closeUp.prepare(...scenes(who)));
+  const load = (...all) => closeUp.prepare(...all.filter(Boolean).flatMap(scenes)), isReady = (who) => scenes(who).every(closeUp.isReady);
+  const name = (who, game, at) => nameTag.follow(cardOf(who).name, () => isStillOut(game, at) && { x: at.x, y: at.y - above(who, game, at) });
+  /** Tonight's new one, in the game: whoever sailed in while it got dark, or the lightship. The player's other boats aren't out yet. */
+  const newOne = (game) => (SEEN.includes(game.debut) ? null : whereIs(game, game.debut));
   return {
-    prepare: () => closeUp.prepare(...INTROS.flatMap(([who]) => scenes(who))),
-    /** When a night starts: loads whoever may get one in it. */
-    tonight(game) {
-      [shown, coming, asked] = [0, wanted() ? whoComes(game).filter(isNew) : [], new Set()];
-      coming.forEach(load);
+    load, isReady,
+    prepare: () => load(...INTROS.map(([who]) => who)),
+    /** Whether tonight's intro tells what the evening would. */
+    explains: (game, id) => !!game.debut && EXPLAINS[id] === game.debut,
+    /** Shows tonight's new one, right as it gets dark. Answers whether it could: the pictures may not be here yet. */
+    opens(game, after) {
+      const { debut: who } = game;
+      if (!isReady(who)) return false;
+      const at = newOne(game), one = SEEN.includes(who) ? eveScene(who, game, { tonight: true, heard }) ?? scene(who, game, null) : scene(who, game, at);
+      return closeUp.show(one, one.game ?? game, () => {
+        if (at) name(who, game, at);
+        after();
+      }) && (meet(who), true);
     },
-    /** Whether something that the evening would explain gets an intro tonight, and whether that can be shown by now. */
-    explains: (id) => coming.includes(EXPLAINS[id]),
-    isReady: (id) => scenes(EXPLAINS[id]).every(closeUp.isReady),
-    /** Shows whoever has just turned up, if there's anybody. */
-    look(game) {
-      if (!wanted() || closeUp.isOpen || shown >= most || performance.now() - ended < APART * 1000) return;
-      const one = whoIsNew(game, new Set(met()));
-      if (!one) return;
-      const { who, at } = one;
-      load(who); // Something that was only found tonight can be used tonight.
-      if (closeUp.show(scene(who, game, at), game, () => {
-        ended = performance.now();
-        met().push(who);
-        keep();
-        nameTag.follow(cardOf(who).name, () => isStillOut(game, at) && { x: at.x, y: at.y - above(who, game, at) });
-      })) shown++;
+    /** Shows who's out there once the keeper has gone to bed, and comes tomorrow. Answers whether it could. */
+    sees(game, who, after) {
+      const one = isReady(who) && eveScene(who, game, { heard });
+      return !!one && closeUp.show(one, one.game, after) && (meet(who), true);
     },
+    /** One of the player's own boats is out for the first time, on the night of its intro. */
+    named: (game, own) => name(own, game, game.specials.at(-1)),
     /** Shows one by itself, in a night that nobody plays. Answers whether it could. */
     async show(who, place) {
       const { game = null, at } = staged(who, place) ?? {};

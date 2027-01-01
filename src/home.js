@@ -54,7 +54,7 @@ export function goHome(game) {
   castOff(game);
   game.mode = "sailing";
   game.homes++;
-  comeOut(game);
+  comeOut(game, "lighthouse");
   return true;
 }
 

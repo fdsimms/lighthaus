@@ -150,10 +150,12 @@ function somewhere(game, good) {
   }
   return best;
 }
+/** Where it comes up first, far out. */
+export const risesAt = ({ W, wide, horizon }) => ({ x: W * (wide ? 0.42 : 0.34), y: horizon + 15 });
 /** Where it comes up: not on top of the ship or a boat or in front of one, and somewhere else than last time. */
 function comesUp(game) {
   const { kaiju: k, place } = game, others = [...game.specials, ...game.boats.filter(atSea)].filter((b) => !b.sunk);
-  if (!k.up) return { x: place.W * (place.wide ? 0.42 : 0.34), y: place.horizon + 15 };
+  if (!k.up) return risesAt(place);
   return somewhere(game, (at) => Math.min(60, ...others.map((b) => apart(b, at))) + Math.min(40, apart(at, k)) * 0.6 - 50 * others.filter((b) => isBehind(game, b, 4, { ...k, ...at })).length) ?? { x: k.x, y: k.y };
 }
 

@@ -3,7 +3,7 @@
 // There's one way through the island (`path`, place.js), so where the keeper is takes one number: how far along it, from the end
 // of the dock. That's why a tap anywhere means something: they go to the part of it closest to the tap.
 
-const SPEED = 38;
+export const SPEED = 38;
 const apart = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
 
 export const pathLength = ({ path }) => path.slice(1).reduce((sum, point, i) => sum + apart(path[i], point), 0);
@@ -41,23 +41,23 @@ const atDock = ({ path }) => apart(path[0], path[1]);
 /** A keeper in front of the cottage, where a game starts. */
 export function newKeeper(place) {
   const far = closestOnPath(place, place.doors.cottage, place.top);
-  return { far, to: far, left: true, walked: 0, inside: 0 };
+  return { far, to: far, left: true, walked: 0, inside: 0, bed: 0, awake: false };
 }
 
 /** How many seconds it takes to climb up to the lamp. */
 export const CLIMB = 1.6;
-const atDoor = (place, door) => closestOnPath(place, place.doors[door], place.top);
+export const atDoor = (place, door) => closestOnPath(place, place.doors[door], place.top);
 
 /** Into the lighthouse, and up to the lamp. `inside` is how long ago that was, and 0 outside. */
 export function goIn({ keeper, place }) {
   keeper.far = keeper.to = atDoor(place, "lighthouse");
-  Object.assign(keeper, { inside: 0.01, walked: 0 });
+  Object.assign(keeper, { inside: 0.01, walked: 0, bed: 0, awake: false });
 }
 
-/** Back out of the lighthouse door, looking at the sea. */
-export function comeOut({ keeper, place }) {
-  keeper.far = keeper.to = atDoor(place, "lighthouse");
-  Object.assign(keeper, { inside: 0, walked: 0, left: true });
+/** Out of a door, looking at the sea: the cottage's in the morning, because he went to bed there (bedtime.js), and the lighthouse's when a run is lost, or when somebody else has the light. */
+export function comeOut({ keeper, place }, door) {
+  keeper.far = keeper.to = atDoor(place, door);
+  Object.assign(keeper, { inside: 0, walked: 0, left: true, bed: 0, awake: false });
 }
 
 /** Keeps the keeper where they were on the island when the window changes size: on the dock, at the same door, or as far along. */
@@ -85,6 +85,8 @@ export const paceOf = (by, walking) => (Math.abs(by) < (walking ? 0.4 : 3) ? 0 :
  */
 export function walk(game, dt, way = 0, held = false) {
   const { keeper, place } = game, was = keeper.far;
+  // He's on his way to bed (bedtime.js).
+  if (keeper.bed) return;
   if (keeper.inside) return void (keeper.inside += dt);
   if (way) keeper.to = Math.max(0, Math.min(pathLength(place), was + way * SPEED * dt));
   const by = keeper.to - was, pace = held && !way ? paceOf(by, keeper.walked > 0) : 1;

@@ -251,15 +251,20 @@ function props(p, { tower: x0, lamp, cottage: left, top }, { board: [wood, dark,
   box(p, dark, foot - 1, top - 2, 6, 1);
 }
 
+/** How far down the `nth` board over a window is at `x`, from the window's corner. */
+const lies = (nth, x, w, h, turn) => Math.round((nth * h) / 2 + ((!nth === !!turn ? 1 : -1) * (x - w / 2)) / w);
 /** Boards that are nailed over a window. */
 function boards(p, { board: [wood, dark, light], hole }, x, y, w, h, turn) {
   box(p, hole, x, y, w, h);
-  for (const [at, lean] of [[0, turn ? 1 : -1], [h / 2, turn ? -1 : 1]]) for (let i = -2; i < w + 2; i++) {
-    const down = Math.round(at + (lean * (i - w / 2)) / w);
+  for (const nth of [0, 1]) for (let i = -2; i < w + 2; i++) {
+    const down = lies(nth, i, w, h, turn);
     box(p, light, x + i, y + down, 1, 1);
     box(p, i === -1 || i === w ? dark : wood, x + i, y + down + 1, 1, 1);
   }
 }
+
+/** Which pixels of the cottage's windows are between those boards, from the corner of each. Some light gets out there while he's home (view.js). */
+export const GAPS = [0, 1].map((turn) => Array.from({ length: 49 }, (_, i) => [i % 7, Math.floor(i / 7)]).filter(([x, y]) => ![0, 1].some((nth) => [0, 1].includes(y - lies(nth, x, 7, 7, turn)))));
 
 /** Planks are missing from the dock, one hangs down, and one of its posts leans. */
 function planks(p, { dock: { x, to, y } }, { board: [wood, dark, light] }) {
