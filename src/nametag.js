@@ -38,11 +38,11 @@ export function makeNameTag(main) {
       write(name);
       [where, left] = [at, long];
     },
-    move({ place, mode }, dt) {
+    move({ place, mode }, dt, cam) {
       if (!where) return;
       left -= dt;
       const at = left > 0 && mode === "play" && where();
-      at ? put(says, at.x * place.size, at.y * place.size) : hide();
+      at ? put(says, (at.x - cam) * place.size, at.y * place.size) : hide();
     },
   };
 }

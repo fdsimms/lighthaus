@@ -28,7 +28,7 @@ export function skyOf({ W, horizon }, name) {
 export const MOON = 12;
 export const moonAt = ({ W, horizon, wide, words, tower }) => (wide ? { x: Math.min(tower - 26, Math.max(Math.round(W * 0.43), words + 40)), y: Math.round(horizon * 0.42) } : { x: Math.round(W * 0.3), y: horizon - MOON - 2 });
 /** Where the sun is at the end of the day. */
-export const sunsetAt = ({ W, horizon, wide, words }) => ({ x: Math.max(Math.round(W * 0.17), wide ? words + 16 : 0), y: horizon - 12 });
+export const sunsetAt = ({ seen, horizon, wide, words }) => ({ x: Math.max(Math.round(seen * 0.17), wide ? words + 16 : 0), y: horizon - 12 });
 
 /** Only what's over the horizon. `red` is how low it is, from 0 to 1: it gets redder and wider. */
 export function drawSun(p, { horizon }, x, y, red) {
@@ -80,9 +80,11 @@ const made = {};
 /** The clouds of one time of day. */
 export const cloudsOf = (name) => (made[name] ??= HEAPS.map(([wide, high], i) => heap(wide, high, 5 + i * 12, CLOUDS[name])));
 /** Moves them along, and around to the other side. `drift` is how far the wind has taken them, and `cam` how far to the right the window looks. */
+/** How much of the way the window goes that the clouds go with it. */
+export const GOES_ALONG = 0.12;
 export function drawClouds(p, clouds, { W, horizon }, drift, cam = 0) {
   clouds.forEach((picture, i) => {
-    const [, , x, y, speed] = HEAPS[i], around = W + picture.width + 20, at = x * W + drift * speed - cam * 0.12;
+    const [, , x, y, speed] = HEAPS[i], around = W + picture.width + 20, at = x * W + drift * speed - cam * GOES_ALONG;
     p.drawImage(picture, fine((((at % around) + around) % around) - picture.width), Math.round(y * horizon));
   });
 }

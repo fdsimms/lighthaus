@@ -28,7 +28,7 @@ import { ADRIFT, blastOf, BOARDING, brightness, DOCK_LAMP, DUSK, eaterOf, eaters
 import { isWarning } from "./lens.js";
 import { isBroken, UNLOADS } from "./ruin.js";
 import { calm } from "./settings.js";
-import { cloudsOf, coastOf, drawClouds, drawSun, glow as shine, milkyWay, MOON, moonAt, sunsetAt } from "./sky.js";
+import { GOES_ALONG, cloudsOf, coastOf, drawClouds, drawSun, glow as shine, milkyWay, MOON, moonAt, sunsetAt } from "./sky.js";
 import { drawGrip, drawPacks } from "./squidart.js";
 import { drawCachalot } from "./cachalotart.js";
 import { drawFlock } from "./puffinart.js";
@@ -73,6 +73,8 @@ const GO_UNDER = 1.8;
 export function makeView(canvas, icy = false) {
   const g = canvas.getContext("2d");
   let scenery, painted, daylight = null, lit, frost = null, rocksUp = 1, hadDawn = false, wasIn = null, stepsOut = 0, waves, clouds, coasts, milky, blades = [], stars = [], bits = [], glow = 0, wave = 0, size = null, falling = null, flash = null, { drift, time, way } = pace, nextFalling = between(8, 25);
+  /** How far right of the picture's left edge the window is, and where it's going. Null until the first picture of this size. */
+  let cam = null, settled = true, dot = 1;
   /** Sea monsters that the rules are done with, how much of the fish can be seen, where they are, and how much of the lamps on the water. */
   let fishy = 0, fishAt = null, lamps = 0;
   const leaving = makeLeaving(SINKING);
@@ -81,6 +83,7 @@ export function makeView(canvas, icy = false) {
   function fit(place, paint, broken = [], pattern = "bands") {
     painted = paint;
     const { W, H, size, horizon } = place;
+    [cam, dot] = [null, size];
     setSteps(size * devicePixelRatio);
     readyFor(canvas, W, H);
     canvas.style.width = `${W * size}px`;
@@ -105,8 +108,22 @@ export function makeView(canvas, icy = false) {
     for (let i = 0; i < count; i++) bits.push({ x: x + between(-wide, wide), y, vx: between(-side, side), vy: -between(...up), color: pick(colors), left: between(...long) });
   }
 
+  /** On the left for the night, with all of the sea, and over at the cottage once he's on his way to bed (place.js). */
+  function restsAt(game) {
+    if (game.mode === "over") return cam ?? 0;
+    const night = game.dusk > 0 || (["play", "pause"].includes(game.mode) && (bedOf(game)?.part ?? "quiet") === "quiet");
+    return night ? 0 : game.place.shift;
+  }
+  function look(to) {
+    cam = to;
+    canvas.style.left = `${-fine(cam) * dot}px`;
+  }
+
   /** What moves without being part of the rules: the light coming on, what flies about, the keeper's arms. */
   function move(game, dt) {
+    const to = restsAt(game), next = cam === null || calm.matches ? to : cam + (to - cam) * Math.min(1, dt * 3.4);
+    settled = Math.abs(to - next) < 0.1;
+    look(settled ? to : next);
     glow += (brightness(game) - glow) * Math.min(1, dt * 14);
     if (game.kaiju) sculptNext();
     wave = Math.max(0, wave - dt);
@@ -836,7 +853,8 @@ export function makeView(canvas, icy = false) {
     if (t < 0.5) {
       const low = ease(t, 0, 0.5), { x, y } = pace.sun ?? sunsetAt(place);
       g.globalAlpha = 1 - morning(t);
-      drawSun(g, place, x, y + low * 28, 0.5 + low * 0.5);
+      // The sun is where it is in the window, as by day, wherever the view has gone over to.
+      drawSun(g, place, x + fine(cam ?? 0), y + low * 28, 0.5 + low * 0.5);
       g.globalAlpha = 1;
     }
     drawMoon(place, t < 1 ? ease(t, 0.42, 0.94) : 1 - ease(dawn, 0, 0.95), t < 1 ? ease(t, 0.6, 0.94) : 1, 1 - dawn * 0.5);
@@ -1190,13 +1208,13 @@ export function makeView(canvas, icy = false) {
     g.globalAlpha = 1;
     if (frost) frost.move(game, now, dawn);
     drawSky(game, now, clock);
-    overTime(now, dawn, (name) => drawClouds(g, clouds[name], place, drift));
+    overTime(now, dawn, (name) => drawClouds(g, clouds[name], place, drift, -(cam ?? 0) * (1 / GOES_ALONG - 1)));
     overTime(now, dawn, (name) => g.drawImage(coasts[name], 0, 0));
     if (day.much) daylight.drawGulls(g, 0, dawn ? 1 : ease(now, 0, 0.35));
     overTime(now, dawn, (name) => g.drawImage(scenery.seas[name], 0, place.horizon));
     drawWaves(g, waves, look, time, 0, place.W);
     // Under the sun until it's gone, and then under the moon.
-    if (evening) drawPath(g, place, look, (pace.sun ?? sunsetAt(place)).x, time, 1 - ease(passed, 0.3, 0.6));
+    if (evening) drawPath(g, place, look, (pace.sun ?? sunsetAt(place)).x + fine(cam ?? 0), time, 1 - ease(passed, 0.3, 0.6));
     drawPath(g, place, look, moonAt(place).x, time, ease(now, 0.62, 1) * (1 - ease(dawn, 0, 0.8)), MOON_PATH);
     drawSurf(g, place, look, time);
     if (evening && daylight) daylight.drawSails(g, 1 - ease(now, 0.1, 0.45));
@@ -1294,5 +1312,10 @@ export function makeView(canvas, icy = false) {
     }
   }
 
-  return { fit, move, draw, burst, cheer: (long = 2.4) => (wave = long) };
+  return {
+    fit, move, draw, burst, look, cheer: (long = 2.4) => (wave = long),
+    /** How far the window is to the right, in the game's pixels, and whether it has got there. */
+    get cam() { return cam === null ? 0 : fine(cam); },
+    get isStill() { return settled; },
+  };
 }

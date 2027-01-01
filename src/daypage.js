@@ -45,13 +45,14 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
   }
 
   // ===== Beginning and ending =====
-  function open() {
+  /** `from` is where the night's window was (view.js), so that the day's starts there. */
+  function open(from) {
     place = view.fit(game.place, paint(), game.broken, game.keepsakes?.pattern);
     const { far, left, away } = game.keeper;
     s = { far, to: far, dip: 0, dipTo: 0, left, away, walked: 0, stopped: true, hour: 0, scene: null, going: null, led: false, taken: [], less: [], room: CARRY, picked: 0, fetching: null, leaving: false };
     // A new day starts where the night ended, and the sun comes up.
     s.hour = hourNow() || (calm.matches ? 0 : -1);
-    view.open(game);
+    view.open(game, from);
     bar.hidden = false;
     board = [];
     $("night").innerHTML = `Day ${game.night}<span id="suns" role="img"></span>`;

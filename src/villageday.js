@@ -16,7 +16,8 @@ export function makeVillageDay({ game, sea, sounds, calm, say, paint, evening })
   const view = makeDayView(sea, calm), $ = (id) => document.getElementById(id);
   let place, bar = null, s = null, lying = [], many = 1, holding = null, byKey = false;
 
-  function open() {
+  /** `from` is where the night's window was (view.js), so that the day's starts there. */
+  function open(from) {
     bar = Object.assign(document.createElement("div"), { id: "bar" });
     sea.parentElement.append(bar);
     place = view.fit(game.place, paint(), game.broken, game.keepsakes?.pattern);
@@ -26,7 +27,7 @@ export function makeVillageDay({ game, sea, sounds, calm, say, paint, evening })
     game.day = { time: 1, left: 0, done: { camp: true }, beach: [] };
     s = { far, to: far, dip: 0, dipTo: 0, left, away, walked: 0, stopped: true, hour: calm.matches ? 0 : -1, scene: null, going: null, led: false, taken: [], leaving: false, ends: false, hides: [...day.back], points: null, seen: null };
     beach();
-    view.open(game);
+    view.open(game, from);
     $("night").textContent = game.night > NIGHTS ? "The last day" : `Day ${game.night}`;
     say(game.people.length === day.back.length ? "Nobody is up." : "");
     choices();
