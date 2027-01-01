@@ -133,7 +133,7 @@ npm run odds -- ruin       # what each broken thing does in the ruined lighthous
 | `src/filmsounds.js` | What's heard in both, besides their tune |
 | `src/dye.js`, `src/filmparts.js` | Puts the keeper's coat and the lighthouse's paint in those pictures in the colors they have in the game, and which colors in them those are |
 | `src/meet.js`, `meet/` | Everybody's intro, the first time that they turn up. The log keeps who has had one. On `test.html` they play from their own buttons, or with the nights when that's turned on there |
-| `clay/` | The models that most of the pictures in `meet/` are made of, in Python. The game doesn't use them. [Its README](clay/README.md) says how to make a picture again |
+| `clay/` | The models that the pictures in `meet/`, `face/` and `film/` are made of, in Python and C++. The game doesn't use them. [Its README](clay/README.md) says how to make a picture again |
 | `src/debuts.js` | Who has their intro on which night: one new thing a night, and a danger the night before it comes |
 | `src/eve.js` | What's seen out there once the keeper has gone to bed: the view moves over to the water, and what comes tomorrow turns up and leaves again |
 | `src/bedtime.js`, `src/bedart.js` | The end of a night: he goes down and home, and his light goes out. The first is the rules, and the second draws it |

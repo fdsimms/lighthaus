@@ -1,11 +1,13 @@
-"""Draws the pictures in meet/ again, and says how they compare with the ones in the game.
+"""Draws the pictures in meet/, face/ and film/ again, and says how they compare with the ones in the game.
 
 `python make.py` lists them. `python make.py cook siren-mouths` draws everything that belongs to the cook, and that one picture.
-`python make.py all` draws everything. What's drawn goes in out/, and nothing in the game changes until you copy it to meet/."""
+`python make.py all` draws everything. What's drawn goes in out/, and nothing in the game changes until you copy it there."""
 import os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-HERE = os.path.dirname(os.path.abspath(__file__)); GAME = os.path.join(HERE, "..", "meet")
+HERE = os.path.dirname(os.path.abspath(__file__)); GAME = os.path.join(HERE, "..")
+numbered = lambda name, n: [f"{name}{k}" for k in range(n)]
+FACES = ["head", "face1", "face2", "eyes1", "eyes2", "eyes3"]; GOODBYE = [*numbered("fd", 8), "rail0", "rail1", "railn"]; PAINTS = ("spiral", "diamonds", "checks", "tentacle")
 card = lambda name: [f"{name}-{part}" for part in ("back", "body", "front")]
 # What each one makes, and the commands for it: those in one list can run side by side, and the next list needs what they made.
 MAKES = [
@@ -51,6 +53,19 @@ MAKES = [
     ("puffins", ["puffin-falls"], [["puffin.py fish"]]),
     ("puffins", ["puffin-flies"], [["puffin.py flies"]]),
     ("puffins", card("puffins"), [["puffin.py card"]]),
+    # These are in C++. What has a folder in its name isn't in meet/.
+    ("squid", [*card("squid"), "squid-red", "squid-dark"], [["cpp/squid.py"]]),
+    ("whale", ["whale-face", "whale-arm", "whale-looks"], [["cpp/whale.py face"]]),
+    ("whale", ["whale-shut", "whale-lids"], [["cpp/whale.py eyes"]]),
+    ("whale", card("whale"), [["cpp/whale.py card"]]),
+    ("keeper", [f"face/{n}" for n in FACES], [["cpp/film.py faces"]]),
+    ("hat", [f"face/knit-{n}" for n in FACES], [["cpp/film.py hat-faces"]]),
+    ("hat", [f"film/knit-{n}" for n in GOODBYE], [["cpp/film.py hat-goodbye"]]),
+    ("opening", [f"film/{n}" for n in ("arrive", *numbered("row", 3), *numbered("fn", 4), "night", "night-top")], [["cpp/film.py opening"]]),
+    ("lamp", [f"film/{n}" for n in ("lamp-dark", "lamp-small", "lamp-full", "lamp-flame1", "lamp-flame2", "whole-dark", "whole-small", "whole-full", *numbered("hand", 4))], [["cpp/film.py lamp"]]),
+    ("goodbye", [f"film/{n}" for n in GOODBYE], [["cpp/film.py goodbye"]]),
+    ("goodbye", [f"film/{n}" for n in ("last", *numbered("go", 8))], [["cpp/film.py away"]]),
+    ("paints", [f"film/go{k}-{paint}" for paint in PAINTS for k in range(8)], [["cpp/film.py paints"]]),
 ]
 # The boats with another sail share what's behind them and the water in front.
 DRAWN_AS = {"boat-back": "boat-0-back", "boat-front": "boat-0-front", "boat-bow-back": "boat-bow-0-back", "boat-bow-front": "boat-bow-0-front", **{f"{b}-body{k}": f"{b}-{k}-body" for b in ("boat", "boat-bow") for k in range(5)}}
@@ -60,7 +75,7 @@ def compare(name):
     """How the one in out/ differs from the one in the game."""
     import numpy as np
     from PIL import Image
-    new, old = os.path.join(HERE, "out", name + ".webp"), os.path.join(GAME, name + ".webp")
+    new, old = os.path.join(HERE, "out", name + ".webp"), os.path.join(GAME, name if "/" in name else "meet/" + name) + ".webp"
     if not os.path.exists(new): return "was not drawn"
     if not os.path.exists(old): return "is new"
     a, b = [np.asarray(Image.open(path).convert("RGBA")).astype(int) for path in (new, old)]
@@ -90,3 +105,7 @@ if __name__ == "__main__":
     # Each of them takes one core and about 1 GB.
     with ThreadPoolExecutor(int(os.environ.get("AT_ONCE", os.cpu_count() or 2))) as pool, ThreadPoolExecutor(len(chosen)) as waiting:
         for one in as_completed([waiting.submit(draw, m, pool) for m in chosen]): print("\n".join(one.result()), flush=True)
+    # Where the keeper's pictures go, and the colors of his coat, are written again with them (cpp/film.py).
+    parts = os.path.join(HERE, "out", "filmparts.js")
+    if any("/" in name for _, names, _ in chosen for name in names) and os.path.exists(parts):
+        same = open(parts).read() == open(os.path.join(GAME, "src", "filmparts.js")).read(); print("filmparts.js", "is the same" if same else "has changed too, so copy it to src/ with the pictures")
