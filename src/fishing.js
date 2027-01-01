@@ -7,7 +7,7 @@ export const CATCH = 3;
 /** How long he has to pull once the float is under. */
 export const UNDER = 1.3;
 /** How long the steps are that only it up close has: his face when he pulled too early, the pull itself, and the monster under the water, asleep and awake. */
-export const CLOSE = { early: 1.15, yank: 0.32, asleep: 0.9, awake: 0.95 };
+export const CLOSE = { early: 1.15, yank: 1, asleep: 0.9, awake: 0.95 };
 /** How long a fish is shown, and the last one up close. */
 const LANDS = 0.8, SHOWS = 1.5, SHOWS_LAST = 1.9, FED = 5;
 
