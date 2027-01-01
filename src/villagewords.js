@@ -1,7 +1,7 @@
 // What's said in the village (village.js) by day, out at sea, and when the five nights are over. What's said at the fire is in eveningwords.js.
 import { PEOPLE } from "./people.js";
 import { nameOf, namesOf } from "./peoplewords.js";
-import { POT } from "./village.js";
+import { isPerson, POT } from "./village.js";
 
 const the = (who) => (who === POT ? "the big pot" : nameOf(who).replace("The", "the")), him = (who) => (PEOPLE[who].he === "He" ? "him" : "her"), his = (who) => (PEOPLE[who].he === "He" ? "his" : "her");
 const big = (words) => words[0].toUpperCase() + words.slice(1), listed = (list) => list.map(the).join(" and ");
@@ -64,8 +64,8 @@ export function nightWords({ night, village: { sent, targets } }) {
 }
 /** Somebody has somebody, or something, in their boat. */
 export const aboardWords = (who, boat) => {
-  const by = boat?.rower ? big(the(boat.who)) : "The boat";
-  return `${by} has ${the(who)}. Lead ${boat?.rower ? him(boat.who) : "it"} back to the dock.`;
+  if (boat?.rower) return `${big(the(boat.who))} has ${the(who)}. Lead ${him(boat.who)} back to the dock.`;
+  return `The boat has ${listed(boat?.guests ?? [who])}. Lead it to the dock.`;
 };
 export function inWords(guests, rower, who, crews = 0) {
   const others = guests.filter((one) => one !== who);
@@ -76,8 +76,8 @@ export const goneWords = (who, sent) => (who === POT ? "The wreck went down, wit
 /** What happened to the boat of somebody who was sent. Whoever was in it is in the water now. */
 export function sankWords(by, who, guests) {
   const how = { rocks: `${nameOf(who)}'s boat hit the rocks.`, monster: `A sea monster sank ${the(who)}'s boat.`, pirates: `Pirates sank ${the(who)}'s boat.`, leak: `${nameOf(who)}'s boat was full of water, and went under.` }[by] ?? `${nameOf(who)}'s boat sank.`;
-  const wet = guests.filter((one) => one !== POT);
-  return `${how}\n${big(listed(wet))} ${wet.length > 1 ? "are" : "is"} in the water. Lead a boat to ${wet.length > 1 ? "them" : him(wet[0])}.${guests.includes(POT) ? " The pot is gone." : ""}`;
+  const wet = guests.filter(isPerson);
+  return `${how}\n${big(listed(wet))} ${wet.length > 1 ? "are" : "is"} in the water. Lead a boat to ${wet.length > 1 ? "them" : him(wet[0])}.${guests.includes(POT) ? " The pot is in there too." : ""}`;
 }
 
 /** The morning after, before the day. */

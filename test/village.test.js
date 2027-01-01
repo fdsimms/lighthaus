@@ -175,6 +175,26 @@ test("there are words for everybody by day and at night", () => {
   for (const find of [{ what: "hat", who: "cook" }, { what: "oar", who: "carpenter" }, { what: "boot", who: "pirate" }, { what: "level", for: "carpenter" }]) for (const words of [...Object.values(findWords(find)), ...flat(foundWords(find))]) fine(words, find.what);
 });
 
+test("whatever happens at night has words, the pot included", () => {
+  const all = new Set();
+  for (const [name, size] of Object.entries(WINDOWS)) for (const seed of [3, 4, 5]) playVillage({ size, seed, watch: (game, happened) => {
+    for (const one of happened) {
+      const guests = one.guests ?? [], words = one.what === "aboard" && one.who ? aboardWords(one.who, game.boats.find((boat) => boat.guests?.includes(one.who))) : one.what === "docked" ? inWords(guests, one.rower, one.who, one.crews) : one.what === "driftedOff" ? goneWords(one.who, game.village.sent.includes(one.who)) : one.what === "wrecked" && one.rower ? sankWords(one.by, one.who, guests) : null;
+      if (words === null) continue;
+      all.add(one.what);
+      fine(words, `${name} ${seed} ${one.what}`);
+    }
+  } });
+  assert.ok(all.has("aboard") && all.has("docked"));
+  for (const by of ["rocks", "monster", "pirates", "leak"]) for (const guests of [["cook", POT], ["cook"], ["carpenter", "singer"]]) fine(sankWords(by, guests[0], guests), by);
+  for (const night of [1, 2, 4, 5]) for (const sent of [[], ["cook"], ["cook", "carpenter"]]) {
+    const game = village(night, THREE.slice(0, 2));
+    game.village.sent = sent.slice(0, game.village.targets.length);
+    fine(nightWords(game), `night ${night}`);
+  }
+  for (const line of morningWords({ missing: THREE, fetched: ["singer", "balloonist"], pot: true })) fine(line, "morning");
+});
+
 test("the fire has every picture that it asks for", () => {
   const code = readFileSync(new URL("../src/evening.js", import.meta.url), "utf8"), list = code.match(/PICTURES = \[([^\]]+)\]/)[1].match(/[\w-]+/g);
   for (const name of list) assert.ok(existsSync(new URL(`../fire/${name}.webp`, import.meta.url)), name);

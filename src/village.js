@@ -8,6 +8,7 @@ export const NIGHTS = 5;
 export const CREWS = 2;
 /** What's fetched on the fourth night, which isn't a person. */
 export const POT = "pot";
+export const isPerson = (who) => who !== POT;
 
 /**
  * What each of them is like in a boat. Nothing on the page says so, because it's for the player to find out (the owner's choice, 31 December 2026, over cards that say how somebody works). `speed` is how
@@ -105,7 +106,7 @@ export function leakIn(boat, dt) {
 
 /** Whoever is on a boat that's in is home. Answers who lives there from now on, or again. */
 export function comeHome(game, boat) {
-  const { village } = game, { guests = [] } = boat, who = guests.filter((one) => one !== POT), fresh = who.filter((one) => !village.trips.some((trip) => trip.who === one));
+  const { village } = game, { guests = [] } = boat, who = guests.filter(isPerson), fresh = who.filter((one) => !village.trips.some((trip) => trip.who === one));
   if (guests.includes(POT)) village.pot = true;
   game.people.push(...who);
   village.fetched.push(...fresh);

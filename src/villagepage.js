@@ -5,7 +5,7 @@ import { makeEvening } from "./evening.js";
 import { eveningOf } from "./eveningwords.js";
 import { nameOf } from "./peoplewords.js";
 import { nightTally } from "./results.js";
-import { dangersOf, everybody, isDone, send, startVillage } from "./village.js";
+import { isPerson, dangersOf, everybody, isDone, send, startVillage } from "./village.js";
 import { makeVillageDay } from "./villageday.js";
 import { aboardWords, goneWords, inWords, morningWords, nightWords, sankWords, WHY } from "./villagewords.js";
 
@@ -72,11 +72,14 @@ export function makeVillage({ game, sea, sheets, sounds, calm, paint, view, feel
     const usual = tell[what];
     tell[what] = (one) => (game.village ? does(one) : usual?.(one));
   }
-  const wrecked = tell.wrecked;
-  tell.wrecked = (one) => {
-    wrecked(one);
-    if (game.village && one.rower) say(sankWords(one.by, one.who, one.guests));
-  };
+  // The rest of the game says who was on a boat that sank, and the big pot isn't anybody.
+  for (const what of ["wrecked", "collided"]) {
+    const usual = tell[what];
+    tell[what] = (one) => {
+      usual(game.village ? { ...one, guests: one.guests.filter(isPerson) } : one);
+      if (game.village && one.rower) say(sankWords(one.by, one.who, one.guests));
+    };
+  }
 
   return {
     evening,
