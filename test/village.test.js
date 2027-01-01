@@ -3,8 +3,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { eveningOf } from "../src/eveningwords.js";
 import { PEOPLE } from "../src/people.js";
-import { placeFor } from "../src/place.js";
-import { newGame } from "../src/sea.js";
+import { placeFor, shore } from "../src/place.js";
+import { newGame, startNight, step } from "../src/sea.js";
 import { canFetch, canSend, comeHome, countMissing, dangersOf, everybody, isDone, leakIn, newMorning, NIGHTS, pickFind, POT, send, startVillage, talk, WANTS } from "../src/village.js";
 import { aboardWords, findWords, foundWords, goneWords, inWords, morningWords, nightWords, sankWords, talkWords } from "../src/villagewords.js";
 import { playVillage, seeded, villager, WINDOWS } from "./player.js";
@@ -30,6 +30,29 @@ test("five nights always end, and the cook always gets in on the first", () => {
     assert.equal(new Set(game.people).size, game.people.length, "somebody is there twice");
     assert.ok(all.every((who) => game.people.includes(who) !== game.village.missing.some((one) => one.who === who)), "somebody is home and missing");
     for (const { who } of game.village.trips) assert.ok(all.includes(who), `${who} is gone without being missing`);
+  }
+});
+
+test("on the first night the cook always hits a rock when nobody leads him, and then the sea brings him to the beach", () => {
+  for (const [name, size] of [...Object.entries(WINDOWS), ["small phone", [320, 568, 2]]]) for (let seed = 1; seed <= 40; seed++) for (const dusk of [0, 5]) {
+    const game = newGame(placeFor(...size), seeded(seed), { fights: false }), at = {}, on = `${name}, ${seed}`;
+    startVillage(game);
+    game.tonight = { set: dangersOf(game) };
+    startNight(game, dusk);
+    for (let t = 0; t < 90 && game.mode === "play"; t += 1 / 30) for (const { what } of step(game, 1 / 30)) at[what] ??= game.clock;
+    assert.ok(at.wrecked > 7.5 && at.wrecked < 13, `${on}: ${at.wrecked}`);
+    const [{ x, y }] = game.drift, { dock } = game.place;
+    assert.ok(y > dock.y + 4 && Math.abs(x - shore(game.place, y)) < 12, `${on}: not on the beach`);
+    assert.ok(at.washedUp > at.wrecked && at.washedUp < at.wrecked + 20, `${on}: ${at.wrecked}, ${at.washedUp}`);
+    assert.deepEqual([game.mode, game.people, game.village.day.back, game.village.missing], ["ashore", ["cook"], ["cook"], []], on);
+  }
+});
+
+test("leading the cook around the rock gets him in on his own boat", () => {
+  for (const [name, size] of Object.entries(WINDOWS)) {
+    let fetched = 0;
+    for (let seed = 1; seed <= 20; seed++) fetched += playVillage({ size, seed, nights: 1 }).village.fetched.includes("cook");
+    assert.ok(fetched >= 16, `${name}: ${fetched} of 20`);
   }
 });
 

@@ -43,8 +43,8 @@ export function talkWords(game, { who, first, gives, asks, back }) {
 }
 
 const THINGS = { ladle: "a ladle", level: "a carpenter's level", spyglass: "a spyglass", hat: "a cook's hat", oar: "an oar", boot: "a boot" }, NAMES = { level: "level", hat: "hat" };
-/** What's in the sand there: what it looks like from where he is, and what the button says. */
-export const findWords = (find) => (find.lies ? { says: "Somebody is lying by the water.", does: "Run over there" } : { says: `There's ${THINGS[find.what]} in the sand.`, does: `Pick up the ${NAMES[find.what] ?? find.what}` });
+/** What's in the sand there: what it looks like from where he is, and what the button says. `known` is for somebody he saw wash up. */
+export const findWords = (find, known = false) => (find.lies ? { says: `${known ? nameOf(find.lies) : "Somebody"} is lying by the water.`, does: "Run over there" } : { says: `There's ${THINGS[find.what]} in the sand.`, does: `Pick up the ${NAMES[find.what] ?? find.what}` });
 export function foundWords({ what, who, for: whose, lies }) {
   if (lies) return `It's ${the(lies)}.\n${PEOPLE[lies].he}'s cold, and ${PEOPLE[lies].he.toLowerCase()}'s awake.`;
   if (whose) return `You have ${the(whose)}'s ${what}.`;
@@ -55,7 +55,7 @@ export function foundWords({ what, who, for: whose, lies }) {
 // ===== At sea =====
 /** What there is to do tonight. */
 export function nightWords({ night, village: { sent, targets } }) {
-  if (night === 1) return "Put your light in front of the cook's boat, and it follows.\nLead it around the rocks, to the dock.";
+  if (night === 1) return "The cook's boat is headed for a rock.\nPut your light in front of the boat, and it follows. Lead it to the dock.";
   const [one] = sent, them = targets.length > 1 ? "them" : targets[0] === POT ? "" : him(targets[0]);
   if (!one) return targets[0] === POT ? "Everybody is at home.\nBring in the boats that come by." : `Nobody went. A boat that you lead right up to ${them} can pick ${them} up.\nBring in the boats that come by, too.`;
   const to = targets[0] === POT ? "the wreck" : targets.length > 1 ? "the small lights" : "the small light", he = PEOPLE[one].he.toLowerCase();
@@ -80,9 +80,13 @@ export function sankWords(by, who, guests) {
   return `${how}\n${big(listed(wet))} ${wet.length > 1 ? "are" : "is"} in the water. Lead a boat to ${wet.length > 1 ? "them" : him(wet[0])}.${guests.includes(POT) ? " The pot is in there too." : ""}`;
 }
 
+/** On the first night the cook gets here without his boat, too. */
+export const cookSank = "The cook's boat hit the rock, and sank.\nThe cook is holding on to a piece of it. The sea is taking him to the beach.";
+export const washedWords = (who) => `${nameOf(who)} washed up on the beach.`;
+
 /** The morning after, before the day. */
-export function morningWords({ missing, fetched, pot }) {
-  const lines = [];
+export function morningWords({ missing, fetched, pot, washed = [] }) {
+  const lines = washed.map(washedWords);
   if (fetched.length) lines.push(`${namesOf(fetched)} ${fetched.length > 1 ? "live" : "lives"} on the island now.`);
   if (pot) lines.push("The cook's big pot is here.");
   for (const who of missing) lines.push(`${nameOf(who)} didn't come back.`);
