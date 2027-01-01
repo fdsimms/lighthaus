@@ -371,20 +371,24 @@ const guests = {
     "..PPPPPPP..",
   ], HERS, 0.4) },
 };
+/** The carpenter's ginger curls. */
+const CURLY = { ...FOLK, q: "#dd6a34", Q: "#a8432a" };
+/** The pirate's own: her skin, and her silver braid. */
+const BRAIDED = { ...FOLK, f: "#b9805a", e: "#8f5d46", z: "#e2e8f2", Z: "#98a3bb" };
 /** Everybody, and what they're holding on to in the water, with something on it that glows. `body` is where in the picture they are, and `arm` what they wave with. */
 const DRIFTING = {
   // A porch, like in her intro (meet/).
-  carpenter: { body: [6, 5, 6, 6], arm: [6, 3], rows: [
+  carpenter: { body: [5, 4, 8, 7], arm: [12, 8], colors: CURLY, rows: [
     ".......GG.......",
     ".....GGooGG.....",
     "...GGoorrooGG...",
     ".GGooooooooooGG.",
     ".WWWWWWWWWWWWWW.",
-    "..Wll..GGG...W..",
-    "..Wll.GGGGD..W..",
-    "..Wrr.hfkfk..W..",
-    "..Wrr.hffff..W..",
-    "..Wdr..ff....W..",
+    "..Wll.GGGG...W..",
+    "..Wll.GGGGGG.W..",
+    "..Wrrqqfkfkq.W..",
+    "..WrrqQffffqqW..",
+    "..WdrQq.ff.QqW..",
     "..Wrr.cwwwc..W..",
     "..Wrr.WWWWWWWW..",
     "..Wrr.WmWmWmWW..",
@@ -392,14 +396,14 @@ const DRIFTING = {
     ".bbtbbbbbbbtbbb.",
     "...tttttttttt...",
   ] },
-  pirate: { body: [2, 0, 7, 7], arm: [2, 4], rows: [
+  pirate: { body: [2, 0, 7, 7], arm: [2, 4], colors: BRAIDED, rows: [
     "....ddd........",
-    "...ddddd.......",
-    "..d.fkkk.......",
-    "....fffk....ll.",
-    ".....ff.....ll.",
-    "...rWrWrf...m..",
-    "...WrWrW.f..m..",
+    "..ddddddd......",
+    "...zfkfkk......",
+    "...Zfffkk...ll.",
+    "...z.fe.....ll.",
+    "...ZWrWrf...m..",
+    "...zrWrW.f..m..",
     "..ttttttttttt..",
     ".tbmbbbbbbbmbt.",
     ".tbmbbbbbbbmbt.",
@@ -471,7 +475,7 @@ const DRIFTING = {
 export const adriftOn = Object.fromEntries(Object.entries(DRIFTING).map(([who, { body: [x, y, w, h], arm, rows, colors = FOLK }]) => {
   const inside = (i, j) => i >= x && i < x + w && j >= y && j < y + h, some = (keep) => rows.map((row, j) => [...row].map((k, i) => (keep(i, j, k) ? k : ".")).join(""));
   // Nobody waves on the wreck with the pot.
-  return [who, { body: [x, y], arm, skin: colors === HERS ? ["#d8996c", "#a5776a"] : ["#f0b48a", "#b98d80"], ...both(rows, colors, 0.35), lamp: Math.max(...rows.map((row) => row.lastIndexOf("ll"))) + 1 || 12, raft: both(some((i, j, k) => !inside(i, j) && k !== "f"), colors, 0.35), person: both(some(inside).slice(y, y + h).map((row) => row.slice(x, x + w)), colors, 0.35) }];
+  return [who, { body: [x, y], arm, skin: { [HERS.f]: [HERS.f, "#a5776a"], [BRAIDED.f]: [BRAIDED.f, "#8c6659"] }[colors.f] ?? ["#f0b48a", "#b98d80"], ...both(rows, colors, 0.35), lamp: Math.max(...rows.map((row) => row.lastIndexOf("ll"))) + 1 || 12, raft: both(some((i, j, k) => !inside(i, j) && k !== "f"), colors, 0.35), person: both(some(inside).slice(y, y + h).map((row) => row.slice(x, x + w)), colors, 0.35) }];
 }));
 
 /** What somebody who was sent rows, with a lantern at the back of it. They're drawn in it themselves. */

@@ -5,7 +5,7 @@ import { calm } from "./settings.js";
 import { twinkle } from "./shipintro.js";
 
 /** Where the strips go: the singer's face while she sings (twice), the crab in the cook's soup with its claws up, and the rest of the carpenter's faces. */
-const HIGHS = { x: 164, y: 108, wide: 182, tall: 232 }, CRAB = { x: 237, y: 196 }, GRINS = { x: 167, y: 124, wide: 205, tall: 191 };
+const HIGHS = { x: 164, y: 108, wide: 182, tall: 232 }, CRAB = { x: 237, y: 196 }, GRINS = { x: 118, y: 122, wide: 269, tall: 178 };
 
 /** A nail that falls from `x` and `y`, turning. */
 function nail(stage, at, x, y, age, nth) {
@@ -18,7 +18,7 @@ function nail(stage, at, x, y, age, nth) {
 /** When the singer gets to the note that she holds. */
 const HOLDS = 0.75;
 /** The light in her eye, in `pirate-up-face`. The twinkle belongs right there (the owner's point, 31 December 2026), and not beside it. */
-const EYE = [294, 157];
+const EYE = [294, 142];
 /** When her hammer comes down, in seconds. Her sound has the same ones (`winks`, meetsounds.js). */
 const BLOWS = [0, 0.42, 0.84];
 /** The moon can't take it: cracks that grow from the side that she's on. `far` goes from 0 to 1. */
@@ -55,14 +55,14 @@ export const PEOPLES = {
     look: { across: 54, low: -3, tall: 12 }, names: () => ["meet/carpenter-face", "meet/carpenter-grins", ...layers("carpenter")],
     cuts: [["winks", 1.3], ["grins", 1.6]],
     /** `nth` is which of the pictures of her: 0 is the whole one, where she winks, and then there's a strip with only what's different: with both eyes open, and with a grin. */
-    face: (stage, nth, jolt) => stage.put({ x: 256, y: 176, tall: 236, across: 230 }, ["meet/carpenter-face", ...(nth ? [{ name: "meet/carpenter-grins", x: GRINS.x, y: GRINS.y, part: [(nth - 1) * GRINS.wide, 0, GRINS.wide, GRINS.tall] }] : [])], jolt),
+    face: (stage, nth, jolt, { x = 258, across = 230 } = {}) => stage.put({ x, y: 172, tall: 236, across }, ["meet/carpenter-face", ...(nth ? [{ name: "meet/carpenter-grins", x: GRINS.x, y: GRINS.y, part: [(nth - 1) * GRINS.wide, 0, GRINS.wide, GRINS.tall] }] : [])], jolt),
     // Her nails are together in one corner, between her teeth. Spread along her lips it looked "like she has her mouth nailed shut" (the owner, 31 December 2026).
     // She's working on something, and what it is comes at the end: a porch, an hour after her boat sank.
-    winks(stage) { this.face(stage, 0, stage.jolt(stage.since - BLOWS.filter((at) => at <= stage.since).at(-1), 4)); },
+    winks(stage) { this.face(stage, 0, stage.jolt(stage.since - BLOWS.filter((at) => at <= stage.since).at(-1), 4), { x: 255, across: 300 }); },
     // She grins at you, and she forgot about the nails.
     grins(stage) {
       const opens = calm.matches ? 0 : 0.5, at = this.face(stage, stage.since < opens ? 1 : 2);
-      [[196, 243, 0], [200, 249, 0.05], [205, 256, 0.11]].forEach(([x, y, late], i) => nail(stage, at, x, y, stage.since - opens - late, i));
+      [[189, 230, 0], [193, 236, 0.05], [198, 243, 0.11]].forEach(([x, y, late], i) => nail(stage, at, x, y, stage.since - opens - late, i));
     },
     card(stage) {
       const at = float(stage, { x: 258, y: stage.wide ? 150 : 155, tall: 288, across: 232 }, "carpenter", { y: bobs(stage.since) });
@@ -73,8 +73,8 @@ export const PEOPLES = {
   pirate: {
     look: { across: 54, low: -3, tall: 13 }, names: () => ["meet/pirate-face", "meet/pirate-up-face", ...layers("pirate")],
     cuts: [["patch", 1.5], ["fine", 1.6]],
-    patch(stage) { stage.put({ x: 260, y: 172, tall: 236, across: 230 }, ["meet/pirate-face"], stage.jolt(stage.since, 4)); },
-    fine(stage) { shine(stage, stage.put({ x: 292, y: 178, tall: 170, across: 200 }, ["meet/pirate-up-face"]), ...EYE, calm.matches ? 0.18 : stage.since - 0.4); },
+    patch(stage) { stage.put({ x: 250, y: 172, tall: 236, across: 250 }, ["meet/pirate-face"], stage.jolt(stage.since, 4)); },
+    fine(stage) { shine(stage, stage.put({ x: 280, y: 172, tall: 170, across: 200 }, ["meet/pirate-up-face"]), ...EYE, calm.matches ? 0.18 : stage.since - 0.4); },
     card(stage) {
       const at = float(stage, { x: 216, y: 154, tall: 250, across: 232 }, "pirate", { y: bobs(stage.since, 3) });
       bubbles(stage, at, { from: 170, to: 340, y: 292, high: 18, count: 5 });
