@@ -157,7 +157,8 @@ Playing is in pixel art: the sea, the island, walking around. Clay is for when i
 
 **The campfire is where you get to know them**, and the last thing you see before somebody goes out. Two or three of them talk, and you only listen. When somebody is missing, their seat is empty and nobody sits there. There's a fire at the camp in the game already, and `src/campfire.js` is how it sounds.
 
-- **The carpenter doesn't wink.** Her shut eye is "too bulbous" and looks "like a tumor or something" (the owner, 1 January 2027), so use her picture with both eyes open (`meet/carpenter-grins`). The one that winks is `meet/carpenter-face`, which her intro in the game still has.
+- **The carpenter doesn't wink.** Her shut eye was "too bulbous" and looked "like a tumor or something" (the owner, 1 January 2027), so use her picture with both eyes open (`meet/carpenter-grins`). The one that winks is `meet/carpenter-face`, which her intro in the game still has, with a flatter eye since.
+- **The carpenter and the pirate have new heads and hair since the first picture of the campfire** (`docs/intros.md` says how they differ), so that picture has to be made again with them.
 - **A scene is short and can be skipped**, and with less motion it's a still picture.
 - **The game goes on without a scene** when its pictures don't come, as it does now.
 - **The clay model isn't in this repo.** Every picture is made outside it, so each new person and each new scene is work that can't be done here. To keep that small, the campfire is one picture of the fire with each person as a piece of their own, so any of them can be there
