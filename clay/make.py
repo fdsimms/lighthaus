@@ -1,4 +1,4 @@
-"""Draws the pictures in meet/, face/ and film/ again, and says how they compare with the ones in the game.
+"""Draws the pictures in meet/, face/, film/ and fire/ again, and says how they compare with the ones in the game.
 
 `python make.py` lists them. `python make.py cook siren-mouths` draws everything that belongs to the cook, and that one picture.
 `python make.py all` draws everything. What's drawn goes in out/, and nothing in the game changes until you copy it there."""
@@ -66,6 +66,8 @@ MAKES = [
     ("goodbye", [f"film/{n}" for n in GOODBYE], [["cpp/film.py goodbye"]]),
     ("goodbye", [f"film/{n}" for n in ("last", *numbered("go", 8))], [["cpp/film.py away"]]),
     ("paints", [f"film/go{k}-{paint}" for paint in PAINTS for k in range(8)], [["cpp/film.py paints"]]),
+    # Cut out of the ones in meet/ and film/ that are in the game.
+    ("campfire", [f"fire/{n}" for n in ("place", "sea", "tower", "dusk", "hand", "behind", "lantern", "inseat", "cook", "cook2", "carpenter", "carpenter2", "pirate", "pirate2", *[f"{how}-{who}" for how in ("sit", "row") for who in ("cook", "carpenter", "pirate")])], [["campfire.py"]]),
 ]
 # The boats with another sail share what's behind them and the water in front.
 DRAWN_AS = {"boat-back": "boat-0-back", "boat-front": "boat-0-front", "boat-bow-back": "boat-bow-0-back", "boat-bow-front": "boat-bow-0-front", **{f"{b}-body{k}": f"{b}-{k}-body" for b in ("boat", "boat-bow") for k in range(5)}}
@@ -107,5 +109,5 @@ if __name__ == "__main__":
         for one in as_completed([waiting.submit(draw, m, pool) for m in chosen]): print("\n".join(one.result()), flush=True)
     # Where the keeper's pictures go, and the colors of his coat, are written again with them (cpp/film.py).
     parts = os.path.join(HERE, "out", "filmparts.js")
-    if any("/" in name for _, names, _ in chosen for name in names) and os.path.exists(parts):
+    if any(name.startswith(("face/", "film/")) for _, names, _ in chosen for name in names) and os.path.exists(parts):
         same = open(parts).read() == open(os.path.join(GAME, "src", "filmparts.js")).read(); print("filmparts.js", "is the same" if same else "has changed too, so copy it to src/ with the pictures")
