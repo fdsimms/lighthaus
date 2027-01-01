@@ -1,6 +1,6 @@
 # The clay models
 
-The pictures in `meet/`, `face/` and `film/` are made of these: models written out in Python or C++, lit, and turned into pixel art. The game doesn't need any of it. It only loads the finished pictures, so nothing here runs when somebody plays.
+The pictures in `meet/`, `face/`, `film/` and `fish/` are made of these: models written out in Python or C++, lit, and turned into pixel art. The game doesn't need any of it. It only loads the finished pictures, so nothing here runs when somebody plays.
 
 ## Making a picture again
 
@@ -24,7 +24,7 @@ The keeper, the whale and the squid are in C++, in [`cpp/`](#the-ones-in-c). The
 
 - `venv/bin/python make.py` lists every picture, and the commands that make it.
 - `venv/bin/python make.py siren-mouths captain` draws only what those belong to.
-- `venv/bin/python make.py all` draws everything. On a computer with four cores the Python ones took about 15 minutes, and the C++ ones TIMED.
+- `venv/bin/python make.py all` draws everything but the fishing. On a computer with four cores the Python ones took about 15 minutes, and the C++ ones TIMED.
 
 Nothing is left to chance: every random number has a fixed start, so the same code gives the same picture. On 1 January 2027 all 102 of the Python ones were drawn again on Linux, and 98 came out as they are in the game, pixel for pixel. The other four (`balloonist-back`, `balloonist-body`, `balloonist-face` and `puffin-drops-moves`) differ in a few scattered dots that you can't see, about 1 in 400 at most. Of the C++ ones COUNTED. None of it has been tried on a Mac, where a few dots can come out differently too. The words on the decoy's coin need the font DejaVu Sans Bold, and without it they look a little different.
 
@@ -51,6 +51,33 @@ Nothing is left to chance: every random number has a fixed start, so the same co
 | `crafts.py` | The dynamite boat, the rescue boat, the decoy, the lightship, the boat with a crate, and the ship home |
 | `puffin.py` | The puffins |
 | `cpp/` | The keeper, his knit hat, the boats he's in, the lamp, the island, the whale and the squid |
+
+## Fishing
+
+The keeper on the dock, the three fish, and the sky and the sea behind them (`fish/`) are in `fishing/`. They're made in Blender, which is installed like any other Python package, and it needs Python 3.13. In `clay/fishing/`:
+
+```bash
+python3.13 -m venv venv
+```
+
+```bash
+venv/bin/pip install -r requirements.txt
+```
+
+```bash
+venv/bin/python make.py
+```
+
+That takes about 4 minutes on a computer with four cores. It draws everything in `clay/fishing/out/`, and compares it with what's in the game. On 1 January 2027 nothing was off by more than 22 dots. It hasn't been tried on a Mac.
+
+| File | Makes |
+|---|---|
+| `make.py` | Runs the others, picks the colors, and makes the sea monster by day out of its pictures in `meet/` |
+| `blend.py` | What they're made with: clay, shapes, the light and the camera |
+| `keeper.py` | Him from behind, and the bucket with every mix of fish in it |
+| `fish.py` | The mackerel, the puffer and the flounder |
+| `sea.py` | The sky, the hills and the water |
+| `pixels.py`, `colors.json` | Turns it all into pixel art, and the colors that were picked for it |
 
 ## How one is put together
 
@@ -92,7 +119,6 @@ What the owner likes and doesn't is in [docs/intros.md](../docs/intros.md). Read
 
 ## What isn't here
 
-- Fishing up close (`fish/`).
 - The campfire (`fire/`). The people at it are cut out of their pictures in `meet/`, so that has to be done again when one of those changes.
 
 The kaiju never had a model. The game draws it itself, in `src/kaijuart.js`.

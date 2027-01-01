@@ -30,7 +30,7 @@ async function alone(s) {
   await s.wait(1);
   await s.told("There's a light out there.");
   await s.told("It's a house. It's a house, on a boat.\nSomebody is frying onions.");
-  await s.told("They can't see the dock from there.\nIf you put your light in front of a boat at night, it follows.");
+  await s.told("They can't see the rocks from there.\nIf you put your light in front of a boat at night, it follows.");
   await s.cut(() => { s.shot("tower"); s.fire(0); });
   await s.told("You climb up to the light.");
   return [];
