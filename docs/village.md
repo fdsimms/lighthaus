@@ -48,7 +48,7 @@ Three lost boats, which is how a run ended before, was clearer. But one boat was
 
 - **A full one every few nights, and about 20 seconds in between.** A big scene every night would get old.
 - **Somebody always says what has to be done and what the lantern is for** (the owner, 1 January 2027, after playing the mock: "it's not clear why someone gets a lantern given to them", and otherwise "liking it all a lot"). The choices say "Send the cook", not "Give it to the cook".
-- **The words in the mock are a first draft.** The owner may go over them, so ask before building on them.
+- **The words at the fire are fine as they are** (the owner, 1 January 2027).
 - **What happened before is in it**: who went last time, who's missing, and what you did about it.
 - **It takes more writing than anything else in the game.** That's what would make people love it, and it has to be planned for like the pictures.
 
@@ -202,7 +202,7 @@ These are decisions the owner has made that this goes against. Each is asked abo
 
 ## The test
 
-"Start a village" on `test.html`: five nights, about an hour of playing or less, and nothing is kept from it. It's there to answer one question: **do you feel bad when somebody in particular doesn't come back?** If not, the rest of this isn't worth building.
+**Built on 1 January 2027, and not played by the owner yet.** "Start a village" on `test.html`: five nights, about half an hour of playing, and nothing is kept from it. It's there to answer one question: **do you feel bad when somebody in particular doesn't come back?** If not, the rest of this isn't worth building.
 
 Three people, all with pictures already: the cook, the carpenter and the pirate.
 
@@ -218,7 +218,7 @@ Three people, all with pictures already: the cook, the carpenter and the pirate.
 - **The first one to go missing by night 4 always comes back**, on the morning before night 5 or after it. With 1 in 4, most people who try it would never see it happen. Nothing on the test page says so until it's over.
 - **After night 5** a last morning shows who's there and who isn't.
 - **Boats pass by from night 2**, as many as on those nights now, so that a night is as busy as in the game.
-- **One full evening at the campfire**, before night 4, and short ones before the others. They use the clay faces there are, and stand-ins for the rest.
+- **One full evening at the campfire**, before night 4, and short ones before the others. They use the clay faces there are, and stand-ins for the bodies. The scripts are in `src/eveningwords.js`.
 - **No kaiju.** Whether everybody at once is as much fun as night 8 is now is a test of its own, after this one.
 - **No supplies**, and nothing ends it early.
 
@@ -228,7 +228,13 @@ What it takes:
 - Villagers in boats, on top of what the player's own boats do in `src/sea.js`.
 - The evenings at the fire, and the words for all of them. Nobody's strengths are said. An evening is played as a mock first.
 - A chair, a window that's lit or dark, and somebody washed up on the beach.
-- `npm run odds -- village`, with a simulated player more like a person. To start with, it should lose somebody in about 1 of 6 trips when it's careful, and sending the right one should work clearly better than sending anybody.
+- `npm run odds -- village`, with a simulated player more like a person. The plan was to lose somebody in about 1 of 6 trips when it's careful, and that sending the right one works clearly better than sending anybody.
+
+How that came out:
+
+- **On a phone upright about 1 of 5 trips don't come back, and on one sideways or a computer only about 1 in 20.** The sea is so small upright that there's hardly any room to get away. So on a computer it can happen that everybody always comes back, and then the test doesn't answer its question. A person loses more than the simulated player does, so it's left as it is until somebody has played it.
+- **Who goes makes hardly any difference to how many come back** (within what's chance, at 30 times each). They row differently, and that can be noticed, but there's no right one to send yet.
+- **Staying at the dock is safe.** A rowboat without light stays where it is, so leaving them there loses fewer of them upright than leading them, and gets fewer people in.
 
 What to look for while playing it:
 

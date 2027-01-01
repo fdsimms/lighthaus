@@ -1,0 +1,181 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { test } from "node:test";
+import { eveningOf } from "../src/eveningwords.js";
+import { PEOPLE } from "../src/people.js";
+import { placeFor } from "../src/place.js";
+import { newGame } from "../src/sea.js";
+import { canFetch, canSend, comeHome, countMissing, dangersOf, everybody, isDone, leakIn, newMorning, NIGHTS, pickFind, POT, send, startVillage, talk, WANTS } from "../src/village.js";
+import { aboardWords, findWords, foundWords, goneWords, inWords, morningWords, nightWords, sankWords, talkWords } from "../src/villagewords.js";
+import { playVillage, seeded, villager, WINDOWS } from "./player.js";
+
+const THREE = ["cook", "carpenter", "pirate"];
+/** A village on some night, with these people home and these missing. */
+function village(night, people, gone = [], rest = {}) {
+  const game = newGame(placeFor(390, 844, 3), seeded(1), { fights: false });
+  startVillage(game);
+  Object.assign(game, { night, people: [...people] });
+  Object.assign(game.village, { missing: gone.map((who) => ({ who, since: night - 1, back: null })), ...rest });
+  newMorning(game);
+  return game;
+}
+const groups = (list) => list.reduce((all, one) => [...all, ...all.map((group) => [...group, one])], [[]]);
+
+test("five nights always end, and the cook always gets in on the first", () => {
+  for (const [name, size] of Object.entries(WINDOWS)) for (const seed of [1, 2]) {
+    const mornings = [], game = playVillage({ size, seed, watch: (one, happened) => { if (happened.some(({ what }) => what === "morning")) mornings.push([...one.people]); } });
+    assert.ok(isDone(game), name);
+    assert.ok(mornings[0].includes("cook"), `${name}: the cook isn't there`);
+    const all = everybody(game).map(({ who }) => who);
+    assert.equal(new Set(game.people).size, game.people.length, "somebody is there twice");
+    assert.ok(all.every((who) => game.people.includes(who) !== game.village.missing.some((one) => one.who === who)), "somebody is home and missing");
+    for (const { who } of game.village.trips) assert.ok(all.includes(who), `${who} is gone without being missing`);
+  }
+});
+
+test("somebody who was sent brings in who they were sent for", () => {
+  let fetched = 0;
+  for (let seed = 1; seed <= 6; seed++) fetched += playVillage({ size: WINDOWS.computer, seed, nights: 2 }).village.fetched.includes("carpenter");
+  assert.ok(fetched >= 3, `only ${fetched} of 6`);
+});
+
+test("leading the rowboats out and back gets in more people than leaving them where they are", () => {
+  const fetched = (minds) => [1, 2, 3, 4, 5, 6].reduce((all, seed) => all + playVillage({ size: WINDOWS["phone sideways"], seed, play: villager({ minds }) }).village.fetched.length, 0);
+  assert.ok(fetched(true) > fetched(false) * 1.2);
+});
+
+test("nobody has to go, and only somebody who's there can be sent", () => {
+  const game = village(3, ["cook", "carpenter"]);
+  assert.deepEqual(send(game, []), []);
+  assert.deepEqual(send(game, ["pirate"]), []);
+  // There's one person out there, so there's one boat.
+  assert.deepEqual(send(game, ["cook", "carpenter"]), ["cook"]);
+  assert.equal(canSend(village(1, [])), false);
+  assert.equal(canSend(village(4, [])), false);
+  assert.equal(canSend(village(NIGHTS + 1, ["cook"])), false);
+  const last = village(5, THREE);
+  assert.deepEqual(last.village.targets, ["balloonist", "singer"]);
+  assert.equal(send(last, THREE).length, 2);
+});
+
+test("the first one who goes missing comes back, and no later one does", () => {
+  const game = village(3, ["cook", "carpenter"]);
+  send(game, ["cook"]);
+  game.people = ["carpenter"];
+  assert.deepEqual(countMissing(game), ["cook"]);
+  Object.assign(game, { night: 4 });
+  newMorning(game);
+  assert.deepEqual(game.people, ["carpenter"]);
+  assert.deepEqual(game.village.day.finds, [{ what: "hat", who: "cook" }]);
+  pickFind(game, 0);
+  assert.deepEqual(game.village.left, ["cook"]);
+  send(game, ["carpenter"]);
+  game.people = [];
+  countMissing(game);
+  Object.assign(game, { night: 5 });
+  newMorning(game);
+  assert.deepEqual([game.people, game.village.day.back, game.village.left, game.village.returned], [["cook"], ["cook"], [], "cook"]);
+  Object.assign(game, { night: 6 });
+  newMorning(game);
+  assert.deepEqual(everybody(game), [{ who: "cook", here: true }, { who: "carpenter", here: false }]);
+});
+
+test("nobody who goes missing on the last night comes back", () => {
+  const game = village(NIGHTS, ["cook"]);
+  send(game, ["cook"]);
+  game.people = [];
+  countMissing(game);
+  assert.equal(game.village.missing[0].back, null);
+});
+
+test("the big pot isn't a person", () => {
+  const game = village(4, ["cook"]);
+  assert.deepEqual(game.village.targets, [POT]);
+  send(game, ["cook"]);
+  game.people = [];
+  comeHome(game, { guests: ["cook", POT] });
+  assert.deepEqual([game.people, game.village.pot], [["cook"], true]);
+});
+
+test("the carpenter's boat fills up once she's away, and no other boat does", () => {
+  const hers = { who: "carpenter", away: false, wet: 0 };
+  for (let i = 0; i < 200; i++) assert.equal(leakIn(hers, 1), false);
+  hers.away = true;
+  assert.equal(leakIn(hers, 30), false);
+  assert.ok(hers.wet > 0.2);
+  assert.equal(leakIn(hers, 60), true);
+  assert.equal(leakIn({ who: "cook", away: true, wet: 0 }, 1000), false);
+});
+
+test("a boat that passes by can't see who's out there, while there's somebody to send", () => {
+  assert.equal(canFetch({}, { low: true }), false);
+  assert.equal(canFetch({ rower: true }, { low: true }), true);
+  assert.equal(canFetch({}, { low: false }), true);
+});
+
+test("what somebody lost washes up after they've said so, and they're glad to get it back", () => {
+  const game = village(3, ["cook"]);
+  assert.deepEqual(game.village.day.finds, []);
+  assert.equal(talk(game, "cook").asks, true);
+  newMorning(game);
+  assert.deepEqual(pickFind(game, 0), { what: WANTS.cook, for: "cook" });
+  assert.equal(talk(game, "cook").gives, "ladle");
+  assert.equal(talk(game, "cook").gives, null);
+  newMorning(game);
+  assert.deepEqual(game.village.day.finds, []);
+  // On the last morning there's no time left to look for anything.
+  assert.equal(talk(village(NIGHTS + 1, ["carpenter"]), "carpenter").asks, false);
+});
+
+test("no danger that only other nights have comes into a village", () => {
+  for (let night = 1; night <= NIGHTS; night++) assert.equal(dangersOf(village(night, ["cook"])).kaiju, 0);
+});
+
+/** A fire with nobody at it: it takes `choose`'s pick every time, and keeps what was said. */
+function fakeStage(here, choose) {
+  const said = [], s = {
+    here: [...here], has: (...who) => who.every((one) => s.here.includes(one)),
+    shot() {}, sit() {}, fire() {}, row() {}, wait: async () => {}, cut: async (change) => void change(),
+    say: async (who, text) => { if (!who || s.has(who)) said.push([who, text]); },
+    told: async (text) => void said.push([null, text]),
+    pick: async (options) => {
+      assert.ok(options.length > 0 && options.length <= 4, `${options.length} boards don't fit`);
+      said.push(...options.map(([, words]) => [null, words]));
+      return options[choose(options.length)][0];
+    },
+  };
+  return { s, said };
+}
+const fine = (words, where) => {
+  assert.equal(typeof words, "string", where);
+  assert.ok(words.length > 0, where);
+  assert.doesNotMatch(words, /undefined|null|NaN|\[object|—|–|  /, where);
+};
+
+test("every evening gets to the end, whoever is there, missing or back", async () => {
+  for (let night = 1; night <= NIGHTS + 1; night++) for (const people of night === 1 ? [[]] : groups(night > NIGHTS ? [...THREE, "balloonist"] : THREE)) for (const extra of [0, 1, 2, 3]) for (const seed of [1, 2, 3, 4]) {
+    const gone = extra % 2 ? THREE.filter((who) => !people.includes(who)) : [], random = seeded(seed * 31 + extra), game = village(night, people, gone, { left: extra > 1 ? gone : [], pot: extra > 1, trips: night > 2 ? [...people, ...gone].map((who) => ({ who, night: night - 1, whom: [POT] })) : [] });
+    if (extra > 1 && people.length) Object.assign(game.village, { returned: people[0] }), game.village.day.back.push(people[0]);
+    const { s, said } = fakeStage(people, (many) => (seed === 1 ? 0 : seed === 2 ? many - 1 : Math.floor(random() * many))), where = `night ${night} with ${people.join(", ") || "nobody"}, ${gone.join(", ") || "nobody"} missing, ${extra} ${seed}`;
+    const sent = (await eveningOf(game)(s)) ?? [];
+    for (const [, words] of said) fine(words, `${where}: ${words}`);
+    assert.ok(said.length > 1, where);
+    assert.ok(sent.every((who) => people.includes(who)) && new Set(sent).size === sent.length, where);
+    assert.deepEqual(send(game, sent), sent, where);
+  }
+});
+
+test("there are words for everybody by day and at night", () => {
+  const all = Object.keys(PEOPLE), flat = (words) => [words].flat().filter((one) => one !== undefined);
+  for (const who of THREE) {
+    const game = village(4, THREE);
+    for (const what of [talk(game, who), talk(game, who), { who, first: true, gives: WANTS[who], back: false }, { who, first: true, gives: null, back: true }]) for (const words of flat(talkWords(game, what))) fine(words, who);
+  }
+  for (const who of all) for (const words of [...flat(goneWords(who, true)), ...flat(goneWords(who, false))]) fine(words, who);
+  for (const find of [{ what: "hat", who: "cook" }, { what: "oar", who: "carpenter" }, { what: "boot", who: "pirate" }, { what: "level", for: "carpenter" }]) for (const words of [...flat(findWords(find)), ...flat(foundWords(find))]) fine(words, find.what);
+});
+
+test("the fire has every picture that it asks for", () => {
+  const code = readFileSync(new URL("../src/evening.js", import.meta.url), "utf8"), list = code.match(/PICTURES = \[([^\]]+)\]/)[1].match(/[\w-]+/g);
+  for (const name of list) assert.ok(existsSync(new URL(`../fire/${name}.webp`, import.meta.url)), name);
+});

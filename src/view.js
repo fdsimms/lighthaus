@@ -286,17 +286,18 @@ export function makeView(canvas, icy = false) {
   }
 
   /** Somebody who could move in, on what they're holding on to. They wave faster, and their lamp blinks, when the current is about to take them away. */
-  function drawDrifter(p, game, { who, x, y, t }, isLit) {
+  function drawDrifter(p, game, { who, x, y, t, holds = HOLDS_ON }, isLit) {
     const { clock } = game;
-    const { arm: [ax, ay], lamp, skin, ...pictures } = adriftOn[who], picture = pictures[isLit ? "lit" : "dark"], { width: w, height: h } = picture, soon = t > HOLDS_ON - 7;
+    const { arm, lamp, skin, ...pictures } = adriftOn[who], picture = pictures[isLit ? "lit" : "dark"], { width: w, height: h } = picture, soon = t > holds - 7;
     const left = fine(x - w / 2), top = fine(y - h + 3 + (calm.matches ? 0 : Math.sin(clock * 1.9 + adriftOn[who].lamp) * 0.9)), foot = top + h;
     if (!(soon && !calm.matches && Math.sin(clock * 9) > 0.35)) drawGlow(p, game, left + lamp, foot + 1);
     p.drawImage(picture, left, top);
     p.fillStyle = isLit ? "#dff1ff" : "#6f94d0";
     p.fillRect(left - 1, foot - 1, w + 2, 1);
+    if (!arm) return;
     const up = calm.matches || Math.sin(clock * (soon ? 13 : 7)) > 0;
     p.fillStyle = skin[isLit ? 0 : 1];
-    p.fillRect(left + ax, top + ay - (up ? 3 : 0), 1, 3);
+    p.fillRect(left + arm[0], top + arm[1] - (up ? 3 : 0), 1, 3);
   }
 
   /** Two of them, one on each side of the rock. They come up out of the water, and go back down into it. */
@@ -483,7 +484,7 @@ export function makeView(canvas, icy = false) {
   function standing(game, boat, isLit) {
     const pictures = boatPicture(boat, sizeOf(game.place, boat.y)), picture = pictures[isLit ? "lit" : "dark"], { width: w, height: h } = picture;
     // One that a whale rammed is low in the water, and so is one with full holds. Squid pull one down a bit more all the time.
-    const low = boat.docked ? 0 : Math.max(boat.leaks || boat.heavy ? 2 : 0, (boat.pulled ?? 0) * h * 0.5), under = Math.min(h, Math.round(boat.sunk ? low * (boat.pulled ? 1 : 0) + boat.sunk * 9 : low));
+    const low = boat.docked ? 0 : Math.max(boat.leaks || boat.heavy ? 2 : 0, boat.sunk ? 0 : (boat.wet ?? 0) * 4, (boat.pulled ?? 0) * h * 0.5), under = Math.min(h, Math.round(boat.sunk ? low * (boat.pulled ? 1 : 0) + boat.sunk * 9 : low));
     // Everything on it and around it goes by `x` and `y`, or it shakes against the boat.
     return { picture, lamp: pictures.lamp, w, h, under, x: fine(boat.x - w / 2 + behindDock(boat) + (boat.fired ? kickOf(game, boat) : 0)), y: fine(boat.y - h + 3 + Math.sin(time * 2 + boat.rocking) * 0.9) + under };
   }
@@ -537,7 +538,7 @@ export function makeView(canvas, icy = false) {
         p.fillRect(boat.left ? x + w + far : x - far - long, y + h - under + (i % 2), long, 1);
       }
     }
-    if (under && boat.leaks) {
+    if (under && (boat.leaks || boat.wet > 0.3)) {
       // The crew throws the water back out.
       p.fillStyle = "#8fe0ff";
       for (let i = 0; i < 6; i++) {
@@ -570,7 +571,7 @@ export function makeView(canvas, icy = false) {
     }
     // Somebody who could move in, once they're on it. The ones with a boat of their own are in its picture.
     boat.guests?.forEach((who, i) => {
-      if (who === boat.who || game.boarding.some((one) => one.who === who)) return;
+      if ((who === boat.who && !boat.rower) || game.boarding.some((one) => one.who === who)) return;
       drawGuest(p, who, x + (w >> 1) + PLACES[i % 3], y + h - 4, isLit);
     });
     // Sailors it picked up, once they're all on it.

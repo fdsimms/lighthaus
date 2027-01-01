@@ -1,0 +1,282 @@
+/* An evening at the fire (src/evening.js), over everything else. `--k` is how big the picture is. */
+.shade.fireside {
+  padding: 0;
+  background: #04050f;
+  animation: none;
+}
+.sheet.evening {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #04050f;
+  box-shadow: none;
+  animation: none;
+  clip-path: none;
+}
+.sheet.evening::before, .sheet.evening::after, .evening .doing, .sheet.evening > h2 {
+  display: none;
+}
+.sheet.evening .body {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  font-size: 25px;
+  line-height: 1.15;
+}
+.evening .scene {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 390px;
+  height: 560px;
+  overflow: hidden;
+  transform: translateX(-50%) scale(var(--k));
+  transform-origin: 50% 0;
+}
+.evening .beside .scene {
+  left: 0;
+  transform: scale(var(--k));
+  transform-origin: 0 0;
+}
+/* It goes over into the black around it. */
+.evening .scene::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 110px;
+  background: linear-gradient(transparent,#04050f);
+}
+.evening .beside .scene::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 0 auto;
+  width: 70px;
+  background: linear-gradient(90deg,transparent,#04050f);
+}
+.evening :is(.scene img, canvas) {
+  position: absolute;
+  display: block;
+  image-rendering: pixelated;
+  -webkit-user-drag: none;
+}
+.evening [hidden] {
+  display: none !important;
+}
+.evening .shot {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+.evening .shot.on {
+  visibility: visible;
+}
+.evening .world {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+}
+.evening .flames {
+  left: 147px;
+  top: 330px;
+  width: 96px;
+  height: 90px;
+}
+.evening .behind {
+  top: 428px;
+}
+.evening .glow {
+  position: absolute;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+.evening .over {
+  left: -60px;
+  top: 170px;
+  width: 510px;
+  height: 400px;
+  background: radial-gradient(closest-side,rgb(255 130 40/.34),transparent);
+}
+.evening .under {
+  inset: 180px 0 0;
+  background: radial-gradient(ellipse 80% 90% at 50% 105%,rgb(255 110 20/.42),transparent 75%);
+}
+.evening .close {
+  left: -65px;
+  top: 182px;
+  -webkit-mask: linear-gradient(transparent,#000 22px);
+  mask: linear-gradient(transparent,#000 22px);
+}
+.evening .sky {
+  left: 0;
+  top: 0;
+  filter: brightness(.36) saturate(.9);
+}
+.evening .spot {
+  position: absolute;
+  left: 262px;
+  top: 372px;
+  width: 5px;
+  height: 5px;
+  background: #ffe9a0;
+  box-shadow: 0 0 8px 3px rgb(255 200 90/.75);
+}
+.evening .spot.two {
+  left: 96px;
+  top: 361px;
+}
+.evening .lit {
+  left: -60px;
+  top: 40px;
+  width: 510px;
+  height: 510px;
+  background: radial-gradient(closest-side,rgb(255 190 80/.5),transparent);
+}
+.evening .lantern {
+  left: 85px;
+  top: 150px;
+  transform-origin: 50% 0;
+}
+.evening .hand {
+  left: 165px;
+  top: 335px;
+}
+.evening .rows {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 400px;
+  height: 290px;
+  transform-origin: 50% 40%;
+}
+.evening .rows .glow {
+  left: 165px;
+  top: 110px;
+  width: 120px;
+  height: 120px;
+  background: radial-gradient(closest-side,rgb(255 200 90/.8),transparent);
+}
+.evening [data-shot=tower] .glow {
+  left: 60px;
+  top: 190px;
+  width: 270px;
+  height: 270px;
+  background: radial-gradient(closest-side,rgb(255 210 110/.75),transparent);
+}
+.evening .words {
+  position: absolute;
+  left: calc(var(--l) + 8px);
+  right: calc(var(--r) + 8px);
+  top: calc(560px*var(--k) + 8px);
+  max-width: 500px;
+  margin-inline: auto;
+  text-wrap: pretty;
+}
+.evening .who {
+  min-height: 26px;
+  font-size: 22px;
+}
+.evening .line {
+  white-space: pre-line;
+}
+.evening .line.told {
+  color: #b9b6d6;
+}
+/* All of it goes on. */
+.evening .next {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: none;
+  outline: 0;
+}
+.evening .next.more::after {
+  content: "";
+  position: absolute;
+  right: calc(var(--r) + 8px);
+  bottom: calc(var(--b) + 6px);
+  border: 7px solid transparent;
+  border-top: 9px solid #b9b6d6;
+  border-bottom: 0;
+  animation: nods 1s steps(2) infinite;
+}
+@keyframes nods {
+  50% {
+    translate: 0 3px;
+  }
+}
+.calm .evening .next.more::after {
+  animation: none;
+}
+.evening .picks {
+  position: absolute;
+  left: var(--l);
+  right: var(--r);
+  bottom: var(--b);
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 7px;
+  max-width: 460px;
+  margin-inline: auto;
+}
+.evening .picks .big {
+  width: 100%;
+  min-height: 46px;
+  padding: 6px 16px 8px;
+  font-size: 24px;
+  line-height: 1.05;
+}
+.evening .beside .words {
+  left: calc(390px*var(--k) + 18px);
+  top: 50%;
+  margin: 0;
+  translate: 0 -100%;
+}
+.evening .beside .picks {
+  left: calc(390px*var(--k) + 18px);
+  top: calc(50% + 12px);
+  bottom: auto;
+  margin: 0;
+}
+.evening .black {
+  position: absolute;
+  inset: 0;
+  background: #04050f;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .7s;
+}
+.evening .black.on {
+  opacity: 1;
+}
+.calm .evening .black {
+  transition: none;
+}
+
+/* By day (src/villageday.js): a button for each person, and some of their names are wider than it. */
+#bar .kit.village {
+  --gap: clamp(8px,4.4vw,34px);
+}
+#bar .kit.village button {
+  display: grid;
+  justify-items: center;
+  overflow: visible;
+  font-size: min(19px,var(--size)*.36);
+}
+/* Everybody who was ever there, on the last panel. */
+.names.villagers {
+  grid-template-columns: 1fr;
+}
+.villagers .missing {
+  color: #b9b6d6;
+}
+.villagers .missing svg {
+  filter: brightness(0) opacity(.55);
+}
+.villagers i {
+  color: var(--gold);
+  font-style: normal;
+}

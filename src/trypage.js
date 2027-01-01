@@ -12,6 +12,7 @@ import { ruinPicks } from "./ruinpage.js";
 import { cargo, CREW, uses } from "./supplies.js";
 import { cleaned, FIGHT, HOMEWARD, MOST_CLEARED, OIL_RUN, PUFFIN_RUN, SIGHTS, SQUID_NIGHT, startsWith, TRY_NIGHTS, usual, WHALE_NIGHT, WHERE } from "./trying.js";
 import { TRIALS, UPGRADES } from "./upgrades.js";
+import { SAYS as VILLAGE } from "./villagewords.js";
 
 const OTHERS = Object.keys(UPGRADES).filter((id) => !TRIALS.includes(id));
 /** The dynamite boat, and what goes with it. */
@@ -27,9 +28,9 @@ const KEPT = "tiny-lighthouse-test-night", MUCH = ["None", "Some", "More"], WHER
 
 /**
  * `start` is given the choice, and whether it's the same one again, and whether it begins with fishing. `introduce` shows somebody's intro, or a long scene, with what keepers left behind, and answers whether it could. `island` is what's
- * behind that in its pictures (daylight.js). Answers with how to show the page again, and whether it's there.
+ * behind that in its pictures (daylight.js), and `village` starts the five nights (villagepage.js). Answers with how to show the page again, and whether it's there.
  */
-export function tryPage(root, start, introduce, island) {
+export function tryPage(root, start, introduce, island, village) {
   let choice = cleaned({ night: 4 });
   try { choice = cleaned(JSON.parse(localStorage.getItem(KEPT)) ?? choice); } catch {}
 
@@ -38,6 +39,8 @@ export function tryPage(root, start, introduce, island) {
   const yesNo = (id, name) => `<button class="pick" data-yes="${id}">${name}</button>`;
   const trials = (ids) => `<div class="picks trials">${ids.map((id) => `<button class="pick" data-has="${id}">${UPGRADE_ICONS[id]}<span><b>${UPGRADES[id].name}</b>${UPGRADES[id].does}</span></button>`).join("")}</div>`;
   root.innerHTML = `<div class="setup"><h2>Test a night</h2>
+<h3>A village</h3><p class="why">${VILLAGE}</p>
+<button class="big" id="tryvillage">Start a village</button>
 ${keepsakePicks()}
 <h3>Oil and dinners</h3><p class="why">Supplies are oil here, and you lose when it runs out. How long your light is on makes no difference. The cook lives with you and makes one dinner a day. You pick which, and he needs food for it. A boat with a green lamp or a fishing boat can bring some.</p>
 <button class="big" id="tryoil">Start an oil run</button><p class="why">It starts on the day before night 3, and goes on until you run out or sail home.</p>
@@ -137,6 +140,7 @@ ${trials(SET)}
     if (!el) return;
     // What's picked for the other nights stays as it is.
     const { intros } = choice;
+    if (el.id === "tryvillage") return root.hidden = true, village();
     if (el.id === "tryfight") return begin(withThem(FIGHT));
     if (el.id === "tryfish") return begin(withThem(SIGHTS.day), false, true);
     if (el.id === "trysquid") return begin(withThem(SQUID_NIGHT));

@@ -452,12 +452,39 @@ const DRIFTING = {
     ".PgPgPgPgPgPgPg.",
     "...PPPPPPPPPP...",
   ] },
+  // The cook's big pot, on what's left of a boat (village.js). It's the brass on it that can be seen from far away.
+  pot: { body: [3, 1, 9, 7], arm: null, rows: [
+    ".............m..",
+    ".....gggg....m..",
+    "...oggggggo..mW.",
+    "...mVVmmmmm..mWW",
+    "...oVmmmmmoll...",
+    "...mVmmmmmmll...",
+    "...mmmmmmmm.m...",
+    "....mmmmmm..m...",
+    "..ttttttttttttt.",
+    ".bbbbjbbbbbjbbb.",
+    "..b..bbbbb...b..",
+  ] },
 };
 /** `raft` is what's left once they've been picked up, and `person` who sits on the boat then. */
 export const adriftOn = Object.fromEntries(Object.entries(DRIFTING).map(([who, { body: [x, y, w, h], arm, rows, colors = FOLK }]) => {
   const inside = (i, j) => i >= x && i < x + w && j >= y && j < y + h, some = (keep) => rows.map((row, j) => [...row].map((k, i) => (keep(i, j, k) ? k : ".")).join(""));
+  // Nobody waves on the wreck with the pot.
   return [who, { body: [x, y], arm, skin: colors === HERS ? ["#d8996c", "#a5776a"] : ["#f0b48a", "#b98d80"], ...both(rows, colors, 0.35), lamp: Math.max(...rows.map((row) => row.lastIndexOf("ll"))) + 1 || 12, raft: both(some((i, j, k) => !inside(i, j) && k !== "f"), colors, 0.35), person: both(some(inside).slice(y, y + h).map((row) => row.slice(x, x + w)), colors, 0.35) }];
 }));
+
+/** What somebody who was sent rows, with a lantern at the back of it. They're drawn in it themselves. */
+const rowboat = both([
+  ".m............",
+  ".mm...........",
+  ".ll...........",
+  ".ll...........",
+  ".m............",
+  "tttttttttttttt",
+  ".bbbjbbbbjbbb.",
+  "..bbbbbbbbbb..",
+], FOLK, 0.4);
 
 /** A boat far out is drawn smaller. */
 export const isFarOut = ({ horizon, H }, y) => y < horizon + (H - horizon) * 0.3;
@@ -469,6 +496,7 @@ export function boatPicture(boat, size) {
   if (boat.ferry) return ship[size];
   if (boat.pirates) return pirates;
   if (boat.kind) return specials[boat.keg ? "keg" : boat.kind];
+  if (boat.rower) return rowboat;
   if (boat.who) return guests[boat.who][size === "near" ? "near" : "far"];
   if (boat.load) return (boat.load === "food" ? food : loaded)[size === "near" ? "near" : "far"];
   if (boat.fishing) return trawler;
