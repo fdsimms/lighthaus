@@ -55,17 +55,15 @@ export function foundWords({ what, who, for: whose, lies }) {
 // ===== At sea =====
 /** What there is to do tonight. */
 export function nightWords({ night, village: { sent, targets } }) {
-  if (night === 1) return "The cook's boat is headed for a rock.\nPut your light in front of the boat, and it follows. Lead it to the dock.";
-  const [one] = sent, them = targets.length > 1 ? "them" : targets[0] === POT ? "" : him(targets[0]);
-  if (!one) return targets[0] === POT ? "Everybody is at home.\nBring in the boats that come by." : `Nobody went. A boat that you lead right up to ${them} can pick ${them} up.\nBring in the boats that come by, too.`;
-  const to = targets[0] === POT ? "the wreck" : targets.length > 1 ? "the small lights" : "the small light", he = PEOPLE[one].he.toLowerCase();
-  if (sent.length > 1) return `${big(listed(sent))} are leaving the dock. Lead them to ${to}, and back.\nWithout your light they stay where they are.`;
-  return `${big(the(one))} is leaving the dock. Lead ${him(one)} to ${to}, and back.\nWithout your light ${he} stays where ${he} is.`;
+  if (night === 1) return "The house on the boat is headed for a rock.";
+  const pot = targets[0] === POT, there = pot ? "The wreck is still out there." : targets.length > 1 ? "The small lights are still out there." : "The small light is still out there.";
+  if (!sent.length) return pot ? "Everybody is at home.\nA few boats are coming by." : `Nobody went. ${there}\nA few boats are coming by.`;
+  return `${big(listed(sent))} ${sent.length > 1 ? "are" : "is"} on the water, waiting for your light.\n${there}`;
 }
 /** Somebody has somebody, or something, in their boat. */
 export const aboardWords = (who, boat) => {
-  if (boat?.rower) return `${big(the(boat.who))} has ${the(who)}. Lead ${him(boat.who)} back to the dock.`;
-  return `The boat has ${listed(boat?.guests ?? [who])}. Lead it to the dock.`;
+  if (boat?.rower) return `${big(the(boat.who))} has ${the(who)}, and is waiting for your light.`;
+  return `A boat picked up ${listed(boat?.guests ?? [who])}.`;
 };
 export function inWords(guests, rower, who, crews = 0) {
   const others = guests.filter((one) => one !== who);
@@ -74,14 +72,25 @@ export function inWords(guests, rower, who, crews = 0) {
 }
 export const goneWords = (who, sent) => (who === POT ? "The wreck went down, with the big pot." : sent ? `You can't see ${the(who)} anymore.` : `The light in the water is gone.\n${nameOf(who)} drifted away.`);
 /** What happened to the boat of somebody who was sent. Whoever was in it is in the water now. */
+/** Whoever is in the water, and that it can't wait. */
+export function wetWords(guests) {
+  const wet = guests.filter(isPerson);
+  return `${big(listed(wet))} ${wet.length > 1 ? "are" : "is"} in the water, and it's cold.${guests.includes(POT) ? " The pot is in there too." : ""}`;
+}
 export function sankWords(by, who, guests) {
   const how = { rocks: `${nameOf(who)}'s boat hit the rocks.`, monster: `A sea monster sank ${the(who)}'s boat.`, pirates: `Pirates sank ${the(who)}'s boat.`, leak: `${nameOf(who)}'s boat was full of water, and went under.` }[by] ?? `${nameOf(who)}'s boat sank.`;
-  const wet = guests.filter(isPerson);
-  return `${how}\n${big(listed(wet))} ${wet.length > 1 ? "are" : "is"} in the water. Lead a boat to ${wet.length > 1 ? "them" : him(wet[0])}.${guests.includes(POT) ? " The pot is in there too." : ""}`;
+  return `${how}\n${wetWords(guests)}`;
 }
 
 /** On the first night the cook gets here without his boat, too. */
-export const cookSank = "The cook's boat hit the rock, and sank.\nThe cook is holding on to a piece of it. The sea is taking him to the beach.";
+export const cookSank = "The boat hit the rock, and sank, with the house on it.\nSomebody is holding on to a piece of it. The sea is taking him to the beach.";
+/** What the rest of the game says with what to do about it (main.js, nightwords.js). Here it's only what there is to see. */
+export const AT_NIGHT = {
+  sailors: "\nThe sailors are in the water.",
+  aboard: "The sailors are on the boat.",
+  veiled: "Fog is coming in over the rocks.\nIt gets thinner where your light is.",
+  dry: (spare) => `The light goes out, and comes back. There's no oil left.${spare ? "\nThere's one more can." : ""}`,
+};
 export const washedWords = (who) => `${nameOf(who)} washed up on the beach.`;
 
 /** The morning after, before the day. */

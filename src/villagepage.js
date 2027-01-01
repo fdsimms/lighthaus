@@ -3,11 +3,12 @@
 import { faces } from "./dayart.js";
 import { makeEvening } from "./evening.js";
 import { eveningOf } from "./eveningwords.js";
+import { helpFor } from "./hint.js";
 import { nameOf } from "./peoplewords.js";
 import { nightTally } from "./results.js";
 import { isPerson, dangersOf, everybody, isDone, send, startVillage } from "./village.js";
 import { makeVillageDay } from "./villageday.js";
-import { aboardWords, cookSank, goneWords, inWords, morningWords, nightWords, sankWords, washedWords, WHY } from "./villagewords.js";
+import { aboardWords, AT_NIGHT, cookSank, goneWords, inWords, morningWords, nightWords, sankWords, washedWords, WHY } from "./villagewords.js";
 
 /**
  * `tell` is what main.js does when something happens, and here are the ones that are different in the village. `goDark` starts the night, `count` shows how it went, `later` does something in a while, and
@@ -15,7 +16,7 @@ import { aboardWords, cookSank, goneWords, inWords, morningWords, nightWords, sa
  */
 export function makeVillage({ game, sea, sheets, sounds, calm, paint, view, feel, say, tell, goDark, openDay, showTop, count, later, again, leave }) {
   const evening = makeEvening(sheets), day = makeVillageDay({ game, sea, sounds, calm, say, paint, evening: sit });
-  let before = [], bells = 0, hadPot = false;
+  let before = [], bells = 0, hadPot = false, darkAt = 0, foggy = false;
 
   async function sit() {
     say("");
@@ -25,7 +26,7 @@ export function makeVillage({ game, sea, sheets, sounds, calm, paint, view, feel
     if (isDone(game)) return evening.close(), ends();
     send(game, sent);
     before = [...game.people];
-    [bells, hadPot] = [0, game.village.pot];
+    [bells, hadPot, darkAt] = [0, game.village.pot, 0];
     game.tonight = { set: dangersOf(game) };
     evening.close();
     goDark();
@@ -46,9 +47,14 @@ export function makeVillage({ game, sea, sheets, sounds, calm, paint, view, feel
 
   const mine = {
     guest: () => sounds.ding(),
+    veiled() {
+      if (!foggy) say(AT_NIGHT.veiled);
+      foggy = true;
+    },
+    dry: () => say(AT_NIGHT.dry(game.tools.oil)),
     aboard({ who }) {
       sounds.rope();
-      if (!who) return say("The sailors are on the boat. Bring it in.");
+      if (!who) return say(AT_NIGHT.aboard);
       say(aboardWords(who, game.boats.find(({ guests }) => guests?.includes(who))));
     },
     driftedOff: ({ who }) => say(goneWords(who, game.village.sent.includes(who))),
@@ -88,10 +94,17 @@ export function makeVillage({ game, sea, sheets, sounds, calm, paint, view, feel
 
   return {
     evening,
+    /** On the first night, a ring on the water for somebody who doesn't get anywhere. Nobody tells them what to do (docs/village.md). */
+    get help() {
+      if (!game.village || game.night !== 1 || game.mode !== "play" || game.dusk) return null;
+      darkAt ||= game.clock;
+      return helpFor(game, darkAt);
+    },
     /** A day in the village, or the one that the game has. */
     dayOr: (usual) => new Proxy({}, { get: (_, key) => (game.village ? day : usual)[key] }),
     start() {
       startVillage(game);
+      foggy = false;
       sit();
     },
     load: evening.load,

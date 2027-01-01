@@ -61,6 +61,7 @@ import { tryPage } from "./trypage.js";
 import { has, TRIALS, UPGRADES } from "./upgrades.js";
 import { makeView } from "./view.js";
 import { makeVillage } from "./villagepage.js";
+import { AT_NIGHT, wetWords } from "./villagewords.js";
 
 const $ = (id) => document.getElementById(id);
 /** On ice.html it's the icy sea (ice.js). */
@@ -292,7 +293,7 @@ function showOil() {
 
 /** What losing a boat means. */
 function andThen(adrift) {
-  const sailors = adrift ? " Get another boat to the sailors." : "", left = MOST_LOST - game.lost, need = needs(game);
+  const sailors = adrift ? (game.village ? AT_NIGHT.sailors : " Get another boat to the sailors.") : "", left = MOST_LOST - game.lost, need = needs(game);
   if (game.endless) return sailors;
   if (!counted(game)) return left > 0 ? ` ${left} more and it's over.${sailors}` : " The run is over.";
   if (isLost(game)) return " There can't be enough supplies for tonight anymore.";
@@ -300,7 +301,7 @@ function andThen(adrift) {
   return `${game.supplies < need ? ` You still need ${many(Math.ceil((need - game.supplies) / perBoat(game)), "boat")} tonight.` : ""}${sailors}`;
 }
 /** The same when somebody who could move in was on what sank. That comes first, unless the run is over. */
-const andAfloat = (guests, adrift) => (guests.length && !isLost(game) ? isAfloat(guests) : andThen(adrift));
+const andAfloat = (guests, adrift) => (guests.length && !isLost(game) ? (game.village ? `\n${wetWords(guests)}` : isAfloat(guests)) : andThen(adrift));
 /** `dropped` is how many crates went overboard at a broken dock (ruin.js). */
 const bringing = (boats, crews, dropped = 0) => many(boats * perBoat(game) + crews * CREW - dropped, "supply").replace("supplys", "supplies");
 /** Kept right away, for a page that's closed before the night is over: they stay whatever happens to this run. */
@@ -1133,7 +1134,7 @@ function frame(now) {
   showWay(game);
   showStart();
   if (hinted && game.night > 1) hinted = false;
-  view.draw(game, hinted && !nth ? hintFor(game) : null);
+  view.draw(game, hinted && !nth ? hintFor(game) : village?.help ?? null);
 }
 
 function start(was) {

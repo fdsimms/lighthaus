@@ -6,7 +6,7 @@ import { PEOPLE } from "../src/people.js";
 import { placeFor, shore } from "../src/place.js";
 import { newGame, startNight, step } from "../src/sea.js";
 import { canFetch, canSend, comeHome, countMissing, dangersOf, everybody, isDone, leakIn, newMorning, NIGHTS, pickFind, POT, send, startVillage, talk, WANTS } from "../src/village.js";
-import { aboardWords, findWords, foundWords, goneWords, inWords, morningWords, nightWords, sankWords, talkWords } from "../src/villagewords.js";
+import { aboardWords, AT_NIGHT, findWords, foundWords, goneWords, inWords, morningWords, nightWords, sankWords, talkWords } from "../src/villagewords.js";
 import { playVillage, seeded, villager, WINDOWS } from "./player.js";
 
 const THREE = ["cook", "carpenter", "pirate"];
@@ -172,6 +172,8 @@ function fakeStage(here, choose) {
 const fine = (words, where) => {
   assert.equal(typeof words, "string", where);
   assert.ok(words.length > 0, where);
+  // Nobody explains how to play (docs/village.md).
+  assert.doesNotMatch(words, /\b(lead|steer|bring|shine|hold on the water|look for|your light in front|it follows|follows your light|get (a|another) boat|put your light)\b/i, where);
   assert.doesNotMatch(words, /undefined|null|NaN|\[object|—|–|  /, where);
 };
 
@@ -215,6 +217,7 @@ test("whatever happens at night has words, the pot included", () => {
     game.village.sent = sent.slice(0, game.village.targets.length);
     fine(nightWords(game), `night ${night}`);
   }
+  for (const words of [AT_NIGHT.sailors, AT_NIGHT.aboard, AT_NIGHT.veiled, AT_NIGHT.dry(0), AT_NIGHT.dry(1)]) fine(words, "at night");
   for (const line of morningWords({ missing: THREE, fetched: ["singer", "balloonist"], pot: true })) fine(line, "morning");
 });
 

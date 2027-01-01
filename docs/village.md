@@ -47,8 +47,10 @@ Three lost boats, which is how a run ended before, was clearer. But one boat was
 5. You walk them down to the dock, and then you climb up to the light.
 
 - **A full one every few nights, and about 20 seconds in between.** A big scene every night would get old.
-- **Somebody always says what has to be done and what the lantern is for** (the owner, 1 January 2027, after playing the mock: "it's not clear why someone gets a lantern given to them", and otherwise "liking it all a lot"). The choices say "Send the cook", not "Give it to the cook".
-- **The words at the fire are fine as they are** (the owner, 1 January 2027).
+- **It's always clear what has to be done and what the lantern is for** (the owner, 1 January 2027, after playing the mock: "it's not clear why someone gets a lantern given to them", and otherwise "liking it all a lot"). The choices say "Send the cook", not "Give it to the cook".
+- **Nobody explains how to play** (the owner, 1 January 2027, about "If you put your light in front of a boat at night, it follows": "I want instructions to feel more organic than this", and no characters who say things like "press a to jump!"). What the light does is something that happens
+  (you wave a burning stick, and the boat comes), or that somebody went through ("I just went where your light went"). At night the words say what there is to see, never what to do about it. Whoever doesn't get anywhere on the first night sees a ring on the water after 3 seconds, without words (`helpFor`, `src/hint.js`). `test/village.test.js` looks for lines that tell the player what to do.
+- **The words at the fire are fine as they are** (the owner, 1 January 2027), apart from what explained things.
 - **What happened before is in it**: who went last time, who's missing, and what you did about it.
 - **It takes more writing than anything else in the game.** That's what would make people love it, and it has to be planned for like the pictures.
 

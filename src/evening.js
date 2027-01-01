@@ -56,7 +56,7 @@ export function makeEvening(sheets) {
         }
         if (id === "face") $(".close").src = at(where);
         if (id === "dock") $(".row").src = at(`row-${where}`), rowing = null;
-        if (id === "sea") $(".two").hidden = where !== "two";
+        if (id === "sea") $(".two").hidden = where !== "two", $(".spot").classList.toggle("near", where === "near"), $(".spot").classList.toggle("calm", calm.matches);
       },
       sit: (x) => void (you = x),
       fire: (much) => void (heat = much),

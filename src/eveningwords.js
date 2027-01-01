@@ -1,6 +1,6 @@
 // What's said at the fire on each of the five evenings in the village (village.js), what there is to choose, and who is sent. evening.js shows it. A line goes to whoever says it, and one that isn't there says
 // nothing, so each of these works with anybody missing. Nobody ever says what somebody is good at, and nobody who's missing is ever called dead (docs/village.md). The owner has read the lines and likes them as they
-// are (1 January 2027).
+// are (1 January 2027), and nobody explains how to play: what the light does is something that happens, or that somebody went through (the owner, the same day; docs/village.md).
 import { PEOPLE } from "./people.js";
 import { canSend, POT, SIGNS } from "./village.js";
 
@@ -30,13 +30,18 @@ async function alone(s) {
   await s.wait(1);
   await s.told("There's a light out there.");
   await s.told("It's a house. It's a house, on a boat.\nSomebody is frying onions.");
-  await s.told("They can't see the rocks from there.\nIf you put your light in front of a boat at night, it follows.");
+  // So it's clear that boats come to a light before it matters, and nobody has to say so.
+  await s.pick([["wave", "Wave a burning stick"]]);
+  s.shot("sea", "near");
+  await s.wait(2);
+  await s.told("The house turns around.\nIt's coming straight toward you.");
+  await s.told("There are a lot of rocks between you.");
   await s.cut(() => { s.shot("tower"); s.fire(0); });
-  await s.told("You climb up to the light.");
+  await s.told("You drop the stick, and climb up to the big light.");
   return [];
 }
 
-/** With the cook, who is the only one to send. This is where it's explained what the lantern is for. */
+/** With the cook, who is the only one to send. What the lantern is for comes up here. */
 async function second(s, game) {
   await arrive(s, game);
   await s.told("The cook has found your bowl, and filled it.");
@@ -358,15 +363,19 @@ async function sends(s, game) {
   const { village: { targets } } = game, pot = targets[0] === POT, two = targets.length > 1, them = two || pot ? "them" : him(targets[0]), sent = [];
   s.shot("wide");
   if (!canSend(game)) {
-    if (!pot) await s.told(`There's nobody to send. You'll have to get a boat to ${them} yourself, with your light.`);
+    if (!pot) await s.told(`There's nobody to send.\nBut boats go by all night, and one of them could have room for ${two ? "two" : "one"} more.`);
     return toTheTower(s, game, sent);
   }
   if (!pot) await s.say(s.has("carpenter") ? "carpenter" : s.here[0], `Somebody has to row out and get ${them}.`);
   s.shot("lamp");
   await s.told(two ? "You light the lanterns for the rowboats." : "You light the lantern for the rowboat.");
-  if (game.night === 2) await s.told("Whoever goes takes it along. It's how you'll find them in the dark, from up in the lighthouse.\nThe boat follows your light, there and back.");
+  if (game.night === 2 && s.has("cook")) {
+    s.shot("face", "cook");
+    await s.say("cook", "Good. From up there, you'd never find that little boat in the dark.");
+    await s.say("cook", game.village.day?.back.includes("cook") ? "I couldn't see a thing out there. I'd have gone anywhere that had a light." : "I couldn't see a thing out there. I just went where your light went.");
+  }
   s.shot("wide");
-  await s.told(s.here.length > 1 ? (two ? "There are two boats, and one light to lead them with.\nNow they're all looking at you." : "There's one boat, and room for one to row it.\nNow they're all looking at you.") : `${PEOPLE[s.here[0]].name} is looking at you.`);
+  await s.told(s.here.length > 1 ? (two ? "There are two boats, and one lighthouse.\nNow they're all looking at you." : "There's one boat, and room for one to row it.\nNow they're all looking at you.") : `${PEOPLE[s.here[0]].name} is looking at you.`);
   for (let i = 0; i < targets.length && s.here.length > sent.length; i++) {
     const can = s.here.filter((who) => !sent.includes(who) && !s.refused?.includes(who));
     if (!can.length) break;
@@ -476,6 +485,6 @@ async function goodbye(s, game, who, short) {
 }
 async function toTheTower(s, game, sent) {
   await s.cut(() => { s.shot("tower"); s.fire(0); });
-  await s.told(`You climb up to the light.${sent.length ? `\n${sent.length > 1 ? "Look for the lanterns in their rowboats, and lead them" : `Look for the lantern in ${his(sent[0])} rowboat, and lead ${him(sent[0])}`} there and back.` : ""}`);
+  await s.told(`You climb up to the light.${sent.length ? `\nFar below, ${sent.length > 1 ? "two lanterns are" : "a lantern is"} waiting at the dock.` : ""}`);
   return sent;
 }
