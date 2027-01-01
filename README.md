@@ -41,14 +41,16 @@ Once you've met a few dangers, each day starts with a pick between two forecasts
 
 One of the two also brings something: 2 supplies, the parts for an upgrade, or time for one more thing that day. With that one, the other danger comes as well.
 Your run is kept in the browser every morning and all through the day, so you can close the page and go on later. A night you leave starts over. So are the upgrades and letters you've
-found, the people who live on the island, your longest run and how many times you've sailed home.
+found, the people who live on the island, what keepers have left there, your longest run and how many times you've sailed home.
 
-The keeper's log counts what you've done in every run, and has 23 feats to go for. Some of them are worth another coat for the keeper or another color for the lighthouse. None of them makes a
+The keeper's log counts what you've done in every run, and has 23 feats to go for. Some of them are worth another coat or a hat for the keeper, or another color for the lighthouse. None of them makes a
 night any easier.
 
-`test.html` is for trying things out. "Start an oil run" is a run where supplies are oil, so running out means that the light goes out. The cook makes one dinner a day out of food that boats bring, and you pick which: strong coffee, a bomb pie or fish stew. For the stew, press Stew and then tap the water: the keeper throws the leftovers there, and a sea monster comes up to eat them. For the pie, press Pie and then tap a pirate ship: the pirates eat it, and 3 seconds later it blows up everybody close by, your own boats too. "Start a night with squid" is a night with a pack of six squid, which come to your light: while it's on a boat they grab the boat and pull it under, so shine it somewhere else and lead them away. "Start the fight" is only the fight with the kaiju, with two boats after it. For any other night, pick a night, how much of each danger there is, any upgrades and boats, and who lives on the island or is out there, and play that night, or the day before it. Nothing ends it early, or you can go on from there until your supplies run out, as in the game. Two upgrades are only there so far, to find out whether they make a night play another way: a giant lamp that eats oil, and boats that bring twice as much and are slow to turn. So are two parts for the dynamite boat. One gets you a powder keg from every pirate ship you wreck, and the other makes a blast so big that it
-takes everything around it along, but with fewer rocks more pirates come. "Start a dynamite run" gives you the boat and lets the shed offer both. It doesn't touch what's kept from the game.
+Before you sail home, you pick one of three things to leave for the keepers after you, such as paper lanterns, two puffins or another way to paint the lighthouse. It stays on the island in every run after that, and only
+changes how it looks. There are 12, and the log shows which are still missing. If you make friends with the sea monster, you can pick a knit hat that looks like one in the log.
 
+`test.html` is for trying things out. "Sail home and pick one" starts on the morning when the keeper can sail home. You can also pick what keepers have left there on the page, and the knit hat, which he has on in the kaiju's scene and in the goodbye too. "Start an oil run" is a run where supplies are oil, so running out means that the light goes out. The cook makes one dinner a day out of food that boats bring, and you pick which: strong coffee, a bomb pie or fish stew. For the stew, press Stew and then tap the water: the keeper throws the leftovers there, and a sea monster comes up to eat them. For the pie, press Pie and then tap a pirate ship: the pirates eat it, and 3 seconds later it blows up everybody close by, your own boats too. "Start fishing" is fishing at the dock with the look of the opening and the goodbye, which every day on that page has. "Start a night with squid" is a night with a pack of six squid, which come to your light: while it's on a boat they grab the boat and pull it under, so shine it somewhere else and lead them away. The game says when they're far enough. "Start a night with a whale" has two packs of squid, and a whale that eats them: she follows the light too, so bring them together. "Start a day with puffins" is the day before night 6, with five puffins in the cliff at the end of the island: feed them, and that night they circle over the place where a sea monster, pirates or sirens are about to come. "Start the fight" is only the fight with the kaiju, with two boats after it. For any other night, pick a night, how much of each danger there is, any upgrades and boats, and who lives on the island or is out there, and play that night, or the day before it. Nothing ends it early, or you can go on from there until your supplies run out, as in the game. Two upgrades are only there so far, to find out whether they make a night play another way: a giant lamp that eats oil, and boats that bring twice as much and are slow to turn. So are two parts for the dynamite boat. One gets you a powder keg from every pirate ship you wreck, and the other makes a blast so big that it
+takes everything around it along, but with fewer rocks more pirates come. "Start a dynamite run" gives you the boat and lets the shed offer both. It doesn't touch what's kept from the game.
 
 `ice.html` is a test on its own: five nights on an icy sea. Boats sink on ice, which the light melts. Icebergs drift past, and killer whales hunt the boats until you lead them to the fish.
 
@@ -87,6 +89,8 @@ npm run odds -- lenses     # how whole runs go with each lens
 npm run odds -- veils      # what fog on the rocks does, with and without minding what the light shows
 npm run odds -- loads      # what the boat with an upgrade does to whole runs, and which boat to bring in first
 npm run odds -- squid      # what a pack of squid does, and leading them off or not, with each lens
+npm run odds -- whale      # the whale that eats squid: leading them to her, leading her or not, and ignoring them, with each lens
+npm run odds -- puffins    # what feeding the puffins does to a night and to whole runs, and taking no notice of them
 npm run odds -- ruin       # what each broken thing does in the ruined lighthouse, and how runs get on while it's repaired
 ```
 
@@ -105,10 +109,19 @@ npm run odds -- ruin       # what each broken thing does in the ruined lighthous
 | `src/closeup.js` | Shows a scene over the game: pictures that cut from one to the next, and a card with a name and what it does |
 | `src/squid.js` | The rules of the pack of squid, which is only on `test.html` so far |
 | `src/squidart.js` | Draws them, under the water and on a boat |
-| `src/squidwords.js` | What the game says about them |
+| `src/cachalot.js` | The rules of the whale that eats squid, which is only on `test.html` so far too |
+| `src/cachalotart.js` | Draws her |
+| `src/squidwords.js` | What the game says about the squid and the whale |
+| `src/puffins.js` | The rules of the puffins, which show where danger comes next once they've been fed. Only on `test.html` so far |
+| `src/puffinart.js` | Draws them, at their burrows in the cliff by day, and in the air at night |
+| `src/puffinwords.js` | What the game says about them at night |
 | `src/stare.js`, `face/` | The scene before the fight: he and the kaiju look at each other, closer and closer, and then there's his face |
 | `src/opening.js` | The opening: the first keeper gets there, lights the lamp, and sees another light far out. It's shown the first time anybody starts the game |
 | `src/goodbye.js` | The goodbye, after he has sailed home: the island gets smaller, and the next keeper lights the lamp |
+| `src/keepsakes.js` | The rules of what a keeper leaves for the ones after him when he sails home |
+| `src/keepsakeart.js` | Draws those things on the island, and the other ways to paint the lighthouse |
+| `src/keepsakepage.js` | The board to pick one of three on, and their part of `test.html` |
+| `src/knithat.js` | The knit sea monster hat, on every small picture of the keeper |
 | `src/film.js`, `film/` | What both are drawn with: light, glitter on the water, gulls and the lamp, and their pictures |
 | `src/filmsounds.js` | What's heard in both, besides their tune |
 | `src/dye.js`, `src/filmparts.js` | Puts the keeper's coat and the lighthouse's paint in those pictures in the colors they have in the game, and which colors in them those are |
@@ -151,8 +164,12 @@ npm run odds -- ruin       # what each broken thing does in the ruined lighthous
 | `src/daypage.js` | The day on the page: what's tapped, and what the keeper is doing |
 | `src/daywords.js` | What the day says, the sailor's stories and the letters |
 | `src/dayview.js` | Draws everything that moves by day |
+| `src/fishing.js` | Fishing at the dock, step by step: when the float goes under, and what comes after a pull |
+| `src/fishingart.js`, `fish/` | How fishing looks up close, in clay like the opening. Only on `test.html` so far |
 | `src/dayland.js` | Draws the island, the sky and the sea by day, once for each size of window |
+| `src/shedboard.js` | The board on the beach with what the shed can build, and the parts for each thing, there and in the shed |
 | `src/dayart.js` | The small pictures only the day needs |
+| `src/hammer.js` | The keeper with his hammer: where he stands for each thing, and which way he's turned |
 | `src/daylight.js` | What the evening and the morning share with the day: the whole island and everything on it, in the light of any hour |
 | `src/pace.js` | The clock for the waves, the clouds and the wind, which runs on from day to night and back |
 | `day.css` | Where the day's buttons and cards go, and what's on them |
@@ -165,6 +182,7 @@ npm run odds -- ruin       # what each broken thing does in the ruined lighthous
 | `src/breeze.js` | Draws what the wind moves on land: the grass, the flag, the laundry and the smoke |
 | `src/traces.js` | Draws what the run leaves on the island: a crate for every 2 supplies, a chalk mark for every night, and a wreck |
 | `src/brush.js` | Small tools for drawing that all of these use |
+| `src/comings.js` | How whoever is in the water, boats and sea monsters come into sight and go, so nothing on the sea is there or gone all at once |
 | `src/fine.js` | Lets what floats or walks move by less than one of the game's pixels, so it doesn't shake |
 | `src/pictures.js` | The boats, the pirates, the monster, the sirens, the keeper and the buttons, as rows of letters |
 | `src/start.js` | What every page starts with. It asks whether any file has changed before the game starts, so that a browser never mixes new files with old ones it kept |

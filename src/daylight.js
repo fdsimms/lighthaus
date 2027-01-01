@@ -9,6 +9,7 @@ import { boarded, drips } from "./decay.js";
 import { islandFor, sailing } from "./dayplace.js";
 import { frames } from "./details.js";
 import { fine, finePaper } from "./fine.js";
+import { drawKeepsakes, drawOnWall, lightKeepsakes, marksUntil } from "./keepsakeart.js";
 import { isWarning } from "./lens.js";
 import { pace } from "./pace.js";
 import { boatPicture, catches, sizeOf } from "./pictures.js";
@@ -26,15 +27,15 @@ function tintAt(hour) {
 }
 
 let last = {};
-/** The same one for as long as the window, the lighthouse's paint and what's broken (ruin.js) stay the same, because it takes a moment to draw. */
-export function daylightFor(place, paint, broken) {
-  const key = JSON.stringify([place, paint, broken]);
-  return last.key === key ? last : (last = { key, ...makeDaylight(islandFor(place), paint, [...broken]) });
+/** The same one for as long as the window, the lighthouse's paint, what's broken (ruin.js) and its pattern (keepsakes.js) stay the same, because it takes a moment to draw. */
+export function daylightFor(place, paint, broken, pattern = "bands") {
+  const key = JSON.stringify([place, paint, broken, pattern]);
+  return last.key === key ? last : (last = { key, ...makeDaylight(islandFor(place), paint, [...broken], pattern) });
 }
 
-function makeDaylight(isle, paint, broken) {
+function makeDaylight(isle, paint, broken, pattern) {
   const shut = boarded(broken);
-  const { W, H, horizon } = isle, art = drawDay(isle, paint, broken), blades = grassOn(isle), waves = wavesOn(isle, isle.world), coasts = {}, p = finePaper(W, H), shape = finePaper(W, H);
+  const { W, H, horizon } = isle, art = drawDay(isle, paint, broken, pattern), blades = grassOn(isle), waves = wavesOn(isle, isle.world), coasts = {}, p = finePaper(W, H), shape = finePaper(W, H);
   const coastAt = (name) => (coasts[name] ??= coastOf(isle, isle.world, name));
 
   /** What `draw` puts on the island, in the color of the hour. `much` is how much of it there is over what was drawn before. */
@@ -65,19 +66,21 @@ function makeDaylight(isle, paint, broken) {
   function drawIsland(p, game, cam = 0) {
     const { time, way } = pace, { tower, lamp } = isle;
     p.drawImage(art.land, 0, 0);
-    traces.draw(p, isle, "day");
+    drawOnWall(p, isle, game, "day", paint);
+    traces.draw(p, isle, "day", marksUntil(game, isle));
     drawGrass(p, blades, "day", time, way, cam, cam + W);
     if (!shut.cottage) drawLaundry(p, isle, "day", time, way);
     // The flag goes up once everything is repaired.
     if (!broken.length) drawFlag(p, isle, "day", time, way);
     if (!shut.cottage) drawSmoke(p, isle, "day", time, way);
     if (broken.includes("tank")) drips(p, isle, "day", time);
+    drawKeepsakes(p, isle, game, "day", paint);
     if (isWarning(game)) box(p, "#6fbcff", tower - 5, lamp - 5, 11, 11), box(p, "#d3edff", tower - 5, lamp - 5, 3, 11);
     if (has(game, "red")) box(p, "#e0604f", tower - 5, lamp - 5, 11, 11), box(p, "#ff9d8a", tower - 5, lamp - 5, 3, 11);
   }
 
   /** The windows and lamps light up as the sun goes down. They keep their own color, and whoever stands in front of one is drawn after it. */
-  function drawLights(g, much) {
+  function drawLights(g, game, much) {
     if (much <= 0) return;
     const { cottage, top, tower, lamp, dock, shed } = isle;
     g.globalAlpha = much;
@@ -90,6 +93,7 @@ function makeDaylight(isle, paint, broken) {
     if (!shut.cottage) for (const x of [7, 23]) glow(g, cottage + x, top - 12, 13, "#ff9d3d", 0.45 * much);
     glow(g, dock.x + 1, dock.y - 4, 9, "#ff9d3d", 0.5 * much);
     glow(g, shed + 8, top - 18, 11, "#ff9d3d", 0.45 * much);
+    lightKeepsakes(g, isle, game, "day", much, paint);
   }
 
   /** `off` is how far they've flown up and away, from 0 to 1. They come in the morning, and leave when the sun goes down. */

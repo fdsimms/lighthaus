@@ -22,14 +22,17 @@ function sweats(stage, at, since) {
   if (drop) for (const [color, a, b, long, high] of [["#4a1c34", -2, 0, 4, 3], ["#4a1c34", -1, -2, 2, 6], ["#8fb8d8", -1, 0, 2, 2], ["#d8f0ff", 0, 1, 1, 1], ["#ffffff", -1, -1, 1, 2]]) stage.dot(at, color, drop.x + a, drop.y + b, long, high);
 }
 
-/** His face, in the coat he has on. For his eyes there's a whole picture of the first one only, and what's different in the others. */
+/** What a picture of him is called in the hat he has on (knithat.js). */
+const inHat = (name, game) => `face/${game?.keepsakes?.hat ? "knit-" : ""}${name}`;
+/** His face, in the coat and the hat he has on. For his eyes there's a whole picture of the first one only, and what's different in the others. */
 export function faceOf(face, game) {
-  const dye = COATS[game ? coatOf(game) : "yellow"][0], [x, y] = PLACES[`face/${face}`] ?? [0, 0];
-  return [...(PLACES[`face/${face}`] ? [{ name: "face/eyes1", dye }] : []), { name: `face/${face}`, x, y, dye }];
+  const dye = COATS[game ? coatOf(game) : "yellow"][0], name = inHat(face, game), [x, y] = PLACES[name] ?? [0, 0];
+  return [...(/eyes[2-9]/.test(face) ? [{ name: inHat("eyes1", game), dye }] : []), { name, x, y, dye }];
 }
 
-export const stare = {
-  names: [...new Set(FACES.map(([name]) => `face/${name}`))],
+/** For the hat he has on in this game, so that only those pictures are loaded. */
+export const stareIn = (game) => ({
+  names: [...new Set(FACES.map(([name]) => inHat(name, game)))],
   /** With less motion there are fewer cuts, and nothing twitches. */
   plan(still) {
     const plan = [];
@@ -48,4 +51,4 @@ export const stare = {
     const nth = ["head", "face1", "eyes1"].indexOf(one.face), long = plan.filter(({ from }) => from === one.from).reduce((sum, { long }) => sum + long, 0);
     if (nth >= 0 && one.at === one.from) sounds.face(long, nth);
   },
-};
+});

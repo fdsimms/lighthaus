@@ -2,6 +2,7 @@
 import { faces } from "./dayart.js";
 import { DANGERS } from "./forecasts.js";
 import { lensPicks } from "./lenspage.js";
+import { drawKeepsakePicks, keepsakePicks, pressedKeepsake, pressKeepsakes } from "./keepsakepage.js";
 import { INTROS } from "./meet.js";
 import { PEOPLE } from "./people.js";
 import { inOil } from "./oilwords.js";
@@ -9,7 +10,7 @@ import { nameOf } from "./peoplewords.js";
 import { DANGER_ICONS, UPGRADE_ICONS } from "./pictures.js";
 import { ruinPicks } from "./ruinpage.js";
 import { cargo, CREW, uses } from "./supplies.js";
-import { cleaned, FIGHT, MOST_CLEARED, OIL_RUN, startsWith, TRY_NIGHTS, usual, WHERE } from "./trying.js";
+import { cleaned, FIGHT, HOMEWARD, MOST_CLEARED, OIL_RUN, PUFFIN_RUN, SIGHTS, SQUID_NIGHT, startsWith, TRY_NIGHTS, usual, WHALE_NIGHT, WHERE } from "./trying.js";
 import { TRIALS, UPGRADES } from "./upgrades.js";
 
 const OTHERS = Object.keys(UPGRADES).filter((id) => !TRIALS.includes(id));
@@ -18,16 +19,17 @@ const goWith = (what) => TRIALS.filter((id) => UPGRADES[id].with === what), SET 
 const CLEARED = [["None", 0], ["Half", MOST_CLEARED / 2], ["Nearly all", MOST_CLEARED]];
 /** A whole run that starts with the dynamite boat, on the first day when the shed can make what goes with it. */
 const DYNAMITE_RUN = { night: 3, from: "day", ends: "supplies", has: ["dynamite"] };
-
-/** A night with a pack of squid (squid.js), and no pirates or sea monsters that would get in the way of trying it. They're the one danger that isn't in `DANGERS`, because it would be in the forecasts then. */
-const SQUID = "Squid", SQUID_NIGHT = { night: 4, dangers: { ...usual(4), monsters: 0, pirates: 0, squid: 1 } };
+const SQUID = "Squid";
 
 /** The long scenes (opening.js, goodbye.js). */
 const FILMS = { opening: "The opening", goodbye: "Sailing home" };
 const KEPT = "tiny-lighthouse-test-night", MUCH = ["None", "Some", "More"], WHERE_WORDS = { away: "Not there", comes: "At sea", here: "Lives here" };
 
-/** `start` is given the choice, and whether it's the same one again. `introduce` shows somebody's intro, and answers whether it could. Answers with how to show the page again, and whether it's there. */
-export function tryPage(root, start, introduce) {
+/**
+ * `start` is given the choice, and whether it's the same one again, and whether it begins with fishing. `introduce` shows somebody's intro, or a long scene, with what keepers left behind, and answers whether it could. `island` is what's
+ * behind that in its pictures (daylight.js). Answers with how to show the page again, and whether it's there.
+ */
+export function tryPage(root, start, introduce, island) {
   let choice = cleaned({ night: 4 });
   try { choice = cleaned(JSON.parse(localStorage.getItem(KEPT)) ?? choice); } catch {}
 
@@ -36,12 +38,19 @@ export function tryPage(root, start, introduce) {
   const yesNo = (id, name) => `<button class="pick" data-yes="${id}">${name}</button>`;
   const trials = (ids) => `<div class="picks trials">${ids.map((id) => `<button class="pick" data-has="${id}">${UPGRADE_ICONS[id]}<span><b>${UPGRADES[id].name}</b>${UPGRADES[id].does}</span></button>`).join("")}</div>`;
   root.innerHTML = `<div class="setup"><h2>Test a night</h2>
+${keepsakePicks()}
 <h3>Oil and dinners</h3><p class="why">Supplies are oil here, and you lose when it runs out. How long your light is on makes no difference. The cook lives with you and makes one dinner a day. You pick which, and he needs food for it. A boat with a green lamp or a fishing boat can bring some.</p>
 <button class="big" id="tryoil">Start an oil run</button><p class="why">It starts on the day before night 3, and goes on until you run out or sail home.</p>
 <h3>A squid pack</h3><p class="why">Six squid come up, flashing red, and swim to your light. If the light is on a boat, they pull the boat under. Shine the light somewhere else to lead them away, then go back for the boat. No pirates or sea monsters come that night.</p>
 <button class="big" id="trysquid">Start a night with squid</button>
+<h3>A whale</h3><p class="why">Two packs of squid come, and a whale comes up to eat them. She follows your light, and so do the squid, so you can bring them together. When squid get close to her, she goes after them by herself, and the squid that she eats don't come back.</p>
+<button class="big" id="trywhale">Start a night with a whale</button>
+<h3>Puffins</h3><p class="why">Five puffins live in the cliff at the end of the island. Feed them by day, and that night they circle over the place where a sea monster, pirates or sirens are about to come. The danger still comes, but you have time to get your boats out of the way. Feeding them is one of your three things for the day.</p>
+<button class="big" id="trypuffins">Start a day with puffins</button><p class="why">It starts on the day before night 6, and goes on until you run out of supplies or sail home.</p>
 <h3>A kaiju fight</h3><p class="why">A kaiju swims around, closer and closer to the lighthouse. A battleship comes to help. Lead it into the ring around the kaiju with your light, and keep it there until its guns fire. It takes six hits. You also have one bomb pie from the cook to throw at it, which counts as a hit. In the game it's on night 8, before all the boats.</p>
 <button class="big" id="tryfight">Start the fight</button>
+<h3>Fishing up close</h3><p class="why">Fishing with the look of the opening and the goodbye. Pull when the float goes under, three times. Every day on this page has it, and the game doesn't have it yet.</p>
+<button class="big" id="tryfish">Start fishing</button>
 <h3>Opening and goodbye</h3><p class="why">The opening plays the first time anybody starts the game. The goodbye plays when you've sailed home.</p>
 <div class="picks">${Object.entries(FILMS).map(([which, name]) => `<button class="pick" data-meet="${which}">${name}</button>`).join("")}</div>
 <h3>Intros</h3><p class="why">Press one to play it. The nights you test don't have intros, unless you turn that on here. The kaiju and its battleship always have theirs.</p>
@@ -59,7 +68,7 @@ ${trials(SET)}
 <div class="line" id="trycleared"><span>Rocks blown up before</span><div class="seg" role="group" aria-label="Rocks blown up before">${CLEARED.map(([word, many]) => `<button data-cleared="${many}">${word}</button>`).join("")}</div></div>
 <div class="picks all one"><button class="pick" id="tryrun">Start a dynamite run</button></div><p class="why">It starts on the day before night 3, with only the Dynamite boat. One of the three things in the shed always goes with it.</p>
 <h3>Dangers</h3>${Object.keys(DANGERS).map((id) => danger(id)).join("")}${danger("squid", SQUID)}
-<div class="picks all">${yesNo("veils", "Fog on the rocks")}${yesNo("kaiju", "Kaiju first")}</div>
+<div class="picks all">${yesNo("veils", "Fog on the rocks")}${yesNo("kaiju", "Kaiju first")}${yesNo("whale", "A whale, when squid come")}<button class="pick" id="tryfed">Puffins on the island</button></div>
 <h3>Boats</h3><div class="picks">${yesNo("fish", "Fishing boat")}${yesNo("load", "Boat with an upgrade")}${yesNo("food", "Boat with food")}${yesNo("ship", "Your ship home")}</div>
 <h3>People</h3>${Object.keys(PEOPLE).map(person).join("")}
 <h3>Upgrades</h3><div class="picks">${OTHERS.map((id) => `<button class="pick" data-has="${id}" title="${UPGRADES[id].does}">${UPGRADE_ICONS[id]}${UPGRADES[id].name}</button>`).join("")}</div>
@@ -68,8 +77,10 @@ ${trials(SET)}
 <p id="tryends"></p>
 </div><div class="setupgo"><button class="big" id="trygo"></button></div>`;
 
+  drawKeepsakePicks(root, island);
   const press = (el, on) => el.setAttribute("aria-pressed", !!on);
   function show() {
+    pressKeepsakes(root, choice.keepsakes);
     root.querySelector("#trynight").textContent = choice.night;
     for (const el of root.querySelectorAll("button")) {
       const { danger, much, person, where, yes, has, ends, from, by, cleared, broken, lens } = el.dataset;
@@ -85,6 +96,7 @@ ${trials(SET)}
       if (by) el.disabled = choice.night + Number(by) < 1 || choice.night + Number(by) > TRY_NIGHTS;
     }
     press(root.querySelector("#tryintros"), choice.intros);
+    press(root.querySelector("#tryfed"), choice.puffins);
     root.querySelector("#trycleared").hidden = !choice.has.includes("blast");
     // Nobody can do anything with food otherwise.
     root.querySelector("[data-yes=food]").hidden = choice.ends !== "oil";
@@ -96,12 +108,19 @@ ${trials(SET)}
     }[choice.ends];
     root.querySelector("#trygo").textContent = `Start ${choice.from} ${choice.night}`;
   }
-  const keep = () => { try { localStorage.setItem(KEPT, JSON.stringify(choice)); } catch {} };
+  const keepChoice = () => { try { localStorage.setItem(KEPT, JSON.stringify(choice)); } catch {} };
+  /** A night with what keepers left behind in it. */
+  const withThem = (night) => cleaned({ intros: choice.intros, ...night, keepsakes: choice.keepsakes });
+  function keepThem(keepsakes) {
+    choice = cleaned({ ...choice, keepsakes });
+    keepChoice();
+    show();
+  }
   let last = null;
-  function begin(picked, again = false) {
+  function begin(picked, again = false, fishes = false) {
     last = picked;
     root.hidden = true;
-    start(structuredClone(picked), again);
+    start(structuredClone(picked), again, fishes);
   }
   /** Its pictures can take a while, and until they're here the button says so. */
   async function meet(el) {
@@ -109,7 +128,7 @@ ${trials(SET)}
     const name = el.textContent, said = root.querySelector("#trymeetsaid");
     [el.ariaBusy, el.textContent, said.hidden] = ["true", "Loading…", true];
     el.closest(".picks").after(said);
-    said.hidden = await introduce(el.dataset.meet).catch(() => false);
+    said.hidden = await introduce(el.dataset.meet, el.dataset.knit ? { ...choice.keepsakes, hat: true } : choice.keepsakes).catch(() => false);
     if (!said.hidden) said.scrollIntoView({ block: "center" }); // Or the bar at the bottom can be over it.
     [el.ariaBusy, el.textContent] = [null, name];
   }
@@ -118,13 +137,25 @@ ${trials(SET)}
     if (!el) return;
     // What's picked for the other nights stays as it is.
     const { intros } = choice;
-    if (el.id === "tryfight") return begin(cleaned({ ...FIGHT, intros }));
-    if (el.id === "trysquid") return begin(cleaned({ ...SQUID_NIGHT, intros }));
-    if (el.id === "tryoil") return begin(cleaned({ ...OIL_RUN, intros }));
+    if (el.id === "tryfight") return begin(withThem(FIGHT));
+    if (el.id === "tryfish") return begin(withThem(SIGHTS.day), false, true);
+    if (el.id === "trysquid") return begin(withThem(SQUID_NIGHT));
+    if (el.id === "trywhale") return begin(withThem(WHALE_NIGHT));
+    if (el.id === "trypuffins") return begin(withThem(PUFFIN_RUN));
+    if (el.id === "tryoil") return begin(withThem(OIL_RUN));
+    if (el.id === "trysail") return begin(withThem(HOMEWARD));
+    if (el.dataset.sight) return begin(withThem(SIGHTS[el.dataset.sight]));
+    const keepsakes = pressedKeepsake(el.dataset, choice.keepsakes);
+    if (keepsakes) return keepThem(keepsakes);
     if (el.id === "tryintros") {
       choice.intros = !intros;
       show();
-      return keep();
+      return keepChoice();
+    }
+    if (el.id === "tryfed") {
+      choice.puffins = !choice.puffins;
+      show();
+      return keepChoice();
     }
     if (el.dataset.meet) return void meet(el);
     const { danger, much, person, where, yes, has, ends, from, by, all, cleared, broken, lens } = el.dataset;
@@ -141,10 +172,10 @@ ${trials(SET)}
     if (broken) choice.broken = choice.broken.includes(broken) ? choice.broken.filter((id) => id !== broken) : [...choice.broken, broken];
     if (lens) Object.assign(choice, { lens, broken: choice.broken.filter((id) => id !== "lens") });
     const run = el.id === "tryrun";
-    choice = cleaned(run ? { ...DYNAMITE_RUN, intros } : choice);
+    choice = run ? withThem(DYNAMITE_RUN) : cleaned(choice);
     show();
     if (!run && el.id !== "trygo") return;
-    keep();
+    keepChoice();
     begin(choice);
   });
   show();
@@ -152,6 +183,8 @@ ${trials(SET)}
     get open() { return !root.hidden; },
     /** The last one that was started. */
     again: () => begin(last, true),
+    /** He leaves something behind, and it's there from then on. */
+    keepThem, sailHome: () => begin(withThem(HOMEWARD)),
     show() {
       root.hidden = false;
       show();

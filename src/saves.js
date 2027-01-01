@@ -5,6 +5,7 @@ import { knownEve } from "./debuts.js";
 import { knownForecasts } from "./forecasts.js";
 import { moor, shipIsIn } from "./home.js";
 import { comeOut } from "./island.js";
+import { knownKeepsakes } from "./keepsakes.js";
 import { cleanLog } from "./log.js";
 import { knownLens } from "./lens.js";
 import { knownPeople } from "./people.js";
@@ -44,10 +45,10 @@ export function makeSaves({ kind = "", nothing = false }) {
   const write = (what, value) => { try { nothing || localStorage.setItem(key(what), JSON.stringify(value)); } catch {} };
   const drop = (what) => { try { nothing || localStorage.removeItem(key(what)); } catch {} };
   return {
-    /** What lasts: the longest night, how many keepers sailed home, the upgrades and letters that were found, the people who moved in, and what's still broken. */
-    kept: () => ({ best: Number(read("best")) || 0, homes: Number(read("homes")) || 0, letters: Number(read("letters")) || 0, found: known(read("found")), people: knownPeople(read("people")), newcomers: knownPeople(read("newcomers")), broken: kind || nothing ? [] : knownBroken(read("broken") ?? ALL_BROKEN) }),
-    keep({ best, homes, letters, found, people, newcomers, broken }) {
-      for (const [what, value] of Object.entries({ best, homes, letters, found, people, newcomers, broken })) write(what, value);
+    /** What lasts: the longest night, how many keepers sailed home, the upgrades and letters that were found, the people who moved in, what's still broken, and what keepers left when they sailed home. */
+    kept: () => ({ best: Number(read("best")) || 0, homes: Number(read("homes")) || 0, letters: Number(read("letters")) || 0, found: known(read("found")), people: knownPeople(read("people")), newcomers: knownPeople(read("newcomers")), broken: kind || nothing ? [] : knownBroken(read("broken") ?? ALL_BROKEN), keepsakes: kind || nothing ? null : knownKeepsakes(read("keepsakes")) }),
+    keep({ best, homes, letters, found, people, newcomers, broken, keepsakes }) {
+      for (const [what, value] of Object.entries({ best, homes, letters, found, people, newcomers, broken, keepsakes })) write(what, value);
     },
     run: () => cleanRun(read("run"), kind === "ice-"),
     /** What `runOf` made. */
@@ -57,7 +58,7 @@ export function makeSaves({ kind = "", nothing = false }) {
     keepLog: (log) => write("log", log),
     /** Everything but how loud it is and how much moves. */
     erase() {
-      for (const what of ["best", "homes", "letters", "found", "people", "newcomers", "broken", "run", "log"]) drop(what);
+      for (const what of ["best", "homes", "letters", "found", "people", "newcomers", "broken", "keepsakes", "run", "log"]) drop(what);
     },
   };
 }

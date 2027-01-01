@@ -38,6 +38,8 @@ export function closestOnPath({ path }, x, y) {
 /** How far along the shore end of the dock is. */
 const atDock = ({ path }) => apart(path[0], path[1]);
 
+/** Whether a night is over: he's on his way to bed (bedtime.js), or it's getting light. Nothing new comes then. */
+export const nightIsOver = ({ keeper, ending }) => keeper.bed > 0 || ending > 0;
 /** A keeper in front of the cottage, where a game starts. */
 export function newKeeper(place) {
   const far = closestOnPath(place, place.doors.cottage, place.top);

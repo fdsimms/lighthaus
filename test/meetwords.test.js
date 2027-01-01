@@ -59,6 +59,11 @@ test("a sea monster is shown by itself while there are only bubbles, and squid w
   assert.deepEqual(who({ ...monster(1), tamed: true }), []);
   assert.deepEqual([{ t: 0.5 }, {}, { gone: 0.3 }].map((more) => who(pack(more)).length), [0, 1, 0]);
 });
+test("the whale is shown once she's all the way up, and the puffins once they're over a place", () => {
+  const game = night(), whale = (more) => who({ ...game, cachalot: at({ t: 5, gone: 0, ...more }) }), flock = (more) => who({ ...game, flock: at({ over: {}, near: 1, ...more }) });
+  assert.deepEqual([{ t: 1 }, {}, { gone: 0.3 }].map((more) => whale(more)), [[], ["whale"], []]);
+  assert.deepEqual([{ over: null }, {}, { near: 0.2 }].map((more) => flock(more)), [[], ["puffins"], []]);
+});
 test("while sirens sing no boat is shown, because it wouldn't follow the light", () => {
   const game = { ...night(), boats: [at({}), at({ fishing: true })], sirens: { rock: at({}), t: 9, lit: 0, gone: 0, nextNote: 0 } };
   assert.deepEqual(who(game), ["sirens"]);
@@ -70,11 +75,13 @@ test("the name goes away with whoever it's over", () => {
   for (const gone of [{ sunk: 0.1 }, { docked: true }]) assert.ok(!isStillOut({ ...game, boats: [Object.assign(at({}), gone)] }, { ...boat, ...gone }));
   const pack = at({ t: 5, gone: 0 });
   assert.ok(isStillOut({ ...game, packs: [pack] }, pack) && !isStillOut({ ...game, packs: [Object.assign(pack, { gone: 0.1 })] }, pack));
+  const cachalot = at({ t: 5, gone: 0 });
+  assert.ok(isStillOut({ ...game, cachalot }, cachalot) && !isStillOut({ ...game, cachalot: null }, cachalot));
   assert.ok(!isStillOut({ ...game, monsters: [] }, monster) && !isStillOut({ ...game, sirens: null }, rock));
 });
 test("a card says what's true of the light there is", () => {
   const warning = Object.assign(night(), { lens: "warning" });
-  for (const id of ["boat", "fishing", "monster", "squid", "pirates", "sirens"]) assert.notDeepEqual(cardOf(id, warning), cardOf(id), id);
+  for (const id of ["boat", "fishing", "monster", "squid", "whale", "pirates", "sirens"]) assert.notDeepEqual(cardOf(id, warning), cardOf(id), id);
   assert.deepEqual(cardOf("boat", night()), cardOf("boat"));
   assert.match(cardOf("sirens", Object.assign(night(), { has: { wax: 1 } })).says.join(" "), /can't hear/);
   assert.match(cardOf("load", null, { load: "rope" }).says[0], /: /);
@@ -85,7 +92,7 @@ test("every picture that's named is there", () => {
   const read = (name) => readFileSync(new URL(`../src/${name}.js`, import.meta.url), "utf8"), src = read("meet") + read("meetpeople") + read("meetboats"), sails = JSON.parse(/ SAILS = (.+);/.exec(read("pictures"))[1]), named = [...src.matchAll(/"(meet\/[a-z0-9-]+)"/g)].map(([, name]) => name);
   // The boat has one picture for each color of sail.
   const layered = [...src.matchAll(/layers\("([a-z-]+)"(, sail\(at\))?\)/g)].flatMap(([, name, colors]) => ["back", ...(colors ? sails.map((_, i) => `body${i}`) : ["body"]), "front"].map((part) => `meet/${name}-${part}`));
-  assert.ok(named.length >= 14 && layered.length === 62, `${named.length} ${layered.length}`);
+  assert.ok(named.length >= 14 && layered.length === 68, `${named.length} ${layered.length}`);
   for (const name of [...named, ...layered]) assert.ok(existsSync(new URL(`../${name}.webp`, import.meta.url)), name);
 });
 test("whoever is seen the night before says when they come, on a card that still fits", () => {

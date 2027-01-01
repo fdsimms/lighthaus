@@ -12,6 +12,8 @@ import { askFor, canDo, canHelp, canMake, comb, doJob, make, parts, repair } fro
 import { much, pickForecast } from "../src/forecasts.js";
 import { takePrize } from "../src/prizes.js";
 import { isWarning } from "../src/lens.js";
+import { isAwake, isEaten } from "../src/cachalot.js";
+import { circled } from "../src/puffins.js";
 import { AWAY, heldBy, isUpThere, LURED, SHALLOWS } from "../src/squid.js";
 import { EXTRA, isBroken, price } from "../src/ruin.js";
 import { has, UPGRADES } from "../src/upgrades.js";
@@ -60,6 +62,8 @@ function remember(game, forgets, last, blind) {
  * once they're close to a boat, `chases` the sirens off, `rescues` the sailors in the water, and `fishes` before it leads the fishing boat in.
  * It `meets` whoever could move in: it leads their boats in, and takes one to them when they're in the water.
  * Squid that are close to a boat it `lures` away with the light, or, with "flicks", it only puts the light down until they have let go.
+ * It `trusts` the puffins, and steers around the place that they're over.
+ * With `whales` it leads them to the whale, once she's there (cachalot.js), and with "only" nowhere else.
  * On the icy sea it `feeds` whales once they're close to a boat, and `looks` where the icebergs and the ice are.
  * It `spreads` boats out, or it `gathers` them into a bunch and leads that like one boat. `tools` is whether it uses what's on the buttons.
  */
@@ -89,7 +93,7 @@ function eitherLight(game) {
   if (trouble() >= first || Math.hypot(lights({ ...game, broken: ["lens"], aim })[1].x - at.x, lights({ ...game, broken: ["lens"], aim })[1].y - at.y) > 3) Object.assign(aim, at);
   game.lit = lit;
 }
-function decide(game, { dodges = true, fights = true, chases = true, rescues = true, fishes = true, meets = true, gathers = false, spreads = !gathers, tools = false, feeds = true, looks = true, minds = true, loads = "alike", lures = true } = {}) {
+function decide(game, { dodges = true, fights = true, chases = true, rescues = true, fishes = true, meets = true, gathers = false, spreads = !gathers, tools = false, feeds = true, looks = true, minds = true, loads = "alike", lures = true, whales = true, trusts = true } = {}) {
   if (tools) useTools(game);
   if (tools && game.tools.stew) throwStew(game);
   if (tools && game.tools.pie) throwPie(game);
@@ -97,9 +101,11 @@ function decide(game, { dodges = true, fights = true, chases = true, rescues = t
     Object.assign(game.aim, { x: game.sirens.rock.x, y: game.sirens.rock.y });
     return void (game.shining = true);
   }
+  // Over a rock, it's sirens. With the light on it before they're out of the water, they hardly get to sing.
+  if (trusts && chases && !has(game, "wax") && meetSirens(game)) return;
   // They can be left to a decoy.
   if (fights && wreckPirates(game)) return;
-  if (lures && leadSquid(game, lures)) return;
+  if (lures && leadSquid(game, lures, whales)) return;
   if (feeds && feedWhales(game)) return;
   if (dodges && (has(game, "red") || isWarning(game)) && scare(game)) return;
   const { dock } = game.place, far = (b) => Math.hypot(b.x - dock.x, b.y - dock.y), sailing = game.boats.filter((b) => atSea(b) && !b.towed && !b.tied);
@@ -125,21 +131,23 @@ function decide(game, { dodges = true, fights = true, chases = true, rescues = t
   // The giant lamp burns too much oil to leave it on, so it only flashes at the first boat that isn't on its way. They hold their course for a while.
   if (has(game, "giant")) {
     const lost = (b) => {
-      const off = wayTo(game, b, b === boat ? to : dock, { dodges, spreads, looks }) - b.a;
+      const off = wayTo(game, b, b === boat ? to : dock, { dodges, spreads, looks, trusts }) - b.a;
       return b.warn || !b.seen || game.clock - b.seen > 4 || Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) > 0.35;
     };
     const first = [boat, ...sailing.filter((b) => b !== boat && !b.down && !alone(b)).sort((a, b) => far(a) - far(b))].find((b) => atSea(b) && lost(b));
     if (!first) return void (game.shining = false);
-    return steerTo(game, first, first === boat ? to : dock, { dodges, spreads, looks });
+    return steerTo(game, first, first === boat ? to : dock, { dodges, spreads, looks, trusts });
   }
-  steerTo(game, boat, to, { dodges, spreads, looks });
+  steerTo(game, boat, to, { dodges, spreads, looks, trusts });
 }
 
 /** Which way a boat should go, around the rocks. */
-function wayTo(game, boat, to, { dodges = true, spreads = true, looks = true } = {}) {
+function wayTo(game, boat, to, { dodges = true, spreads = true, looks = true, trusts = true } = {}) {
   // With full holds it needs longer to turn.
   const ahead = boat.heavy ? 36 : 24;
   const sailing = game.boats.filter((b) => atSea(b) && !b.towed);
+  // Something comes up where the puffins are (puffins.js). They don't say what.
+  const there = trusts && circled(game);
   let best = 0, least = Infinity;
   for (let k = 0; k < 32; k++) {
     const a = (k / 32) * Math.PI * 2;
@@ -156,11 +164,20 @@ function wayTo(game, boat, to, { dodges = true, spreads = true, looks = true } =
       // Dynamite that's floating about.
       for (const s of game.specials) if (s.kind === "dynamite" && isDragged(game, s) && s !== boat && ((x - s.x) / 17) ** 2 + ((y - s.y) / 10) ** 2 < 1) cost += 200;
       if (dodges) for (const ship of game.pirates) if (ship.pie && Math.hypot(x - ship.x, (y - ship.y) * 1.3) < BOOM + 4) cost += 60 + d * 4;
+      if (there && d / boat.speed > there.at - game.clock - 1 && ((x - there.x) / 20) ** 2 + ((y - there.y) / 13) ** 2 < 1) cost += 60 + d * 4;
       if (dodges) for (const m of game.monsters) if (m.t < m.rise + m.stay && ((x - m.x) / (reachOf(m).x + 4)) ** 2 + ((y - m.y) / (reachOf(m).y + 4)) ** 2 < 1) cost += 60 + d * 4;
     }
     if (cost < least) [least, best] = [cost, a];
   }
   return best;
+}
+
+/** The light on the rock that the puffins are over, right before anybody climbs onto it, unless a boat is about to hit something. */
+function meetSirens(game) {
+  const at = circled(game);
+  if (at?.id !== "sirens" || at.at - game.clock > 0.8 || game.boats.some((b) => atSea(b) && b.warn)) return false;
+  Object.assign(game.aim, { x: at.x, y: at.y });
+  return (game.shining = true);
 }
 
 /** Holds the light a little ahead of a boat, on the best way around the rocks. With a warning lens, it's behind the boat. */
@@ -337,27 +354,34 @@ const leading = new WeakSet();
 /** How close a pack gets to a boat before it's led away. With a warning lens it's closer, because the light gets them off a boat again. */
 const TOO_CLOSE = { false: 30, true: 20 };
 /**
- * With squid close to a boat: shines the light where they see it and no boat does, a bit farther away all the time, until they lose track. With a warning lens it scares them off with it.
- * Not when a boat that they don't have is about to hit something.
+ * With squid close to a boat: shines the light where they see it and no boat does, a bit farther away all the time, until the game says that it's far enough (`far`, squid.js). With a warning lens it scares them off with it.
+ * Not when a boat that they don't have is about to hit something. With `whales` it leads them the same way, but toward the whale when she's there, until she has found them.
  */
-function leadSquid(game, how) {
+function leadSquid(game, how, whales) {
   const { place } = game, pushes = isWarning(game), far = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.3), sailing = game.boats.filter((b) => atSea(b) && !b.towed && !b.tied && b.x > 0 && far(b, place.dock) > SHALLOWS);
   const soon = (b) => !b.down && [0.7, 1.4, 2.1].some((t) => onRocks(game, b.x + (Math.cos(b.a) * b.speed + game.wind) * t, b.y + Math.sin(b.a) * b.speed * 0.78 * t, 4)), held = (b) => heldBy(game, b) > 0;
   const close = (pack) => Math.min(...sailing.map((b) => far(b, pack)));
-  for (const pack of game.packs) if (!isUpThere(pack) || !sailing.length || close(pack) > AWAY + 12) leading.delete(pack);
+  const whale = whales && isAwake(game.cachalot) && game.cachalot, isNearHer = (pack) => whale && far(whale, pack) < 60;
+  for (const pack of game.packs) if (!isUpThere(pack) || !sailing.length || isEaten(game, pack) || (close(pack) > AWAY + 12 && !isNearHer(pack))) leading.delete(pack);
+  else if (pack.far && !isNearHer(pack)) leading.delete(pack);
   else if (close(pack) < TOO_CLOSE[pushes]) leading.add(pack);
   const [pack] = game.packs.filter((one) => leading.has(one)).sort((a, b) => close(a) - close(b));
+  if (whales === "only" && !whale) return false;
   if (!pack || sailing.some((b) => soon(b) && !held(b))) return false;
   if (how === "flicks") return sailing.some(held) && ((game.shining = false), true);
   if (pushes) {
     // From the boat's side, so that they flee from the boat as well.
-    const [boat] = [...sailing].sort((a, b) => far(a, pack) - far(b, pack)), long = far(boat, pack) || 1;
+    const [near] = [...sailing].sort((a, b) => far(a, pack) - far(b, pack)), toHer = whale && far(whale, pack) < 90 && (pack.x - near.x) * (whale.x - pack.x) + (pack.y - near.y) * (whale.y - pack.y) > 0;
+    // Or straight to the whale, when that's away from the boat too.
+    const boat = toHer ? { x: pack.x * 2 - whale.x, y: pack.y * 2 - whale.y } : near, long = far(boat, pack) || 1;
     Object.assign(game.aim, { x: pack.x + ((boat.x - pack.x) / long) * 9, y: pack.y + ((boat.y - pack.y) / long) * 6 });
     return (game.shining = true);
   }
   const see = seenFrom(game), room = (at) => Math.min(...sailing.map((b) => Math.hypot((b.x - at.x) / see.x, (b.y - at.y) / see.y)));
   const spots = [0.95, 0.7, 0.45].flatMap((part) => Array.from({ length: 16 }, (_, i) => ({ x: pack.x + Math.cos((i * Math.PI) / 8) * see.x * LURED * part, y: pack.y + Math.sin((i * Math.PI) / 8) * see.y * LURED * part })));
-  const [best] = spots.filter((at) => at.x > 6 && at.x < place.edge - 4 && at.y > place.horizon + 8 && at.y < place.low - 4).sort((a, b) => room(b) - room(a));
+  const seen = spots.filter((at) => at.x > 6 && at.x < place.edge - 4 && at.y > place.horizon + 8 && at.y < place.low - 4), dark = whale ? seen.filter((at) => room(at) > 1) : [];
+  // The one that's farthest from every boat, or of the ones that no boat sees, the closest to the whale.
+  const [best] = dark.length ? dark.sort((a, b) => far(a, whale) - far(b, whale)) : seen.sort((a, b) => room(b) - room(a));
   if (!best) return false;
   Object.assign(game.aim, best);
   return (game.shining = true);
@@ -408,11 +432,12 @@ function wreckPirates(game) {
 }
 
 /** Plays one night to its end. `play` is called before every step, and `watch` with what happened in it. */
-export function playNight({ night, size, seed, has: held = {}, broken = [], lens = "clear", veiled = true, fights = false, tonight = null, dinner = null, play = () => {}, watch = () => {} }) {
+export function playNight({ night, size, seed, has: held = {}, broken = [], lens = "clear", veiled = true, fights = false, tonight = null, dinner = null, fed = false, play = () => {}, watch = () => {} }) {
   const game = newGame(placeFor(...size), seeded(seed), { broken, lens, veiled, fights, oily: !!dinner });
   // So that every night is played to its end.
   Object.assign(game, { night, endless: true, has: { ...held }, tonight });
   if (dinner && dinner !== "nothing") serve(game, dinner);
+  if (fed) game.eased.puffins = 1;
   // These have been out since an earlier night, like they are in most of a run.
   for (const kind of ["decoy", "lightship"]) if (held[kind]) game.specials.push({ ...lightshipAt(game), kind, a: Math.PI, left: true, speed: 12, age: 0, sunk: 0, rocking: 0 });
   startNight(game);
@@ -498,8 +523,8 @@ export const PICKS = {
 };
 
 /** Plays a whole run, spending its days as `day` says, and answers which night it ended on. `found` are the upgrades earlier runs added, and `people` who moved in during them. */
-export function playRun({ size, seed, found = [], day = undefined, forecast = PICKS.needed, people = [], has: held = {}, broken = [], lens = "clear", veiled = true, hauls = true, prizes = true, fights = true, oily = false, cooks = "best", play = person(), longest = 30, sails = false, watch = () => {} }) {
-  const game = newGame(placeFor(...size), seeded(seed), { found, people, broken, lens, veiled, hauls, prizes, fights, oily });
+export function playRun({ size, seed, found = [], day = undefined, forecast = PICKS.needed, people = [], has: held = {}, broken = [], lens = "clear", veiled = true, hauls = true, prizes = true, fights = true, oily = false, puffins = false, cooks = "best", play = person(), longest = 30, sails = false, watch = () => {} }) {
+  const game = newGame(placeFor(...size), seeded(seed), { found, people, broken, lens, veiled, hauls, prizes, fights, oily, puffins });
   Object.assign(game.has, held);
   while (game.mode !== "over" && game.night < longest) {
     if (shipIsIn(game)) {

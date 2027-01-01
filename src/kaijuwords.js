@@ -2,7 +2,7 @@
 import { HITS, inRange, isStraight } from "./kaiju.js";
 import { eyesOf } from "./kaijuart.js";
 import { shipIntro } from "./shipintro.js";
-import { stare } from "./stare.js";
+import { stareIn } from "./stare.js";
 
 /** What the evening says. Once somebody has `met` it, there's nothing left to be coy about. */
 export const kaijuNight = ({ shipAt }, met) => `${met ? "A kaiju is out there tonight." : "Something huge is out there tonight."}${shipAt ? `\nYour ship home comes once it's gone.` : ""}`;
@@ -12,8 +12,8 @@ const TIMES = ["You didn't hit it.", "You hit it once.", "You hit it twice."];
 /** What each hit did to it. */
 const HURTS = ["The shells hit it, but they hardly hurt it.\nKeep the ship in the ring.", "That's two hits.\nIt's still coming.", "That hurt it.\nThe mast on its back broke off.", "Another hit.\nTwo more should beat it.", "It's badly hurt.\nOne more hit should beat it.", "That did it.\nThe kaiju is going down."];
 
-/** What's shown during the fight that isn't the game. */
-export const SCENES = { kaiju: stare, ship: shipIntro };
+/** What's shown during the fight that isn't the game: two scenes, by who is in them (`FOES`, meetwords.js). In the first one the keeper has on the hat that was picked. */
+export const scenesIn = (game) => ({ kaiju: stareIn(game), ship: shipIntro });
 /**
  * Goes over `tell` in main.js. `first` is true the first time that it's asked about something. `closeUp` is what's shown before it (closeup.js), for whoever isn't in `met()` yet, and `meet` puts
  * them there.
@@ -47,7 +47,7 @@ export function kaijuTell({ game, say, sounds, view, feel, finish, first, closeU
     rose(one) {
       // The first time they look at each other before that.
       const named = () => (roars(one), nameTag.follow("Kaiju", () => { const { x, y } = game.kaiju ? eyesOf(game) : {}; return game.kaiju && { x, y: y - 12 }; }));
-      if (!introduce("kaiju", stare, named)) roars(one);
+      if (!introduce("kaiju", stareIn(game), named)) roars(one);
     },
     stomps({ much }) {
       sounds.stomp(much);

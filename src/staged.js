@@ -9,7 +9,7 @@ import { FIGHT, setUp, usual } from "./trying.js";
 const NONE = Object.fromEntries(Object.keys(usual(1)).map((id) => [id, 0]));
 /** What there has to be for each of them, `alone` when no other boats have to come, `sent` for the player's own, and what has happened when the ones in the fight get theirs. */
 const NIGHTS = {
-  boat: { night: 3 }, fishing: { dangers: { fish: 1 } }, monster: { dangers: { monsters: 2 } }, pirates: { dangers: { pirates: 2 } }, sirens: { dangers: { sirens: 2 } }, squid: { dangers: { squid: 1 } },
+  boat: { night: 3 }, fishing: { dangers: { fish: 1 } }, monster: { dangers: { monsters: 2 } }, pirates: { dangers: { pirates: 2 } }, sirens: { dangers: { sirens: 2 } }, squid: { dangers: { squid: 1 } }, whale: { dangers: { squid: 1, whale: 1 } }, puffins: { dangers: { monsters: 2 }, puffins: true },
   ...Object.fromEntries(Object.keys(PEOPLE).map((who) => [who, { people: { [who]: "comes" }, alone: true }])),
   load: { dangers: { load: 1 }, alone: true }, ferry: { dangers: { ship: 1 }, alone: true },
   dynamite: { has: ["dynamite"], alone: true, sent: true }, rescue: { has: ["rescue"], alone: true, sent: true }, decoy: { has: ["decoy"], alone: true, sent: true }, lightship: { has: ["lightship"], alone: true },
@@ -32,10 +32,10 @@ function sendOut(game) {
 
 /** Answers `{ game, at }` for that one, or null when it didn't turn up in any of a few nights. */
 export function staged(who, place, random = Math.random) {
-  const { night = 4, dangers, people, when, alone, has, sent } = NIGHTS[who];
+  const { night = 4, dangers, people, when, alone, has, sent, puffins } = NIGHTS[who];
   for (const picky of [true, false]) for (let tries = 0; tries < 6; tries++) {
     const game = newGame(place, random);
-    setUp(game, { night, from: "night", dangers: { ...NONE, ...dangers }, has, people, ends: "never" });
+    setUp(game, { night, from: "night", dangers: { ...NONE, ...dangers }, has, people, puffins, ends: "never" });
     startNight(game);
     // Nobody leads the others, so they'd be on the rocks before a boat that comes late is there.
     if (alone) game.due = [game.load || game.shipAt ? 1 : Infinity];

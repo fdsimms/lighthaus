@@ -5,11 +5,12 @@ import { drifts } from "./fog.js";
 import { DANGERS, isOn } from "./forecasts.js";
 import { FOES, MEETS } from "./meetwords.js";
 import { FIRST_PAINT, PAINTS } from "./paint.js";
+import { HATS, hasPattern, isPattern } from "./keepsakes.js";
 import { COAT_NAMES, FEAT_COATS } from "./coats.js";
 
 const NONE = () => ({ nights: 0, boats: 0, sent: 0, pirates: 0, sailors: 0, made: 0, repaired: 0 });
 /** `run` is this run's part of it, and `tonight` what the feats of one night ask for. `welcomed` is whether the first letter has been read, and `introduced` is who has had an intro (meet.js). */
-export const newLog = () => ({ runs: 0, ...NONE(), feats: [], met: [], introduced: [], coat: null, paint: FIRST_PAINT, welcomed: false, run: NONE(), tonight: { used: 0, pirates: 0, fog: false } });
+export const newLog = () => ({ runs: 0, ...NONE(), feats: [], met: [], introduced: [], coat: null, hat: null, paint: FIRST_PAINT, pattern: "bands", welcomed: false, run: NONE(), tonight: { used: 0, pirates: 0, fog: false } });
 
 /** Only what there is, for a log that was kept by another version of the game. */
 export function cleanLog(was) {
@@ -21,6 +22,8 @@ export function cleanLog(was) {
   Object.assign(log.tonight, { used: count(was.tonight?.used), pirates: count(was.tonight?.pirates), fog: !!was.tonight?.fog });
   if (Object.hasOwn(PAINTS, was.paint)) log.paint = was.paint;
   if (COAT_NAMES.includes(was.coat)) log.coat = was.coat;
+  if (Object.hasOwn(HATS, was.hat)) log.hat = was.hat;
+  if (isPattern(was.pattern)) log.pattern = was.pattern;
   return log;
 }
 
@@ -47,3 +50,6 @@ export function note(log, game, one) {
 /** Whether the player can wear this coat: one for every keeper who sailed home, in turn, and the ones feats give. */
 export const hasCoat = (log, homes, id) => (id in FEAT_COATS ? log.feats.includes(giverOf("coat", id)) : COAT_NAMES.indexOf(id) <= homes);
 export const hasPaint = (log, id) => id === FIRST_PAINT || log.feats.includes(giverOf("paint", id));
+export const hasHat = (log, id) => log.feats.includes(giverOf("hat", id));
+/** What keepers have `left` (keepsakes.js), with the hat on and the lighthouse painted the way the player picked. */
+export const keepsakesIn = (log, left) => ({ things: [...left.things], painted: [...left.painted], pattern: hasPattern(left, log.pattern) ? log.pattern : "bands", hat: log.hat === "knit" && hasHat(log, "knit") });

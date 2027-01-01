@@ -10,6 +10,8 @@ import { shore } from "./place.js";
 const HOME = 2, PANS = 1.7, SPOTS = 0.35, STAYS = 1;
 /** How long each takes to be there to see, from when the view gets to the water. Some have begun before that. */
 const TURNS_UP = { monster: 1.6, pirates: 0.9, sirens: 1.5, ferry: 1.1, kaiju: TAKES.swells + TAKES.rises - 0.6 };
+/** They've been under way for long enough to be in sight (`hereOf`, comings.js). */
+const SAILED = 9;
 /** How long before the view gets there it begins, and how long they take to leave. */
 const EARLY = 0.7;
 export const LEAVES = { monster: 1.9, pirates: 2.2, sirens: 1.8, ferry: 2.4, kaiju: 1.9 };
@@ -66,7 +68,7 @@ export function eveOut(game, who, { low = 0, tonight = false, still = false } = 
       };
     },
     pirates() {
-      const ship = Object.assign(at, { pirates: true, a: 0, speed: 20, rocking: 2, age: 0, seen: -9, left: false, sunk: 0 }), long = TURNS_UP.pirates + early;
+      const ship = Object.assign(at, { pirates: true, a: 0, speed: 20, rocking: 2, age: SAILED, seen: -9, left: false, sunk: 0 }), long = TURNS_UP.pirates + early;
       ship.x = spot.x - long * ship.speed;
       night.pirates.push(ship);
       return (dt, on, leaving) => {
@@ -86,7 +88,7 @@ export function eveOut(game, who, { low = 0, tonight = false, still = false } = 
       };
     },
     ferry() {
-      const ship = Object.assign(at, newBoat({ ...night, fish: null }), { ferry: true, steam: false, fishing: false, heavy: false, y: spot.y, a: 0, left: false }), speed = 17;
+      const ship = Object.assign(at, newBoat({ ...night, fish: null }), { ferry: true, age: SAILED, steam: false, fishing: false, heavy: false, y: spot.y, a: 0, left: false }), speed = 17;
       ship.x = spot.x - (TURNS_UP.ferry + early) * speed;
       night.boats.push(ship);
       return (dt, on, leaving) => {

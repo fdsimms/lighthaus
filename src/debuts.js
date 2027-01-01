@@ -5,6 +5,7 @@
 // It only goes by who hasn't been `met` yet. Once everybody has, and in a game where that's null, every night is what it always was. Like sea.js, this never draws or touches the page.
 import { hasKaiju, isOn, LAST_NIGHT, much } from "./forecasts.js";
 import { PEOPLE } from "./people.js";
+import { areFed } from "./puffins.js";
 import { has } from "./upgrades.js";
 
 /** The dangers that somebody has an intro as, and what each is called in the forecast. Wind and fog have none, and only a line in the evening. */
@@ -15,6 +16,9 @@ const OWN = ["lightship", "dynamite", "rescue", "decoy"];
 /** The first night that a fishing boat comes, and one with an upgrade, for somebody who hasn't met them. After that they come when they always did (`startNight`, sea.js). */
 const FROM = { fishing: 4, load: 3 };
 
+/** The animals that help, which are only on the test page so far: a whale when there are squid for her, and the puffins when he fed them. */
+const HELPERS = { whale: (game) => comes(game, "squid") && isOn(game, "whale"), puffins: (game) => areFed(game) };
+
 const isNew = ({ met }, who) => !!met && !met.includes(who);
 const comes = (game, who) => isOn(game, FOES[who]) && much(game, FOES[who]) > 0 && !(who === "monster" && game.tamed);
 
@@ -24,8 +28,8 @@ const comes = (game, who) => isOn(game, FOES[who]) && much(game, FOES[who]) > 0 
  */
 export function debutOf(game, { guest = null, fish = true, load = true } = {}) {
   if (!game.met || game.icy || hasKaiju(game)) return null;
-  const foe = Object.keys(FOES).find((who) => isNew(game, who) && comes(game, who)), own = OWN.find((who) => isNew(game, who) && has(game, who));
-  if (foe || own) return foe ?? own;
+  const sure = Object.keys(FOES).find((who) => isNew(game, who) && comes(game, who)) ?? Object.keys(HELPERS).find((who) => isNew(game, who) && HELPERS[who](game)) ?? OWN.find((who) => isNew(game, who) && has(game, who));
+  if (sure) return sure;
   // Somebody with nets always has a fishing boat.
   if (isNew(game, "fishing") && fish && has(game, "nets")) return "fishing";
   // What was seen last night is what's new tonight.
@@ -47,7 +51,7 @@ export function eveOf(game) {
 }
 /** Whether they're in the water, holding on to something, and don't have a boat. */
 export const isAdrift = (who) => !!PEOPLE[who] && !PEOPLE[who].boat;
-/** The ones who are on the water themselves when it gets dark. The others are the player's own, and only their cards are shown, but for the lightship. */
+/** The ones who are on the water themselves when it gets dark. Of the others only the cards are shown, but for the lightship. They come later in the night. */
 export const sailsIn = (who) => ["boat", "fishing", "load"].includes(who) || who in PEOPLE;
 /** Only what there can have been, for a run that was kept by another version of the game. */
 export const knownEve = (who) => ([...SEEN, "ferry", "kaiju"].includes(who) ? who : null);

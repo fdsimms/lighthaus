@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { COAT_NAMES, coatOf } from "../src/coats.js";
+import { COAT_NAMES, coatOf, COATS } from "../src/coats.js";
+import { HATS } from "../src/keepsakes.js";
 import { FEATS, giverOf } from "../src/feats.js";
 import { cleanLog, hasCoat, hasPaint, newLog, note } from "../src/log.js";
 import { FIRST_PAINT, PAINTS } from "../src/paint.js";
@@ -67,7 +68,7 @@ test("every coat and paint can be had, and none before its feat", () => {
   for (const id of Object.keys(PAINTS)) assert.ok(hasPaint(log, id), id);
   for (const id of COAT_NAMES) assert.ok(hasCoat(log, 5, id), id);
   for (const [id, { gives }] of Object.entries(FEATS)) for (const [kind, what] of Object.entries(gives ?? {})) {
-    assert.ok(kind === "coat" ? COAT_NAMES.includes(what) : what in PAINTS, `${id} gives ${what}`);
+    assert.ok({ coat: COATS, paint: PAINTS, hat: HATS }[kind][what], `${id} gives ${what}`);
     assert.equal(giverOf(kind, what), id);
   }
 });

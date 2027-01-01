@@ -206,10 +206,45 @@ export const sounds = {
   squid(up = false) {
     for (const late of up ? [0, 0.16, 0.32] : [0, 0.42]) for (const [pitch, loud] of [[73.42, 0.2], [110, 0.09], [174.61, 0.05]]) tone(pitch, up ? 0.22 : 0.5, "sawtooth", loud, 0, { late, under: up ? 620 : 380, dull: 120, attack: 0.03, far: 0.7 });
   },
+  /** Something small that's thrown. */
+  toss: () => hiss(0.13, 900, 2600, 0.09, { sharp: 1.6, attack: 0.02 }),
+  /** What a puffin really sounds like: a small engine that won't start. Each has a voice of its own. */
+  growl(nth = 0, loud = 1) {
+    const pitch = [146.83, 130.81, 164.81, 123.47, 155.56][nth % 5];
+    for (const [i, long] of [0.09, 0.09, 0.26].entries()) tone(pitch * (1 + i * 0.06), long, "sawtooth", 0.085 * loud, i === 2 ? -34 : 12, { late: i * 0.11, under: 1100, dull: 420, attack: 0.012, far: 0.3 });
+  },
+  /** Two of them, out on the sea. Quieter than anything that's dangerous. */
+  puffins: () => [0, 0.42].forEach((late, i) => tone(i ? 174.61 : 146.83, 0.3, "sawtooth", 0.05, -30, { late, under: 900, dull: 380, attack: 0.02, far: 0.7 })),
   /** Arms that get hold of a boat. */
   grab() {
     [0, 0.09, 0.2].forEach((late, i) => (hiss(0.14, 480 + i * 90, 1500, 0.2, { late, sharp: 2.5, attack: 0.015 }), tone(110, 0.16, "sine", 0.17, 90, { late, attack: 0.015 })));
     [900, 700].forEach((pitch, i) => hiss(0.08, pitch, pitch / 2, 0.16, { late: 0.24 + i * 0.12, sharp: 4, attack: 0.001 }));
+  },
+  /** The whale that eats squid: she breathes out, and it's a lot of air. */
+  breath() {
+    hiss(1.15, 1500, 420, 0.24, { attack: 0.06, sharp: 0.8, far: 0.5 });
+    hiss(0.7, 4200, 1800, 0.06, { attack: 0.03, late: 0.04, far: 0.6 });
+    tone(73.42, 0.9, "sine", 0.16, -16, { attack: 0.08, far: 0.4 });
+  },
+  /** She has found some: five clicks, as sperm whales really do it, two slow ones and three quick ones. */
+  clicks: () => [0, 0.26, 0.52, 0.63, 0.74].forEach((late) => (hiss(0.03, 3400, 1900, 0.34, { late, sharp: 5, attack: 0.001, far: 0.7 }), tone(1174.66, 0.035, "square", 0.035, -500, { late, attack: 0.001, far: 0.8 }))),
+  /** One of them goes down. Each is a note higher than the one before. */
+  gulp(nth) {
+    const pitch = [146.83, 185, 220, 293.66, 369.99, 440][nth % 6];
+    tone(pitch * 0.62, 0.17, "sine", 0.26, pitch * 0.62, { attack: 0.012 });
+    tone(pitch * 2, 0.09, "triangle", 0.05, 0, { late: 0.11, attack: 0.004, far: 0.4 });
+    hiss(0.07, 700, 1500, 0.14, { sharp: 2, attack: 0.004 });
+  },
+  /** All of them did. */
+  burp() {
+    for (const [pitch, loud] of [[73.42, 0.15], [110, 0.09], [77.8, 0.08]]) tone(pitch, 0.55, "sawtooth", loud, 14, { late: 0.5, under: 700, dull: 240, attack: 0.03, far: 0.4 });
+    for (const [i, late] of [0.62, 0.72, 0.82, 0.92].entries()) tone(196 - i * 9, 0.05, "square", 0.03, 30, { late, under: 900, attack: 0.006 });
+  },
+  /** Her tail goes under. */
+  tail() {
+    hiss(1.1, 900, 260, 0.2, { late: 1.7, attack: 0.12, far: 0.5 });
+    thud(73, 0.5, 0.2, 1.75);
+    tone(293.66, 1.6, "sine", 0.05, -146, { late: 0.3, attack: 0.3, far: 0.9 });
   },
   splash() {
     hiss(0.5, 1300, 500, 0.2, { attack: 0.01 });

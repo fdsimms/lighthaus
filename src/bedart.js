@@ -1,6 +1,7 @@
 // The cottage while the keeper goes to bed (bedtime.js): the door that he goes in at, his windows, which go dark, and what comes out of the chimney's side of the roof once he's asleep.
 import { bedOf, darkFor, isHome } from "./bedtime.js";
 import { GAPS } from "./decay.js";
+import { liftOf } from "./knithat.js";
 
 /** Where the windows are, from the cottage's left side and the ground. */
 const WINDOWS = [4, 20], OVER = 16;
@@ -48,7 +49,7 @@ export function drawInDoor(p, { x, top, wide, tall }, who, out) {
   p.fillRect(x - (wide >> 1), top - tall - 1, wide, tall);
   p.globalAlpha = there;
   // Every step in takes him a little farther back.
-  p.drawImage(picture, x - 6, Math.round(top - h - (1 - there) * 2));
+  p.drawImage(picture, x - 6, Math.round(top - h - liftOf(picture) - (1 - there) * 2));
   p.globalAlpha = 1;
 }
 export const doorOf = ({ tower, cottage, top }, which) => (which === "cottage" ? { x: cottage + 15, top, wide: 6, tall: 13 } : { x: tower, top, wide: 5, tall: 9 });

@@ -8,7 +8,8 @@ import { goodbye } from "../src/goodbye.js";
 import { newLog } from "../src/log.js";
 import { isFirst, opening } from "../src/opening.js";
 import { PAINTS } from "../src/paint.js";
-import { faceOf, stare } from "../src/stare.js";
+import { PATTERNS } from "../src/keepsakes.js";
+import { faceOf, stareIn } from "../src/stare.js";
 import { barLength, barOf, pitchOf, SCENES } from "../src/tunes.js";
 
 const there = (folder) => readdirSync(new URL(`../${folder}/`, import.meta.url)).map((file) => `${folder}/${file.replace(".webp", "")}`).sort();
@@ -17,8 +18,12 @@ const farewell = goodbye({ coat: "yellow", next: "teal" }), called = (one) => on
 const starts = (scene) => scene.plan().map((one, i, plan) => ({ ...one, at: sum(plan.slice(0, i).map(({ long }) => long)) }));
 
 test("the opening and the goodbye have all of their pictures, and nothing is there that they don't use", () => {
-  assert.deepEqual([...new Set([...opening.names, ...farewell.names].map(called))].sort(), there("film"));
-  assert.deepEqual([...stare.names].sort(), there("face"));
+  // With every way to paint the lighthouse, and in either hat (keepsakes.js).
+  const farewells = Object.keys(PATTERNS).flatMap((pattern) => [true, false].map((hat) => goodbye({ coat: "yellow", next: "teal", keepsakes: { things: [], pattern, hat } })));
+  assert.deepEqual([...new Set([opening, farewell, ...farewells].flatMap(({ names }) => names.map(called)))].sort(), there("film"));
+  assert.deepEqual([null, { keepsakes: { hat: true } }].flatMap((game) => stareIn(game).names).sort(), there("face"));
+  // Only what's needed is loaded.
+  assert.ok(![...farewell.names, ...stareIn(null).names].map(called).some((name) => /knit|\d-/.test(name)));
   for (const name of Object.keys(PLACES)) assert.ok([...there("film"), ...there("face")].includes(name), name);
 });
 

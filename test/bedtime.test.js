@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bedOf, darkFor, isHome, isThere, putOut } from "../src/bedtime.js";
+import { bedOf, darkFor, isHome, isThere, afterIt } from "../src/bedtime.js";
+import { hereOf } from "../src/comings.js";
 import { isAt } from "../src/island.js";
 import { FOES, MEETS } from "../src/meetwords.js";
 import { placeFor } from "../src/place.js";
-import { CALMS, isUp, newGame, startNight, step, useTool } from "../src/sea.js";
+import { isUp, newGame, startNight, step, useTool } from "../src/sea.js";
 import { sceneOf } from "../src/mood.js";
 import { seeded, WINDOWS } from "./player.js";
 
@@ -80,7 +81,6 @@ test("whatever could still harm a boat leaves, and nobody new comes", () => {
   assert.ok(whats.includes("bed"));
   assert.ok(up.every((n) => n < 2) && up.at(-1) === 0, "the one that was up goes under, and the other one never comes up");
   assert.ok(before.x < 30);
-  assert.ok(CALMS < 2);
 });
 
 test("he's in bed when something comes up, and only the player sees it", () => {
@@ -89,12 +89,24 @@ test("he's in bed when something comes up, and only the player sees it", () => {
     for (const { what, who } of happened) if (what === "sees") {
       seen.push(who);
       assert.ok(isHome(g) && !darkFor(g));
-      putOut(g); // What main.js does once it's been shown.
+      afterIt(g); // What main.js does once it's been shown.
       assert.ok(darkFor(g) > 0 && bedOf(g).part === "asleep");
     }
   });
   assert.deepEqual(seen, ["monster"]);
   assert.equal(g.eve, "monster");
+});
+
+test("nobody is still being carried off by the current when the view moves on to something else", () => {
+  const g = over({ night: 1, met: [] }), y = g.place.horizon + 50;
+  g.drift = [{ who: "cook", x: 90, y, a: 0, t: 1, speed: 4, to: { x: 90, y }, up: 0 }];
+  let seen = 0, last = 0;
+  const { all } = sleep(g, (_, happened) => {
+    for (const one of g.drift) last = Math.max(last, hereOf(one));
+    if (happened.some(({ what }) => what === "sees")) seen++, assert.ok(g.drift.every((one) => hereOf(one) === 0)), afterIt(g);
+  });
+  assert.deepEqual([seen, last], [1, 1]);
+  assert.deepEqual(all.find(({ what }) => what === "morning").adrift, ["cook"]);
 });
 
 test("he's still at his door when the kaiju is out there, and he leaves the light on", () => {

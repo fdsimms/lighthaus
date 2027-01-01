@@ -2,6 +2,7 @@
 // intro"). Once the last boat is in and it's quiet, he comes down from the lamp, walks over to the cottage and puts out his light. It's still dark then, and if something new comes tomorrow,
 // it's out there now and only the player sees it (debuts.js says what, and eve.js how). Then the sun comes up. In the morning he comes out of the cottage. It takes about five seconds, and
 // two for whoever holds on. Like sea.js, it never draws or touches the page. `keeper.bed` is how long ago the night was over, and 0 before that.
+import { CARRIED } from "./comings.js";
 import { eveOf } from "./debuts.js";
 import { atDoor, onPath, SPEED } from "./island.js";
 
@@ -32,8 +33,14 @@ export const HEARS = ["kaiju", "ferry"];
 const looksAt = ({ eve, place }) => timesOf(place)[HEARS.includes(eve) ? "there" : "home"];
 /** For somebody who has asked for less that moves: he doesn't walk there. */
 export const isThere = (game) => void (game.keeper.bed = looksAt(game) - 0.001);
-/** After what the player saw meanwhile, in which he put out his light. */
-export const putOut = ({ keeper, place }) => void (keeper.bed = timesOf(place).dark + 0.001);
+/** After what the player saw meanwhile: he has put out his light by then, unless he was at his door, and the pirates who were on their way home are gone. */
+export function afterIt(game) {
+  const { keeper, place, eve } = game;
+  if (!HEARS.includes(eve)) keeper.bed = timesOf(place).dark + 0.001;
+  game.pirates = game.pirates.filter((ship) => ship.sunk);
+}
+/** Whether nobody is being carried off by the current anymore, or going under. The view doesn't move on to somewhere else before that. */
+const isQuiet = ({ drift, under }) => !under.length && !drift.some((one) => one.off < CARRIED);
 
 /** Moves him on by `dt` seconds. Answers whether he's still on his way. */
 export function goToBed(game, dt, happened) {
@@ -44,6 +51,7 @@ export function goToBed(game, dt, happened) {
     happened.push({ what: "bed" });
   }
   keeper.bed += dt * (game.shining && keeper.bed ? HURRIES : 1);
+  if (keeper.sees && !isQuiet(game)) keeper.bed = Math.min(keeper.bed, looksAt(game) - 0.001);
   const seen = keeper.sees && keeper.bed >= looksAt(game);
   if (seen) Object.assign(keeper, { bed: looksAt(game), sees: false, awake: game.eve === "kaiju" });
   if (keeper.bed >= at.down) {

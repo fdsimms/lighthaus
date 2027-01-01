@@ -13,7 +13,7 @@ export function along({ since, wide }, from, to, across, long = 1.1) {
 
 /** A picture in three layers: what's behind it, itself, which can be one of a few (`body`), and the water in front of it. `water` is where that starts, `y` how far down it is, and `rises` whether what's under the water is left out. */
 export function float(stage, shot, name, { y = 0, water, rises = false, jolt, body = "body" } = {}) {
-  const [wide, tall] = [520, 340];
+  const [wide, tall] = [520, TALL];
   return stage.put(shot, [`meet/${name}-back`, { name: `meet/${name}-${body}`, y, part: rises ? [0, 0, wide, Math.max(1, Math.min(tall, water + 6 - Math.round(y)))] : undefined }, `meet/${name}-front`], jolt);
 }
 export const layers = (name, body = "body") => ["back", body, "front"].map((part) => `meet/${name}-${part}`);
@@ -29,6 +29,16 @@ export function spray(stage, at, since, from, { y, high = 90, count = 60, again 
     if (age < 0 || age > long) continue;
     const up = age * (0.35 + far) * high * 2.4 - age * age * high * 2.2, big = far < 0.4 && age < 0.3 ? 3 : 1 + (i % 2);
     if (up > -3) dot(stage, at, FOAM[i % 3], x + (hash(i, 3) - 0.5) * wide + (way * (0.3 + hash(i, 4)) + (hash(i, 5) - 0.5) * 0.7) * age * high, y - up, big, Math.max(1, big - (i % 2)));
+  }
+}
+/** A whale's breath, `age` seconds after it came out of her at `x` and `y`: forward and up, and then it drifts off. */
+export function breath(stage, at, x, y, age) {
+  for (let i = 0; i < 900; i++) {
+    const own = hash(i, 1), late = own * 0.42, t = age - late, long = 0.7 + hash(i, 2) * 0.75;
+    if (t < 0 || t > long) continue;
+    const up = (1 - (1 - Math.min(1, t / 0.75)) ** 2) * (0.25 + hash(i, 3) * 0.75), wide = (hash(i, 4) - 0.5) * (6 + up * up * 62), big = t < 0.3 || i % 4 === 0 ? 3 : 1 + (i % 2);
+    if (hash(i, 5) > 1.25 - t / long) continue;
+    dot(stage, at, FOAM[i % 5 ? i % 2 : 2], x + up * 26 + wide + t * t * 9, y - up * 104 + t * t * 16, big, big);
   }
 }
 /** Bubbles on their way up, rings with a light on them. */
@@ -55,9 +65,12 @@ export function sings(stage, at, x, y, { count = 14, far = 170, size = 2, near =
     for (const [dx, dy, color] of [[1, 1, "#2a1638"], [0, 0, i % 3 ? ["#ffd257", "#a5f0dc", "#ffc3d6"][i % 3] : "#ff6f91"]]) (i % 3 ? NOTE : HEART).forEach((row, b) => [...row].forEach((one, a) => one === "#" && dot(stage, at, color, sx + a * size + dx, sy + b * size + dy, size, size)));
   }
 }
-/** A drop that gets heavier, and falls. */
+/** How tall every picture is. */
+const TALL = 340;
+/** A drop that gets heavier, and falls, as far as the picture goes: under it there's only black on a phone that's upright. */
 export function drips(stage, at, x, y, every, off) {
   const age = calm.matches ? 0.4 : (stage.since + off) % every, falls = Math.max(0, age - every * 0.55), dy = y + Math.min(2, age * 4) + falls * falls * 420;
+  if (dy > TALL - 3) return;
   for (const [color, a, b, wide, tall] of [["#4f86b8", -1, -1, 3, 4], ["#d8f0ff", 0, -1, 1, 3], ["#ffffff", -1, 0, 1, 1]]) stage.dot(at, color, x + a, dy + b, wide, tall);
 }
 /** It goes around, and sits down now and then. */

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { hereOf, upOf } from "../src/comings.js";
 import { eveOut, LEAVES, spotFor } from "../src/eve.js";
 import { SEEN } from "../src/debuts.js";
 import { placeFor } from "../src/place.js";
@@ -47,6 +48,7 @@ test("they're there before the !, stay for as long as it takes, and are gone aga
     let t = 0;
     for (; t < alert; t += AT) out.moves(AT);
     assert.ok(isUpNow(), `${who} isn't there`);
+    for (const one of [...at.pirates, ...at.boats, ...at.monsters]) assert.equal(hereOf(one) * upOf(one), 1, `${who} can't be seen`);
     for (; t < long; t += AT) out.moves(AT);
     // It doesn't move while its close-up and its card are up.
     assert.ok(isUpNow());

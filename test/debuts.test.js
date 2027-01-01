@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { hereOf } from "../src/comings.js";
 import { debutOf, eveOf, isAdrift, knownEve, sailsIn, SEEN, waits } from "../src/debuts.js";
 import { FOES, MEETS } from "../src/meetwords.js";
 import { PEOPLE } from "../src/people.js";
@@ -8,7 +9,7 @@ import { atSea, DUSK, isUp, newGame, onRocks, singing, startNight, step } from "
 import { setUp } from "../src/trying.js";
 import { person, playRun, seeded, WINDOWS } from "./player.js";
 
-const game = (more = {}) => ({ met: [], night: 1, has: {}, people: [], tonight: null, eve: null, fights: true, ...more }), but = (...who) => MEETS.filter((id) => !who.includes(id));
+const game = (more = {}) => ({ met: [], night: 1, has: {}, eased: {}, people: [], tonight: null, eve: null, fights: true, ...more }), but = (...who) => MEETS.filter((id) => !who.includes(id));
 /** A whole run by somebody who meets everybody for the first time, the way main.js keeps count. `each` is called at every step. */
 function firstRun(seed, size = WINDOWS.computer, { met = [], each = () => {}, how = person(), ...more } = {}) {
   const nights = [];
@@ -110,13 +111,17 @@ test("tonight's new one is there before anybody else, in open water, and has sai
     assert.deepEqual([g.boats.length, g.drift.length], isAdrift(who) ? [0, 1] : [1, 0]);
     assert.ok(x < 0 || one.y < g.place.horizon + 7, "it comes from outside the window, or from far away");
     let last = x;
+    let here = hereOf(one);
     while (g.dusk) {
       step(g, 1 / 30);
+      assert.ok(Math.abs(hereOf(one) - here) < 0.1, "it comes into sight gently");
+      here = hereOf(one);
       assert.ok(Math.abs(one.x - last) < 3, "it never jumps");
       last = one.x;
     }
     assert.ok(one.x > 8 && one.x < 105 && one.y > g.place.horizon + 7, `${who} ${one.x} ${one.y}`);
     assert.ok(!onRocks(g, one.x, one.y, 4) && !one.goes);
+    assert.equal(here, 1);
     if (who === "load") assert.equal(one.load, g.load.id);
     if (who === "fishing") assert.ok(one.fishing && g.fish);
     for (const other of g.due) assert.ok(other > 0);
@@ -151,6 +156,18 @@ test("on the test page, whoever is picked comes, and one of them is new when int
     assert.ok(who.includes(g.debut), `${g.debut}`);
     for (const one of who) assert.ok(one === g.debut || g.dueGuests.some((due) => due.who === one), one);
   }
+});
+
+test("the squid are new before the whale that eats them, and the puffins are once he has fed them", () => {
+  const set = (more) => ({ ...Object.fromEntries(["monsters", "pirates", "sirens"].map((id) => [id, 0])), ...more }), all = (...who) => but("squid", "whale", "puffins", ...who).concat(who);
+  const g = (met, more, eased = {}) => debutOf(game({ night: 4, met, tonight: { set: set(more) }, eased }), { fish: false, load: false });
+  assert.equal(g(all(), { squid: 1, whale: 1 }), "squid");
+  assert.equal(g(all("squid"), { squid: 1, whale: 1 }, { puffins: 1 }), "whale");
+  // She doesn't come without squid.
+  assert.equal(g(all("squid"), { squid: 0, whale: 1 }), null);
+  assert.equal(g(all("squid"), { squid: 0, whale: 1 }, { puffins: 1 }), "puffins");
+  assert.equal(g(all("squid", "whale", "puffins"), { squid: 1, whale: 1 }, { puffins: 1 }), null);
+  for (const who of ["squid", "whale", "puffins"]) assert.ok(!sailsIn(who));
 });
 
 test("only who can have been out there is kept with a run", () => {

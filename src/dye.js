@@ -3,9 +3,9 @@
 import { DYES } from "./filmparts.js";
 
 const linear = (hex) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
-/** The shades of `color` in a picture, as `[[from, to], ...]`, or nothing when it isn't one of these. The ones with a number after their name are pictures of the same thing. */
+/** The shades of `color` in a picture, as `[[from, to], ...]`, or nothing when it isn't one of these. The ones with a number after their name are pictures of the same thing, and what comes after the number is how the lighthouse is painted in it. */
 export function shadesIn(name, color) {
-  const dye = DYES[name.replace(/^.*\//, "").replace(/\d+$/, "")];
+  const dye = DYES[name.replace(/^.*\//, "").replace(/\d+(-[a-z]+)?$/, "")];
   if (!dye) return null;
   const paint = linear(color);
   return Object.entries(dye.shades).map(([was, light]) => {

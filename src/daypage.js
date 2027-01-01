@@ -3,15 +3,20 @@
 import { much } from "./forecasts.js";
 import { askFor, atCamp, brokenAt, canDo, canEase, canHelp, canMake, canRepair, CARRY, comb, doJob, isOver, isThere, JOBS, make, mustPick, parts, repair } from "./day.js";
 import { faces, icons, wrecks } from "./dayart.js";
-import { spotOf } from "./dayplace.js";
-import { BITES, makeDayView } from "./dayview.js";
+import { burrowsOf, isPuffin, spotOf } from "./dayplace.js";
+import { makeDayView } from "./dayview.js";
 import { boardOf, cameOf, DO, DOING, FOUND_LETTERS, PRIZES, SHORT, stillNeeds, talkOn, THINGS } from "./daywords.js";
+import { CATCH, CLOSE, fishOn, pullIn, startFishing } from "./fishing.js";
+import { meetSounds } from "./meetsounds.js";
 import { FOLK, lineUp, nameOf, offerOf } from "./peoplewords.js";
 import { closestOnPath, onPath, paceOf, pathLength } from "./island.js";
 import { dinnerFor, menuOf, menuWords, stockWords } from "./oilwords.js";
 import { DANGER_ICONS, DINNER_ICONS, stockIcon, UPGRADE_ICONS } from "./pictures.js";
+import { atHisWork, BLOW, FIRST, hits, worksAt } from "./hammer.js";
+import { FALLS, THROWS } from "./puffinart.js";
 import { price, RUIN } from "./ruin.js";
 import { cantRepair } from "./ruinwords.js";
+import { shedBoard, slots } from "./shedboard.js";
 import { UPGRADES } from "./upgrades.js";
 
 /** Faster than on the way to the lighthouse, because it's farther. */
@@ -25,8 +30,9 @@ const between = (a, b) => a + Math.random() * (b - a), clamp = (v, low, high) =>
 /**
  * `say` puts words on the page, `changed` shows the supplies and keeps what there is to keep, `noted` is told what was done, and answers with the feats that
  * were, `paint` is what the lighthouse is painted in, `askForecast` puts up the two forecasts and `night` starts it. `repaired` is told when something is.
+ * `fishing` is how fishing looks up close (fishingart.js), which only the test page has.
  */
-export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, askForecast, night, repaired }) {
+export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, askForecast, night, repaired, fishing }) {
   const view = makeDayView(sea, calm), $ = (id) => document.getElementById(id);
   const bar = Object.assign(document.createElement("div"), { id: "bar", hidden: true });
   sea.parentElement.append(bar);
@@ -40,9 +46,9 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
 
   // ===== Beginning and ending =====
   function open() {
-    place = view.fit(game.place, paint(), game.broken);
+    place = view.fit(game.place, paint(), game.broken, game.keepsakes?.pattern);
     const { far, left, away } = game.keeper;
-    s = { far, to: far, dip: 0, dipTo: 0, left, away, walked: 0, stopped: true, hour: 0, scene: null, going: null, led: false, taken: [], room: CARRY, picked: 0, fetching: null, leaving: false };
+    s = { far, to: far, dip: 0, dipTo: 0, left, away, walked: 0, stopped: true, hour: 0, scene: null, going: null, led: false, taken: [], less: [], room: CARRY, picked: 0, fetching: null, leaving: false };
     // A new day starts where the night ended, and the sun comes up.
     s.hour = hourNow() || (calm.matches ? 0 : -1);
     view.open(game);
@@ -80,6 +86,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
   }
   const greet = (who) => { for (let i = 0; i < 3; i++) view.heart((view.folkAt(who) ?? place.camp) - 4 + i * 4, place.top - 17, i * 0.25); };
   function close() {
+    fishing?.close();
     s = null;
     wordsGo();
     bar.hidden = true;
@@ -204,10 +211,6 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     say(lines[s.chats % lines.length]);
   }
 
-  const needs = (id, bag) => {
-    const got = parts({ bag, day: game.day }, id);
-    return `<span class="needs">${UPGRADES[id].needs.map((what, i) => icons[what].replace("<svg", `<svg class="${got[i] ? "" : "no"}" role="img" aria-label="${SHORT[what]}${got[i] ? "" : ", missing"}"`)).join("")}</span>`;
-  };
   /**
    * One of a few to choose from. What can be had right now is bright, with `go` on it, and the rest is gray and says why it can't. They used to be told apart by
    * the color of the frame alone, and nobody saw that (the owner's point, 30 December 2026).
@@ -217,7 +220,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     sounds.latch();
     const can = game.offer.filter((id) => canMake(game, id)), all = [...can, ...game.offer.filter((id) => !can.includes(id))];
     const lacks = (id) => { const got = parts(game, id); return UPGRADES[id].needs.filter((_, i) => !got[i]); };
-    show(`<div class="makes"><div class="head"><h2>${can.length ? "Build one of these" : "You can't build these yet"}</h2>${NOT_NOW}${!can.length && canDo(game, "beach") ? "<p>The missing parts wash up on the beach.</p>" : ""}</div>${all.map((id) => choice("make", id, UPGRADE_ICONS[id], UPGRADES[id].name, can.includes(id) ? UPGRADES[id].does : `${UPGRADES[id].does}<em>${stillNeeds(lacks(id))}</em>`, can.includes(id) && "Build", needs(id, game.bag))).join("")}</div>`, { not: choices, make: (id) => { s.making = id; begin("shed"); } });
+    show(`<div class="makes"><div class="head"><h2>${can.length ? "Build one of these" : "You can't build these yet"}</h2>${NOT_NOW}${!can.length && canDo(game, "beach") ? "<p>The missing parts wash up on the beach.</p>" : ""}</div>${all.map((id) => choice("make", id, UPGRADE_ICONS[id], UPGRADES[id].name, can.includes(id) ? UPGRADES[id].does : `${UPGRADES[id].does}<em>${stillNeeds(lacks(id))}</em>`, can.includes(id) && "Build", slots(id, parts(game, id)))).join("")}</div>`, { not: choices, make: (id) => { s.making = id; begin("shed"); } });
     say("");
   }
 
@@ -242,7 +245,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     const did = repair(game, what);
     if (!did) return null;
     repaired(what);
-    place = view.look(game.place, paint(), game.broken);
+    place = view.look(game.place, paint(), game.broken, game.keepsakes?.pattern);
     const { tower, lamp, top, dock } = place, onDock = what === "dock";
     for (let i = 0; i < 14; i++) view.spark(onDock ? dock.x + (i * (dock.to - dock.x)) / 13 : tower, onDock ? dock.y - 3 : lamp + (i * (top - lamp)) / 13);
     return did;
@@ -253,11 +256,9 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     if (!(brokenAt(game, id).length ? canEase : canDo)(game, id)) return choices();
     s.scene = { id, t: 0 };
     if (id === "dock") {
-      Object.assign(s.scene, { state: "cast", since: 0, caught: 0, big: much(game, "monsters") > 1 && !game.tamed, wait: between(1.2, 2.4) });
-      say("Wait until the float goes under. Then pull.");
-      show(`<button class="big" data-do="pull">Pull</button>`, { pull });
+      startToFish();
     } else if (id === "beach") {
-      say("Tap what you want to carry.\n3 more.");
+      say(`Pick ${s.room} things to carry to the shed.`);
       onBeach();
     } else if (id === "camp") {
       s.left = false;
@@ -279,9 +280,24 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
   function onBeach() {
     const bag = { ...game.bag };
     for (const i of s.taken) if (game.day.beach[i] in bag) bag[game.day.beach[i]]++;
-    show(`<div class="row">${game.offer.length ? `<div class="wants" aria-label="What the shed can make">${game.offer.map((id) => `<span>${UPGRADE_ICONS[id].replace("<svg", `<svg role="img" aria-label="${UPGRADES[id].name}"`)}${needs(id, bag)}</span>`).join("")}</div>` : ""}<div class="kit" style="--many:${game.day.beach.length}">${game.day.beach.map((what, i) => square("take", i, icons[what], SHORT[what], s.taken.includes(i) ? "did" : "", s.taken.includes(i) || !s.room)).join("")}</div></div>`, { take: (i) => fetch(+i) });
+    show(`<div class="row">${game.offer.length ? shedBoard(game, bag) : ""}<div class="kit" style="--many:${game.day.beach.length}">${game.day.beach.map((what, i) => square("take", i, icons[what], SHORT[what], s.taken.includes(i) ? "did" : "", s.taken.includes(i) || !s.room)).join("")}</div></div>`, { take: (i) => fetch(+i) });
     const wants = bar.querySelector(".wants");
-    if (wants) lift(wants, place.beach - 20);
+    if (wants) putBoard(wants);
+  }
+  /** Over his head, or to the left of the sand on a wide window, with the buttons next to it. When there isn't enough room under the words, it leaves out what each of them does, and then its name goes next to the words. */
+  function putBoard(wants) {
+    if (place.wide) {
+      const { left, right } = bar.getBoundingClientRect(), kit = wants.nextElementSibling;
+      const wide = (view.across({ ...s, far: closestOnPath(place, place.finds[0].x - 5, place.beach), dip: 0 }) - 9) * place.size - left;
+      wants.style.width = `${wide}px`;
+      wants.classList.toggle("small", wide < 270);
+      const by = wants.getBoundingClientRect().right + 10 - kit.getBoundingClientRect().left;
+      if (by > 0) kit.style.translate = `${Math.round(Math.min(by, right - kit.getBoundingClientRect().right))}px 0`;
+    }
+    const over = (place.wide ? $("say").parentElement : $("say")).getBoundingClientRect().bottom + 26, isIn = () => (place.wide || lift(wants, place.beach - 20), wants.getBoundingClientRect().top >= over);
+    // What was left out stays out, or the board would change with every word that's said.
+    for (const less of ["short", "beside"]) if (s.less.includes(less) || !isIn()) s.less.push(less), wants.classList.add(less);
+    isIn();
   }
   function fetch(i) {
     if (s.scene?.id !== "beach" || s.taken.includes(i) || !s.room || s.fetching !== null) return;
@@ -295,24 +311,28 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     s.taken.push(i);
     s.room--;
     sounds.oil();
-    if (s.room && s.taken.length < game.day.beach.length) return say(`${words[0].toUpperCase()}${words.slice(1)}.\n${s.room} more.`), onBeach();
+    if (s.room && s.taken.length < game.day.beach.length) return say(`${words[0].toUpperCase()}${words.slice(1)}. Pick ${s.room} more.`), onBeach();
     Object.assign(s, { dipTo: 0, to: spotOf(place, "beach") });
     finish(() => comb(game, s.taken));
   }
 
+  const caughtOne = () => (sounds.splash(), say(s.scene.caught < CATCH ? `Got one. ${CATCH - s.scene.caught} more.` : "That's three. Something big has smelled them."));
   function pull() {
-    const { scene } = s;
-    if (scene?.id !== "dock" || !["wait", "bite"].includes(scene.state)) return;
-    if (scene.state === "wait") {
-      say("Too early. Wait until the float goes under.");
-      return void Object.assign(scene, { state: "cast", since: 0, wait: between(1.2, 2.4) });
-    }
-    scene.caught++;
-    sounds.splash();
-    say(scene.caught < 3 ? `Got one. ${3 - scene.caught} more.` : "That's three. Something big has smelled them.");
-    Object.assign(scene, { state: scene.caught < 3 ? "land" : "feed", since: 0 });
-    if (scene.state === "feed") show("");
+    const { scene } = s, did = scene?.id === "dock" && pullIn(scene, between);
+    if (did === "early") say("Too early. Wait until the float goes under.");
+    if (did !== "caught") return;
+    // Up close nothing is said before the fish is there to see.
+    if (!scene.close) caughtOne();
+    if (scene.close || scene.caught === CATCH) show("");
   }
+  function startToFish() {
+    const close = !!fishing?.isReady;
+    s.scene = startFishing(between, { big: much(game, "monsters") > 1 && !game.tamed, close });
+    if (close) fishing.open();
+    say("Wait until the float goes under. Then pull.");
+    showPull();
+  }
+  const showPull = () => show(`<button class="big" data-do="pull">Pull</button>`, { pull });
 
   /** It's done, and the day moves on. */
   function finish(act) {
@@ -344,28 +364,42 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
       s.walked = scene.t < 3.5 ? scene.t * 14 : 0;
       s.left = false;
       if (scene.t > 4) finish(() => doJob(game, "garden"));
+    } else if (scene.id === "puffins") {
+      s.left = true;
+      THROWS.forEach((at, i) => {
+        const now = (late) => was < at + late && scene.t >= at + late;
+        if (now(0)) sounds.toss();
+        if (now(FALLS)) sounds.growl(i), view.heart(burrowsOf(place)[i].x, burrowsOf(place)[i].y - 14, 0.1);
+      });
+      if (scene.t > 4.4) finish(() => doJob(game, "puffins"));
     } else if (scene.id === "shed") {
-      every(0.4, 0.3, 3.2, () => { sounds.latch(); view.spark(place.shed + 6, place.top - 12); });
-      if (scene.t > 3.5) finish(() => make(game, s.making));
+      hammering(dt, every);
+      if (scene.t > 4) finish(() => make(game, s.making));
     } else if (scene.id === "repair") {
-      every(0.4, 0.9, 3.4, () => { scene.up ? sounds.polish() : sounds.latch(); view.spark(scene.up ? place.tower : view.feet(s).x + 7, scene.up ? place.lamp : view.feet(s).y - 7); });
+      if (scene.up) every(0.4, 0.9, 3.4, () => { sounds.polish(); view.spark(place.tower, place.lamp); });
+      else hammering(dt, every);
       if (scene.t > 4) finish(() => mend(scene.fixes));
-    } else if (scene.id === "dock") fishOn(scene, dt);
+    } else if (scene.id === "dock") for (const one of fishOn(scene, dt, between)) FISHING[one]();
   }
-  function fishOn(scene, dt) {
-    scene.since += dt;
-    const to = (state) => Object.assign(scene, { state, since: 0 }), now = (t) => scene.since >= t && scene.since - dt < t;
-    if (scene.state === "cast" && scene.since > 0.6) to("wait"), sounds.bubble();
-    else if (scene.state === "wait" && scene.since > scene.wait) to("bite"), sounds.bubble();
-    else if (scene.state === "bite" && scene.since > 1.3) to("wait"), say("It got away. Wait for the next one.");
-    else if (scene.state === "land" && scene.since > 0.8) scene.wait = between(1, 2.2), to("cast");
-    else if (scene.state === "feed") {
-      if (now(0.9)) sounds.roar(scene.big);
-      if (BITES.some(now)) sounds.crash(), scene.caught--;
-      if (now(3)) for (let i = 0; i < 3; i++) view.heart(place.dock.x - 22 + i * 7, place.dock.y - 16, i * 0.25);
-      if (scene.since > 5) finish(() => doJob(game, "dock"));
-    }
+  function hammering(dt, every) {
+    atHisWork(place, s, dt);
+    every(BLOW, FIRST, 3.4, () => {
+      const { x, y } = hits(worksAt(place, s.scene), view.feet(s));
+      sounds.latch();
+      view.spark(x, y);
+    });
   }
+  const FISHING = {
+    bubble: () => sounds.bubble(), away: () => say("It got away. Wait for the next one."), shown: caughtOne, again: () => s.scene.close && showPull(),
+    asleep: () => (say(""), meetSounds.asleep(CLOSE.asleep)), awake: () => meetSounds.opens(), roar: () => sounds.roar(s.scene.big), bites: () => (sounds.crash(), s.scene.caught--),
+    happy() { if (!s.scene.close) for (let i = 0; i < 3; i++) view.heart(place.dock.x - 22 + i * 7, place.dock.y - 16, i * 0.25); },
+    fed() {
+      fishing?.close();
+      // From its button on the test page it can be done again and again. It has only been fed once.
+      finish(() => (s.tries && s.fed) || (s.fed = doJob(game, "dock")));
+      if (s.tries) show(`<div class="last"><button class="big plain" data-do="on">Go on</button><button class="big" data-do="again">Fish again</button></div>`, { on: choices, again: startToFish });
+    },
+  };
 
   // ===== Walking =====
   const canWalk = () => !s.scene && !s.leaving && !game.forecasts.length;
@@ -381,6 +415,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     if (isCat(x, y)) return sounds.bubble(), say("The cat purrs.", noted({ what: "cat" })), view.heart(place.tree - 14, place.top - 10);
     const who = whoIsAt(x, y);
     if (who) return walkTo(closestOnPath(place, view.folkAt(who) + (view.folkAt(who) < s.far ? 11 : -11), place.top), `chat ${who}`);
+    if (isThere(game, "puffins") && isPuffin(place, x, y)) return walkTo(spotOf(place, "puffins"), "puffins");
     // Close to something, he goes right up to it.
     const far = closestOnPath(place, x, y), id = JOBS.find((one) => (isThere(game, one) || one === "lighthouse") && Math.abs(spotOf(place, one) - far) < 16);
     walkTo(id ? spotOf(place, id) : far, id === "lighthouse" && isOver(game) ? "night" : id);
@@ -427,6 +462,13 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     get fire() { return s && atCamp(game).length ? Math.max(0, 1 - Math.abs(s.far - spotOf(place, "camp")) / 90) : 0; },
     quit: close,
     open, ready,
+    /** He's on the dock right away, and starts to fish. */
+    fish() {
+      if (!canWalk() || s.tries) return;
+      const far = spotOf(place, "dock");
+      Object.assign(s, { far, to: far, stopped: true, left: true, away: false, tries: true, fed: null });
+      startToFish();
+    },
     /** Turns him around: with his back to us he looks at the sea, until he walks on. */
     look(away) { if (canWalk() && s.stopped) s.away = away; },
     /** `way` is from the arrow keys. */
@@ -438,7 +480,8 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
       const to = s.leaving ? 3 : Math.max(s.hour, hourNow());
       s.hour = calm.matches ? to : Math.min(to, s.hour + dt * (s.leaving ? 1.6 : 0.55));
       view.move(dt, s, game);
-      view.draw(game, s);
+      if (fishing?.isOpen) fishing.draw(s.scene, dt);
+      else view.draw(game, s);
       if (s.leaving && s.hour >= 3 && view.isReady()) close(), night();
     },
     /** A finger or the mouse goes down. Whether that was a tap is only known once it's up again, but he's on his way at once. */
@@ -488,13 +531,16 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     },
     fit() {
       const was = place;
-      place = view.fit(game.place, paint(), game.broken);
+      fishing?.fit();
+      place = view.fit(game.place, paint(), game.broken, game.keepsakes?.pattern);
       Object.assign(s, { far: (s.far * pathLength(place)) / pathLength(was), dip: 0, dipTo: 0, fetching: null, stopped: true });
       if (s.scene && s.scene.id !== "garden") s.far = spotOf(place, s.scene.at ?? s.scene.id);
       s.to = s.far;
       boardGoes();
       wordsGo();
       if (bar.querySelector(".job, .makes") && !s.scene) choices();
+      s.less = [];
+      if (s.scene?.id === "beach") onBeach();
     },
   };
 }

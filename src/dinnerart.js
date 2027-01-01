@@ -1,6 +1,7 @@
 // What the cook's dinners look like at night, with the keeper throwing some of them, and oil that floats or lies around (dinners.js, supplies.js). Only the test page has these so far. view.js and traces.js draw everything else.
 import { WINDS_UP } from "./dinners.js";
 import { fine } from "./fine.js";
+import { liftOf } from "./knithat.js";
 import { calm } from "./settings.js";
 
 const dot = (p, color, x, y, w = 1, h = 1) => ((p.fillStyle = color), p.fillRect(x, y, w, h));
@@ -48,7 +49,7 @@ export function drawHucker(p, who, one, holds, clock) {
     return;
   }
   p.drawImage(who.threw, 1, 0);
-  if (!pie) put(p, POT, { ...TIN, o: null, s: null }, 12, 3, 1);
+  if (!pie) put(p, POT, { ...TIN, o: null, s: null }, 12, 3 + liftOf(who.threw), 1);
 }
 /** What he has thrown, in the air from his hands at `from` to where it lands. A fish's bones go first, over and over, and the rest comes after them. A pie leaves sparks behind. */
 export function drawThrown(g, from, one) {

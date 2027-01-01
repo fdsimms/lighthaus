@@ -2,7 +2,7 @@
 // challenger appeared!' sort of vibe"). They come before a night begins or after it's over, and never in the middle of one (debuts.js). First the little thing in the game, with a ! over it. Then a close-up that takes it far too seriously. Then a card that says what it does. Then the
 // little one again, with its name over it, which stays there for a moment in the night (nametag.js).
 // They were all built as models, like the battleship, and there's a picture of each in meet/. In the game each comes up once, ever, and it's kept with the log (log.js).
-import { along, bobs, bubbles, clamp, float, fly, glow, layers, shine, sings, spray, steam } from "./meetart.js";
+import { along, bobs, breath, bubbles, clamp, float, fly, glow, layers, shine, sings, spray, steam } from "./meetart.js";
 import { SEEN } from "./debuts.js";
 import { eveOut, LEAVES } from "./eve.js";
 import { eyesOf } from "./kaijuart.js";
@@ -15,7 +15,7 @@ import { calm } from "./settings.js";
 import { shipIntro, twinkle } from "./shipintro.js";
 import { sounds as others } from "./sound.js";
 import { staged } from "./staged.js";
-import { stare } from "./stare.js";
+import { stareIn } from "./stare.js";
 
 /** The one that came up has the same sail in its pictures as in the game. */
 const sail = (at) => `body${at ? sailOf(at) : 1}`;
@@ -24,6 +24,13 @@ const sail = (at) => `body${at ? sailOf(at) : 1}`;
 const SINGS = { x: 159, y: 114, wide: 208, tall: 226 };
 /** The same on her card, where she sings too (the owner's point, 31 December 2026: the notes came out of a closed mouth). First the one for when she takes a breath, then the one for the loud notes. */
 const MOUTHS = { x: 229, y: 122, wide: 48, tall: 55 };
+
+/** What moves on the whale's face: her mouth with the squid's arm in it, which she chews on and sucks in until it's shut, and her eye, when she looks at it and when she blinks. Then her eyelids from close up. */
+const ARM = { name: "meet/whale-arm", x: 126, y: 217, wide: 248, tall: 107 }, LOOKS = { name: "meet/whale-looks", x: 58, y: 181, wide: 50, tall: 36 }, LIDS = { name: "meet/whale-lids", x: 108, y: 110, wide: 184, tall: 189 };
+/** The puffin's eye from close up, and then his beak and the fish in it. The ones that fly behind him: three with the wings up, level and down, and the same going left. */
+const EYES = { name: "meet/puffin-eyes", x: 151, y: 132, wide: 114, tall: 94 }, FISH = { name: "meet/puffin-fish", x: 138, y: 55, wide: 263, tall: 285 }, FLIES = { name: "meet/puffin-flies", wide: 104, tall: 72 };
+/** One picture of a strip like that, where it belongs. */
+const nth = ({ name, x, y, wide, tall }, i) => ({ name, x, y, part: [i * wide, 0, wide, tall] });
 
 /** How each is shown: how much of the game around it, how tall it is there (`speck` far out), then the cuts and how long each is, and what the card has behind it. Each `y` and `x` is what's in the middle. */
 const ACTS = {
@@ -86,6 +93,54 @@ const ACTS = {
     },
     hear: { lurks: sounds.lurks, flashes: sounds.flashes, closer: sounds.closer, card: sounds.squid },
   },
+  // An enormous face with a tiny eye in it, and she was having her dinner. She looks at us, then at what's hanging out of her mouth, and then it goes in like spaghetti.
+  whale: {
+    look: { across: 66, low: -4, tall: 9, speck: 6 }, names: () => ["meet/whale-shut", "meet/whale-lids", "meet/whale-face", "meet/whale-arm", "meet/whale-looks", ...layers("whale")],
+    cuts: [["sleeps", 1.1], ["wakes", 0.8], ["hangs", 1.15], ["slurps", 1.4]],
+    eye: (stage, lids) => stage.put({ x: 212, y: 178, tall: 236, across: 226 }, ["meet/whale-shut", ...(lids === null ? [] : [nth(LIDS, lids)])], stage.jolt(stage.since, 2)),
+    /** `arm` is which of the pictures of her mouth, or null for all of it hanging still, and `looks` the same for her eye. Both are in it on a phone that's upright, too. */
+    face: (stage, arm, looks, jolt) => stage.put({ x: stage.wide ? 250 : 181, y: 214, tall: 236, across: 228 }, ["meet/whale-face", ...(arm === null ? [] : [nth(ARM, arm)]), ...(looks === null ? [] : [nth(LOOKS, looks)])], jolt),
+    sleeps(stage) { this.eye(stage, null); },
+    wakes(stage) { this.eye(stage, stage.since < 0.12 || (stage.since > 0.5 && stage.since < 0.6) ? 0 : 1); },
+    hangs(stage) { this.face(stage, !calm.matches && Math.floor(stage.since / 0.3) % 2 ? 0 : null, stage.since > 0.7 ? 0 : null, stage.jolt(stage.since, 3)); },
+    slurps(stage) {
+      const { since } = stage, goes = since - 0.12, arm = goes < 0 ? null : Math.min(4, 1 + Math.floor(goes / 0.09));
+      // She has swallowed it: she looks at us again, as if nothing had happened, and blinks.
+      this.face(stage, arm, since < 0.75 ? 0 : since > 1 && since < 1.12 ? 1 : null, stage.jolt(goes - 0.3, 3));
+    },
+    card(stage) {
+      const y = bobs(stage.since), at = float(stage, { x: along(stage, 170, 345, 345), y: 170, tall: 262, across: 232 }, "whale", { y });
+      breath(stage, at, 415, 144 + y, calm.matches ? 0.7 : (stage.since + 2.4) % 3.4);
+      twinkle(stage, at, [60, 276, 120, 52], 30);
+    },
+    hear: { sleeps: sounds.snores, wakes: sounds.wakes, hangs: sounds.hangs, slurps: sounds.slurps, card: sounds.whale },
+  },
+  // A lookout who has never been more serious about anything, until there's more of him to see. Then he says so, with his mouth full.
+  puffins: {
+    look: { across: 74, low: -12, tall: 33 }, names: () => ["meet/puffin-peers", "meet/puffin-eyes", "meet/puffin-face", "meet/puffin-fish", "meet/puffin-flies", ...layers("puffins")],
+    cuts: [["peers", 1.7], ["fish", 1.5], ["growls", 1.25]],
+    /** He looks out to sea, then at us, and then he looks harder. */
+    peers(stage) {
+      const looks = stage.since < 0.8 ? [] : [nth(EYES, stage.since < 1.2 ? 0 : 1)];
+      stage.put({ x: 258, y: 170, tall: 236, across: 230 }, ["meet/puffin-peers", ...looks], stage.jolt(stage.since, 2));
+    },
+    /** `at` is which of the pictures of his fish, or null for the one in which they hang still. */
+    beak: (stage, at, jolt) => stage.put({ x: 266, y: stage.wide ? 158 : 178, tall: 262, across: 252 }, ["meet/puffin-face", ...(at === null ? [] : [nth(FISH, at)])], jolt),
+    fish(stage) { this.beak(stage, stage.since > 1 ? 1 : !calm.matches && Math.floor(stage.since / 0.25) % 2 ? 0 : null, stage.jolt(stage.since, 3)); },
+    growls(stage) {
+      const { since } = stage, on = since > 0.12 && since < 0.95;
+      this.beak(stage, !on ? 1 : calm.matches ? 2 : 2 + (Math.floor(since / 0.07) % 2), on && !calm.matches ? [Math.floor(since / 0.05) % 2 ? 1 : -1, 0] : undefined);
+    },
+    card(stage) {
+      const t = calm.matches ? 0.35 : stage.since, flock = [0, 1, 2, 3].map((i) => {
+        const a = t * 0.75 + 0.5 + (i * Math.PI) / 2, wing = calm.matches ? 1 : [0, 1, 2, 1][Math.floor(t * 9 + i * 1.7) % 4];
+        return { name: FLIES.name, x: 200 + Math.cos(a) * (stage.wide ? 142 : 108), y: 48 + Math.sin(a) * 44, part: [(wing + (Math.sin(a) < 0 ? 0 : 3)) * FLIES.wide, 0, FLIES.wide, FLIES.tall] };
+      });
+      const at = stage.put({ x: 258, y: stage.wide ? 137 : 160, tall: 262, across: 232 }, ["meet/puffins-back", ...flock, "meet/puffins-body", "meet/puffins-front"]);
+      twinkle(stage, at, [70, 262, 80, 60], 34);
+    },
+    hear: { peers: sounds.peers, fish: sounds.flops, growls: sounds.growls, card: sounds.puffins },
+  },
   pirates: {
     look: { across: 62, low: -6, tall: 18 }, names: () => ["meet/captain-grin", "meet/captain", ...layers("pirates")],
     cuts: [["grin", 1.7], ["captain", 1.4]],
@@ -143,7 +198,7 @@ const above = (who, game, at) => (ACTS[who].look.speck && isFarOut(game.place, a
 function sceneOf(who, game, at) {
   const act = ACTS[who], up = game && at ? above(who, game, at) : 0;
   return {
-    names: act.names(at), card: cardOf(who, game, at), back: at && { who: at, ...act.look, up, long: 1.4 },
+    names: act.names(at, game), card: cardOf(who, game, at), back: at && { who: at, ...act.look, up, long: 1.4 },
     plan: () => [...(at ? [{ who: at, ...act.look, up: up + 10, long: 1.05, alert: at.warn ? 0 : 0.3 }] : []), ...act.cuts.map(([shot, long]) => ({ shot, long }))],
     paint: (stage, one) => (one.who ? stage.look(one) : act[one.shot ?? "card"](stage, at)),
     hear: (one) => (one.name ? sounds.back() : one.who ? others.spots() : act.hear[one.shot ?? "card"]?.(one.long)),
@@ -163,7 +218,7 @@ function eveScene(who, game, { tonight = false, heard }) {
     for (const what of out.moves(dt, leaving)) heard(what, at);
   };
   if (kaiju) {
-    const { names, plan, paint, hear } = stare;
+    const { names, plan, paint, hear } = stareIn(game);
     // The kaiju has just been seen, so it goes on with him.
     return { game: night, moves, names, paint: (stage, one) => paint(stage, one), plan: (still) => [first, ...plan(still).slice(2), { who: stood, ...look, up: 14, long: LEAVES.kaiju, name: "Kaiju", gone: out.isGone }], hear: (one, all) => (one.begins ? undefined : one.name ? sounds.back() : hear(one, all)) };
   }
@@ -181,22 +236,22 @@ export const INTROS = [...MEETS.map((who) => [who, cardOf(who).name]), ["ship", 
  * whoever has just had theirs.
  */
 export function makeMeets(closeUp, nameTag, draw, { meet = () => {}, heard = () => {} } = {}) {
-  const scene = (who, ...where) => ({ ship: shipIntro, kaiju: stare })[who] ?? sceneOf(who, ...where);
+  const scene = (who, ...where) => ({ ship: shipIntro, kaiju: stareIn(where[0]) })[who] ?? sceneOf(who, ...where);
   /** Which boat comes first isn't known, so it's all the sails there are. */
-  const scenes = (who) => [scene(who), ...(who === "boat" ? SAILS.map((_, i) => scene("boat", null, { color: i / SAILS.length })) : [])];
-  const load = (...all) => closeUp.prepare(...all.filter(Boolean).flatMap(scenes)), isReady = (who) => scenes(who).every(closeUp.isReady);
+  const scenes = (who, game) => [scene(who, game), ...(who === "boat" ? SAILS.map((_, i) => scene("boat", null, { color: i / SAILS.length })) : [])];
+  const load = (game, ...all) => closeUp.prepare(...all.filter(Boolean).flatMap((who) => scenes(who, game))), isReady = (who, game) => scenes(who, game).every(closeUp.isReady);
   const name = (who, game, at) => nameTag.follow(cardOf(who).name, () => isStillOut(game, at) && { x: at.x, y: at.y - above(who, game, at) });
   /** Tonight's new one, in the game: whoever sailed in while it got dark, or the lightship. The player's other boats aren't out yet. */
   const newOne = (game) => (SEEN.includes(game.debut) ? null : whereIs(game, game.debut));
   return {
     load, isReady,
-    prepare: () => load(...INTROS.map(([who]) => who)),
+    prepare: () => load(null, ...INTROS.map(([who]) => who)),
     /** Whether tonight's intro tells what the evening would. */
     explains: (game, id) => !!game.debut && EXPLAINS[id] === game.debut,
     /** Shows tonight's new one, right as it gets dark. Answers whether it could: the pictures may not be here yet. */
     opens(game, after) {
       const { debut: who } = game;
-      if (!isReady(who)) return false;
+      if (!isReady(who, game)) return false;
       const at = newOne(game), one = SEEN.includes(who) ? eveScene(who, game, { tonight: true, heard }) ?? scene(who, game, null) : scene(who, game, at);
       return closeUp.show(one, one.game ?? game, () => {
         if (at) name(who, game, at);
@@ -205,14 +260,15 @@ export function makeMeets(closeUp, nameTag, draw, { meet = () => {}, heard = () 
     },
     /** Shows who's out there once the keeper has gone to bed, and comes tomorrow. Answers whether it could. */
     sees(game, who, after) {
-      const one = isReady(who) && eveScene(who, game, { heard });
+      const one = isReady(who, game) && eveScene(who, game, { heard });
       return !!one && closeUp.show(one, one.game, after) && (meet(who), true);
     },
     /** One of the player's own boats is out for the first time, on the night of its intro. */
     named: (game, own) => name(own, game, game.specials.at(-1)),
-    /** Shows one by itself, in a night that nobody plays. Answers whether it could. */
-    async show(who, place) {
+    /** Shows one by itself, in a night that nobody plays, with what keepers left behind (keepsakes.js). Answers whether it could. */
+    async show(who, place, keepsakes = null) {
       const { game = null, at } = staged(who, place) ?? {};
+      if (game) game.keepsakes = keepsakes;
       await closeUp.prepare(scene(who, game, at));
       if (closeUp.isOpen) return true;
       if (game) draw(game);
