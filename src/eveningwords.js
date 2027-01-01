@@ -22,6 +22,7 @@ async function alone(s) {
   s.shot("dusk");
   await s.pick([["go", "Go to the campfire"]]);
   await s.cut(() => { s.shot("wide"); s.fire(0.9); });
+  await s.told("It's your first night as the keeper.\nYou'll light the lamp after dinner.");
   await s.told("You made a fire.\nYou have one bowl, one spoon and some crackers.");
   await s.told("It's quiet.");
   await s.pick([["poke", "Poke the fire"], ["sit", "Just sit there"]]);
@@ -30,14 +31,14 @@ async function alone(s) {
   await s.wait(1);
   await s.told("There's a light out there.");
   await s.told("It's a house. It's a house, on a boat.\nSomebody is frying onions.");
-  // So it's clear that boats come to a light before it matters, and nobody has to say so.
-  await s.pick([["wave", "Wave a burning stick"]]);
+  // So it's clear that boats come to a light before it matters, and nobody has to say so. The keeper knows what a lighthouse is for: he's only late with it.
   s.shot("sea", "near");
   await s.wait(2);
-  await s.told("The house turns around.\nIt's coming straight toward you.");
-  await s.told("There are a lot of rocks between you.");
+  await s.told("It's coming straight toward your fire.\nThey must think it's the lighthouse.");
+  await s.told("There are a lot of rocks on the way here.");
+  await s.pick([["lamp", "Go and light the lamp"]]);
   await s.cut(() => { s.shot("tower"); s.fire(0); });
-  await s.told("You drop the stick, and climb up to the big light.");
+  await s.told("You run all the way up.");
   return [];
 }
 
