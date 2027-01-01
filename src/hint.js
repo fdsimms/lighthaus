@@ -23,3 +23,13 @@ export function hintFor(game) {
   }
   return { hold: { x: boat.x, y: boat.y }, dock: follows };
 }
+
+/** How long somebody gets to find out by themselves, in seconds. The first boat takes at least 8.5 to hit its rock (`SHOWS`, sea.js). */
+const ALONE = 3;
+/** The same ring in the village, only once nobody has led the boat for a while. `since` is when it got dark. */
+export function helpFor(game, since) {
+  const boat = game.boats.find(atSea);
+  if (!boat || game.clock - Math.max(since, boat.seen > 0 ? boat.seen : 0) < ALONE) return null;
+  const hint = hintFor(game);
+  return hint && { hold: hint.hold, dock: false };
+}
