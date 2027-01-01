@@ -63,7 +63,7 @@ export function makeVillage({ game, sea, sheets, sounds, calm, paint, view, feel
       const fetched = game.people.filter((who) => !before.includes(who) && !game.village.sent.includes(who) && !game.village.trips.some((trip) => trip.who === who));
       const tally = nightTally(game, one, 0, morningWords({ missing: one.missing, fetched, pot: game.village.pot && !hadPot }));
       // Nobody but the cook comes by on the first night.
-      if (!one.of) tally.fleet = null;
+      if (!one.of) Object.assign(tally, { fleet: null, rows: [] });
       later(900, () => count(tally, [["Start the day", openDay]]));
     },
     waiting() {}, second() {},

@@ -172,7 +172,7 @@ test("there are words for everybody by day and at night", () => {
     for (const what of [talk(game, who), talk(game, who), { who, first: true, gives: WANTS[who], back: false }, { who, first: true, gives: null, back: true }]) for (const words of flat(talkWords(game, what))) fine(words, who);
   }
   for (const who of all) for (const words of [...flat(goneWords(who, true)), ...flat(goneWords(who, false))]) fine(words, who);
-  for (const find of [{ what: "hat", who: "cook" }, { what: "oar", who: "carpenter" }, { what: "boot", who: "pirate" }, { what: "level", for: "carpenter" }]) for (const words of [...flat(findWords(find)), ...flat(foundWords(find))]) fine(words, find.what);
+  for (const find of [{ what: "hat", who: "cook" }, { what: "oar", who: "carpenter" }, { what: "boot", who: "pirate" }, { what: "level", for: "carpenter" }]) for (const words of [...Object.values(findWords(find)), ...flat(foundWords(find))]) fine(words, find.what);
 });
 
 test("the fire has every picture that it asks for", () => {
