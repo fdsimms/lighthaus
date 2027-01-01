@@ -27,8 +27,10 @@ const MOUTHS = { x: 229, y: 122, wide: 48, tall: 55 };
 
 /** What moves on the whale's face: her mouth with the squid's arm in it, which she chews on and sucks in until it's shut, and her eye, when she looks at it and when she blinks. Then her eyelids from close up. */
 const ARM = { name: "meet/whale-arm", x: 126, y: 217, wide: 248, tall: 107 }, LOOKS = { name: "meet/whale-looks", x: 58, y: 181, wide: 50, tall: 36 }, LIDS = { name: "meet/whale-lids", x: 108, y: 110, wide: 184, tall: 189 };
-/** The puffin's eye from close up, and then his beak and the fish in it. The ones that fly behind him: three with the wings up, level and down, and the same going left. */
-const EYES = { name: "meet/puffin-eyes", x: 151, y: 132, wide: 114, tall: 94 }, FISH = { name: "meet/puffin-fish", x: 138, y: 55, wide: 263, tall: 285 }, FLIES = { name: "meet/puffin-flies", wide: 104, tall: 72 };
+/** What moves on the puffin: its eyes from close up, and then its eyes, its beak and the fish in it. A fish that falls, and the ones that fly behind it: three with the wings up, level and down, the same going left, and all of that upside down. */
+const EYES = { name: "meet/puffin-stares-moves", x: 86, y: 108, wide: 325, tall: 204 }, BEAK = { name: "meet/puffin-drops-moves", x: 180, y: 60, wide: 192, tall: 235 }, FALLS = { name: "meet/puffin-falls", wide: 160, tall: 160 }, FLIES = { name: "meet/puffin-flies", wide: 104, tall: 72 };
+/** Where the fish are in its beak, from the one in front to the one at the back. */
+const HELD = [[248, 108], [236, 106], [224, 105], [212, 107], [200, 109], [190, 110]];
 /** One picture of a strip like that, where it belongs. */
 const nth = ({ name, x, y, wide, tall }, i) => ({ name, x, y, part: [i * wide, 0, wide, tall] });
 
@@ -115,31 +117,37 @@ const ACTS = {
     },
     hear: { sleeps: sounds.snores, wakes: sounds.wakes, hangs: sounds.hangs, slurps: sounds.slurps, card: sounds.whale },
   },
-  // A lookout who has never been more serious about anything, until there's more of him to see. Then he says so, with his mouth full.
+  // Two big eyes that never look the same way, and nothing behind them (the owner, 1 January 2027: "like lovable idiots"). One fish slips out of its beak. It opens its beak to get that one back.
   puffins: {
-    look: { across: 74, low: -12, tall: 33 }, names: () => ["meet/puffin-peers", "meet/puffin-eyes", "meet/puffin-face", "meet/puffin-fish", "meet/puffin-flies", ...layers("puffins")],
-    cuts: [["peers", 1.7], ["fish", 1.5], ["growls", 1.25]],
-    /** He looks out to sea, then at us, and then he looks harder. */
-    peers(stage) {
-      const looks = stage.since < 0.8 ? [] : [nth(EYES, stage.since < 1.2 ? 0 : 1)];
-      stage.put({ x: 258, y: 170, tall: 236, across: 230 }, ["meet/puffin-peers", ...looks], stage.jolt(stage.since, 2));
+    look: { across: 74, low: -12, tall: 33 }, names: () => ["meet/puffin-stares", EYES.name, "meet/puffin-drops", BEAK.name, FALLS.name, FLIES.name, ...layers("puffins")],
+    cuts: [["stares", 1.9], ["drops", 2.5], ["forgets", 1.5]],
+    /** It blinks with one eye, and then it remembers the other one. */
+    stares(stage) {
+      const { since: t } = stage, now = t > 0.6 && t < 0.74 ? 0 : t > 0.84 && t < 0.98 ? 1 : t > 1.3 ? 2 : null;
+      stage.put({ x: 246, y: 176, tall: 262, across: 312 }, ["meet/puffin-stares", ...(now === null ? [] : [nth(EYES, now)])], stage.jolt(t, 2));
     },
-    /** `at` is which of the pictures of his fish, or null for the one in which they hang still. */
-    beak: (stage, at, jolt) => stage.put({ x: 266, y: stage.wide ? 158 : 178, tall: 262, across: 252 }, ["meet/puffin-face", ...(at === null ? [] : [nth(FISH, at)])], jolt),
-    fish(stage) { this.beak(stage, stage.since > 1 ? 1 : !calm.matches && Math.floor(stage.since / 0.25) % 2 ? 0 : null, stage.jolt(stage.since, 3)); },
-    growls(stage) {
-      const { since } = stage, on = since > 0.12 && since < 0.95;
-      this.beak(stage, !on ? 1 : calm.matches ? 2 : 2 + (Math.floor(since / 0.07) % 2), on && !calm.matches ? [Math.floor(since / 0.05) % 2 ? 1 : -1, 0] : undefined);
+    /** `at` is which of the pictures of what moves, or null for the one with all of its fish, and `falling` the fish that have left, each with how long ago. */
+    beak: (stage, at, falling, jolt) => stage.put({ x: 262, y: stage.wide ? 150 : 166, tall: 262, across: 252 }, ["meet/puffin-drops", ...(at === null ? [] : [nth(BEAK, at)]), ...falling.map(([i, t]) => ({ name: FALLS.name, x: HELD[i][0] + t * (i * 9 - 20), y: HELD[i][1] + 620 * t * t, part: [(t < 0.1 ? 0 : 1 + (Math.floor(t / 0.11 + i) % 2)) * FALLS.wide, 0, FALLS.wide, FALLS.tall] }))], jolt),
+    drops(stage) {
+      const { since: t } = stage, opens = 1.75, gone = t - opens;
+      const falling = [[0, t - 0.55], ...[1, 2, 3, 4, 5].map((i) => [i, gone - (i - 1) * 0.05])].filter(([i, ago]) => ago < 0.8 && (i ? gone >= 0 : ago >= 0)).map(([i, ago]) => [i, Math.max(0, ago)]);
+      this.beak(stage, t < 0.55 ? null : t < 1.15 ? 0 : t < opens ? 1 : 2, falling, t < 0.3 ? stage.jolt(t, 3) : stage.jolt(Math.max(0, gone), gone > 0 ? 2 : 0));
     },
+    /** It looks at where they went. Then that's gone too, and it's happy. */
+    forgets(stage) {
+      const { since: t } = stage, sings = t > 0.6;
+      this.beak(stage, !sings ? 2 : calm.matches || Math.floor((t - 0.6) / 0.09) % 2 === 0 ? 3 : 4, [], sings && !calm.matches ? [0, Math.floor((t - 0.6) / 0.09) % 2 ? 2 : 0] : undefined);
+    },
+    /** There's the first one, on its head. Behind it they go around and around: one the other way, and one upside down. */
     card(stage) {
       const t = calm.matches ? 0.35 : stage.since, flock = [0, 1, 2, 3].map((i) => {
-        const a = t * 0.75 + 0.5 + (i * Math.PI) / 2, wing = calm.matches ? 1 : [0, 1, 2, 1][Math.floor(t * 9 + i * 1.7) % 4];
-        return { name: FLIES.name, x: 200 + Math.cos(a) * (stage.wide ? 142 : 108), y: 48 + Math.sin(a) * 44, part: [(wing + (Math.sin(a) < 0 ? 0 : 3)) * FLIES.wide, 0, FLIES.wide, FLIES.tall] };
+        const back = i === 2, a = (t * 0.75 + 0.5) * (back ? -1 : 1) + (i * Math.PI) / 2, wing = calm.matches ? 1 : [0, 1, 2, 1][Math.floor(t * 9 + i * 1.7) % 4], left = Math.sin(a) < 0 === back;
+        return { name: FLIES.name, x: 200 + Math.cos(a) * (stage.wide ? 142 : 108), y: 52 + Math.sin(a) * 44 + (back ? 14 : 0), part: [(wing + (left ? 3 : 0) + (i === 1 ? 6 : 0)) * FLIES.wide, 0, FLIES.wide, FLIES.tall] };
       });
-      const at = stage.put({ x: 258, y: stage.wide ? 137 : 160, tall: 262, across: 232 }, ["meet/puffins-back", ...flock, "meet/puffins-body", "meet/puffins-front"]);
+      const at = stage.put({ x: 264, y: stage.wide ? 143 : 156, tall: 262, across: 232 }, ["meet/puffins-back", ...flock, "meet/puffins-body", "meet/puffins-front"]);
       twinkle(stage, at, [70, 262, 80, 60], 34);
     },
-    hear: { peers: sounds.peers, fish: sounds.flops, growls: sounds.growls, card: sounds.puffins },
+    hear: { stares: sounds.stares, drops: sounds.drops, forgets: sounds.forgets, card: sounds.puffins },
   },
   pirates: {
     look: { across: 62, low: -6, tall: 18 }, names: () => ["meet/captain-grin", "meet/captain", ...layers("pirates")],

@@ -22,6 +22,8 @@ export const SWIMS = 7;
 export const SEEN_COMING = 0.6;
 /** How long they stay over a place once something has come there, unless they already know about the next one. */
 const STAYS = 2.6;
+/** How long it takes them to get over the fright when something has come. They never see it coming. */
+const FRIGHT = 1.5;
 /** How often they look again when there was no place for something yet. */
 const LOOKS = 0.5;
 /** What of all the dangers has a place where it comes. There's one of each at a time that they know about. */
@@ -33,7 +35,7 @@ const areOut = (game) => areFed(game) && !isAlone(game) && !nightIsOver(game);
 /** Where they come from: their burrows in the cliff at the end of the island, which is out of the picture at night. */
 const homeOf = ({ W, top }) => ({ x: W + 16, y: top - 6 });
 
-export const newFlock = (place) => ({ ...homeOf(place), over: null, near: 0, stays: 0, out: false, t: 0 });
+export const newFlock = (place) => ({ ...homeOf(place), over: null, near: 0, stays: 0, fright: 0, out: false, t: 0 });
 
 /** For something that would come `at` this time: `find` answers with a place for it, or nothing when there's none yet. It gets how many seconds that still is. */
 export function foresee(game, id, at, find) {
@@ -58,7 +60,7 @@ export function comesTo(game, id, fits, find) {
 }
 /** Once something has come: they stay there for a moment. */
 export function hasCome(game, id, { x, y }) {
-  if (areOut(game) && game.flock.over?.id === id) Object.assign(game.flock, { over: { id, x, y, came: true }, stays: STAYS });
+  if (areOut(game) && game.flock.over?.id === id) Object.assign(game.flock, { over: { id, x, y, came: true }, stays: STAYS, fright: 1 });
 }
 
 /** Where they are when they're over it. Something that comes from the edge of the window still has them in the picture. */
@@ -71,6 +73,7 @@ export function moveFlock(game, dt, happened) {
   const { flock, spotted, clock } = game;
   if (!areFed(game) || !flock) return;
   flock.t += dt;
+  flock.fright = Math.max(0, flock.fright - dt / FRIGHT);
   // Whatever comes first.
   const next = areOut(game) ? Object.values(spotted).sort((a, b) => a.at - b.at)[0] : null;
   if (next && (flock.over?.id !== next.id || flock.over.came || flock.over.x !== next.x || flock.over.y !== next.y)) Object.assign(flock, { over: { id: next.id, x: next.x, y: next.y, came: false }, told: false });
