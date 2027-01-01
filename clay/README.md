@@ -24,9 +24,9 @@ The keeper, the whale and the squid are in C++, in [`cpp/`](#the-ones-in-c). The
 
 - `venv/bin/python make.py` lists every picture, and the commands that make it.
 - `venv/bin/python make.py siren-mouths captain` draws only what those belong to.
-- `venv/bin/python make.py all` draws everything but the fishing. On a computer with four cores the Python ones took about 15 minutes, and the C++ ones TIMED.
+- `venv/bin/python make.py all` draws everything but the fishing. On a computer with four cores the Python ones took about 15 minutes, and the C++ ones about 13.
 
-Nothing is left to chance: every random number has a fixed start, so the same code gives the same picture. On 1 January 2027 all 102 of the Python ones were drawn again on Linux, and 98 came out as they are in the game, pixel for pixel. The other four (`balloonist-back`, `balloonist-body`, `balloonist-face` and `puffin-drops-moves`) differ in a few scattered dots that you can't see, about 1 in 400 at most. Of the C++ ones COUNTED. None of it has been tried on a Mac, where a few dots can come out differently too. The words on the decoy's coin need the font DejaVu Sans Bold, and without it they look a little different.
+Nothing is left to chance: every random number has a fixed start, so the same code gives the same picture. On 1 January 2027 all 102 of the Python ones were drawn again on Linux, and 98 came out as they are in the game, pixel for pixel. The other four (`balloonist-back`, `balloonist-body`, `balloonist-face` and `puffin-drops-moves`) differ in a few scattered dots that you can't see, about 1 in 400 at most. All 110 of the C++ ones came out the same, with `g++`. None of it has been tried on a Mac. Its compiler is clang. In eight pictures that were made with that on Linux, up to 1 in 6 dots came out differently, nearly all by a shade that's too close to see. The words on the decoy's coin need the font DejaVu Sans Bold, and without it they look a little different.
 
 `out/` isn't kept in the repo. Besides the pictures it gets bigger ones to look at, which start with `e-`.
 
