@@ -21,6 +21,7 @@ What was decided about the scenes in `src/meet.js`, `src/meetboats.js` and `src/
 ## The opening and the goodbye
 
 - **The opening is shown once, when Play is pressed for the first time** (`src/opening.js`; the owner's idea, 31 December 2026: it "establishes the setting and shows a nice view of the lighthouse, with a little bit of "dread on the horizon" vibe towards the end").
+  **Its tune is a rowing song on a harmonium** (`ROWING`, `src/tunes.js`; the owner's choice, 1 January 2027, over a lonely piano, a grand arrival with a horn, and the title's tune, which it had before). It's in a minor key with a strum like oars, and turns major, with more playing, just when the lamp catches. The goodbye has the same tune, finished.
   Not before the title, because a browser plays no sound until something is pressed. The dread is the light on the kaiju's forehead, far out (the owner's choice, over a storm and over the last keeper's empty boat), and nobody says what it is.
 - **The goodbye comes after his little wave at the dock, never instead of it** (`src/goodbye.js`; the owner's idea, the same day: "momentous", "in addition to the cute little wave animation we already have"), every time he sails home. The opening's tune stops
   a bar early, and the goodbye gets that bar, just when the lamp finds him: `test/film.test.js` checks that they still meet when a shot gets longer.
