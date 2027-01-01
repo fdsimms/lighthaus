@@ -1,6 +1,6 @@
 # The intros
 
-What was decided about the scenes in `src/meet.js`, `src/meetboats.js` and `src/meetpeople.js`, and what the owner thinks of whoever is in them. Read this before changing one, or making a picture in `meet/` again.
+What was decided about the scenes in `src/meet.js`, `src/meetboats.js` and `src/meetpeople.js`, and what the owner thinks of whoever is in them. Read this before changing one, or making a picture in `meet/` again. Nearly all of them are made of the models in `clay/`, and its README says how.
 
 - **Whoever turns up for the first time gets an intro** (the owner's idea, 31 December 2026: "a \"new challenger appeared!\" sort of vibe"; in the game the same day, after trying them on the test page). A scene for `src/closeup.js`, in detailed pixel art and hard cuts: the little thing in the game, a close-up that takes it too seriously, a card with its name and what it does, which waits for a press, and the little thing again with its name over it (`src/nametag.js`). Each comes up once, ever (the log).
 - **No intro cuts into a night, and there's one new thing a night at most** (the owner's choices, 31 December 2026; `src/debuts.js`, tested there). Before that they came up whenever somebody did, and up to three stopped the same night, which was "jarring" when you're trying to play.
