@@ -43,8 +43,8 @@ export function talkWords(game, { who, first, gives, asks, back }) {
 }
 
 const THINGS = { ladle: "a ladle", level: "a carpenter's level", spyglass: "a spyglass", hat: "a cook's hat", oar: "an oar", boot: "a boot" }, NAMES = { level: "level", hat: "hat" };
-/** What's in the sand there: what it looks like from where he is, and what the button says. `known` is for somebody he saw wash up. */
-export const findWords = (find, known = false) => (find.lies ? { says: `${known ? nameOf(find.lies) : "Somebody"} is lying by the water.`, does: "Run over there" } : { says: `There's ${THINGS[find.what]} in the sand.`, does: `Pick up the ${NAMES[find.what] ?? find.what}` });
+/** What's in the sand there: what it looks like from where he is, and what the button says. */
+export const findWords = (find) => (find.lies ? { says: "Somebody is lying by the water.", does: "Run over there" } : { says: `There's ${THINGS[find.what]} in the sand.`, does: `Pick up the ${NAMES[find.what] ?? find.what}` });
 export function foundWords({ what, who, for: whose, lies }) {
   if (lies) return `It's ${the(lies)}.\n${PEOPLE[lies].he}'s cold, and ${PEOPLE[lies].he.toLowerCase()}'s awake.`;
   if (whose) return `You have ${the(whose)}'s ${what}.`;
@@ -94,8 +94,8 @@ export const AT_NIGHT = {
 export const washedWords = (who) => `${nameOf(who)} washed up on the beach.`;
 
 /** The morning after, before the day. */
-export function morningWords({ missing, fetched, pot, washed = [] }) {
-  const lines = washed.map(washedWords);
+export function morningWords({ missing, fetched, pot }) {
+  const lines = [];
   if (fetched.length) lines.push(`${namesOf(fetched)} ${fetched.length > 1 ? "live" : "lives"} on the island now.`);
   if (pot) lines.push("The cook's big pot is here.");
   for (const who of missing) lines.push(`${nameOf(who)} didn't come back.`);

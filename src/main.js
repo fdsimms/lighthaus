@@ -1117,7 +1117,7 @@ function frame(now) {
     game.shining = game.mode === "play" && (held || (keys.size > 0 && !game.holds));
     // The sea stands still between nights for anyone who has asked for less that moves.
     // Holding on makes the ship go faster, as it does the evening.
-    const happened = opens(dt) || (isAshore() && calm.matches) || !goes ? [] : step(game, game.mode === "sailing" && held ? goes * 4 : goes);
+    const happened = opens(dt) || village?.welcomes() || (isAshore() && calm.matches) || !goes ? [] : step(game, game.mode === "sailing" && held ? goes * 4 : goes);
     view.move(game, dt);
     for (const one of happened) happen(one);
     nameTag.move(game, dt, view.cam);
