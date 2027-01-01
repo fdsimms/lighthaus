@@ -255,6 +255,9 @@ function wade(game, dt, happened, lose) {
   // One foot after the other, as it's drawn (`strideOf`).
   if (Math.floor(strideOf(game.clock) / 2) > Math.floor(strideOf(game.clock - dt) / 2)) happened.push({ what: "stomps", much: 1 - wayLeft(game) });
   if (!k.near && wayLeft(game) < 0.25) k.near = true, happened.push({ what: "kaijuNear" });
+  // It doesn't cross in front of the lighthouse on its way around, or it would be there already when it goes straight (`ENDS_IN`).
+  const off = apart(k, goal), keeps = ringOf(game) * STRAIGHT;
+  if (!isStraight(game) && off < keeps) Object.assign(k, { x: goal.x + (off ? ((k.x - goal.x) * keeps) / off : -keeps), y: goal.y + (off ? ((k.y - goal.y) * keeps) / off : 0) });
   crush(game, happened);
   for (const boat of game.boats) if (atSea(boat) && !boat.towed && isUnder(k, boat, 2)) lose(boat);
   if (ship && !ship.comes && isUnder(k, ship, 2)) sink(game, ship, happened);

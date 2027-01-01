@@ -226,14 +226,14 @@ function showBoat() {
 
 /** With a ship in, there's a button for staying at the lighthouse's door, and one at the dock for sailing home. After staying, the day starts at the door. */
 function showStart() {
-  const at = canWalk() ? isAt(game) : null, atDoor = at === "lighthouse", ship = shipIsIn(game), atShip = ship && at === "dock", { tower, top, dock, size } = game.place, button = $("start");
+  const at = canWalk() && view.isStill ? isAt(game) : null, atDoor = at === "lighthouse", ship = shipIsIn(game), atShip = ship && at === "dock", { tower, top, dock, size } = game.place, button = $("start");
   // With too little to stay, there's only the ship.
   const there = atShip || (atDoor && !(ship && !canStay(game)));
   const words = atShip ? "Sail home" : ship ? "Stay another night" : "Start the day";
   if (button.hidden === !there && button.textContent === words) return;
   button.hidden = !there;
   button.textContent = words;
-  const half = button.offsetWidth / 2 + 12, x = Math.max(half, Math.min(innerWidth - half, (atShip ? dock.x + 4 : tower) * size));
+  const half = button.offsetWidth / 2 + 12, x = Math.max(half, Math.min(innerWidth - half, ((atShip ? dock.x + 4 : tower) - view.cam) * size));
   const y = Math.min(innerHeight - button.offsetHeight - 14, (atShip ? dock.y + 15 : top + 7) * size);
   Object.assign(button.style, { left: `${x}px`, top: `${y}px` });
 }
@@ -317,7 +317,7 @@ function bringOver() {
   if (!counted(game) || more <= 0 || $("stock").hidden) return;
   onTheWay += more;
   feel.fly({
-    x: dock.x * size, y: (dock.y - 18) * size, html: `${stockIcon(game)}<b>+${more}</b>`, to: $("stock"),
+    x: (dock.x - view.cam) * size, y: (dock.y - 18) * size, html: `${stockIcon(game)}<b>+${more}</b>`, to: $("stock"),
     then() {
       onTheWay = Math.max(0, onTheWay - more);
       sounds.crate();
@@ -411,7 +411,7 @@ const tell = {
     if (guests.length) return movedIn(guests, bringing(who || load ? 0 : 1, crews + guests.length, dropped));
     if (load) {
       const { dock, size } = game.place;
-      feel.fly({ x: dock.x * size, y: (dock.y - 18) * size, html: UPGRADE_ICONS[load] ?? DINNER_ICONS[load], to: $("say"), then() {} });
+      feel.fly({ x: (dock.x - view.cam) * size, y: (dock.y - 18) * size, html: UPGRADE_ICONS[load] ?? DINNER_ICONS[load], to: $("say"), then() {} });
       return say(load === "food" ? FOOD_BOAT.isIn(game) : LOADED.isIn(UPGRADES[load]));
     }
     if (counted(game)) return say(`${net ? "The fishing boat" : "A boat"} is in, with ${bringing(1, crews, dropped)}.${net >= 1 && has(game, "nets") ? "\nIts catch got your tools back." : net && !crews && !(game.oily && net < 1) ? "\nIts fish are worth extra oil." : crews ? "\nThe sailors it picked up saved some of them." : ""}`);
@@ -784,13 +784,18 @@ function begin() {
   if (isAt(game) === "lighthouse" && game.day) openDay();
 }
 const fishing = testing ? makeFishing(sea) : null;
+/** From a day to the night. The day's window is already where the night has it. */
+function fromDay() {
+  view.look(0);
+  goDark(calm.matches ? 0 : DUSK);
+}
 const usualDay = makeDay({
   fishing, game, sea, sounds, calm, say, paint, noted: jot,
   repaired(what) {
     lasting.broken = lasting.broken.filter((id) => id !== what);
     fitView();
   },
-  askForecast: showForecasts, night: () => goDark(calm.matches ? 0 : DUSK),
+  askForecast: showForecasts, night: fromDay,
   changed() {
     keep();
     checkpoint();
@@ -802,7 +807,7 @@ const usualDay = makeDay({
 // Only on the test page so far, and with days of its own.
 const village = testing ? makeVillage({
   game, sea, sheets, sounds, calm, paint, view, feel, say, tell, openDay, showTop, count, later,
-  goDark: () => goDark(calm.matches ? 0 : DUSK), again: startVillage, leave: setUpAgain,
+  goDark: fromDay, again: startVillage, leave: setUpAgain,
 }) : null;
 const day = village ? village.dayOr(usualDay) : usualDay;
 function startVillage() {
@@ -818,7 +823,7 @@ function openDay() {
   $("offer").hidden = true;
   comesSoon();
   sounds.ding();
-  day.open();
+  day.open(view.cam);
   showTop();
   showHeld();
   sea.focus({ preventScroll: true });
@@ -952,11 +957,12 @@ function letGo() {
   held = false;
   keys.clear();
 }
-const pointed = (e) => ({ x: e.clientX / game.place.size, y: e.clientY / game.place.size });
+/** Where that is in the game. */
+const pointed = (e) => ({ x: e.clientX / game.place.size + view.cam, y: e.clientY / game.place.size });
 const aimAt = (e) => {
   // A finger covers what's under it, so the light goes a little above.
   const above = e.pointerType === "touch" ? 34 : 0;
-  game.aim.x = e.clientX / game.place.size;
+  game.aim.x = pointed(e).x;
   game.aim.y = (e.clientY - above) / game.place.size;
 };
 sea.addEventListener("pointerdown", (e) => {
@@ -968,7 +974,7 @@ sea.addEventListener("pointerdown", (e) => {
   holder = e.pointerId;
   finger = { x: e.clientX, y: e.clientY };
   if (day.isOpen) day.press(e);
-  else if (canWalk()) walkTo(game, e.clientX / game.place.size, e.clientY / game.place.size);
+  else if (canWalk()) walkTo(game, pointed(e).x, pointed(e).y);
   else if (game.mode === "play") {
     aimAt(e);
     game.pressed = pointed(e);
@@ -980,7 +986,7 @@ sea.addEventListener("pointermove", (e) => {
   if (held && e.pointerId === holder) finger = { x: e.clientX, y: e.clientY };
   if (game.mode === "play" && (held ? e.pointerId === holder : e.pointerType === "mouse")) aimAt(e);
   if (isHolding() && e.pointerType === "mouse") game.holds.at = pointed(e);
-  if (canWalk() && held) walkTo(game, e.clientX / game.place.size, e.clientY / game.place.size);
+  if (canWalk() && held) walkTo(game, pointed(e).x, pointed(e).y);
 });
 for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) sea.addEventListener(end, (e) => {
   if (e.pointerId !== holder || !held) return;
@@ -1113,7 +1119,7 @@ function frame(now) {
     const happened = opens(dt) || (isAshore() && calm.matches) || !goes ? [] : step(game, game.mode === "sailing" && held ? goes * 4 : goes);
     view.move(game, dt);
     for (const one of happened) happen(one);
-    nameTag.move(game, dt);
+    nameTag.move(game, dt, view.cam);
     for (const boat of game.boats) if (boat.seen && !met.has(boat)) {
       met.add(boat);
       if (boat.docked || game.mode !== "play") continue;

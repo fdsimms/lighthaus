@@ -38,12 +38,15 @@ export function makeDayView(canvas, calm) {
   }
   /** After something was repaired (ruin.js), with everybody still where they were. */
   function look(night, paint, broken, pattern) {
+    g.canvas.style.left = "0px";
     light = daylightFor(night, paint, broken, pattern);
     return (place = light.isle);
   }
   /** From the left, where the night's window is, with everything where the night left it. Its boats sail off now, but for the ones that stay out there. */
-  function open(game) {
-    cam = 0;
+  function open(game, from = 0) {
+    cam = from;
+    // The night's picture is moved over on the page (view.js). The day moves what's in it.
+    g.canvas.style.left = "0px";
     there = {};
     hearts = [];
     sparks = [];
@@ -53,7 +56,7 @@ export function makeDayView(canvas, calm) {
   /** Where the window looks, never with the lighthouse behind the board: at the keeper, at all of the sand while he's on the beach, and back to the left for the night. */
   function goal(s) {
     if (s.leaving) return 0;
-    return clamp((s.scene?.id === "beach" ? place.sand + 40 : feet(s).x) - place.W * 0.5, Math.max(0, place.tower + 14 - (board.left ?? Infinity)), place.world - place.W);
+    return clamp((s.scene?.id === "beach" ? place.sand + 40 : feet(s).x) - place.seen * 0.5, Math.max(place.shift, place.tower + 14 - (board.left ?? Infinity)), place.world - place.seen);
   }
   /** The people who live here (people.js) are around the fire until one of them has been asked to help, and then each goes to what they like to do. */
   function moveFolk(game, dt) {
@@ -129,7 +132,7 @@ export function makeDayView(canvas, calm) {
   }
   /** The sun is the clock: how high it stands says how much of the day is left, and nothing moves it but what he does. It comes up out of the sea. */
   function sunAt(hour) {
-    const { W, horizon, wide, words } = place, last = sunsetAt(place), high = Math.min((board.under ?? 0) + 12, horizon - 3);
+    const { seen: W, horizon, wide, words } = place, last = sunsetAt(place), high = Math.min((board.under ?? 0) + 12, horizon - 3);
     const at = [...SUN[wide ? "wide" : "tall"].map(([x, y]) => [Math.max(x * W, wide ? words + 16 : 0), mixed(high, Math.max(high, last.y), y)]), [last.x, Math.max(last.y, wide ? 0 : high)]];
     at.unshift([at[0][0], horizon + 24]);
     const i = clamp(Math.floor(hour + 1), 0, at.length - 2), t = clamp(hour + 1 - i, 0, 1);

@@ -7,6 +7,9 @@ build step: keep it that way unless the owner says otherwise.
 
 - **What happens is decided in `src/sea.js`, `src/kaiju.js`, `src/day.js`, `src/people.js`, `src/ice.js` and `src/island.js`**, which never draw or touch the page, so the tests can play whole nights and days. `src/view.js` only looks at
   the game. `step` answers with what happened, and `src/main.js` says it, shows it and plays its sound.
+- **On a tall window the night is wider than what fits** (the owner's choice, 1 January 2027, over the cottage always in the window: gameplay was cramped). `placeFor` puts the lighthouse near the right, and `place.W` is the whole picture, with the cottage past the
+  edge. `place.seen` is how much fits and `place.shift` the rest. The night's view goes over to the cottage at bedtime (`restsAt`, `src/view.js`) and the day's goes back for the night. Anything that turns a press or a spot into the other has to add or take away
+  `view.cam`, and anything placed by the window's width uses `seen`.
 - **Anything random in the rules uses `game.random`**, never `Math.random`, so a test plays the same night every time.
 - **A change to how hard it is gets `npm run odds` before and after**, with both tables in what you tell the owner. The simulated player has perfect
   aim, so it says whether a night can be won and whether a danger matters, not how hard it is for a person. A new danger gets a test like the one for

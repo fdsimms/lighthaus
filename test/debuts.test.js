@@ -119,7 +119,7 @@ test("tonight's new one is there before anybody else, in open water, and has sai
       assert.ok(Math.abs(one.x - last) < 3, "it never jumps");
       last = one.x;
     }
-    assert.ok(one.x > 8 && one.x < 105 && one.y > g.place.horizon + 7, `${who} ${one.x} ${one.y}`);
+    assert.ok(one.x > 8 && one.x < 105 + g.place.shift && one.y > g.place.horizon + 7, `${who} ${one.x} ${one.y}`);
     assert.ok(!onRocks(g, one.x, one.y, 4) && !one.goes);
     assert.equal(here, 1);
     if (who === "load") assert.equal(one.load, g.load.id);

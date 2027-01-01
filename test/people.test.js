@@ -132,6 +132,8 @@ test("nobody drowns: when the boat they're on sinks, they hold on to a piece of 
   for (const who of SAIL) {
     const game = quietNight(who, { seed: 6 });
     goOn(game, (g) => g.boats.some((b) => b.who));
+    // Nobody leads the other boats here, so one of them may have sunk by now.
+    game.adrift.length = 0;
     const boat = game.boats.find((b) => b.who), [rock] = game.rocks;
     Object.assign(boat, { x: rock.x, y: rock.y, age: 9 });
     const lost = game.lost, [sunk] = step(game, 1 / 30).filter((e) => e.what === "wrecked");

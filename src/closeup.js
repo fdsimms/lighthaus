@@ -79,8 +79,8 @@ export function makeCloseUp(sea, main, isPaused, nameTag) {
       g.beginPath(), g.rect(0, bar, w, tall), g.clip();
       if (!across) {
         // The night as it was, and where it was unless he would be behind the bar at the top.
-        const k = w / innerWidth, { width, height } = sea.getBoundingClientRect(), top = Math.max((h - height * k) / 2, bar - (place.lamp - 27) * place.size * k);
-        g.drawImage(sea, (w - width * k) / 2, top, width * k, height * k);
+        const k = w / innerWidth, { left, width, height } = sea.getBoundingClientRect(), top = Math.max((h - height * k) / 2, bar - (place.lamp - 27) * place.size * k);
+        g.drawImage(sea, left * k, top, width * k, height * k);
         return g.restore();
       }
       const k = (Math.min(w, tall) / across) * (1 + (calm.matches || quiet ? 0 : 0.035 * (t - at))), [wide, high] = [w / k, tall / k], { x, y } = who === "keeper" ? whereHeIs() : who === "kaiju" ? eyesOf(game) : who;
