@@ -24,10 +24,11 @@ export const DO = {
   camp: { short: "Camp" },
   garden: { short: "Garden", name: "Pick the sunflowers", go: "Pick them", does: (game) => `The seeds are worth ${grown(game)} supplies today.${game.ripe < 3 && !isShort(game) ? " If you wait a day, there are 2 more." : ""}` },
   shed: { short: "Shed" },
+  puffins: { short: "Puffins", name: "Feed the puffins", go: "Feed them", does: () => "Tonight they circle over the place where the next danger comes. Keep your boats away from there." },
   beach: { short: "Beach", name: "Comb the beach", go: "Look around", does: (game) => `${game.wrecks ? "More than usual washed up after last night." : "Some things washed up last night."} You can carry 3 of them to the shed.` },
 };
 /** What he says while he's at it. These come up on many days, so they can't say anything about how long it's been (the owner's point, 30 December 2026) or how much there is. */
-export const DOING = { lighthouse: "Every night leaves it white with salt.", garden: "A gull is waiting for you to drop some.", shed: "It takes a few hours to get it right." };
+export const DOING = { lighthouse: "Every night leaves it white with salt.", garden: "A gull is waiting for you to drop some.", shed: "It takes a few hours to get it right.", puffins: "They growl when they're happy." };
 
 export const THINGS = { plank: "a plank", rope: "a rope", iron: "scrap iron", glass: "red glass", bottle: "a bottle with a letter in it" };
 export const SHORT = { plank: "Plank", rope: "Rope", iron: "Iron", glass: "Glass", bottle: "Bottle" };
@@ -71,6 +72,7 @@ export function cameOf(game, did) {
   if (did.what === "lighthouse") return `You can see your face in it.\n${cleaned(game)}`;
   if (did.dinner) return DINNER_WORDS[did.dinner].did;
   if (did.what === "camp") return did.who === "sailor" ? "He's helping you today. You have time for one more thing." : FOLK[did.who].did;
+  if (did.what === "puffins") return "Every beak is full of fish.\nTonight they show you where danger comes.";
   if (did.what === "garden") return `You picked ${did.supplies} sunflowers. That's ${did.supplies} supplies.`;
   if (did.what === "shed") return `${UPGRADES[did.made].name} finished. ${UPGRADES[did.made].does}`;
   return `You brought back ${found(did.things)}.${game.offer.some((id) => canMake(game, id)) && canDo(game, "shed") ? "\nYou can make something in the shed now." : ""}`;
@@ -91,5 +93,5 @@ export function boardOf(game) {
     if (id === "monsters" && game.tamed) return [{ id, sorted: true, words: "On your side" }];
     if (game.eased[id]) return [{ id, sorted: true, words: left ? less : none }];
     return left ? [{ id, sorted: false, words: left > 1 ? more : some }] : [];
-  }).concat(rocks, dinner);
+  }).concat(rocks, dinner, game.eased.puffins ? [{ id: "puffins", sorted: true, words: "Puffins on watch" }] : []);
 }

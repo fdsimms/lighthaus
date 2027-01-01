@@ -132,6 +132,9 @@
 .kit [data-what=shed] {
   --paint: #6a4a86;
 }
+.kit [data-what=puffins] {
+  --paint: #3d6fae;
+}
 .kit [data-what=camp] {
   --paint: #9c4a22;
 }

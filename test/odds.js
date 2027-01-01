@@ -5,6 +5,7 @@
 // `npm run odds -- loads` what the boat with an upgrade does to whole runs, and which boat to bring in first,
 // `npm run odds -- squid` what a pack of squid does (only on the test page), with each lens,
 // `npm run odds -- whale` what the whale that eats them is worth on the night with her from the test page,
+// `npm run odds -- puffins` what feeding the puffins does to a night and to whole runs, and taking no notice of where they circle,
 // `npm run odds -- prizes` what it does that a worse night brings something,
 // `npm run odds -- dinners` what supplies that are oil do to whole runs, and each of the cook's dinners (dinners.js),
 // and `npm run odds -- ruin` about the ruined lighthouse: what each broken thing does to a night, and how far one run after the other gets while it's repaired.
@@ -118,6 +119,18 @@ else if (what === "upgrades") {
   }));
   console.log(`\nWhole runs by what comes with a forecast, by a player more like a person, ${name}`);
   console.table(table);
+} else if (what === "puffins") {
+  // Whole runs that go home, with each thing done first on every day, and then boats lost on one night with the puffins out.
+  const RUNS = 100, found = Object.keys(UPGRADES).filter((id) => UPGRADES[id].hidden), rest = ["dock", "lighthouse", "garden"], days = { "No puffins there": [["camp", "make", "need", ...rest], false], "Doesn't feed them": [["camp", "make", "need", ...rest], true], "The puffins before the dock and the lens": [["camp", "make", "need", "puffins", ...rest], true], "The puffins first, every day": [["camp", "puffins", "make", "need", ...rest], true], "The dock first": [["camp", "dock", "make", "need", "lighthouse", "garden"], true], "The lens first": [["camp", "lighthouse", "make", "need", "dock", "garden"], true] };
+  const runs = Object.fromEntries(Object.entries(days).map(([called, [day, puffins]]) => {
+    const all = Array.from({ length: RUNS }, (_, i) => playRun({ size: WINDOWS[name], seed: i + 1, found, sails: true, puffins, day }));
+    return [called, { "Sailed home": `${all.filter((g) => g.homes).length}%`, "Usual night": (all.reduce((sum, g) => sum + g.night, 0) / RUNS).toFixed(1) }];
+  }));
+  console.log(`\nWhole runs with the puffins, by a player more like a person, ${name}`);
+  console.table(runs);
+  const lost = (options, how) => `${Math.round(100 * shareLost({ size: WINDOWS[name], ...options, play: person(how) }, 100))}%`;
+  console.log(`Boats lost on one night, ${name}`);
+  console.table(Object.fromEntries([4, 6, 8].map((night) => [`Night ${night}`, { "not fed": lost({ night }), fed: lost({ night, fed: true }), "fed, takes no notice": lost({ night, fed: true }, { trusts: false }) }])));
 } else if (what === "runs") {
   const hidden = Object.keys(UPGRADES).filter((id) => UPGRADES[id].hidden), people = Object.keys(PEOPLE);
   const gets = (options, count = 100) => `${Math.round((100 * Array.from({ length: count }, (_, i) => playRun({ size: WINDOWS[name], seed: i + 1, found: hidden, sails: true, ...options }).homes).filter(Boolean).length) / count)}%`;

@@ -10,7 +10,7 @@ import { nameOf } from "./peoplewords.js";
 import { DANGER_ICONS, UPGRADE_ICONS } from "./pictures.js";
 import { ruinPicks } from "./ruinpage.js";
 import { cargo, CREW, uses } from "./supplies.js";
-import { cleaned, FIGHT, HOMEWARD, MOST_CLEARED, OIL_RUN, SIGHTS, SQUID_NIGHT, startsWith, TRY_NIGHTS, usual, WHALE_NIGHT, WHERE } from "./trying.js";
+import { cleaned, FIGHT, HOMEWARD, MOST_CLEARED, OIL_RUN, PUFFIN_RUN, SIGHTS, SQUID_NIGHT, startsWith, TRY_NIGHTS, usual, WHALE_NIGHT, WHERE } from "./trying.js";
 import { TRIALS, UPGRADES } from "./upgrades.js";
 
 const OTHERS = Object.keys(UPGRADES).filter((id) => !TRIALS.includes(id));
@@ -45,6 +45,8 @@ ${keepsakePicks()}
 <button class="big" id="trysquid">Start a night with squid</button>
 <h3>A whale</h3><p class="why">Two packs of squid come, and a whale comes up to eat them. She follows your light, and so do the squid, so you can bring them together. When squid get close to her, she goes after them by herself, and the squid that she eats don't come back.</p>
 <button class="big" id="trywhale">Start a night with a whale</button>
+<h3>Puffins</h3><p class="why">Five puffins live in the cliff at the end of the island. Feed them by day, and that night they circle over the place where a sea monster, pirates or sirens are about to come. The danger still comes, but you have time to get your boats out of the way. Feeding them is one of your three things for the day.</p>
+<button class="big" id="trypuffins">Start a day with puffins</button><p class="why">It starts on the day before night 6, and goes on until you run out of supplies or sail home.</p>
 <h3>A kaiju fight</h3><p class="why">A kaiju swims around, closer and closer to the lighthouse. A battleship comes to help. Lead it into the ring around the kaiju with your light, and keep it there until its guns fire. It takes six hits. You also have one bomb pie from the cook to throw at it, which counts as a hit. In the game it's on night 8, before all the boats.</p>
 <button class="big" id="tryfight">Start the fight</button>
 <h3>Fishing up close</h3><p class="why">Fishing with the look of the opening and the goodbye. Pull when the float goes under, three times. Every day on this page has it, and the game doesn't have it yet.</p>
@@ -66,7 +68,7 @@ ${trials(SET)}
 <div class="line" id="trycleared"><span>Rocks blown up before</span><div class="seg" role="group" aria-label="Rocks blown up before">${CLEARED.map(([word, many]) => `<button data-cleared="${many}">${word}</button>`).join("")}</div></div>
 <div class="picks all one"><button class="pick" id="tryrun">Start a dynamite run</button></div><p class="why">It starts on the day before night 3, with only the Dynamite boat. One of the three things in the shed always goes with it.</p>
 <h3>Dangers</h3>${Object.keys(DANGERS).map((id) => danger(id)).join("")}${danger("squid", SQUID)}
-<div class="picks all">${yesNo("veils", "Fog on the rocks")}${yesNo("kaiju", "Kaiju first")}${yesNo("whale", "A whale, when squid come")}</div>
+<div class="picks all">${yesNo("veils", "Fog on the rocks")}${yesNo("kaiju", "Kaiju first")}${yesNo("whale", "A whale, when squid come")}<button class="pick" id="tryfed">Puffins on the island</button></div>
 <h3>Boats</h3><div class="picks">${yesNo("fish", "Fishing boat")}${yesNo("load", "Boat with an upgrade")}${yesNo("food", "Boat with food")}${yesNo("ship", "Your ship home")}</div>
 <h3>People</h3>${Object.keys(PEOPLE).map(person).join("")}
 <h3>Upgrades</h3><div class="picks">${OTHERS.map((id) => `<button class="pick" data-has="${id}" title="${UPGRADES[id].does}">${UPGRADE_ICONS[id]}${UPGRADES[id].name}</button>`).join("")}</div>
@@ -94,6 +96,7 @@ ${trials(SET)}
       if (by) el.disabled = choice.night + Number(by) < 1 || choice.night + Number(by) > TRY_NIGHTS;
     }
     press(root.querySelector("#tryintros"), choice.intros);
+    press(root.querySelector("#tryfed"), choice.puffins);
     root.querySelector("#trycleared").hidden = !choice.has.includes("blast");
     // Nobody can do anything with food otherwise.
     root.querySelector("[data-yes=food]").hidden = choice.ends !== "oil";
@@ -138,6 +141,7 @@ ${trials(SET)}
     if (el.id === "tryfish") return begin(withThem(SIGHTS.day), false, true);
     if (el.id === "trysquid") return begin(withThem(SQUID_NIGHT));
     if (el.id === "trywhale") return begin(withThem(WHALE_NIGHT));
+    if (el.id === "trypuffins") return begin(withThem(PUFFIN_RUN));
     if (el.id === "tryoil") return begin(withThem(OIL_RUN));
     if (el.id === "trysail") return begin(withThem(HOMEWARD));
     if (el.dataset.sight) return begin(withThem(SIGHTS[el.dataset.sight]));
@@ -145,6 +149,11 @@ ${trials(SET)}
     if (keepsakes) return keepThem(keepsakes);
     if (el.id === "tryintros") {
       choice.intros = !intros;
+      show();
+      return keepChoice();
+    }
+    if (el.id === "tryfed") {
+      choice.puffins = !choice.puffins;
       show();
       return keepChoice();
     }

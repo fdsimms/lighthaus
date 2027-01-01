@@ -29,6 +29,7 @@ import { calm } from "./settings.js";
 import { cloudsOf, coastOf, drawClouds, drawSun, glow as shine, milkyWay, MOON, moonAt, sunsetAt } from "./sky.js";
 import { drawGrip, drawPacks } from "./squidart.js";
 import { drawCachalot } from "./cachalotart.js";
+import { drawFlock } from "./puffinart.js";
 import { traces } from "./traces.js";
 import { has } from "./upgrades.js";
 import { drawPath, drawSurf, drawWaves, mirror, seaLook, wavesOn } from "./water.js";
@@ -1229,6 +1230,8 @@ export function makeView(canvas, icy = false) {
     if (!evening) drawFish(game);
     if (!evening && !dawn) drawNotes(game);
 
+    // Behind the island, so that they never cover the lighthouse or anybody on it.
+    if (!evening && !dawn) drawFlock(g, game);
     drawLand(game, day);
     drawLamp(game, day);
     lamps = (start ? 0 : ease(now, 0.75, 1)) * (1 - ease(dawn, 0, 0.7));

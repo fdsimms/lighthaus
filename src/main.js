@@ -48,6 +48,7 @@ import { calm } from "./settings.js";
 import { openSettings } from "./settingspage.js";
 import { makeSheets } from "./sheets.js";
 import { duck, isQuiet, setQuiet, sounds, wakeSound } from "./sound.js";
+import { puffinTell } from "./puffinwords.js";
 import { squidTell } from "./squidwords.js";
 import { canStay, counted, CREW, isLost, MOST_LOST, mostYet, needs, perBoat } from "./supplies.js";
 import { showTally } from "./tally.js";
@@ -546,7 +547,7 @@ const first = (id) => !told.includes(id) && told.push(id) > 0;
 const introduced = () => (logs ? log.introduced : told);
 if (!icy) Object.assign(tell, kaijuTell({ game, say, sounds, view, feel, finish, closeUp, nameTag, tell: { ...tell }, first, met: introduced, meet: (who) => (introduced().push(who), logs && saves.keepLog(log)) }));
 // Only on the test page so far.
-if (testing) Object.assign(tell, squidTell({ game, say, sounds, view, feel, first }));
+if (testing) Object.assign(tell, squidTell({ game, say, sounds, view, feel, first }), puffinTell({ say, sounds, first }));
 
 // ===== Starting and stopping =====
 let waits = 0;

@@ -3,7 +3,7 @@
 import { much } from "./forecasts.js";
 import { askFor, atCamp, brokenAt, canDo, canEase, canHelp, canMake, canRepair, CARRY, comb, doJob, isOver, isThere, JOBS, make, mustPick, parts, repair } from "./day.js";
 import { faces, icons, wrecks } from "./dayart.js";
-import { spotOf } from "./dayplace.js";
+import { burrowsOf, isPuffin, spotOf } from "./dayplace.js";
 import { makeDayView } from "./dayview.js";
 import { boardOf, cameOf, DO, DOING, FOUND_LETTERS, PRIZES, SHORT, stillNeeds, talkOn, THINGS } from "./daywords.js";
 import { CATCH, CLOSE, fishOn, pullIn, startFishing } from "./fishing.js";
@@ -12,6 +12,8 @@ import { FOLK, lineUp, nameOf, offerOf } from "./peoplewords.js";
 import { closestOnPath, onPath, paceOf, pathLength } from "./island.js";
 import { dinnerFor, menuOf, menuWords, stockWords } from "./oilwords.js";
 import { DANGER_ICONS, DINNER_ICONS, stockIcon, UPGRADE_ICONS } from "./pictures.js";
+import { atHisWork, BLOW, FIRST, hits, worksAt } from "./hammer.js";
+import { FALLS, THROWS } from "./puffinart.js";
 import { price, RUIN } from "./ruin.js";
 import { cantRepair } from "./ruinwords.js";
 import { shedBoard, slots } from "./shedboard.js";
@@ -362,13 +364,30 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
       s.walked = scene.t < 3.5 ? scene.t * 14 : 0;
       s.left = false;
       if (scene.t > 4) finish(() => doJob(game, "garden"));
+    } else if (scene.id === "puffins") {
+      s.left = true;
+      THROWS.forEach((at, i) => {
+        const now = (late) => was < at + late && scene.t >= at + late;
+        if (now(0)) sounds.toss();
+        if (now(FALLS)) sounds.growl(i), view.heart(burrowsOf(place)[i].x, burrowsOf(place)[i].y - 14, 0.1);
+      });
+      if (scene.t > 4.4) finish(() => doJob(game, "puffins"));
     } else if (scene.id === "shed") {
-      every(0.4, 0.3, 3.2, () => { sounds.latch(); view.spark(place.shed + 6, place.top - 12); });
-      if (scene.t > 3.5) finish(() => make(game, s.making));
+      hammering(dt, every);
+      if (scene.t > 4) finish(() => make(game, s.making));
     } else if (scene.id === "repair") {
-      every(0.4, 0.9, 3.4, () => { scene.up ? sounds.polish() : sounds.latch(); view.spark(scene.up ? place.tower : view.feet(s).x + 7, scene.up ? place.lamp : view.feet(s).y - 7); });
+      if (scene.up) every(0.4, 0.9, 3.4, () => { sounds.polish(); view.spark(place.tower, place.lamp); });
+      else hammering(dt, every);
       if (scene.t > 4) finish(() => mend(scene.fixes));
     } else if (scene.id === "dock") for (const one of fishOn(scene, dt, between)) FISHING[one]();
+  }
+  function hammering(dt, every) {
+    atHisWork(place, s, dt);
+    every(BLOW, FIRST, 3.4, () => {
+      const { x, y } = hits(worksAt(place, s.scene), view.feet(s));
+      sounds.latch();
+      view.spark(x, y);
+    });
   }
   const FISHING = {
     bubble: () => sounds.bubble(), away: () => say("It got away. Wait for the next one."), shown: caughtOne, again: () => s.scene.close && showPull(),
@@ -396,6 +415,7 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     if (isCat(x, y)) return sounds.bubble(), say("The cat purrs.", noted({ what: "cat" })), view.heart(place.tree - 14, place.top - 10);
     const who = whoIsAt(x, y);
     if (who) return walkTo(closestOnPath(place, view.folkAt(who) + (view.folkAt(who) < s.far ? 11 : -11), place.top), `chat ${who}`);
+    if (isThere(game, "puffins") && isPuffin(place, x, y)) return walkTo(spotOf(place, "puffins"), "puffins");
     // Close to something, he goes right up to it.
     const far = closestOnPath(place, x, y), id = JOBS.find((one) => (isThere(game, one) || one === "lighthouse") && Math.abs(spotOf(place, one) - far) < 16);
     walkTo(id ? spotOf(place, id) : far, id === "lighthouse" && isOver(game) ? "night" : id);

@@ -87,6 +87,26 @@ export const meetSounds = {
     for (let i = 0; i < 9; i++) tone(55 + i * 1.5, 0.09, "sawtooth", 0.06 + i * 0.012, 0, { late: 0.05 + i * 0.06, under: 420, attack: 0.02 });
     hiss(0.45, 500, 1100, 0.09, { late: 0.1, attack: 0.2 }), tone(587.33, long - 0.62, "sine", 0.045, -290, { late: 0.62, attack: 0.05, far: 0.4 });
   },
+  /** Something's out there. He turns his eye to us, and then he looks harder. */
+  peers(long) {
+    tone(73.42, long, "sawtooth", 0.09, 0, { attack: 0.3, under: 300, dull: 160 }), hiss(long, 420, 900, 0.07, { attack: 0.5, far: 0.6 });
+    for (const [late, pitch] of [[0.8, 293.66], [1.2, 220]]) thud(pitch / 2, 0.16, 0.26, late), tone(pitch, 0.07, "triangle", 0.09, -30, { late, attack: 0.002 });
+  },
+  /** All of that was in his beak. It swings. */
+  flops() {
+    thud(92, 0.4, 0.4), squelch(0.05);
+    for (const late of [0.25, 0.5, 0.75]) hiss(0.06, 900, 420, 0.13, { late, sharp: 2, attack: 0.004 }), tone(130, 0.07, "sine", 0.1, 60, { late, attack: 0.004 });
+  },
+  /** An engine that won't start. That's really what they sound like. */
+  growls() {
+    for (let i = 0; i < 12; i++) for (const [up, loud] of [[1, 0.16], [1.5, 0.07]]) tone((98 + Math.sin(i * 0.8) * 26) * up, 0.08, "sawtooth", loud, i % 2 ? -26 : 18, { late: 0.12 + i * 0.068, under: 1300, dull: 420, attack: 0.008 });
+    drip(1.05);
+  },
+  /** One of them says it again, from farther away. */
+  puffins() {
+    fanfare();
+    for (const [i, late] of [1.35, 1.46, 1.57, 1.95, 2.06].entries()) tone(i > 2 ? 146.83 : 123.47, i === 2 || i === 4 ? 0.24 : 0.09, "sawtooth", 0.05, -14, { late, under: 1100, dull: 420, attack: 0.012, far: 0.6 });
+  },
   /** One eye opens, and it blinks. */
   wakes() {
     tone(146.83, 0.22, "triangle", 0.13, 150, { attack: 0.01 }), thud(73, 0.6, 0.3);
@@ -213,7 +233,7 @@ export const meetSounds = {
   /** It drips, and somewhere the last of the air goes out of something. */
   goggles(long) {
     thud(70, 0.5, 0.4);
-    for (const late of [0.35, 0.8, 1.45]) drip(late, late > 1 ? 880 : 1174.66);
+    for (const late of [0.8, 1.45]) drip(late, late > 1 ? 880 : 1174.66);
     hiss(long * 0.6, 2700, 1200, 0.07, { late: 0.3, sharp: 7, attack: 0.05 });
     for (let i = 0; i < 9; i++) tone(330 - i * 17, 0.06, "square", 0.02, -60, { late: 0.35 + i * 0.09, under: 1400 });
   },
