@@ -7,7 +7,7 @@ import { nameOf } from "./peoplewords.js";
 import { nightTally } from "./results.js";
 import { isPerson, dangersOf, everybody, isDone, send, startVillage } from "./village.js";
 import { makeVillageDay } from "./villageday.js";
-import { aboardWords, goneWords, inWords, morningWords, nightWords, sankWords, WHY } from "./villagewords.js";
+import { aboardWords, cookSank, goneWords, inWords, morningWords, nightWords, sankWords, washedWords, WHY } from "./villagewords.js";
 
 /**
  * `tell` is what main.js does when something happens, and here are the ones that are different in the village. `goDark` starts the night, `count` shows how it went, `later` does something in a while, and
@@ -52,6 +52,10 @@ export function makeVillage({ game, sea, sheets, sounds, calm, paint, view, feel
       say(aboardWords(who, game.boats.find(({ guests }) => guests?.includes(who))));
     },
     driftedOff: ({ who }) => say(goneWords(who, game.village.sent.includes(who))),
+    washedUp({ who }) {
+      sounds.ding();
+      say(washedWords(who));
+    },
     docked({ rower, who, guests, crews }) {
       view.cheer();
       sounds.bell(++bells);
@@ -60,8 +64,8 @@ export function makeVillage({ game, sea, sheets, sounds, calm, paint, view, feel
       say(inWords(guests, rower, who, crews));
     },
     morning(one) {
-      const fetched = game.people.filter((who) => !before.includes(who) && !game.village.sent.includes(who) && !game.village.trips.some((trip) => trip.who === who));
-      const tally = nightTally(game, one, 0, morningWords({ missing: one.missing, fetched, pot: game.village.pot && !hadPot }));
+      const washed = game.night === 2 ? game.village.day.back : [], fetched = game.people.filter((who) => !washed.includes(who) && !before.includes(who) && !game.village.sent.includes(who) && !game.village.trips.some((trip) => trip.who === who));
+      const tally = nightTally(game, one, 0, morningWords({ missing: one.missing, fetched, washed, pot: game.village.pot && !hadPot }));
       // Nobody but the cook comes by on the first night.
       if (!one.of) Object.assign(tally, { fleet: null, rows: [] });
       later(900, () => count(tally, [["Start the day", openDay]]));
@@ -77,7 +81,8 @@ export function makeVillage({ game, sea, sheets, sounds, calm, paint, view, feel
     const usual = tell[what];
     tell[what] = (one) => {
       usual(game.village ? { ...one, guests: one.guests.filter(isPerson) } : one);
-      if (game.village && one.rower) say(sankWords(one.by, one.who, one.guests));
+      if (game.village && game.night === 1) say(cookSank);
+      else if (game.village && one.rower) say(sankWords(one.by, one.who, one.guests));
     };
   }
 

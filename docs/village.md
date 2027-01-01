@@ -209,7 +209,7 @@ Three people, all with pictures already: the cook, the carpenter and the pirate.
 
 | Night | Who's there | What's out there |
 |---|---|---|
-| 1 | Only you | The cook, on his houseboat. No rocks close to him, so he always can make it |
+| 1 | Only you | The cook, on his houseboat. He's always headed for a rock, and has to be led away from it. If he hits it, the sea takes him to the beach (both the owner's ideas, 1 January 2027) |
 | 2 | The cook | The carpenter, holding on to what's left of her porch. The cook is the only one to send |
 | 3 | And the carpenter | The pirate on her barrel, with a pirate ship around. The first time there's a choice of who goes |
 | 4 | And the pirate | The cook's big pot, on a wreck far out. Nobody has to go |
