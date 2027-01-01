@@ -1,6 +1,6 @@
 // The first thing anybody sees of the game, once (the owner's idea, 31 December 2026: "an intro cutscene that establishes the setting and shows a nice view of the lighthouse, with a little bit
 // of "dread on the horizon" vibe towards the end"). The first keeper rows up to it, lights the cracked lamp, and there's another light, far out. It's the one on the kaiju's forehead (the
-// owner's choice, the same day, over a storm and over the last keeper's empty boat). Its tune is the title's, without the last bar: the goodbye has that (goodbye.js).
+// owner's choice, the same day, over a storm and over the last keeper's empty boat). Its tune is a rowing song that turns major when the lamp catches, without the last bar: the goodbye has that (goodbye.js).
 import { COATS } from "./coats.js";
 import { beam, clamp, dark, fill, glitter, gull, halo, lamp, lampNames, MINT, part, rocks, turned, WARM } from "./film.js";
 import { filmSounds as sounds } from "./filmsounds.js";

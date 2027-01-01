@@ -34,9 +34,18 @@ test("the opening's tune stops a bar early, before there's anything to see far o
   assert.deepEqual(barOf("opening", bars), []);
 });
 
+test("more starts to play in the opening just when the lamp catches", () => {
+  const { enters } = SCENES.opening, lit = starts(opening).filter(({ shot }) => shot === "lights").at(-1).at;
+  assert.deepEqual([...new Set(Object.values(enters))], [Math.round(lit / barLength("opening"))]);
+  assert.ok(Math.abs(enters.box * barLength("opening") - lit) < 0.01);
+  const who = (bar) => [...new Set(barOf("opening", bar).map((note) => note.with))].sort();
+  assert.deepEqual([who(enters.box - 1), who(enters.box)], [["bass", "reed", "strum"], ["bass", "box", "harp", "pad", "reed", "strum"]]);
+});
+
 test("the goodbye gets the last bar, just when the lamp finds him", () => {
   const { bars } = SCENES.goodbye, night = starts(farewell).find(({ shot }) => shot === "night"), last = barOf("goodbye", bars - 1);
   assert.equal(bars, SCENES.opening.bars + 1);
+  assert.equal(SCENES.goodbye.parts, SCENES.opening.parts);
   assert.ok(Math.abs(sum(Array.from({ length: bars - 1 }, (_, bar) => barLength("goodbye", bar))) - night.at) < 0.01);
   assert.ok(last.some(({ pitch }) => pitch === pitchOf("D6")));
   assert.deepEqual(barOf("goodbye", bars), []);

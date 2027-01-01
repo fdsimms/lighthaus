@@ -45,11 +45,19 @@ const KAIJU = {
   a: { chords: "Bm Bm G F#m Bm Bm Em F#m", tune: read("B3:3 F#4:3 | D4:2 C#4:1 B3:3 | G4:3 D4:3 | C#4:6 | B3:3 F#4:3 | B4:2 A4:1 F#4:3 | G4:2 F#4:1 E4:3 | F#4:6") },
   b: { chords: "Bm A G F#m Bm A G F#m", tune: read("B4:1 -:1 B4:1 D5:3 | C#5:1 -:1 C#5:1 E5:3 | D5:1 -:1 D5:1 G5:3 | F#5:6 | F#5:2 E5:1 D5:3 | E5:2 D5:1 C#5:3 | D5:2 C#5:1 B4:3 | A4:2 B4:1 C#5:3") },
 };
+/**
+ * Somebody rowing, for the opening and the goodbye (the owner's choice, 1 January 2027, over the title's tune, a lonely piano and a grand arrival with a horn). It's in B minor until the lamp
+ * catches in the opening, which is the fifth bar, and in D from there.
+ */
+const ROWING = {
+  a: { chords: "Bm A Bm G D G A D", tune: read("F#4:2 B4:1 B4:2 C#5:1 | E5:2 C#5:1 A4:3 | B4:2 C#5:1 D5:2 C#5:1 | D5:2 B4:1 G4:3 | F#5:2 D5:1 A5:3 | B5:2 A5:1 G5:2 D5:1 | E5:2 F#5:1 E5:3 | D5:6") },
+};
 
 /**
  * One for each part of the game. `order` is which part comes when, with `-` for the chords alone and `_` for hardly anything, so that nothing is heard twice in a row.
  * `beat` is how long a short beat is, in seconds. One with a number of `bars` ends after them, and starts at once instead of coming up from under the one before. `slower` is how long a beat is in
- * some of its bars, `faster` is how much shorter one gets when what it's about is right there, and `end` is what else there is in the last one, as `[at, beats, note, who, loud]`.
+ * some of its bars, `faster` is how much shorter one gets when what it's about is right there, `end` is what else there is in the last one, as `[at, beats, note, who, loud]`,
+ * and `enters` is the bar that somebody starts to play in, for whoever isn't there from the beginning.
  */
 export const SCENES = {
   title: { parts: LIGHT, order: "-aab_ab-", beat: 0.25, lead: "box", under: ["pad", "harp"], bass: true },
@@ -64,9 +72,9 @@ export const SCENES = {
   /** After a run that was lost. */
   over: { parts: LIGHT, order: "_-a_", beat: 0.34, lead: "box", under: ["pad"], bass: false },
   /** In the opening, the last bar never comes. It does in the goodbye, years later. */
-  opening: { parts: LIGHT, order: "a", beat: 0.25, lead: "box", under: ["pad", "harp"], bass: true, bars: 7 },
+  opening: { parts: ROWING, order: "a", beat: 0.25, lead: "reed", second: "box", under: ["strum", "pad", "harp"], bass: true, bars: 7, enters: { pad: 4, harp: 4, box: 4 } },
   goodbye: {
-    parts: LIGHT, order: "a", beat: 0.27, lead: "box", under: ["pad", "harp"], bass: true, bars: 8, slower: { 6: 2.9 / 6, 7: 0.5 },
+    parts: ROWING, order: "a", beat: 0.27, lead: "reed", second: "box", under: ["pad", "harp"], bass: true, bars: 8, slower: { 6: 2.9 / 6, 7: 0.5 },
     end: [[0, 8, "D2", "bass", 1.1], ...["D3", "A3", "D4", "F#4", "A4", "D5"].map((note, i) => [0.2 + i * 0.32, 4, note, "box", 0.9]), ...["F#5", "A5", "D6"].map((note, i) => [6.4 + i * 0.8, 4, note, "box", 0.75])],
   },
 };
@@ -84,7 +92,7 @@ export function barOf(name, bar, danger = 0) {
   const scene = SCENES[name];
   if (bar >= scene.bars) return [];
   const turn = Math.floor(bar / 8), i = bar % 8, id = scene.order[turn % scene.order.length], notes = [];
-  const add = (at, beats, note, who, loud = 1) => note && notes.push({ at, beats, pitch: pitchOf(note), with: who, loud });
+  const add = (at, beats, note, who, loud = 1) => note && bar >= (scene.enters?.[who] ?? 0) && notes.push({ at, beats, pitch: pitchOf(note), with: who, loud });
   // A part with no tune goes over the chords of the first one, or of the second one every other time.
   const part = scene.parts[id] ?? Object.values(scene.parts)[turn % 2], halves = chordsIn(part)[i], chordAt = (at) => CHORDS[halves[at < BEATS / 2 ? 0 : halves.length - 1]], thin = id === "_";
   if (scene.under.includes("pad")) halves.forEach((name, half) => { for (const note of CHORDS[name].slice(0, 3)) add((half * BEATS) / 2, BEATS / halves.length + 1, note, "pad", thin ? 0.7 : 1); });
