@@ -5,8 +5,10 @@ import { calm } from "./settings.js";
 import { hash } from "./shipintro.js";
 
 export const FISH = ["mackerel", "puffer", "flounder"];
+/** What can be in the bucket, by the first letter of each fish. */
+const BUCKETS = ["m", "p", "f", "mp", "mf", "pf", "mpf"];
 export const PICTURES = [
-  ...["back", "hold", "bite", "pull", "bucket1", "bucket2", "bucket3", "monster", "chews", "foam", ...FISH.flatMap((one) => [`${one}0`, `${one}1`, `${one}-small`])].map((name) => `fish/${name}`),
+  ...["back", "hold", "bite", "pull", ...BUCKETS.map((fish) => `bucket-${fish}`), "monster", "chews", "foam", ...FISH.flatMap((one) => [`${one}0`, `${one}1`, `${one}-caught`, `${one}-small`])].map((name) => `fish/${name}`),
   "meet/monster-shut", "meet/monster-eye", "film/fd0", "film/fd1",
 ];
 const clamp = (v, low = 0, high = 1) => Math.max(low, Math.min(high, v)), mixed = (a, b, part) => a + (b - a) * part;
@@ -83,13 +85,29 @@ export function makeFishing(sea) {
   }
 
   // ===== Him on the dock =====
+  /** It comes up out of the water on the hook, a bit too high at first, and wags its tail (the owner's idea, 1 January 2027: before, only the line came up). */
+  function hooked(kind, since, [tx, ty], [fx, fy]) {
+    const name = `fish/${kind}-caught`, { width, height } = pictures[name], still = calm.matches, t = still ? 1 : clamp(since / 0.55), out = t * t * (3 - 2 * t) + Math.sin(t * Math.PI) * t * 0.14, hook = hookOf(name) ?? width >> 1;
+    const sways = still ? 0 : Math.sin(since * 11) * 7 * (1 - since * 0.6), x = Math.round(mixed(fx, tx - 2, out) + sways), y = Math.round(mixed(fy + 6, ty + 30, out));
+    ring(fx, fy + 2, 8 + since * 34), ring(fx, fy + 2, 5 + since * 16);
+    line(LINE, tx, ty, x, y);
+    // A few rows at a time, each farther to the side than the one over it. What's still under the water doesn't show.
+    for (let row = 0; row < height && y + row < fy + 2; row += 2) {
+      const wags = still ? 0 : Math.round(Math.sin(since * 26 - row * 0.05) * 7 * (row / height) ** 2);
+      g.drawImage(pictures[name], 0, row, width, 2, (x - hook + wags - left) * k, (y + row - top) * k, width * k, 2 * k);
+    }
+    splash(fx, fy, since, 44, 62), splash(fx, fy, since - 0.16, 20, 34);
+    if (!still) for (let i = 0; i < 14; i++) {
+      const part = (since - 0.2 - hash(i, 4) * 0.3) / 0.45, from = y + height * (0.5 + hash(i, 5) * 0.5);
+      if (part > 0 && part < 1) dot(i % 3 ? FOAM : "#9fd6e6", x + (hash(i, 6) - 0.5) * width * 0.7, mixed(from, fy, part * part), 1, 3);
+    }
+  }
   function dock({ state, since, caught }) {
     const size = sizeOf(), high = canvas.height / size, pose = state === "bite" ? "bite" : state === "yank" ? "pull" : "hold", [tx, ty] = TIP[pose], [fx, fy] = FLOAT;
     look(isTall() ? 354 : 334, isTall() ? 750 - high : clamp(620 - high, -SKY, 285), size);
     water();
     if (state === "yank") {
-      const out = clamp(since / 0.3);
-      line(LINE, tx, ty, mixed(fx, tx - 6, out), mixed(fy, ty + 26, out)), splash(fx, fy, since, 30, 46), ring(fx, fy + 2, 8 + since * 50);
+      hooked(order[caught - 1], since, [tx, ty], [fx, fy]);
     } else if (state === "bite") {
       line(LINE, tx, ty, fx, fy + 2), ring(fx, fy + 2, 7 + ((since * 1.6) % 1) * 18), ring(fx, fy + 2, 5), splash(fx, fy, since, 18, 22);
       // The same ! as over a boat that's in trouble.
@@ -108,7 +126,7 @@ export function makeFishing(sea) {
     draw(`fish/${pose}`);
     // The one that he's just pulling out isn't in the bucket yet.
     const kept = state === "yank" ? caught - 1 : caught;
-    if (kept) draw(`fish/bucket${kept}`);
+    if (kept) draw(`fish/bucket-${FISH.filter((one) => order.indexOf(one) < kept).map(([letter]) => letter).join("")}`);
     if (kept && state === "cast" && since < 0.25) splash(456, 520, since, 8, 16);
   }
 

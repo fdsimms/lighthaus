@@ -316,13 +316,13 @@ export function makeDay({ game, sea, sounds, calm, say, changed, noted, paint, a
     finish(() => comb(game, s.taken));
   }
 
-  const caughtOne = () => (sounds.splash(), say(s.scene.caught < CATCH ? `Got one. ${CATCH - s.scene.caught} more.` : "That's three. Something big has smelled them."));
+  const caughtOne = () => (s.scene.close ? meetSounds.blinks() : sounds.splash(), say(s.scene.caught < CATCH ? `Got one. ${CATCH - s.scene.caught} more.` : "That's three. Something big has smelled them."));
   function pull() {
     const { scene } = s, did = scene?.id === "dock" && pullIn(scene, between);
     if (did === "early") say("Too early. Wait until the float goes under.");
     if (did !== "caught") return;
     // Up close nothing is said before the fish is there to see.
-    if (!scene.close) caughtOne();
+    scene.close ? sounds.splash() : caughtOne();
     if (scene.close || scene.caught === CATCH) show("");
   }
   function startToFish() {

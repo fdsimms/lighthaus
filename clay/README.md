@@ -1,6 +1,6 @@
 # The clay models
 
-The pictures in `meet/` are made of these: models written out in Python, lit, and turned into pixel art. The game doesn't need any of it. It only loads the finished pictures, so nothing here runs when somebody plays.
+The pictures in `meet/` and `fish/` are made of these: models written out in Python, lit, and turned into pixel art. The game doesn't need any of it. It only loads the finished pictures, so nothing here runs when somebody plays.
 
 ## Making a picture again
 
@@ -49,6 +49,33 @@ Nothing is left to chance: every random number has a fixed start, so the same co
 | `crafts.py` | The dynamite boat, the rescue boat, the decoy, the lightship, the boat with a crate, and the ship home |
 | `puffin.py` | The puffins |
 
+## Fishing
+
+The keeper on the dock, the three fish, and the sky and the sea behind them (`fish/`) are in `fishing/`. They're made in Blender, which is installed like any other Python package, and it needs Python 3.13. In `clay/fishing/`:
+
+```bash
+python3.13 -m venv venv
+```
+
+```bash
+venv/bin/pip install -r requirements.txt
+```
+
+```bash
+venv/bin/python make.py
+```
+
+That takes about 4 minutes on a computer with four cores. It draws everything in `clay/fishing/out/`, and compares it with what's in the game. On 1 January 2027 nothing was off by more than 22 dots. It hasn't been tried on a Mac.
+
+| File | Makes |
+|---|---|
+| `make.py` | Runs the others, picks the colors, and makes the sea monster by day out of its pictures in `meet/` |
+| `blend.py` | What they're made with: clay, shapes, the light and the camera |
+| `keeper.py` | Him from behind, and the bucket with every mix of fish in it |
+| `fish.py` | The mackerel, the puffer and the flounder |
+| `sea.py` | The sky, the hills and the water |
+| `pixels.py`, `colors.json` | Turns it all into pixel art, and the colors that were picked for it |
+
 ## How one is put together
 
 Take `folk.py` as an example.
@@ -66,7 +93,6 @@ What the owner likes and doesn't is in [docs/intros.md](../docs/intros.md). Read
 
 - The keeper's face, the opening and the goodbye (`face/`, `film/`).
 - The whale and the squid (`whale-*` and `squid-*` in `meet/`).
-- Fishing up close (`fish/`).
 - The campfire (`fire/`). The people at it are cut out of their pictures in `meet/`, so that has to be done again when one of those changes.
 
 The kaiju never had a model. The game draws it itself, in `src/kaijuart.js`.
