@@ -2,11 +2,9 @@
 import { upOf } from "./comings.js";
 import { isAwake } from "./cachalot.js";
 import { COOKED } from "./day.js";
-import { isOn, much } from "./forecasts.js";
+import { DANGERS } from "./forecasts.js";
 import { COOKS_DINNER, inOil } from "./oilwords.js";
-import { isAlone } from "./kaiju.js";
 import { isWarning } from "./lens.js";
-import { areFed } from "./puffins.js";
 import { isDragged, LANTERNS, singing } from "./sea.js";
 import { has, UPGRADES } from "./upgrades.js";
 
@@ -18,7 +16,7 @@ const comes = (who, own) => (game) => (own ? !singing(game) && out(game, game.bo
 const own = (kind) => (game) => !game.dusk && out(game, game.specials.filter((s) => s.kind === kind && !s.keg && !s.takenBy));
 const out = (game, list) => list.find((one) => !one.sunk && !one.docked && isThere(game, one));
 
-/** Where somebody like that is right now, in the order that they'd be shown in. Boats wait until the sirens are done, because what their cards say isn't true before that. A sea monster is shown while there are only bubbles, because that's when there's something to do about it. */
+/** Where somebody like that is right now, for a night that's staged (staged.js) and for the name over them. Boats wait until the sirens are done, because what their cards say isn't true before that. */
 const WHERE = {
   boat: (game) => !singing(game) && out(game, game.boats.filter((b) => !b.fishing && !b.load && !b.ferry && !b.who)),
   fishing: (game) => !singing(game) && out(game, game.boats.filter((b) => b.fishing)),
@@ -37,35 +35,12 @@ const WHERE = {
   ferry: (game) => !singing(game) && out(game, game.boats.filter((b) => b.ferry && b.y > game.place.horizon + 13)),
   dynamite: own("dynamite"), rescue: own("rescue"), decoy: own("decoy"), lightship: own("lightship"),
 };
-/** Their cards say what to do about them, so these come right away. All the others wait while a boat is about to hit something, because that's a bad moment to look at anything else. */
-const HURRY = ["monster", "squid", "pirates", "sirens"];
-/** The first one that isn't in `met` yet, and where. Nobody gets in the way of the fight with the kaiju. */
-export function whoIsNew(game, met) {
-  // Not in a fight, or right over the end of one either.
-  if (game.mode !== "play" || isAlone(game) || (game.kaiju && game.clock - game.restFrom < REST)) return null;
-  const busy = game.boats.some((b) => b.warn && !b.sunk && !b.docked);
-  for (const [who, where] of Object.entries(WHERE)) {
-    const at = !met.has(who) && !(busy && !HURRY.includes(who)) && where(game);
-    if (at) return { who, at };
-  }
-  return null;
-}
+/** Where this one is in the game right now, if it can be seen. */
+export const whereIs = (game, who) => WHERE[who](game) || null;
 /** Whether whoever got an intro is still out there, for the name over them. */
 export const isStillOut = (game, one) => !one.sunk && !one.docked && !one.gone && (game.sirens?.rock === one || game.cachalot === one || (game.flock === one && one.out) || [game.boats, game.specials, game.pirates, game.monsters, game.packs, game.drift].some((list) => list.includes(one)));
-const isDue = (id) => (game) => isOn(game, id) && much(game, id) > 0;
-/** Whether they may turn up on the night that has just started. People aren't here: `dueGuests` has them. */
-const COMES = {
-  boat: () => true, fishing: (game) => !!game.fish, monster: (game) => isOn(game, "monsters") && !game.tamed, // One can still come after it was fed.
-  squid: isDue("squid"), whale: (game) => isDue("squid")(game) && isDue("whale")(game), puffins: areFed, pirates: isDue("pirates"), sirens: isDue("sirens"),
-  load: (game) => !!game.load, ferry: (game) => !!game.shipAt,
-  ...Object.fromEntries(["dynamite", "rescue", "decoy", "lightship"].map((kind) => [kind, (game) => has(game, kind)])),
-};
-/** These two have scenes of their own in the fight (kaijuwords.js), and those come up once, too. */
+/** These two have scenes of their own (kaijuwords.js), and those come up once, too. */
 export const FOES = ["kaiju", "ship"];
-/** For how many seconds nobody gets one after the kaiju is beaten. */
-const REST = 5;
-/** Everybody who may, so that only their pictures are loaded. */
-export const whoComes = (game) => MEETS.filter((who) => COMES[who]?.(game) ?? game.dueGuests.some((one) => one.who === who));
 /** What an evening leaves to an intro when there's one tonight (`NEW`, nightwords.js), and whose. */
 export const EXPLAINS = { boats: "boat", monsters: "monster", pirates: "pirates", fish: "fishing", sirens: "sirens", lightship: "lightship" };
 
@@ -94,6 +69,13 @@ const CARDS = {
   lightship: () => ({ name: "Lightship", says: ["Every night it's out at sea, all by itself.", "Two boats can wait at it. They come in when it's morning.", "Your light can move it, too."] }),
 };
 export const MEETS = Object.keys(CARDS);
+/** The last line on the card of somebody who's out there the night before they come (eve.js). After its first night a danger can also be the one that stays away (forecasts.js). */
+const WHEN = { monster: "monsters", pirates: "pirates", sirens: "sirens" };
+export function comesWhen(who, night) {
+  if (who === "ferry") return "It has one more stop to make, and gets here on night 8.";
+  const it = who === "monster" ? "It" : "They";
+  return DANGERS[WHEN[who]].from === night + 1 ? `${it} ${who === "monster" ? "comes" : "come"} tomorrow night.` : `${it} can come from tomorrow night on.`;
+}
 /** `at` is the one that it's about, when there is one. */
 export function cardOf(who, game = null, at = null) {
   const card = CARDS[who](!!game && isWarning(game), !!game && has(game, "wax"), at, !!game && isDragged(game, { kind: who }));

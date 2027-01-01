@@ -1,4 +1,6 @@
 // Draws the game, thirty to sixty times a second. It only looks at the game, and never changes it.
+import { doorOf, drawInDoor, drawSnores, drawWindows, isLitUp as isHomeLit, wayDown } from "./bedart.js";
+import { bedOf, isHome } from "./bedtime.js";
 import { DARK } from "./brush.js";
 import { blowing, drawFlag, drawGrass, drawLaundry, drawSmoke } from "./breeze.js";
 import { daylightFor } from "./daylight.js";
@@ -70,7 +72,7 @@ const GO_UNDER = 1.8;
 /** `icy` is the icy sea (ice.js), which frost.js and whales.js draw. */
 export function makeView(canvas, icy = false) {
   const g = canvas.getContext("2d");
-  let scenery, painted, daylight = null, lit, frost = null, rocksUp = 1, hadDawn = false, wasInside = 0, stepsOut = 0, waves, clouds, coasts, milky, blades = [], stars = [], bits = [], glow = 0, wave = 0, size = null, falling = null, flash = null, { drift, time, way } = pace, nextFalling = between(8, 25);
+  let scenery, painted, daylight = null, lit, frost = null, rocksUp = 1, hadDawn = false, wasIn = null, stepsOut = 0, waves, clouds, coasts, milky, blades = [], stars = [], bits = [], glow = 0, wave = 0, size = null, falling = null, flash = null, { drift, time, way } = pace, nextFalling = between(8, 25);
   /** Sea monsters that the rules are done with, how much of the fish can be seen, where they are, and how much of the lamps on the water. */
   let fishy = 0, fishAt = null, lamps = 0;
   const leaving = makeLeaving(SINKING);
@@ -126,8 +128,9 @@ export function makeView(canvas, icy = false) {
     moveFalling(game, dt);
     if (flash && (flash.t += dt) > 0.4) flash = null;
     // Out of the door in the morning. A run that's started all over isn't that.
-    stepsOut = wasInside && !game.keeper.inside && isAt(game) === "lighthouse" && !calm.matches ? STEPS_IN : Math.max(0, stepsOut - dt);
-    wasInside = game.keeper.inside;
+    const isIn = isHome(game) ? "cottage" : game.keeper.inside ? "lighthouse" : null;
+    stepsOut = wasIn && !isIn && !game.keeper.bed && isAt(game) === wasIn && !calm.matches ? STEPS_IN : Math.max(0, stepsOut - dt);
+    wasIn = isIn;
     for (const bit of bits) {
       bit.left -= dt;
       bit.x += bit.vx * dt;
@@ -917,18 +920,20 @@ export function makeView(canvas, icy = false) {
    */
   function drawUpThere(p, game, who, isDay) {
     const { place: { tower, lamp, top }, keeper: { inside }, ending } = game;
-    // How far out of the hatch he is, from 0 to 1.
-    const out = calm.matches ? 1 : inside < CLIMB + RISE ? ease(inside, CLIMB, CLIMB + RISE) : 1 - ease(ending, 1, 1 + RISE);
-    if (out < 1 && inside < STEPS_IN) return drawInDoor(p, tower, top, who, 1 - inside / STEPS_IN);
+    // How far out of the hatch he is, from 0 to 1. At the end of the night he goes to bed (bedtime.js), and when a run is lost he comes down after a moment.
+    const down = calm.matches ? null : wayDown(game), out = calm.matches ? 1 : down ? ease(down.out ?? 0, 0, 1) : inside < CLIMB + RISE ? ease(inside, CLIMB, CLIMB + RISE) : 1 - ease(ending, 1, 1 + RISE);
+    if (down?.up !== undefined) return passWindows(p, tower, lamp, top, down.up, boarded(game.broken).tower);
+    if (down?.door !== undefined) return drawInDoor(p, doorOf(game.place, "lighthouse"), who, down.door);
+    if (out < 1 && inside < STEPS_IN) return drawInDoor(p, doorOf(game.place, "lighthouse"), who, 1 - inside / STEPS_IN);
     if (out < 1 && inside < CLIMB) return passWindows(p, tower, lamp, top, (inside - STEPS_IN) / (CLIMB - STEPS_IN), boarded(game.broken).tower);
     if (!out) return;
     // One stair at a time. He looks out at the sea.
-    const down = Math.ceil((1 - out) * 6) * 3, picture = down ? who.walking[(down / 3) % 2] : wave > 0 && Math.floor(wave * 5) % 2 ? who.waving : who.still;
+    const steps = Math.ceil((1 - out) * 6) * 3, picture = steps ? who.walking[(steps / 3) % 2] : wave > 0 && Math.floor(wave * 5) % 2 ? who.waving : who.still;
     p.save();
     p.beginPath();
     p.rect(0, 0, tower, lamp + 10);
     p.clip();
-    if (down) {
+    if (steps) {
       // The hatch is open, against the lamp's room.
       p.fillStyle = "#24152e";
       p.fillRect(tower - 14, lamp + 9, 11, 1);
@@ -937,7 +942,7 @@ export function makeView(canvas, icy = false) {
       p.fillStyle = "#b07a45";
       p.fillRect(tower - 4, lamp + 3, 1, 7);
     }
-    p.translate(tower - 15 + picture.width, lamp - 5 + down - liftOf(picture));
+    p.translate(tower - 15 + picture.width, lamp - 5 + steps - liftOf(picture));
     p.scale(-1, 1);
     if (game.mode === "play" && (game.holds || game.thrown.length)) drawHucker(p, who, game.thrown.at(-1) ?? null, game.holds, game.clock);
     else p.drawImage(picture, 0, 0);
@@ -951,16 +956,6 @@ export function makeView(canvas, icy = false) {
     if (!there) for (let i = -3; i <= 3; i++) for (const side of [-1, 1]) g.fillRect(Math.round(x) + i, Math.round(y) + i * side, 2, 2);
     else for (let i = 0; i < 40; i++) if (i % 4 < 2) g.fillRect(Math.round(x + Math.cos((i * Math.PI) / 20) * reach.x), Math.round(y + Math.sin((i * Math.PI) / 20) * reach.y), 2, 1);
   }
-  /** In the door at the bottom, from in front of it (1) to inside (0). */
-  function drawInDoor(p, tower, top, who, out) {
-    const h = 15, there = Math.max(0, Math.round(out * 4) / 4), picture = who.walking[Math.round(out * 4) % 2];
-    p.fillStyle = "#ffc46b";
-    p.fillRect(tower - 2, top - 10, 5, 9);
-    p.globalAlpha = there;
-    // Every step in takes him a little farther back.
-    p.drawImage(picture, tower - 6, Math.round(top - h - liftOf(picture) - (1 - there) * 2));
-    p.globalAlpha = 1;
-  }
   /** His shadow goes by in the windows on the way up. */
   function passWindows(p, tower, lamp, top, up, shut) {
     const y = top - up * (top - lamp);
@@ -973,8 +968,11 @@ export function makeView(canvas, icy = false) {
 
   function drawKeeper(p, game, isDay = false) {
     const { place, keeper: { far, to, left, walked, inside, away } } = game, who = keeperOf(game);
+    const bed = bedOf(game);
+    if (isHome(game)) return;
     if (inside) return drawUpThere(p, game, who, isDay);
-    if (stepsOut > 0) return drawInDoor(p, place.tower, place.top, who, 1 - stepsOut / STEPS_IN);
+    if (bed?.part === "home") return drawInDoor(p, doorOf(place, "cottage"), who, 1 - bed.done);
+    if (stepsOut > 0) return drawInDoor(p, doorOf(place, isAt(game) === "cottage" ? "cottage" : "lighthouse"), who, 1 - stepsOut / STEPS_IN);
     if (walked && Math.abs(to - far) > 6) {
       const end = onPath(place, to);
       p.fillStyle = "#ffd257";
@@ -1151,7 +1149,9 @@ export function makeView(canvas, icy = false) {
       drawKeepsakes(g, place, game, "night", painted);
       // Somebody's home.
       const dark = icy ? 1 - game.dawn : 1 - much;
-      if (!shut) for (const x of [7, 23]) shine(g, place.cottage + x, place.top - 12, 13, "#ff9d3d", 0.32 * dark);
+      drawWindows(g, game, shut);
+      if (isHomeLit(game, shut)) for (const x of [7, 23]) shine(g, place.cottage + x, place.top - 12, 13, "#ff9d3d", (shut ? 0.14 : 0.32) * dark);
+      drawSnores(g, game, calm.matches);
       shine(g, place.dock.x + 1, place.dock.y - 4, 9, "#ff9d3d", 0.4 * dark);
       lightKeepsakes(g, place, game, "night", dark, painted);
     }
@@ -1220,7 +1220,7 @@ export function makeView(canvas, icy = false) {
     if (glow > 0.02) drawLight(game);
     for (const m of game.monsters) if (m.eats) drawScraps(g, m, clock);
     for (const m of game.monsters) drawBubbles(m, game.tamed, m.stays);
-    if (game.kaiju && !evening) {
+    if (game.kaiju && !evening && !game.foretold) {
       if (game.kaiju.blow) drawBubbles(game.kaiju.blow, false);
       drawWay(g, game);
       drawAim(g, game, (...more) => drawReach(place, ...more));

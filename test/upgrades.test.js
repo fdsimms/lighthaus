@@ -218,7 +218,7 @@ test("the dynamite boat goes out once a night, waits in the dark, and doesn't ke
   run(g, 1);
   assert.ok(boat.x < x - 10);
   Object.assign(g, { due: [], boats: [], shining: false });
-  assert.equal(run(g, 4).at(-1).what, "morning");
+  assert.equal(run(g, 9).at(-1).what, "morning");
   assert.equal(g.lost, 0);
   startNight(g);
   assert.deepEqual([g.specials, g.tools.boat], [[], 1]);
@@ -539,7 +539,7 @@ test("the night waits for sailors that only the rescue boat can bring in, and no
     assert.equal(all.find((e) => e.what === "wrecked").adrift, !!rescue);
     assert.equal(whats(all).includes("waiting"), !!rescue);
     assert.equal(all.at(-1).what, "morning");
-    assert.ok(rescue ? g.clock > ADRIFT : g.clock < 8, `${g.clock} seconds`);
+    assert.ok(rescue ? g.clock > ADRIFT : g.clock < 12, `${g.clock} seconds`);
   }
   // With them on board, it waits for as long as it takes.
   const g = withOwn("rescue", 60, 110, { due: [] });
@@ -547,7 +547,7 @@ test("the night waits for sailors that only the rescue boat can bring in, and no
   run(g, 60);
   assert.equal(g.mode, "play");
   Object.assign(g.specials[0], { x: g.place.dock.x - 8, y: g.place.dock.y });
-  assert.equal(run(g, 4).at(-1).what, "morning");
+  assert.equal(run(g, 9).at(-1).what, "morning");
 });
 
 test("pirates go for a decoy instead of a boat, and hit a rock that's in the way", () => {
@@ -633,7 +633,7 @@ test("a toolbox brings every tool back in the morning", () => {
   const g = quiet({ box: 1 });
   Object.assign(g, { due: [], boats: [] });
   Object.assign(g.tools, { oil: 0, rope: 0 });
-  assert.deepEqual(run(g, 4).at(-1).gifts, ["oil", "rope"]);
+  assert.deepEqual(run(g, 9).at(-1).gifts, ["oil", "rope"]);
   assert.deepEqual(g.tools, { oil: 1, rope: 1, bell: 0, boat: 0 });
 });
 

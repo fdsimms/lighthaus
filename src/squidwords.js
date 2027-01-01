@@ -1,11 +1,11 @@
 // What the squid (squid.js) and the whale that eats them (cachalot.js) say, show and sound like. main.js puts it with the rest of `tell`, and only on the test page so far.
+import { nightIsOver } from "./island.js";
 import { isWarning } from "./lens.js";
 
 /** `first` is true the first time that it's asked about something. */
 export function squidTell({ game, say, sounds, view, feel, first }) {
   let gulps = 0;
   /** She goes on eating while the night ends, but there are no boats left to take the light back to by then. */
-  const isOver = () => game.ending > 0;
   return {
     squid() {
       sounds.squid();
@@ -29,7 +29,7 @@ export function squidTell({ game, say, sounds, view, feel, first }) {
     },
     clicks() {
       sounds.clicks();
-      if (!isOver() && first("clicks")) say("The whale has found the squid. You can take your light back to the boats.");
+      if (!nightIsOver(game) && first("clicks")) say("The whale has found the squid. You can take your light back to the boats.");
     },
     gulp({ x, y }) {
       sounds.gulp(gulps++);
@@ -38,7 +38,7 @@ export function squidTell({ game, say, sounds, view, feel, first }) {
     squidEaten({ last }) {
       gulps = 0;
       sounds.burp();
-      if (!isOver()) say(`The whale ate ${last ? "all the squid. They won't come back tonight." : "a whole pack of squid."}`);
+      if (!nightIsOver(game)) say(`The whale ate ${last ? "all the squid. They won't come back tonight." : "a whole pack of squid."}`);
     },
     whaleDives: () => sounds.tail(),
   };

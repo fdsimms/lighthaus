@@ -1,10 +1,12 @@
 // The page: what the player touches, what it says, and the clock that keeps it all going.
 import "./older.js";
 import { playAmbience } from "./ambience.js";
+import { afterIt, isThere } from "./bedtime.js";
 import { icons } from "./dayart.js";
 import { makeDay } from "./daypage.js";
 import { makeFishing } from "./fishingart.js";
 import { PRIZES } from "./daywords.js";
+import { debutOf, eveOf } from "./debuts.js";
 import { FEATS } from "./feats.js";
 import { makeCloseUp } from "./closeup.js";
 import { coatOf } from "./coats.js";
@@ -27,7 +29,7 @@ import { canPick, isWarning, LENSES } from "./lens.js";
 import { HITS, hurry, isComing, isFighting } from "./kaiju.js";
 import { makeMeets } from "./meet.js";
 import { makeNameTag } from "./nametag.js";
-import { EXPLAINS, FOES } from "./meetwords.js";
+import { FOES } from "./meetwords.js";
 import { makeWay } from "./kaijuway.js";
 import { AFTER_IT, kaijuNight, kaijuTell, scenesIn } from "./kaijuwords.js";
 import { showLenses } from "./lenspage.js";
@@ -43,7 +45,7 @@ import { placeFor } from "./place.js";
 import { takePrize } from "./prizes.js";
 import { nightTally, runTally } from "./results.js";
 import { cleanRun, makeSaves, runOf, takeUp } from "./saves.js";
-import { DUSK, isDragged, moveTo, newGame, nextSpecial, onWater, startNight, step, TOOLS, useTool } from "./sea.js";
+import { comesTonight, DUSK, isDragged, moveTo, newGame, nextSpecial, onWater, startNight, step, TOOLS, useTool } from "./sea.js";
 import { calm } from "./settings.js";
 import { openSettings } from "./settingspage.js";
 import { makeSheets } from "./sheets.js";
@@ -120,23 +122,19 @@ function whatsTried() {
   if (id) told.push(id);
   return TRIED[id];
 }
-let owed = null; // what the evening left to an intro, and says itself when the pictures for that don't come
+let owed = null; // what the evening left to an intro, which is said after all when the pictures for that don't come
 function whatsNew() {
   const comes = { boats: true, monsters: isOn(game, "monsters") && much(game, "monsters") && !game.tamed, fish: !!game.fish };
   const id = Object.keys(NEW).find((one) => !told.includes(one) && (comes[one] ?? (isOn(game, one) && much(game, one) > 0)));
   if (!id) return null;
   told.push(id);
   const words = id === "sirens" ? sirens().tonight : (isWarning(game) && PUSHED[id]) || NEW[id];
-  if (!meets?.explains(id)) return words;
-  owed ??= { id, words };
+  if (!meets?.explains(game, id)) return words;
+  owed ??= words;
   return whatsNew();
 }
-function sayOwed() {
-  if (!meets.isReady(owed.id, game)) say(owed.words);
-  owed = null;
-}
 /** Said the first time it's out, when there's nothing more important to say. */
-const lightshipOut = () => (game.specials.some((s) => s.kind === "lightship") && !told.includes("lightship") && told.push("lightship") && !meets?.explains("lightship") ? LIGHTSHIP_OUT : null);
+const lightshipOut = () => (game.specials.some((s) => s.kind === "lightship") && !told.includes("lightship") && told.push("lightship") && !meets?.explains(game, "lightship") ? LIGHTSHIP_OUT : null);
 const sirens = () => sirenWords(!has(game, "wax"), isWarning(game));
 /** What to do with it is only said the first time. */
 function leftKeg() {
@@ -180,7 +178,7 @@ function showTop() {
   const ashore = isAshore();
   $("top").hidden = menu.isOpen;
   $("top").classList.toggle("dusk", game.dusk > 0);
-  $("low").hidden = ashore || game.dusk > 0;
+  $("low").hidden = ashore || game.dusk > 0 || game.keeper.bed > 0;
   $("pause").hidden = ashore && !day.isOpen && !free;
   $("top").classList.toggle("ashore", ashore);
   $("top").classList.toggle("light", ashore || game.dusk > 0 || !!game.kaiju);
@@ -334,6 +332,17 @@ const tell = {
   dark() {
     feel.noCard();
     showTop();
+  },
+  /** The night is over. Only another press makes it go faster: whoever was still leading a boat would miss him going home. */
+  bed() {
+    letGo();
+    say("");
+    showTop();
+    if (calm.matches) isThere(game);
+  },
+  /** He's in bed, or at his door, and something is out there that comes tomorrow. Without its pictures it comes unannounced, and gets its intro then. */
+  sees({ who }) {
+    if (!meets.sees(game, who, () => afterIt(game))) game.keeper.awake = false;
   },
   veiled: fogComes,
   dry: () => say(`There's no oil left, so the light keeps going out.\n${game.tools.oil ? "Pour in the spare oil." : "The next boat brings more."}`),
@@ -539,13 +548,47 @@ const tell = {
   },
 };
 if (icy) Object.assign(tell, iceTell({ game, say, sounds, view, feel, keep, finish }));
-// Whoever turns up for the first time gets an intro. In the game that's once, ever, and on the test page once until it's opened again, on nights when it's asked for.
-let introduces = !testing;
-const meets = icy ? null : makeMeets(closeUp, nameTag, (one) => view.draw(one, null), { wanted: () => introduces, ...(logs ? { met: () => log.introduced, keep: () => saves.keepLog(log), most: 3 } : {}) });
+// Whoever turns up for the first time gets an intro (debuts.js). In the game that's once, ever, and on the test page once until it's opened again, on nights when it's asked for.
+let introduces = !testing, seen = [], holding = 0; // `holding` is for how long tonight's has been waiting for its pictures, and 0 when there's none
+const SAID = "said ", PICTURES = 2.5; // who was only explained in words in this run, in `told`, and how many seconds a night waits for the pictures at most
+/** Who has had theirs: ever, or on the test page since a night was picked there. */
+const introduced = () => (logs ? log.introduced : seen);
+/** What the rules go by: nobody is new to somebody who wants no intros. */
+const knows = () => void (game.met = meets && introduces ? [...introduced(), ...told.filter((one) => one.startsWith(SAID)).map((one) => one.slice(SAID.length))] : null);
+function meet(who) {
+  introduced().push(who);
+  if (logs) saves.keepLog(log);
+  knows();
+}
+/** What goes on while only the player is looking (eve.js). */
+const heard = (what, { x, y }) => ({
+  out: sounds.latch, horn: sounds.farHorn, spots: sounds.spots, bubble: sounds.bubble, note: sounds.note, thuds: () => sounds.thuds(0.6), swells: sounds.rumble,
+  surfaced: () => (sounds.splash(), view.burst("splash", x, y)), under: () => (sounds.splash(), view.burst("splash", x, y)), dives: () => (sounds.splash(), view.burst("splash", x, y)),
+  rises: () => (sounds.surge(), view.burst("bigsplash", x, y)),
+})[what]();
+const meets = icy ? null : makeMeets(closeUp, nameTag, (one) => view.draw(one, null), { meet, heard });
+/** The pictures for whoever has theirs as the next night starts, as soon as that's known. */
+function comesSoon() {
+  knows();
+  meets?.load(game, debutOf(game, comesTonight(game)));
+}
+/** Shows tonight's new one before anything else happens. Answers whether the night has to wait. Without the pictures it's said in words, and that's enough for this run. */
+function opens(dt) {
+  if (!holding || game.dusk || game.mode !== "play") return false;
+  if (meets.opens(game, () => sea.focus({ preventScroll: true }))) holding = 0;
+  else if ((holding += dt) > PICTURES) {
+    const { debut } = game, words = owed;
+    [holding, owed] = [0, null];
+    told.push(SAID + debut);
+    knows();
+    if (words) say(words);
+    else if (debut === "load") tell.load(game.load && { load: game.load.id });
+    else if (debut in FOLK) tell.guest({ who: debut });
+  }
+  return true;
+}
 const first = (id) => !told.includes(id) && told.push(id) > 0;
-/** Who has had their intro: ever, or on the test page since a night was picked there. */
-const introduced = () => (logs ? log.introduced : told);
-if (!icy) Object.assign(tell, kaijuTell({ game, say, sounds, view, feel, finish, closeUp, nameTag, tell: { ...tell }, first, met: introduced, meet: (who) => (introduced().push(who), logs && saves.keepLog(log)) }));
+if (!icy) Object.assign(tell, kaijuTell({ game, say, sounds, view, feel, finish, closeUp, nameTag, tell: { ...tell }, first, met: introduced, meet }));
 // Only on the test page so far.
 if (testing) Object.assign(tell, squidTell({ game, say, sounds, view, feel, first }), puffinTell({ say, sounds, first }));
 
@@ -578,7 +621,7 @@ function clear() {
   feel.noCard();
   $("offer").hidden = true;
   free = going = paused = won = hinted = false;
-  [onTheWay, done, owed] = [0, [], null];
+  [onTheWay, done, owed, holding] = [0, [], null, 0];
   for (const key of Object.keys(game)) delete game[key];
   Object.assign(game, fresh());
   fitView();
@@ -665,6 +708,7 @@ function begins(lens, first) {
 }
 /** He walks to the lighthouse by himself, and it gets dark. */
 function goUp() {
+  comesSoon();
   $("night").textContent = `Night ${game.night}`;
   if (calm.matches) return goDark(0);
   going = true;
@@ -749,6 +793,8 @@ const day = makeDay({
     keep();
     checkpoint();
     showStock();
+    // It can be a boat of his own.
+    comesSoon();
   },
 });
 /** The day before a night, on the whole island. */
@@ -757,6 +803,7 @@ function openDay() {
   letGo();
   $("start").hidden = true;
   $("offer").hidden = true;
+  comesSoon();
   sounds.ding();
   day.open();
   showTop();
@@ -767,8 +814,11 @@ function openDay() {
 function goDark(dusk) {
   free = going = false;
   [before, had, nth, done, owed] = [game.supplies, game.supplies, 0, jot({ what: "night" }), null];
+  knows();
   startNight(game, dusk);
-  meets?.tonight(game);
+  holding = game.debut ? 0.001 : 0;
+  // Once the night is over, somebody else may be out there.
+  meets?.load(game, game.debut, eveOf({ ...game, met: game.met && [...game.met, game.debut] }));
   $("offer").hidden = true;
   showHeld();
   const { night, tonight } = game, wrong = brokenTonight(game, told);
@@ -840,6 +890,7 @@ function use(tool) {
   if (own && isFighting(game)) return say(AFTER_IT);
   if (!useTool(game, tool)) return say(words.couldnt);
   jot({ what: "used" });
+  if (own && own === game.debut) meets.named(game, own);
   sounds[{ bell: "toll", boat: "rope" }[tool] ?? tool]();
   say(own ? (own === "dynamite" && isDragged(game, { kind: own }) ? DYNAMITE.out : (isWarning(game) && STILL_LED[own]) || OWN_BOATS[own]) : words.did);
   showTop();
@@ -969,7 +1020,8 @@ addEventListener("keydown", (e) => {
   if (MOVES[key] && !(key === " " && e.target.tagName === "BUTTON")) {
     e.preventDefault();
     if (key === " " && isHolding()) return void (e.repeat || ((threw = true), throwIt(game.holds.at ?? game.aim)));
-    if (key === " " && threw) return;
+    // One that's still down from before doesn't hurry him to bed.
+    if ((key === " " && threw) || (e.repeat && game.keeper.bed)) return;
     keys.add(key);
     // Between nights, up and down turn him around instead (island.js).
     const [, down] = MOVES[key];
@@ -1024,7 +1076,7 @@ function frame(now) {
   // The night waits while they look at each other, but the sea doesn't stand still.
   if (closeUp.isOpen) {
     if (paused) return;
-    if (closeUp.looks !== null) view.move(closeUp.game, dt), view.draw({ ...closeUp.game, clock: closeUp.game.clock + closeUp.looks }, null);
+    if (closeUp.looks !== null) closeUp.moves(dt), view.move(closeUp.game, dt), view.draw({ ...closeUp.game, clock: closeUp.game.clock + closeUp.looks }, null);
     return closeUp.move(dt);
   }
   if (day.isOpen) {
@@ -1044,11 +1096,9 @@ function frame(now) {
     game.shining = game.mode === "play" && (held || (keys.size > 0 && !game.holds));
     // The sea stands still between nights for anyone who has asked for less that moves.
     // Holding on makes the ship go faster, as it does the evening.
-    const happened = (isAshore() && calm.matches) || !goes ? [] : step(game, game.mode === "sailing" && held ? goes * 4 : goes);
+    const happened = opens(dt) || (isAshore() && calm.matches) || !goes ? [] : step(game, game.mode === "sailing" && held ? goes * 4 : goes);
     view.move(game, dt);
     for (const one of happened) happen(one);
-    if (owed && game.clock > 1) sayOwed();
-    meets?.look(game);
     nameTag.move(game, dt);
     for (const boat of game.boats) if (boat.seen && !met.has(boat)) {
       met.add(boat);
@@ -1076,7 +1126,7 @@ function start(was) {
     const films = { opening: () => opening, goodbye: (keepsakes) => goodbye({ coat: "yellow", next: "teal", keepsakes }) };
     setup = tryPage($("setup"), (choice, again, fishes) => {
       introduces = choice.intros;
-      told = [...(introduces ? Object.keys(EXPLAINS) : []), ...(again ? FOES : [])];
+      [told, seen] = [[], again ? [...FOES] : []];
       setUp(game, choice);
       fitView();
       game.day ? openDay() : shipIsIn(game) ? toShip() : goDark(0);

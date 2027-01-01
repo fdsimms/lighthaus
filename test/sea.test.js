@@ -383,7 +383,8 @@ test("sailors still in the water when the night is over drown before the morning
   assert.equal(g.adrift.length, 0);
   assert.equal(g.under.length, 1);
   assert.equal(g.mode, "play");
-  const [morning] = run(g, 3).filter((e) => e.what === "morning");
+  // He goes to bed first (bedtime.js).
+  const [morning] = run(g, 9).filter((e) => e.what === "morning");
   assert.equal(morning.drowned, 1);
   assert.equal(g.under.length, 0);
   assert.equal(g.lost, 1);

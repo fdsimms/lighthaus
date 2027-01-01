@@ -6,6 +6,7 @@
 // She never hurts anybody: when a boat comes by, she goes under it.
 // Like sea.js, which calls this at every step, it never draws or touches the page.
 import { isOn } from "./forecasts.js";
+import { nightIsOver } from "./island.js";
 import { atSea, goalOf, onRocks, seesLight } from "./sea.js";
 import { isUpThere, SHALLOWS } from "./squid.js";
 
@@ -56,7 +57,7 @@ export function moveCachalot(game, dt, happened) {
   if (!game.cachalot) {
     if (game.dueCachalot === Infinity) return void (isOn(game, "whale") && game.packs.some(isUpThere) && (game.dueCachalot = clock + between(game, ...AFTER)));
     // With no place far enough from every boat, she waits for one. She doesn't come once the night is over.
-    if (clock < game.dueCachalot || game.ending || !surface(game)) return;
+    if (clock < game.dueCachalot || nightIsOver(game) || !surface(game)) return;
     game.dueCachalot = Infinity;
     return void happened.push({ what: "blows", x: game.cachalot.x, y: game.cachalot.y });
   }

@@ -80,14 +80,15 @@ for (const [name, size] of Object.entries({ ...WINDOWS, "small phone": [320, 568
   });
 }
 
-test("the keeper is up by the lamp all night, and comes out of the door in the morning", () => {
+test("the keeper is up by the lamp until the night is over, and comes out of the cottage in the morning", () => {
   const { game } = playNight({ night: 1, size: WINDOWS.computer, seed: 1, play: (g) => {
+    if (g.keeper.bed) return;
     assert.ok(g.keeper.inside > 0);
     walk(g, 1 / 30, -1);
     assert.equal(isAt(g), "lighthouse");
   } });
-  assert.equal(game.keeper.inside, 0);
-  assert.equal(isAt(game), "lighthouse");
+  assert.deepEqual([game.keeper.inside, game.keeper.bed], [0, 0]);
+  assert.equal(isAt(game), "cottage");
 });
 
 test("turning the phone keeps the keeper on the dock or at the same door", () => {
@@ -114,6 +115,6 @@ test("the keeper keeps facing the way he walked, and looks at the sea when he co
   assert.deepEqual(go(doors.lighthouse, top), [0, true]);
   go(doors.cottage, top);
   goIn(game);
-  comeOut(game);
+  comeOut(game, "lighthouse");
   assert.equal(game.keeper.left, true);
 });

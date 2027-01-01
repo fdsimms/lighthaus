@@ -1,6 +1,6 @@
 // A night that nobody plays, for an intro that's played from its button on the test page: it goes on by itself until that one is there. So the picture can start and end with the little one in
 // the game, as it does in a real night. Without it the buttons only had the close-ups, and nothing led up to them. It never touches the page.
-import { MEETS, whoIsNew } from "./meetwords.js";
+import { whereIs } from "./meetwords.js";
 import { PEOPLE } from "./people.js";
 import { shore } from "./place.js";
 import { newGame, startNight, step, useTool } from "./sea.js";
@@ -32,7 +32,7 @@ function sendOut(game) {
 
 /** Answers `{ game, at }` for that one, or null when it didn't turn up in any of a few nights. */
 export function staged(who, place, random = Math.random) {
-  const { night = 4, dangers, people, when, alone, has, sent, puffins } = NIGHTS[who], met = new Set(MEETS.filter((id) => id !== who));
+  const { night = 4, dangers, people, when, alone, has, sent, puffins } = NIGHTS[who];
   for (const picky of [true, false]) for (let tries = 0; tries < 6; tries++) {
     const game = newGame(place, random);
     setUp(game, { night, from: "night", dangers: { ...NONE, ...dangers }, has, people, puffins, ends: "never" });
@@ -44,8 +44,8 @@ export function staged(who, place, random = Math.random) {
     game.keeper.inside = 60; // He's up at the lamp already.
     for (let t = 0; t < LONG && game.mode === "play"; t += STEP) {
       if (sent && !game.dusk && game.unsent.length) sendOut(game);
-      const happened = step(game, STEP), one = when ? happened.some(({ what }) => what === when) && { at: null } : whoIsNew(game, met);
-      if (one && (when || !picky || looksGood(game, one.at))) return { game, at: one.at };
+      const happened = step(game, STEP), at = when ? null : whereIs(game, who);
+      if (when ? happened.some(({ what }) => what === when) : at && (!picky || looksGood(game, at))) return { game, at };
     }
   }
   return null;

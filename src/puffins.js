@@ -5,6 +5,7 @@
 // nobody could know yet where that would be, feeding them was worth nothing, and nobody could have learned to trust them. With a warning 2% of the monsters got a boat, and without one 10%.
 // Whatever comes at a place of its own asks for that place early (`foresee`), waits for them (`isDue`), and then comes there if it still can (`comesTo`).
 // Like sea.js, which calls this at every step, it never draws or touches the page.
+import { nightIsOver } from "./island.js";
 import { isAlone } from "./kaiju.js";
 
 /** How many there are. */
@@ -28,7 +29,7 @@ export const SEEN = ["monsters", "pirates", "sirens", "squid"];
 
 /** Whether he fed them today. With the kaiju out there nothing else comes, and they stay at home. Once every boat is in they go back there. */
 export const areFed = ({ eased }) => !!eased.puffins;
-const areOut = (game) => areFed(game) && !isAlone(game) && !game.ending;
+const areOut = (game) => areFed(game) && !isAlone(game) && !nightIsOver(game);
 /** Where they come from: their burrows in the cliff at the end of the island, which is out of the picture at night. */
 const homeOf = ({ W, top }) => ({ x: W + 16, y: top - 6 });
 
@@ -44,7 +45,7 @@ export function foresee(game, id, at, find) {
 }
 /** Whether they've been there for long enough, for something that's due. Nothing that they couldn't show comes after they've gone home. */
 export function isDue(game, id) {
-  if (areFed(game) && game.ending) return false;
+  if (areFed(game) && nightIsOver(game)) return false;
   return !areOut(game) || game.clock >= (game.spotted[id]?.at ?? Infinity);
 }
 /** It isn't coming after all. */
@@ -73,8 +74,8 @@ export function moveFlock(game, dt, happened) {
   // Whatever comes first.
   const next = areOut(game) ? Object.values(spotted).sort((a, b) => a.at - b.at)[0] : null;
   if (next && (flock.over?.id !== next.id || flock.over.came || flock.over.x !== next.x || flock.over.y !== next.y)) Object.assign(flock, { over: { id: next.id, x: next.x, y: next.y, came: false }, told: false });
-  else if (!next && flock.over && ((flock.stays -= dt) <= 0 || game.ending)) flock.over = null;
-  const to = flock.over ? above(game, flock.over) : homeOf(game.place), far = Math.hypot(to.x - flock.x, to.y - flock.y), by = Math.min(far, (game.ending ? HURRIES : FLIES) * dt * Math.min(1, 0.35 + far / 40));
+  else if (!next && flock.over && ((flock.stays -= dt) <= 0 || nightIsOver(game))) flock.over = null;
+  const to = flock.over ? above(game, flock.over) : homeOf(game.place), far = Math.hypot(to.x - flock.x, to.y - flock.y), by = Math.min(far, (nightIsOver(game) ? HURRIES : FLIES) * dt * Math.min(1, 0.35 + far / 40));
   if (far > 0) flock.x += ((to.x - flock.x) / far) * by, flock.y += ((to.y - flock.y) / far) * by;
   // How far they are in going around in a circle, from 0 to 1. On the way they fly close together.
   flock.near = Math.max(0, Math.min(1, flock.near + (flock.over && far < THERE ? dt : -dt) * 2.5));
