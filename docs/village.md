@@ -43,10 +43,12 @@ Three lost boats, which is how a run ended before, was clearer. But one boat was
 1. They're at the fire already, talking to each other and not to you.
 2. You sit down next to somebody, or in an empty seat, and there's time for one or two more things: ask something, poke the fire, only listen. So it takes many evenings to know them.
 3. Somebody sees a light out at sea, and they react to it and to each other.
-4. You give somebody the lantern, or keep it. They can say no, and somebody else can take it.
+4. You send somebody, or nobody. Whoever goes rows out with the lantern, and that's the light you follow from the lighthouse. They can say no, and somebody else can go.
 5. You walk them down to the dock, and then you climb up to the light.
 
 - **A full one every few nights, and about 20 seconds in between.** A big scene every night would get old.
+- **Somebody always says what has to be done and what the lantern is for** (the owner, 1 January 2027, after playing the mock: "it's not clear why someone gets a lantern given to them", and otherwise "liking it all a lot"). The choices say "Send the cook", not "Give it to the cook".
+- **The words in the mock are a first draft.** The owner may go over them, so ask before building on them.
 - **What happened before is in it**: who went last time, who's missing, and what you did about it.
 - **It takes more writing than anything else in the game.** That's what would make people love it, and it has to be planned for like the pictures.
 
