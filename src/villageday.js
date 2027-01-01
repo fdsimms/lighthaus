@@ -81,7 +81,7 @@ export function makeVillageDay({ game, sea, sounds, calm, say, paint, evening })
   /** The closest thing in the sand that's still there. */
   function look() {
     if (!lying.length) return;
-    const { says, does } = findWords(lying[0]);
+    const { says, does } = findWords(lying[0], game.night === 2);
     say(says);
     s.seen = 0;
     show(`<button class="big" data-do="take">${does}</button>`, { take: () => take(0) });
