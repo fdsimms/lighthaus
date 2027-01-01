@@ -87,20 +87,24 @@ export const meetSounds = {
     for (let i = 0; i < 9; i++) tone(55 + i * 1.5, 0.09, "sawtooth", 0.06 + i * 0.012, 0, { late: 0.05 + i * 0.06, under: 420, attack: 0.02 });
     hiss(0.45, 500, 1100, 0.09, { late: 0.1, attack: 0.2 }), tone(587.33, long - 0.62, "sine", 0.045, -290, { late: 0.62, attack: 0.05, far: 0.4 });
   },
-  /** Something's out there. He turns his eye to us, and then he looks harder. */
-  peers(long) {
-    tone(73.42, long, "sawtooth", 0.09, 0, { attack: 0.3, under: 300, dull: 160 }), hiss(long, 420, 900, 0.07, { attack: 0.5, far: 0.6 });
-    for (const [late, pitch] of [[0.8, 293.66], [1.2, 220]]) thud(pitch / 2, 0.16, 0.26, late), tone(pitch, 0.07, "triangle", 0.09, -30, { late, attack: 0.002 });
+  /** Nobody's home. The wind, and a little pop for each eye that blinks, not at the same pitch. */
+  stares(long) {
+    hiss(long, 380, 760, 0.08, { attack: 0.5, far: 0.7 });
+    for (const [late, pitch] of [[0.6, 587.33], [0.74, 659.26], [0.84, 440], [0.98, 493.88]]) tone(pitch, 0.06, "sine", 0.11, pitch * 0.5, { late, attack: 0.002 });
+    tone(293.66, 0.34, "triangle", 0.08, 146, { late: 1.3, attack: 0.03, far: 0.3 });
   },
-  /** All of that was in his beak. It swings. */
-  flops() {
-    thud(92, 0.4, 0.4), squelch(0.05);
-    for (const late of [0.25, 0.5, 0.75]) hiss(0.06, 900, 420, 0.13, { late, sharp: 2, attack: 0.004 }), tone(130, 0.07, "sine", 0.1, 60, { late, attack: 0.004 });
+  /** One slips out and falls, all the way down. Then there's a click, and there go the others. */
+  drops() {
+    thud(92, 0.4, 0.4);
+    const falls = (late, pitch, loud) => (hiss(0.05, 1400, 700, 0.16 * loud, { late, sharp: 3, attack: 0.002 }), tone(pitch, 0.42, "sine", 0.1 * loud, -pitch * 0.6, { late: late + 0.03, attack: 0.02, far: 0.3 }), squelch(late + 0.5));
+    falls(0.55, 880, 1), tone(220, 0.16, "triangle", 0.09, 74, { late: 1.15, attack: 0.02 });
+    thud(196, 0.06, 0.25, 1.74);
+    for (const [i, pitch] of [987.77, 880, 783.99, 698.46, 587.33].entries()) falls(1.75 + i * 0.05, pitch, 0.6);
   },
-  /** An engine that won't start. That's really what they sound like. */
-  growls() {
-    for (let i = 0; i < 12; i++) for (const [up, loud] of [[1, 0.16], [1.5, 0.07]]) tone((98 + Math.sin(i * 0.8) * 26) * up, 0.08, "sawtooth", loud, i % 2 ? -26 : 18, { late: 0.12 + i * 0.068, under: 1300, dull: 420, attack: 0.008 });
-    drip(1.05);
+  /** An engine that won't start. That's really what they sound like, and it means that they're happy. */
+  forgets() {
+    tone(196, 0.3, "triangle", 0.07, -50, { late: 0.1, attack: 0.03, far: 0.3 });
+    for (let i = 0; i < 9; i++) for (const [up, loud] of [[1, 0.13], [1.5, 0.06]]) tone((123.47 + Math.sin(i * 0.9) * 30) * up, 0.08, "sawtooth", loud, i % 2 ? -22 : 26, { late: 0.6 + i * 0.09, under: 1500, dull: 480, attack: 0.008 });
   },
   /** One of them says it again, from farther away. */
   puffins() {
