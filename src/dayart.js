@@ -35,7 +35,11 @@ export const wrecks = {
   dock: svg(["............", "tt.........t", "tttb....tttt", "bbtttb..bbbb", ".b...b....b.", ".b..tt....b.", ".b..bb....b.", ".b...t....b.", "sbs..b..ssbs", ".ssss..ssss.", "..ssss..ss..", "............"]),
   tower: svg(["....k.......", "...r.r......", "..rr.rr.....", "..csk.c.....", "..ck.gc.....", "..cgk.c.....", ".mmm.mm.....", "..ccbcc.....", "..rkrbr..G..", "..cbkcc.GG..", ".rrrkbr.GGG.", ".cbckcc.GG.G"]),
 };
-export const finds = { plank: drawn(["........tt", ".....ttttb", "..tttttbb.", "ttttkbb...", "tbbb......"]), rope: drawn(["..tttt...", ".tbbbbt..", "tb.tt.bt.", "tb.tt.bt.", ".tbbbbttt", "..tttt..."]), iron: drawn(IRON), glass: drawn(GLASS), bottle: drawn(BOTTLE) };
+export const finds = { plank: drawn(["........tt", ".....ttttb", "..tttttbb.", "ttttkbb...", "tbbb......"]), rope: drawn(["..tttt...", ".tbbbbt..", "tb.tt.bt.", "tb.tt.bt.", ".tbbbbttt", "..tttt..."]), iron: drawn(IRON), glass: drawn(GLASS), bottle: drawn(BOTTLE),
+  // What belongs to the people in the village (village.js).
+  ladle: drawn(["ii........", ".ii.......", "..ii......", "...iiiii..", "...IiiiI..", "....III..."]), level: drawn(["gggggggggg", "gootGGtoog", "oooooooooo"]), spyglass: drawn([".......ss", "....ggoss", ".ttgooo..", "ttboo....", "bb......."]),
+  hat: drawn(["..WWWu...", ".WWWWWuu.", ".uWWuWWu.", "..rrrrr..", "..uuuuu.."]), oar: drawn(["..........tt", ".........ttt", ".......tttb.", ".....ttbb...", "...ttb......", "ttt........."]), boot: drawn([".hhhh...", ".hkhh...", ".hhhh...", ".hhhhhh.", "khhhhhhh", "kkkkkkkk"]),
+};
 export const fish = drawn(["...ss..", "..ssss.s", ".kssssss", "..wwww.w"].map((r) => r.padEnd(8, ".")));
 export const heart = drawn([".rr.rr.", "rprrrrr", "rrrrrrr", ".rrrrr.", "..rrr..", "...r..."], flat);
 export const flower = [drawn(["..g.g..", ".ggggg.", "gghhhgg", ".ghkhg.", "gghhhgg", ".ggggg.", "..g.g.."]), drawn([".GG.", "GGGG"])];

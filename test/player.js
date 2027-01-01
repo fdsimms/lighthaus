@@ -17,6 +17,7 @@ import { circled } from "../src/puffins.js";
 import { AWAY, heldBy, isUpThere, LURED, SHALLOWS } from "../src/squid.js";
 import { EXTRA, isBroken, price } from "../src/ruin.js";
 import { has, UPGRADES } from "../src/upgrades.js";
+import { canSend, dangersOf, isDone, NIGHTS, send, startVillage } from "../src/village.js";
 
 /** The same numbers every time for the same seed. */
 export function seeded(seed) {
@@ -551,3 +552,53 @@ export function playRun({ size, seed, found = [], day = undefined, forecast = PI
   }
   return game;
 }
+
+/**
+ * A night in the village (village.js), by somebody who looks up about once a second. Who was sent is led to whoever is out there and back, and boats that pass by get the light when nobody else needs it. It
+ * `minds` the one who was sent before anybody else.
+ */
+export function villager({ minds = true, forgets = 0.2 } = {}) {
+  let next = 0, last = 0, seen = new Map();
+  return (game) => {
+    if (game.clock < last) next = 0;
+    last = game.clock;
+    if (game.clock < next) return;
+    next = game.clock + 0.7 + game.random() * 0.6;
+    seen = remember(game, forgets, seen, false);
+    const { dock } = game.place, far = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.3), out = game.boats.filter((b) => b.rower && atSea(b)), water = game.drift.filter((one) => one.x > 4), left = (one) => (one.holds ?? 99) - one.t;
+    const goals = out.map((boat) => {
+      const [to] = boat.guests.length > 1 ? [] : water.filter((one) => left(one) > far(boat, one) / (boat.speed * 1.25)).sort((a, b) => far(a, boat) - far(b, boat));
+      return { boat, to: to ?? dock, soon: to ? 0 : 1 };
+    }).sort((a, b) => b.boat.warn - a.boat.warn || b.boat.wet - a.boat.wet || a.soon - b.soon);
+    const passes = !out.length || (!minds && game.boats.some((b) => atSea(b) && !b.rower)) || (game.random() < 0.35 && game.boats.some((b) => atSea(b) && !b.rower && b.warn));
+    const own = water.find((one) => !one.low);
+    if (game.clock < 70 && wreckPirates(game)) return;
+    if (goals.length && !passes) {
+      game.shining = true;
+      steerTo(game, goals[0].boat, goals[0].to, {});
+    } else if (own && game.boats.some(atSea)) {
+      const [boat] = game.boats.filter(atSea).sort((a, b) => far(a, own) - far(b, own));
+      game.shining = true;
+      steerTo(game, boat, own, {});
+    } else decide(game, { meets: game.night === 1 });
+    game.aim.x += (game.random() - 0.5) * 14;
+    game.aim.y += (game.random() - 0.5) * 9;
+  };
+}
+/** Five nights of it. `picks` says who goes, of whoever is there. Answers the game, and everybody who was sent on each night. */
+export function playVillage({ size, seed, picks = (game) => [pickOne(game, game.people)], play = villager(), nights = NIGHTS, watch = () => {} }) {
+  const game = newGame(placeFor(...size), seeded(seed), { fights: false });
+  startVillage(game);
+  while (!isDone(game) && game.night <= nights) {
+    game.tonight = { set: dangersOf(game) };
+    if (canSend(game)) send(game, picks(game));
+    startNight(game);
+    while (game.mode === "play" && game.clock < 400) {
+      play(game);
+      watch(game, step(game, 1 / 30));
+    }
+    if (game.mode === "play") throw new Error(`night ${game.night} with seed ${seed} never ends`);
+  }
+  return game;
+}
+const pickOne = (game, list) => list[Math.floor(game.random() * list.length)];

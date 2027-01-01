@@ -8,6 +8,7 @@
 // `npm run odds -- puffins` what feeding the puffins does to a night and to whole runs, and taking no notice of where they circle,
 // `npm run odds -- prizes` what it does that a worse night brings something,
 // `npm run odds -- dinners` what supplies that are oil do to whole runs, and each of the cook's dinners (dinners.js),
+// `npm run odds -- village` how many of the people who are sent out in the village don't come back (village.js), by who goes,
 // and `npm run odds -- ruin` about the ruined lighthouse: what each broken thing does to a night, and how far one run after the other gets while it's repaired.
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -15,10 +16,11 @@ import { DANGERS } from "../src/forecasts.js";
 import { PEOPLE } from "../src/people.js";
 import { LENSES } from "../src/lens.js";
 import { RUIN } from "../src/ruin.js";
+import { NIGHTS } from "../src/village.js";
 import { UPGRADES } from "../src/upgrades.js";
 import { shareLostOnIce } from "./onice.js";
 import { usual, WHALE_NIGHT } from "../src/trying.js";
-import { leads, person, PICKS, playRun, shareLost, WINDOWS } from "./player.js";
+import { leads, person, PICKS, playRun, playVillage, shareLost, villager, WINDOWS } from "./player.js";
 
 const [what = "nights", name] = process.argv.slice(2);
 if (!name) for (const window of Object.keys(WINDOWS)) spawn(process.execPath, [fileURLToPath(import.meta.url), what, window], { stdio: "inherit" });
@@ -31,6 +33,21 @@ else if (what === "upgrades") {
   const table = Object.fromEntries([["usual", {}], ...Object.keys(DANGERS).map((id) => [DANGERS[id].name, { id }])].map(([label, { id }]) => [label, Object.fromEntries([5, 6, 8].filter((night) => !id || DANGERS[id].from < night).flatMap((night) =>
     id ? [[`${night}, more`, share(night, { more: id })], [`${night}, none`, share(night, { none: id })]] : [[`${night}, more`, share(night, null)]]))]));
   console.log(`\nBoats lost with more or none of a danger, on nights 5, 6 and 8, by a player more like a person, ${name}`);
+  console.table(table);
+} else if (what === "village") {
+  const first = (...order) => (game) => [order.find((who) => game.people.includes(who)) ?? game.people[0]], many = 30;
+  const ways = { "The cook goes": [first("cook")], "The carpenter goes": [first("carpenter", "cook")], "The pirate goes": [first("pirate", "carpenter", "cook")], "Two go on night 5": [(game) => (game.night === NIGHTS ? game.people.slice(0, 2) : first("cook")(game))], "Anybody, and they get no light": [undefined, () => villager({ minds: false })] };
+  const row = (picks, play = villager) => {
+    let missing = 0, trips = 0, fetched = 0;
+    for (let seed = 1; seed <= many; seed++) {
+      const { village } = playVillage({ size: WINDOWS[name], seed, picks, play: play(), watch: (_, happened) => { for (const one of happened) if (one.what === "morning") missing += one.missing.length; } });
+      trips += village.trips.length;
+      fetched += village.fetched.length + village.pot;
+    }
+    return { "don't come back": `${Math.round((100 * missing) / trips)}%`, "fetched, of 5": (fetched / many).toFixed(1) };
+  };
+  const table = Object.fromEntries(Object.entries(ways).map(([label, way]) => [label, row(...way)]));
+  console.log(`\nFive nights in the village, ${many} times each, by a player more like a person, ${name}`);
   console.table(table);
 } else if (what === "ice") {
   const row = (play, nights = 20) => Object.fromEntries([1, 2, 3, 4, 5].map((night) => {

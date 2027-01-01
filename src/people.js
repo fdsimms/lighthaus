@@ -6,6 +6,7 @@
 // Their boats bring no supplies, and going to get somebody takes the light away from the boats that do. That's the choice. Nobody drowns: whoever is
 // still out there in the morning can come by again on another night.
 import { isOn } from "./forecasts.js";
+import { comeHome } from "./village.js";
 
 /** `from` is the first night they can come on: the one before they're any use, at the earliest. `boat` ones have their own, and the others hold on to something. */
 export const PEOPLE = {
@@ -40,6 +41,7 @@ export function comingTonight(game, last) {
 
 /** Whoever is on a boat that's in lives here from now on. Answers with who that was. */
 export function moveIn(game, boat) {
+  if (game.village) return comeHome(game, boat);
   const { guests = [] } = boat;
   game.people.push(...guests);
   game.newcomers.push(...guests);

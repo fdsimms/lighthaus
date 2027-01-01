@@ -59,6 +59,8 @@ export const brokenAt = (game, id) => game.broken.filter((one) => RUIN[one].at =
 
 /** Whether there's time for it, and it hasn't been done. Tonight's forecast comes first, because that's what a day gets ready for. The camp takes no time. */
 export function canDo(game, id) {
+  // A day in the village has its own (villageday.js).
+  if (game.village) return false;
   if (EASES[id]) return canEase(game, id) || (hasTime(game) && !game.day.done.repair && brokenAt(game, id).length > 0);
   if (!isThere(game, id) || game.day.done[id]) return false;
   if (id === "camp") return !game.forecasts.length && atCamp(game).some((who) => canHelp(game, who));

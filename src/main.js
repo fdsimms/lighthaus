@@ -60,6 +60,7 @@ import { setUp } from "./trying.js";
 import { tryPage } from "./trypage.js";
 import { has, TRIALS, UPGRADES } from "./upgrades.js";
 import { makeView } from "./view.js";
+import { makeVillage } from "./villagepage.js";
 
 const $ = (id) => document.getElementById(id);
 /** On ice.html it's the icy sea (ice.js). */
@@ -615,6 +616,7 @@ function clear() {
   waits++;
   letGo();
   if (day.isOpen) day.quit();
+  village?.evening.close();
   sheets.closeAll();
   menu.hide();
   closeUp.quit();
@@ -782,7 +784,7 @@ function begin() {
   if (isAt(game) === "lighthouse" && game.day) openDay();
 }
 const fishing = testing ? makeFishing(sea) : null;
-const day = makeDay({
+const usualDay = makeDay({
   fishing, game, sea, sounds, calm, say, paint, noted: jot,
   repaired(what) {
     lasting.broken = lasting.broken.filter((id) => id !== what);
@@ -797,6 +799,17 @@ const day = makeDay({
     comesSoon();
   },
 });
+// Only on the test page so far, and with days of its own.
+const village = testing ? makeVillage({
+  game, sea, sheets, sounds, calm, paint, view, feel, say, tell, openDay, showTop, count, later,
+  goDark: () => goDark(calm.matches ? 0 : DUSK), again: startVillage, leave: setUpAgain,
+}) : null;
+const day = village ? village.dayOr(usualDay) : usualDay;
+function startVillage() {
+  clear();
+  introduces = false;
+  village.start();
+}
 /** The day before a night, on the whole island. */
 function openDay() {
   free = false;
@@ -828,7 +841,7 @@ function goDark(dusk) {
   if (!icy && game.shipAt) closeUp.prepare(farewell(1));
   if (game.kaiju && introduced().includes("kaiju")) hurry(game.kaiju);
   say((game.kaiju ? kaijuNight(game, introduced().includes("kaiju")) : null) ?? whatsLit(hinted ? null : wrong) ?? whatsTried() ?? (oneNight() ? "Guide the boats in." : tonight?.set && night > 1 ? `Tonight uses ${needs(game)} supplies.\nA boat that gets in brings ${perBoat(game)}.` : icy ? ICE_TONIGHT[night - 1] : night === LAST_NIGHT ? "The last boat tonight is your ship home. Get it to the dock." : whatsNew() ?? lightshipOut() ?? "Guide the boats in."));
-  if (dusk) feel.nightCard(`Night ${night}`, icy ? [] : Object.keys(DANGERS).filter((id) => isOn(game, id) && much(game, id) > 0).map((id) => DANGER_ICONS[id]), game);
+  if (dusk) feel.nightCard(`Night ${night}`, icy || game.village ? [] : Object.keys(DANGERS).filter((id) => isOn(game, id) && much(game, id) > 0).map((id) => DANGER_ICONS[id]), game);
   showTop();
   sea.focus({ preventScroll: true });
 }
@@ -1060,9 +1073,9 @@ function hear(dt) {
   const much = dangerOf(game), at = day.isOpen, light = at ? 1 : menu.isOpen || going ? 0.5 : game.dusk ? (0.5 * game.dusk) / DUSK : game.dawn ?? 0;
   if (!paused) worry += (much - worry) * Math.min(1, dt * (much > worry ? 3 : 0.7));
   const tune = closeUp.tune;
-  duck(tune ? 1 : closeUp.isOpen ? 0 : paused ? 0.35 : 1, paused ? 0.25 : 0.02);
+  duck(tune ? 1 : closeUp.isOpen ? 0 : paused || village?.evening.isOpen ? 0.35 : 1, paused ? 0.25 : 0.02);
   playMusic(tune ?? (setup?.open ? null : sceneOf(game, { day: at, title: menu.isOpen, won })), worry);
-  playAmbience(dt, { day: light, wind: Math.min(1, Math.abs(game.wind) / 3.4), fire: at ? day.fire : 0, shore: at && day.shore });
+  playAmbience(dt, { day: light, wind: Math.min(1, Math.abs(game.wind) / 3.4), fire: village?.evening.fire || (at ? day.fire : 0), shore: at && day.shore });
 }
 
 let last = 0;
@@ -1074,6 +1087,7 @@ function frame(now) {
   const way = () => (paused ? 0 : Math.sign([...keys].reduce((sum, key) => sum + MOVES[key][0], 0)));
   hear(dt);
   // The night waits while they look at each other, but the sea doesn't stand still.
+  village?.evening.move(dt);
   if (closeUp.isOpen) {
     if (paused) return;
     if (closeUp.looks !== null) closeUp.moves(dt), view.move(closeUp.game, dt), view.draw({ ...closeUp.game, clock: closeUp.game.clock + closeUp.looks }, null);
@@ -1141,10 +1155,11 @@ function start(was) {
       }
       await closeUp.prepare(scene);
       return closeUp.isOpen || closeUp.show(scene, null, () => {});
-    }, daylightFor(game.place, paint(), game.broken));
+    }, daylightFor(game.place, paint(), game.broken), startVillage);
     setup.show();
     showTop();
     fishing.load();
+    village.load();
     meets.prepare().then(() => closeUp.prepare(...Object.values(films).map((scene) => scene())));
   } else if (from) goOn();
   else showMenu();
@@ -1153,6 +1168,7 @@ function start(was) {
     fitView();
     menu.fit();
     closeUp.fit();
+    village?.evening.fit();
     if (day.isOpen) day.fit();
     $("start").hidden = true; // It's put back in the right place.
   });

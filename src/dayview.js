@@ -16,6 +16,7 @@ import { STAYS } from "./sea.js";
 import { drawBurrows, drawPuffins, THROWS } from "./puffinart.js";
 import { cloudsOf, drawClouds, drawSun, sunsetAt } from "./sky.js";
 import { traces } from "./traces.js";
+import { drawSeats, lieDown } from "./villageart.js";
 import { has } from "./upgrades.js";
 import { drawPath, drawSurf, drawWaves, seaLook } from "./water.js";
 
@@ -29,7 +30,7 @@ const OFF = 15, APART = 0.7;
 
 export function makeDayView(canvas, calm) {
   const g = canvas.getContext("2d");
-  let place, light, board = {}, cam = 0, clock = 0, hearts = [], sparks = [], there = {}, off = [];
+  let place, light, board = {}, cam = 0, clock = 0, hearts = [], sparks = [], there = {}, off = [], hidden = [];
 
   function fit(night, ...looks) {
     there = {};
@@ -178,15 +179,17 @@ export function makeDayView(canvas, calm) {
     // The fire.
     for (let i = 0; i < 3; i++) box(p, ["#ffd257", "#ff8a3d", "#e0604f"][i], camp + i, top - 4 - ((t * 7 + i * 2) % 3), 1, 2);
     if (game.puffins) drawBurrows(p, place), drawPuffins(p, place, { scene: scene?.id === "puffins" ? scene : null, fed: !!day?.done.puffins, from: { x: feet(s).x - 6, y: feet(s).y - 10 } }, t);
+    if (game.village) drawSeats(p, place, game);
     // What washed up.
     if (day && !day.done.beach) day.beach.forEach((what, i) => {
       if (s.taken.includes(i)) return;
       box(p, "#c9a36c", finds[i].x - 5, finds[i].y, 10, 1);
+      if (folk[what]) return lieDown(p, what, finds[i]);
       put(p, FINDS[what], finds[i].x, finds[i].y);
     });
     put(p, crab, sandEnd - 22 + Math.sin(t * 0.7) * 9, Math.min(low - 4, beach + 30));
     // Everybody's shadow, away from the sea like all the others.
-    for (const who of game.people) if (there[who]) fineBox(p, DARK(0.24), there[who].x - 3, top, 11, 1);
+    for (const who of game.people) if (there[who] && !hidden.includes(who)) fineBox(p, DARK(0.24), there[who].x - 3, top, 11, 1);
     if (!scene) { const { x, y } = stands(s); fineBox(p, DARK(0.24), x - 3, y - 1, 11, 1); }
   }
   /** Everybody on it, in front of all that. The keeper is in front of the others. */
@@ -209,7 +212,7 @@ export function makeDayView(canvas, calm) {
     }
     for (const who of game.people) {
       const one = there[who];
-      if (!one) continue;
+      if (!one || hidden.includes(who)) continue;
       // They breathe, each in their own time.
       const steps = one.walked ? Math.floor(one.walked / 6) % 2 : 0;
       put(p, folk[who][steps], one.x, top + 1, one.left);
@@ -231,7 +234,7 @@ export function makeDayView(canvas, calm) {
     }
   }
   /** Who is at that place on the island, or null. */
-  const whoIsAt = (game, x, y) => game.people.find((who) => there[who] && Math.abs(there[who].x - x) < 7 && y > place.top - 20 && y < place.top + 5) ?? null;
+  const whoIsAt = (game, x, y) => game.people.find((who) => there[who] && !hidden.includes(who) && Math.abs(there[who].x - x) < 7 && y > place.top - 20 && y < place.top + 5) ?? null;
 
   /** Six sunflowers. Each open one is worth one of the supplies, and there are more of them every day that nobody picks any. */
   function drawGarden(p, game, { scene, picked }, t) {
@@ -320,7 +323,8 @@ export function makeDayView(canvas, calm) {
   // ===== Over everything, in its own colors =====
   function drawOver(game, s) {
     const { dock, finds } = place, { scene } = s, still = calm.matches;
-    if (!scene && !s.leaving && !game.forecasts.length) {
+    if (s.points && !s.leaving) arrow(s.points.x, s.points.y + (still ? 0 : Math.round(Math.sin(clock * 3.2))));
+    if (!scene && !s.leaving && !game.forecasts.length && !game.village) {
       // An arrow over everything there's still time for, and then over the way in.
       const bob = still ? 0 : Math.round(Math.sin(clock * 3.2)), over = isOver(game);
       for (const id of JOBS) if (over ? id === "lighthouse" || (id === "camp" && canDo(game, id)) : canDo(game, id) && !(s.stopped && Math.abs(spotOf(place, id) - s.far) < 9)) {
@@ -354,6 +358,7 @@ export function makeDayView(canvas, calm) {
   }
 
   function draw(game, s) {
+    hidden = s.hides ?? [];
     const x = -fine(cam);
     drawSea(s.hour, drawSky(s.hour), game);
     light.tinted(g, s.hour, cam, (p) => drawLand(p, game, s));
