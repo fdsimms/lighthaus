@@ -42,6 +42,72 @@ async function alone(s) {
   return [];
 }
 
+/**
+ * The same night, before anybody goes to bed: whoever has just got here sits down at the fire. Without it the keeper went to sleep and left them at the dock (the owner's point, 1 January 2027).
+ * `came` is who, `washed` whether the cook lost his boat, and `lost` whoever went out and isn't back.
+ */
+export const welcomeOf = (came, { washed = false, lost = [] } = {}) => async (s) => {
+  const [who] = came, them = came.length > 1 ? "them" : him(who);
+  s.shot("wide", LOOKS[who] ?? "all");
+  s.fire(0.7);
+  if (lost.length) {
+    await s.told(`You find a blanket for ${them}, and sit down next to ${them}.`);
+    if (VOICES[who]) s.shot("face", who), await s.say(who, "There was somebody in a rowboat.");
+    s.shot("sea", "none");
+    return s.told("You look at the water until the fire is almost out.");
+  }
+  if (came.length === 1 && WELCOMES[who]) return WELCOMES[who](s, washed);
+  await s.told(`${[PEOPLE[who].name, ...came.slice(1).map(the)].join(" and ")} ${came.length > 1 ? "sit" : "sits"} down at the fire.${s.here.some((one) => !came.includes(one)) ? "\nEverybody moves over." : ""}`);
+  return s.told("There aren't enough blankets. Nobody minds.");
+};
+const WELCOMES = {
+  async cook(s, washed) {
+    await s.told(washed ? "You run down to the beach, and help him up.\nYour fire is still burning." : "You run down to the dock, and help him out of the boat.\nYour fire is still burning.");
+    s.shot("face", "cook");
+    await s.say("cook", washed ? "I lost the onions." : "I saved the onions.");
+    s.shot("wide", "left");
+    await s.told("You give him half of your crackers.");
+    s.shot("face", "cook");
+    await s.say("cook", "What's this?");
+    const a = await s.pick([["dinner", "\"Dinner.\""], ["crackers", "\"Crackers.\""]]);
+    await s.say("cook", a === "dinner" ? "No, it isn't." : "I can see that it's crackers.");
+    s.shot("wide");
+    s.fire(0.35);
+    await s.told("He eats all of them.");
+    await s.say("cook", "Tomorrow I'll cook.");
+    await s.told("There's only one bed.\nYou tell him that you like the floor.");
+  },
+  async carpenter(s) {
+    await s.told("You help her up from the dock, and put your blanket around her.");
+    s.shot("face", "carpenter2");
+    await s.say("carpenter", "That was my porch.");
+    s.shot("wide", "left");
+    if (s.has("cook")) await s.say("cook", "Sit down. There's soup."), await s.told("She has two bowls of it, and then the rest.");
+    else await s.told("You find her some crackers.");
+    s.fire(0.35);
+    s.shot("face", "carpenter");
+    await s.say("carpenter", "It was a good porch.");
+    s.shot("wide");
+    await s.told("She falls asleep sitting up.");
+  },
+  async pirate(s) {
+    await s.told("She comes up from the dock by herself. She has brought her barrel.");
+    s.shot("face", "pirate");
+    await s.say("pirate", "I can be gone in the morning.");
+    s.shot("wide");
+    if (s.has("cook")) {
+      await s.say("cook", "There's breakfast in the morning.");
+      s.shot("face", "pirate2");
+      await s.say("pirate", "After breakfast, then.");
+    }
+    else if (s.has("carpenter")) await s.say("carpenter", "That's a good barrel.");
+    else await s.told("You put more wood on the fire.");
+    s.shot("wide");
+    s.fire(0.35);
+    await s.told("When it's time for bed, she picks the spot next to the door.");
+  },
+};
+
 /** With the cook, who is the only one to send. What the lantern is for comes up here. */
 async function second(s, game) {
   await arrive(s, game);
@@ -373,7 +439,7 @@ async function sends(s, game) {
   if (game.night === 2 && s.has("cook")) {
     s.shot("face", "cook");
     await s.say("cook", "Good. From up there, you'd never find that little boat in the dark.");
-    await s.say("cook", game.village.day?.back.includes("cook") ? "I couldn't see a thing out there. I'd have gone anywhere that had a light." : "I couldn't see a thing out there. I just went where your light went.");
+    await s.say("cook", game.village.washed ? "I couldn't see a thing out there. I'd have gone anywhere that had a light." : "I couldn't see a thing out there. I just went where your light went.");
   }
   s.shot("wide");
   await s.told(s.here.length > 1 ? (two ? "There are two boats, and one lighthouse.\nNow they're all looking at you." : "There's one boat, and room for one to row it.\nNow they're all looking at you.") : `${PEOPLE[s.here[0]].name} is looking at you.`);

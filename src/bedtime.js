@@ -33,6 +33,9 @@ export const HEARS = ["kaiju", "ferry"];
 const looksAt = ({ eve, place }) => timesOf(place)[HEARS.includes(eve) ? "there" : "home"];
 /** For somebody who has asked for less that moves: he doesn't walk there. */
 export const isThere = (game) => void (game.keeper.bed = looksAt(game) - 0.001);
+/** Whether he's down from the lamp and not in bed yet, which is when he can sit at the fire with whoever has just got here (villagepage.js). After that he's at his door. */
+export const isUp = (game) => ["there", "home"].includes(bedOf(game)?.part);
+export const toDoor = (game) => void (game.keeper.bed = Math.max(game.keeper.bed, timesOf(game.place).there));
 /** After what the player saw meanwhile: he has put out his light by then, unless he was at his door, and the pirates who were on their way home are gone. */
 export function afterIt(game) {
   const { keeper, place, eve } = game;

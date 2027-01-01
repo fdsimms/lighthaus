@@ -1,12 +1,13 @@
 // The five nights in the village (village.js), from the first evening to the last one: an evening at the fire (evening.js), the night after it, and the day after that (villageday.js). It's on the test page, and
 // nothing of it is kept. main.js has the nights, as it does for any other.
+import { isUp, toDoor } from "./bedtime.js";
 import { faces } from "./dayart.js";
 import { makeEvening } from "./evening.js";
-import { eveningOf } from "./eveningwords.js";
+import { eveningOf, VOICES, welcomeOf } from "./eveningwords.js";
 import { helpFor } from "./hint.js";
 import { nameOf } from "./peoplewords.js";
 import { nightTally } from "./results.js";
-import { isPerson, dangersOf, everybody, isDone, send, startVillage } from "./village.js";
+import { isPerson, dangersOf, everybody, isDone, send, startVillage, whoCame } from "./village.js";
 import { makeVillageDay } from "./villageday.js";
 import { aboardWords, AT_NIGHT, cookSank, goneWords, inWords, morningWords, nightWords, sankWords, washedWords, WHY } from "./villagewords.js";
 
@@ -16,7 +17,7 @@ import { aboardWords, AT_NIGHT, cookSank, goneWords, inWords, morningWords, nigh
  */
 export function makeVillage({ game, sea, sheets, sounds, calm, paint, view, feel, say, tell, goDark, openDay, showTop, count, later, again, leave }) {
   const evening = makeEvening(sheets), day = makeVillageDay({ game, sea, sounds, calm, say, paint, evening: sit });
-  let before = [], bells = 0, hadPot = false, darkAt = 0, foggy = false;
+  let before = [], bells = 0, hadPot = false, darkAt = 0, foggy = false, welcomed = false, sits = false;
 
   async function sit() {
     say("");
@@ -26,11 +27,29 @@ export function makeVillage({ game, sea, sheets, sounds, calm, paint, view, feel
     if (isDone(game)) return evening.close(), ends();
     send(game, sent);
     before = [...game.people];
-    [bells, hadPot, darkAt] = [0, game.village.pot, 0];
+    [bells, hadPot, darkAt, welcomed] = [0, game.village.pot, 0, false];
     game.tonight = { set: dangersOf(game) };
     evening.close();
     goDark();
     say(nightWords(game));
+  }
+  /** Whoever got here tonight sits down at the fire before he goes to bed (`welcomeOf`, eveningwords.js). Answers whether the night has to wait for that, with nothing that happened. */
+  function welcomes() {
+    if (sits) return [];
+    if (!game.village || welcomed || game.mode !== "play" || !isUp(game)) return null;
+    welcomed = true;
+    const came = whoCame(game, before);
+    if (!came.length) return null;
+    sits = true;
+    const here = [...new Set([...game.people, ...came])].filter((who) => VOICES[who]), washed = !game.people.includes(came[0]), lost = game.village.sent.filter((who) => !game.people.includes(who));
+    evening.play(here, welcomeOf(came, { washed, lost })).then(() => {
+      if (!sits) return;
+      sits = false;
+      evening.close();
+      toDoor(game);
+      sea.focus({ preventScroll: true });
+    });
+    return [];
   }
   /** Who's there, who isn't, and what this test did that a longer game wouldn't. */
   function ends() {
@@ -70,8 +89,8 @@ export function makeVillage({ game, sea, sheets, sounds, calm, paint, view, feel
       say(inWords(guests, rower, who, crews));
     },
     morning(one) {
-      const washed = game.night === 2 ? game.village.day.back : [], fetched = game.people.filter((who) => !washed.includes(who) && !before.includes(who) && !game.village.sent.includes(who) && !game.village.trips.some((trip) => trip.who === who));
-      const tally = nightTally(game, one, 0, morningWords({ missing: one.missing, fetched, washed, pot: game.village.pot && !hadPot }));
+      const fetched = game.people.filter((who) => !before.includes(who) && !game.village.sent.includes(who) && !game.village.trips.some((trip) => trip.who === who));
+      const tally = nightTally(game, one, 0, morningWords({ missing: one.missing, fetched, pot: game.village.pot && !hadPot }));
       // Nobody but the cook comes by on the first night.
       if (!one.of) Object.assign(tally, { fleet: null, rows: [] });
       later(900, () => count(tally, [["Start the day", openDay]]));
@@ -94,6 +113,7 @@ export function makeVillage({ game, sea, sheets, sounds, calm, paint, view, feel
 
   return {
     evening,
+    welcomes,
     /** On the first night, a ring on the water for somebody who doesn't get anywhere. Nobody tells them what to do (docs/village.md). */
     get help() {
       if (!game.village || game.night !== 1 || game.mode !== "play" || game.dusk) return null;
@@ -104,7 +124,7 @@ export function makeVillage({ game, sea, sheets, sounds, calm, paint, view, feel
     dayOr: (usual) => new Proxy({}, { get: (_, key) => (game.village ? day : usual)[key] }),
     start() {
       startVillage(game);
-      foggy = false;
+      foggy = welcomed = sits = false;
       sit();
     },
     load: evening.load,

@@ -30,6 +30,7 @@ export const WANTS = { cook: "ladle", carpenter: "level", pirate: "spyglass" };
 export const SIGNS = { cook: "hat", carpenter: "oar", pirate: "boot", balloonist: "oar", singer: "oar" };
 
 export const newVillage = () => ({
+  washed: false, // whether the cook lost his boat on the first night, and came in by the beach
   missing: [], // who was sent and didn't come back: `who`, on which night (`since`), and the morning that they turn up (`back`), which is null when they don't in these five nights
   targets: [], // who or what is out there tonight
   sent: [], // who was sent tonight
@@ -114,6 +115,12 @@ export function comeHome(game, boat) {
   return guests;
 }
 
+/** Who got to the island tonight for the first time, before it's counted in the morning. `before` is who was there when it got dark. The cook always makes it. */
+export function whoCame(game, before) {
+  const { night, village: { sent, trips } } = game, came = game.people.filter((who) => !before.includes(who) && !sent.includes(who) && !trips.some((trip) => trip.who === who));
+  return night === 1 && !isHere(game, "cook") ? ["cook"] : came;
+}
+
 /** Counts who was sent and isn't back, once the night is over. The cook always makes it on the first night, with or without his boat. */
 export function countMissing(game) {
   const { village, night } = game, gone = village.sent.filter((who) => !isHere(game, who));
@@ -121,7 +128,7 @@ export function countMissing(game) {
   for (const who of gone) village.missing.push({ who, since: night, back: village.missing.length || village.returned || night >= NIGHTS ? null : Math.max(NIGHTS, night + 2) });
   if (night === 1 && !isHere(game, "cook")) {
     game.people.push("cook");
-    village.washed = "cook";
+    village.washed = true;
   }
   return gone;
 }
@@ -135,11 +142,9 @@ export function newMorning(game) {
   if (back.length) village.returned = back[0];
   village.left = village.left.filter((who) => !back.includes(who));
   game.people.push(...back);
-  const washed = [...back, ...(village.washed ? [village.washed] : [])];
-  village.washed = null;
   const signs = village.missing.filter(({ since }) => since === night - 1).map(({ who }) => ({ what: SIGNS[who], who }));
   const lost = village.asked.filter((who) => isHere(game, who) && !village.has[who] && !village.held.includes(WANTS[who])).map((who) => ({ what: WANTS[who], for: who }));
-  village.day = { talked: [], finds: [...signs, ...lost], back: washed };
+  village.day = { talked: [], finds: [...signs, ...lost], back };
   plan(game);
 }
 

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { eveningOf } from "../src/eveningwords.js";
+import { eveningOf, welcomeOf } from "../src/eveningwords.js";
 import { PEOPLE } from "../src/people.js";
 import { placeFor, shore } from "../src/place.js";
 import { newGame, startNight, step } from "../src/sea.js";
-import { canFetch, canSend, comeHome, countMissing, dangersOf, everybody, isDone, leakIn, newMorning, NIGHTS, pickFind, POT, send, startVillage, talk, WANTS } from "../src/village.js";
+import { canFetch, canSend, comeHome, countMissing, dangersOf, everybody, isDone, leakIn, newMorning, NIGHTS, pickFind, POT, send, startVillage, talk, WANTS, whoCame } from "../src/village.js";
 import { aboardWords, AT_NIGHT, findWords, foundWords, goneWords, inWords, morningWords, nightWords, sankWords, talkWords } from "../src/villagewords.js";
 import { playVillage, seeded, villager, WINDOWS } from "./player.js";
 
@@ -44,7 +44,7 @@ test("on the first night the cook always hits a rock when nobody leads him, and 
     const [{ x, y }] = game.drift, { dock } = game.place;
     assert.ok(y > dock.y + 4 && Math.abs(x - shore(game.place, y)) < 12, `${on}: not on the beach`);
     assert.ok(at.washedUp > at.wrecked && at.washedUp < at.wrecked + 20, `${on}: ${at.wrecked}, ${at.washedUp}`);
-    assert.deepEqual([game.mode, game.people, game.village.day.back, game.village.missing], ["ashore", ["cook"], ["cook"], []], on);
+    assert.deepEqual([game.mode, game.people, game.village.washed, game.village.missing], ["ashore", ["cook"], true, []], on);
   }
 });
 
@@ -188,6 +188,23 @@ test("every evening gets to the end, whoever is there, missing or back", async (
     assert.ok(sent.every((who) => people.includes(who)) && new Set(sent).size === sent.length, where);
     assert.deepEqual(send(game, sent), sent, where);
   }
+});
+
+test("whoever gets here sits down at the fire before anybody goes to bed, whoever else is there", async () => {
+  for (const came of [["cook"], ["carpenter"], ["pirate"], ["singer"], ["singer", "balloonist"], ["carpenter", "pirate"]]) for (const others of [[], ["cook"], ["carpenter"], ["cook", "carpenter"]]) for (const lost of [[], ["pirate"]]) for (const washed of [false, true]) for (const first of [true, false]) {
+    const here = [...new Set([...others, ...came])].filter((who) => THREE.includes(who)), where = `${came} with ${others}, ${lost} missing`, { s, said } = fakeStage(here, (many) => (first ? 0 : many - 1));
+    await welcomeOf(came, { washed, lost })(s);
+    for (const [, words] of said) fine(words, `${where}: ${words}`);
+    assert.ok(said.length > 1, where);
+  }
+});
+
+test("who came is who wasn't there before and wasn't sent, and the cook even when he lost his boat", () => {
+  const game = village(3, ["cook", "carpenter"]);
+  game.village.sent = ["cook"];
+  assert.deepEqual(whoCame(game, []), ["carpenter"]);
+  assert.deepEqual(whoCame(game, ["carpenter"]), []);
+  assert.deepEqual(whoCame(village(1, []), []), ["cook"]);
 });
 
 test("there are words for everybody by day and at night", () => {
