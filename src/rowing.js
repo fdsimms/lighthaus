@@ -24,6 +24,8 @@ export const LOST = "pirate";
 export const ROW = 11, KNOCKS = 2, REACHED = 11;
 /** How long a wave keeps the light on the boat, and how long after a knock nothing can knock it again. */
 const STAYS_ON = 3, SHAKEN = 1.5;
+/** How fast it slides along a rock, next to how fast it rows. */
+const GLIDES = 0.7;
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const between = (game, a, b) => a + game.random() * (b - a);
@@ -96,6 +98,15 @@ function moveLamp(game, dt) {
   Object.assign(aim, onWater(game.place, aim));
 }
 
+/** Takes the boat along the side of a rock, the way round that's nearer to where it's being rowed. Stopped dead, it felt like it wasn't being rowed anymore. */
+function glideBy(game, was, rock, dt) {
+  const { row: { mine, to }, place } = game, nx = (was.x - rock.x) / (rock.r + 1) ** 2, ny = (was.y - rock.y) / (rock.r * 0.55 + 0.7) ** 2, long = Math.hypot(nx, ny) || 1;
+  const way = -ny * (to.x - was.x) + nx * (to.y - was.y) < 0 ? -1 : 1, step = (ROW * GLIDES * dt) / long;
+  // A little outward too, or the curve takes it back into the rock.
+  Object.assign(mine, onWater(place, { x: was.x + (-ny * way + nx * 0.25) * step, y: was.y + (nx * way + ny * 0.25) * step }));
+  if (onRocks(game, mine.x, mine.y, 1)) Object.assign(mine, was);
+}
+
 function moveBoat(game, dt, happened) {
   const { row, place } = game, { mine, to } = row;
   mine.speed = row.going && dist(mine, to) > 2 ? ROW : 0;
@@ -104,9 +115,12 @@ function moveBoat(game, dt, happened) {
   turn(mine, to.x, to.y, 4, dt);
   Object.assign(mine, onWater(place, { x: mine.x + Math.cos(mine.a) * ROW * dt, y: mine.y + Math.sin(mine.a) * ROW * 0.78 * dt }));
   mine.left = Math.cos(mine.a) < 0;
-  if (!onRocks(game, mine.x, mine.y, 1)) return;
-  Object.assign(mine, was);
-  if (game.clock < row.safe) return;
+  const rock = game.rocks.find((one) => onRocks({ rocks: [one] }, mine.x, mine.y, 1));
+  if (!rock) return void (row.touching = false);
+  glideBy(game, was, rock, dt);
+  // Only coming up against one is a knock, not sliding along it.
+  if (row.touching || game.clock < row.safe) return;
+  row.touching = true;
   row.safe = game.clock + SHAKEN;
   mine.leaks = true;
   if (++row.knocks < KNOCKS) return void happened.push({ what: "rowKnock", x: mine.x, y: mine.y });
@@ -131,7 +145,8 @@ export function stepRow(game, dt) {
   if (row.stage === "out" && dist(row.mine, row.theirs) < REACHED) {
     game.boats = [row.mine];
     row.mine.guests = [LOST];
-    Object.assign(row, { stage: "back", going: false, next: 0 });
+    // It goes on being rowed: a finger that's still down hasn't let go.
+    Object.assign(row, { stage: "back", next: 0 });
     happened.push({ what: "rowFound", x: row.mine.x, y: row.mine.y });
   } else if (row.stage === "back" && atTheDock(game.place.dock, row.mine)) {
     row.stage = "home";
