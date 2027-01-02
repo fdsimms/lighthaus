@@ -53,6 +53,8 @@ export function foundWords({ what, who, for: whose, lies }) {
 }
 
 // ===== At sea =====
+/** What the button with the glow on the water does (glow.js), only on the test page so far. */
+export const GLOW = { name: "Glow", does: "The light leaves a glow on the water the next time it's on", ready: "The light leaves a glow on the water now, until it goes off.", not: "" };
 /** What there is to do tonight. */
 export function nightWords({ night, village: { sent, targets } }) {
   if (night === 1) return "The house on the boat is headed for a rock.";

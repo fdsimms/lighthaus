@@ -7,7 +7,7 @@ import { eveningOf, VOICES, welcomeOf } from "./eveningwords.js";
 import { helpFor } from "./hint.js";
 import { nameOf } from "./peoplewords.js";
 import { nightTally } from "./results.js";
-import { isPerson, dangersOf, everybody, isDone, send, cleanVillage, loseFrom, startVillage, takeUpVillage, villageOf, whoCame } from "./village.js";
+import { isPerson, dangersOf, everybody, isDone, send, cleanVillage, loseFrom, startGlowNight, startVillage, takeUpVillage, villageOf, whoCame } from "./village.js";
 import { makeVillageDay } from "./villageday.js";
 import { aboardWords, AT_NIGHT, cookSank, goneWords, inWords, morningWords, nightWords, sankWords, washedWords, WHY } from "./villagewords.js";
 
@@ -17,7 +17,7 @@ import { aboardWords, AT_NIGHT, cookSank, goneWords, inWords, morningWords, nigh
  */
 export function makeVillage({ game, sea, sheets, sounds, calm, paint, view, feel, say, tell, goDark, openDay, showTop, count, later, again, leave, leaves, store = null }) {
   const evening = makeEvening(sheets), day = makeVillageDay({ game, sea, sounds, calm, say, paint, evening: sit, changed: () => keep("day") });
-  let before = [], bells = 0, hadPot = false, darkAt = 0, foggy = false, welcomed = false, sits = false;
+  let before = [], bells = 0, hadPot = false, darkAt = 0, foggy = false, welcomed = false, sits = false, tries = null; // `tries` is the night with a glow on the water, which is only played by itself
 
   let kept = null; // what's kept of it right now
   function keep(part) {
@@ -39,7 +39,7 @@ export function makeVillage({ game, sea, sheets, sounds, calm, paint, view, feel
   function night() {
     keep("night");
     before = [...game.people];
-    [bells, hadPot, darkAt, welcomed] = [0, game.village.pot, 0, false];
+    [bells, hadPot, darkAt, welcomed] = [0, game.village.pot, 0, !!tries];
     game.tonight = { set: dangersOf(game) };
     goDark();
     say(nightWords(game));
@@ -109,6 +109,7 @@ export function makeVillage({ game, sea, sheets, sounds, calm, paint, view, feel
       const tally = nightTally(game, one, 0, morningWords({ missing: one.missing, fetched, pot: game.village.pot && !hadPot }));
       // Nobody but the cook comes by on the first night.
       if (!one.of) Object.assign(tally, { fleet: null, rows: [] });
+      if (tries) return later(900, () => count(tally, [["Try again", tries], [leaves, leave, "ghost"]]));
       keep("day");
       later(900, () => count(tally, [["Start the day", openDay]]));
     },
@@ -142,7 +143,15 @@ export function makeVillage({ game, sea, sheets, sounds, calm, paint, view, feel
     start() {
       startVillage(game);
       foggy = welcomed = sits = false;
+      tries = null;
       sit();
+    },
+    /** One night with two to get, with the glow on the water or without it. `again` starts another one like it. */
+    tryGlow(glows, again) {
+      startGlowNight(game, glows);
+      foggy = sits = false;
+      tries = again;
+      night();
     },
     /** What's kept can be gone on with, or null. */
     get kept() { return cleanVillage(store?.read()); },

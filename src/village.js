@@ -1,6 +1,7 @@
 // The village (docs/village.md), which is only on the test page so far: five nights where the keeper sends the people who live there out to somebody who can't get in by themselves. Whoever goes takes a
 // rowboat and a lantern, and follows the light like every other boat. Some of them don't come back. This is who lives there, who's out, who's missing and when they turn up again. Like sea.js,
 // which calls it, it never draws or touches the page.
+import { newGlow } from "./glow.js";
 import { comeOut } from "./island.js";
 import { PEOPLE } from "./people.js";
 
@@ -47,7 +48,7 @@ export const newVillage = () => ({
 
 /** Starts it: the keeper is alone, and it's the evening of the first night. */
 export function startVillage(game) {
-  Object.assign(game, { night: 1, mode: "ashore", saved: 0, lost: 0, dawn: 0, has: {}, offer: [], forecasts: [], people: [], newcomers: [], specials: [], broken: [], homes: 0, coat: null, keepsakes: null, supplies: null, endless: true, oily: false, met: null, eve: null, village: newVillage() });
+  Object.assign(game, { night: 1, mode: "ashore", saved: 0, lost: 0, dawn: 0, has: {}, offer: [], forecasts: [], people: [], newcomers: [], specials: [], broken: [], homes: 0, coat: null, keepsakes: null, supplies: null, endless: true, oily: false, glow: null, met: null, eve: null, village: newVillage() });
   plan(game);
 }
 
@@ -120,6 +121,14 @@ export function comeHome(game, boat) {
 export function whoCame(game, before) {
   const { night, village: { sent, trips } } = game, came = game.people.filter((who) => !before.includes(who) && !sent.includes(who) && !trips.some((trip) => trip.who === who));
   return night === 1 && !isHere(game, "cook") ? ["cook"] : came;
+}
+
+/** The fifth night by itself, with two who were sent and two to get, to try a glow on the water (glow.js). `glows` is whether there is one. */
+export function startGlowNight(game, glows) {
+  startVillage(game);
+  Object.assign(game, { night: NIGHTS, people: ["cook", "carpenter", "pirate"], glow: glows ? newGlow() : null });
+  plan(game);
+  send(game, ["cook", "pirate"]);
 }
 
 /** Counts who was sent and isn't back, once the night is over. The cook always makes it on the first night, with or without his boat. */

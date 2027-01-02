@@ -62,7 +62,8 @@ import { has, TRIALS, UPGRADES } from "./upgrades.js";
 import { makeView } from "./view.js";
 import { PEOPLE } from "./people.js";
 import { makeVillage } from "./villagepage.js";
-import { AT_NIGHT, wetWords } from "./villagewords.js";
+import { readyGlow } from "./glow.js";
+import { AT_NIGHT, GLOW, wetWords } from "./villagewords.js";
 
 const $ = (id) => document.getElementById(id);
 /** On ice.html it's the icy sea (ice.js). */
@@ -190,6 +191,7 @@ function showTop() {
   $("use-bell").hidden = !has(game, "bell");
   // When supplies are oil, there's none to pour in, and none to save.
   $("use-oil").hidden = game.oily;
+  $("use-glow").hidden = !game.glow;
   for (const id of Object.keys(THROWS)) {
     $(`use-${id}`).hidden = !game.eased[id];
     $(`use-${id}`).setAttribute("aria-pressed", game.holds?.what === id);
@@ -847,6 +849,18 @@ function startVillage(was = null) {
   was ? village.goOn(was) : village.start();
   fitView();
 }
+/** One night with a glow on the water (glow.js), on the test page, or the same kind of night without it. */
+function tryGlow(glows) {
+  clear();
+  introduces = false;
+  village.tryGlow(glows, () => tryGlow(glows));
+  fitView();
+}
+function glowOn() {
+  if (game.mode !== "play" || game.dusk || !game.glow) return;
+  sounds.latch();
+  say(readyGlow(game) ? GLOW.ready : GLOW.not);
+}
 /** The day before a night, on the whole island. */
 function openDay() {
   free = false;
@@ -1063,6 +1077,7 @@ addEventListener("keydown", (e) => {
     if (!e.repeat) begin();
     return;
   }
+  if (key === "g" && !e.repeat) return glowOn();
   if (TOOLS[key - 1]) {
     use(TOOLS[key - 1]);
     if (isHolding()) game.holds.at ??= { ...game.aim };
@@ -1095,6 +1110,8 @@ $("start").addEventListener("click", begin);
 $("pause").innerHTML = ICONS.pause;
 $("pause").addEventListener("click", pause);
 $("kit").innerHTML = TOOLS.map((tool) => `<button id="use-${tool}" aria-label="${TOOL_WORDS[tool].name}: ${TOOL_WORDS[tool].does}" title="${TOOL_WORDS[tool].does}"><span class="sq">${ICONS[tool] ?? ""}</span>${TOOL_WORDS[tool].name}</button>`).join("");
+$("kit").insertAdjacentHTML("beforeend", `<button id="use-glow" aria-label="${GLOW.name}: ${GLOW.does}" title="${GLOW.does}" hidden><span class="sq">${ICONS.glow}</span>${GLOW.name}</button>`);
+press($("use-glow"), () => (glowOn(), sea.focus({ preventScroll: true })));
 for (const tool of TOOLS) press($(`use-${tool}`), () => {
   use(tool);
   sea.focus({ preventScroll: true });
@@ -1161,6 +1178,7 @@ function frame(now) {
   }
   if (day.isOpen) return;
   menu.move(dt, calm.matches);
+  if (game.glow) $("use-glow").setAttribute("aria-pressed", game.glow.draws);
   showOil();
   showWay(game);
   showStart();
@@ -1193,7 +1211,7 @@ function start(was) {
       }
       await closeUp.prepare(scene);
       return closeUp.isOpen || closeUp.show(scene, null, () => {});
-    }, daylightFor(game.place, paint(), game.broken), startVillage);
+    }, daylightFor(game.place, paint(), game.broken), startVillage, tryGlow);
     setup.show();
     showTop();
     fishing.load();

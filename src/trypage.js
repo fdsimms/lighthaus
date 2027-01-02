@@ -28,9 +28,9 @@ const KEPT = "tiny-lighthouse-test-night", MUCH = ["None", "Some", "More"], WHER
 
 /**
  * `start` is given the choice, and whether it's the same one again, and whether it begins with fishing. `introduce` shows somebody's intro, or a long scene, with what keepers left behind, and answers whether it could. `island` is what's
- * behind that in its pictures (daylight.js), and `village` starts the five nights (villagepage.js). Answers with how to show the page again, and whether it's there.
+ * behind that in its pictures (daylight.js), and `village` starts the five nights (villagepage.js), and `glow` one night with a glow on the water or without it. Answers with how to show the page again, and whether it's there.
  */
-export function tryPage(root, start, introduce, island, village) {
+export function tryPage(root, start, introduce, island, village, glow) {
   let choice = cleaned({ night: 4 });
   try { choice = cleaned(JSON.parse(localStorage.getItem(KEPT)) ?? choice); } catch {}
 
@@ -41,6 +41,11 @@ export function tryPage(root, start, introduce, island, village) {
   root.innerHTML = `<div class="setup"><h2>Test a night</h2>
 <h3>A village</h3><p class="why">${VILLAGE}</p>
 <button class="big" id="tryvillage">Start a village</button>
+<h3>A glowing path</h3><p class="why">Two people are out there, and you've sent the cook and the pirate to get them. Press Glow, hold the light on one of them, move it along the way they should go, and let go. They follow the glow while you lead the other one.
+The glow doesn't go around rocks unless you do. Hold the light right on them to take over.
+It fades after about 25 seconds. There can be one at a time. On a keyboard, press G.</p>
+<button class="big" id="tryglow">Start a night with it</button>
+<div class="picks all one"><button class="pick" id="trynoglow">Start one without it</button></div>
 ${keepsakePicks()}
 <h3>Oil and dinners</h3><p class="why">Supplies are oil here, and you lose when it runs out. How long your light is on makes no difference. The cook lives with you and makes one dinner a day. You pick which, and he needs food for it. A boat with a green lamp or a fishing boat can bring some.</p>
 <button class="big" id="tryoil">Start an oil run</button><p class="why">It starts on the day before night 3, and goes on until you run out or sail home.</p>
@@ -141,6 +146,7 @@ ${trials(SET)}
     // What's picked for the other nights stays as it is.
     const { intros } = choice;
     if (el.id === "tryvillage") return root.hidden = true, village();
+    if (el.id === "tryglow" || el.id === "trynoglow") return root.hidden = true, glow(el.id === "tryglow");
     if (el.id === "tryfight") return begin(withThem(FIGHT));
     if (el.id === "tryfish") return begin(withThem(SIGHTS.day), false, true);
     if (el.id === "trysquid") return begin(withThem(SQUID_NIGHT));

@@ -249,3 +249,14 @@ What to look for while playing it:
 - Whether you ever keep everybody at home, and whether that felt like a choice.
 - Whether you look at the beach differently once somebody is missing.
 - Whether you closed the page to save somebody.
+
+## A glowing path
+
+On the test page (the owner's idea, 2 January 2027): "you get some kind of upgrade that lets you draw a light path for a boat to follow", so that a night with two boats out feels "less micromanagey", and "you'd still have to correct to get around rocks from time to time". It's `src/glow.js`.
+
+- **The light leaves it**, so there's still one way to move a boat. After Glow is pressed, the light leaves a glow where it goes until it's let go. The boat closest to where it starts follows it.
+- **It doesn't know about rocks.** A light right on somebody takes over, and they find the glow again afterward. One that they can only see, for somebody else, doesn't.
+- **There's one at a time, for 26 seconds**, and only somebody who was sent out follows it. If every boat did, one line to the dock would be enough for a whole night.
+- **Sea monsters take somebody on it for a boat that's being led.** Otherwise they come up right where a boat is headed, and on an upright phone that got somebody on about half of the nights.
+- **What it's worth**, for a simulated player on 80 nights like the one on the test page (upright phone, sideways, computer): without it, 57, 81 and 68% of the people out there are fetched, and everybody is done after 113, 38 and 36 seconds. With straight lines and nobody minding them it's 39, 49 and 56%. With lines around rocks, and the light back on somebody who's in danger, it's 55, 69 and 63%, after 73, 25 and 25 seconds. So it saves time and not people, and it punishes carelessness. Whether it's more fun is for the owner to say.
+- **Not decided:** when it's found. The plan is that the carpenter builds it from a load of lumber, after a night when two things come at once.
