@@ -96,6 +96,7 @@ npm run odds -- ruin       # what each broken thing does in the ruined lighthous
 
 | File | What's in it |
 |---|---|
+| `CLAUDE.md`, `.claude/rules/` | The rules for working on the game: what applies everywhere, and one file for each part |
 | `docs/` | How the day, the supplies, the people who move in, the cook's dinners and the intros were worked out, and plans for what isn't in the game yet, such as different keepers and a village |
 | `src/sea.js` | The rules: the light, the boats, the rocks, the sea monsters, the pirates, the sirens, the sailors in the water, how each night gets harder |
 | `src/day.js` | The rules of a day: what there is to do, how much time there is, and what each thing changes |
