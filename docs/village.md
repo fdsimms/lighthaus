@@ -1,6 +1,8 @@
 # The village
 
-A plan. None of it is in the game yet, and the game as it is stays untouched until a small version on the test page has been played (the last part of this page).
+**This is what Play starts, and the game from before it is arcade mode** (the owner's choices, 2 January 2027: "i'm all in on the village", and "can you leave the current version of the game as like "arcade mode" or something?"). So far it's the five nights at the end of this page, and the rest is a plan. Arcade mode keeps its supplies, runs, upgrades and intros, and nothing goes from one to the other: who lives on the island, the log and its feats, coats and paint are arcade mode's alone.
+
+The village is kept in the evening, right before the night, in the morning and after everything that's done by day (`villageOf`, `src/village.js`). A night that's left starts over with the same people out there, but somebody who was sent and is lost stays lost (`loseFrom`). The opening isn't shown before it, because he lights the lamp in it, and here he's late with that.
 
 It started with the owner asking whether supplies are fun, and wanting the game to be "slightly less arcadey and more like a beloved indie game" (31 December 2026).
 
@@ -178,7 +180,7 @@ There's no counter, and running out of something never ends it. At worst everybo
 
 ## What it would change
 
-These are decisions the owner has made that this goes against. Each is asked about before it's built outside the test page.
+These hold in arcade mode, and the village does it its own way.
 
 | Now | Here |
 |---|---|
@@ -207,7 +209,7 @@ These are decisions the owner has made that this goes against. Each is asked abo
 
 ## The test
 
-**Built on 1 January 2027, and not played by the owner yet.** "Start a village" on `test.html`: five nights, about half an hour of playing, and nothing is kept from it. It's there to answer one question: **do you feel bad when somebody in particular doesn't come back?** If not, the rest of this isn't worth building.
+**Built on 1 January 2027, and not played by the owner yet.** "Start a village" on `test.html`: five nights, about half an hour of playing, and nothing is kept from it there. It's there to answer one question: **do you feel bad when somebody in particular doesn't come back?** If not, the rest of this isn't worth building.
 
 Three people, all with pictures already: the cook, the carpenter and the pirate.
 

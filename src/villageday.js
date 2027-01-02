@@ -11,8 +11,8 @@ import { findWords, foundWords, talkWords } from "./villagewords.js";
 const SPEED = 76, HOLD = 0.3, NEXT_TO = 11;
 const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
 
-/** `say` puts words on the page, and `evening` is what comes after the day. */
-export function makeVillageDay({ game, sea, sounds, calm, say, paint, evening }) {
+/** `say` puts words on the page, and `evening` is what comes after the day, and `changed` is for when there's something new to keep. */
+export function makeVillageDay({ game, sea, sounds, calm, say, paint, evening, changed }) {
   const view = makeDayView(sea, calm), $ = (id) => document.getElementById(id);
   let place, bar = null, s = null, lying = [], many = 1, holding = null, byKey = false;
 
@@ -22,10 +22,10 @@ export function makeVillageDay({ game, sea, sounds, calm, say, paint, evening })
     sea.parentElement.append(bar);
     place = view.fit(game.place, paint(), game.broken, game.keepsakes?.pattern);
     const { far, left, away } = game.keeper, { day } = game.village;
-    lying = [...day.back.map((who) => ({ lies: who })), ...day.finds];
+    lying = [...day.back.filter((who) => !day.up.includes(who)).map((who) => ({ lies: who })), ...day.finds];
     many = game.people.length + lying.length;
     game.day = { time: 1, left: 0, done: { camp: true }, beach: [] };
-    s = { far, to: far, dip: 0, dipTo: 0, left, away, walked: 0, stopped: true, hour: calm.matches ? 0 : -1, scene: null, going: null, led: false, taken: [], leaving: false, ends: false, hides: [...day.back], points: null, seen: null };
+    s = { far, to: far, dip: 0, dipTo: 0, left, away, walked: 0, stopped: true, hour: calm.matches ? 0 : -1, scene: null, going: null, led: false, taken: [], leaving: false, ends: false, hides: day.back.filter((who) => !day.up.includes(who)), points: null, seen: null };
     beach();
     view.open(game, from);
     $("night").textContent = game.night > NIGHTS ? "The last day" : `Day ${game.night}`;
@@ -77,6 +77,7 @@ export function makeVillageDay({ game, sea, sounds, calm, say, paint, evening })
     was.gives || was.back ? sounds.cheer() : sounds.ding();
     for (let i = 0; i < (was.gives ? 3 : was.first ? 1 : 0); i++) view.heart(view.folkAt(who) - 4 + i * 4, place.top - 17, i * 0.25);
     say(talkWords(game, was));
+    changed();
     choices();
   }
   /** The closest thing in the sand that's still there. */
@@ -100,6 +101,7 @@ export function makeVillageDay({ game, sea, sounds, calm, say, paint, evening })
     const [one] = lying.splice(i, 1);
     s.dipTo = 0;
     if (one.lies) {
+      game.village.day.up.push(one.lies);
       s.hides = s.hides.filter((who) => who !== one.lies);
       sounds.cheer();
       say(foundWords(one));
@@ -108,6 +110,7 @@ export function makeVillageDay({ game, sea, sounds, calm, say, paint, evening })
       sounds.oil();
       say(foundWords(one));
     }
+    changed();
     beach();
     choices();
     // There's more of it, and he's right there.

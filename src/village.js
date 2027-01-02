@@ -1,6 +1,7 @@
 // The village (docs/village.md), which is only on the test page so far: five nights where the keeper sends the people who live there out to somebody who can't get in by themselves. Whoever goes takes a
 // rowboat and a lantern, and follows the light like every other boat. Some of them don't come back. This is who lives there, who's out, who's missing and when they turn up again. Like sea.js,
 // which calls it, it never draws or touches the page.
+import { comeOut } from "./island.js";
 import { PEOPLE } from "./people.js";
 
 export const NIGHTS = 5;
@@ -46,7 +47,7 @@ export const newVillage = () => ({
 
 /** Starts it: the keeper is alone, and it's the evening of the first night. */
 export function startVillage(game) {
-  Object.assign(game, { night: 1, mode: "ashore", saved: 0, lost: 0, dawn: 0, has: {}, offer: [], forecasts: [], people: [], newcomers: [], specials: [], broken: [], supplies: null, endless: true, oily: false, met: null, eve: null, village: newVillage() });
+  Object.assign(game, { night: 1, mode: "ashore", saved: 0, lost: 0, dawn: 0, has: {}, offer: [], forecasts: [], people: [], newcomers: [], specials: [], broken: [], homes: 0, coat: null, keepsakes: null, supplies: null, endless: true, oily: false, met: null, eve: null, village: newVillage() });
   plan(game);
 }
 
@@ -123,15 +124,16 @@ export function whoCame(game, before) {
 
 /** Counts who was sent and isn't back, once the night is over. The cook always makes it on the first night, with or without his boat. */
 export function countMissing(game) {
-  const { village, night } = game, gone = village.sent.filter((who) => !isHere(game, who));
-  // The first one always comes back, so that everybody who plays these five nights sees it happen. Nothing says so until it's over.
-  for (const who of gone) village.missing.push({ who, since: night, back: village.missing.length || village.returned || night >= NIGHTS ? null : Math.max(NIGHTS, night + 2) });
+  const { village, night } = game;
+  for (const who of village.sent) if (!isHere(game, who)) goMissing(village, night, who);
   if (night === 1 && !isHere(game, "cook")) {
     game.people.push("cook");
     village.washed = true;
   }
-  return gone;
+  return village.missing.filter(({ since }) => since === night).map(({ who }) => who);
 }
+/** The first one always comes back, so that everybody who plays these five nights sees it happen. */
+const goMissing = (village, night, who) => void village.missing.push({ who, since: night, back: village.missing.length || village.returned || night >= NIGHTS ? null : Math.max(NIGHTS, night + 2) });
 
 /** The morning after a night, in place of what `getReady` (home.js) gets ready. `night` is the one that's coming. */
 export function newMorning(game) {
@@ -144,7 +146,7 @@ export function newMorning(game) {
   game.people.push(...back);
   const signs = village.missing.filter(({ since }) => since === night - 1).map(({ who }) => ({ what: SIGNS[who], who }));
   const lost = village.asked.filter((who) => isHere(game, who) && !village.has[who] && !village.held.includes(WANTS[who])).map((who) => ({ what: WANTS[who], for: who }));
-  village.day = { talked: [], finds: [...signs, ...lost], back };
+  village.day = { talked: [], finds: [...signs, ...lost], back, up: [] };
   plan(game);
 }
 
@@ -173,3 +175,42 @@ export function talk(game, who) {
 /** Everybody who was ever here, and whether they still are, for the last morning. */
 export const everybody = (game) => Object.keys(PEOPLE).flatMap((who) => (isHere(game, who) ? { who, here: true } : isMissing(game, who) ? { who, here: false } : []));
 export const isDone = ({ village, night }) => !!village && night > NIGHTS;
+
+// ===== What's kept of it =====
+/** Where somebody can come back to: an evening at the fire, a night with the ones who were sent, and a day. */
+const PARTS = ["evening", "night", "day"];
+/** Everything it takes to go on from here. A night is kept right before it starts, so one that's left starts over, with the same people out there. */
+export const villageOf = ({ night, saved, people, village }, part) => structuredClone({ part, night, saved, people, village });
+/** Somebody who was sent is lost for good as soon as it happens: closing the page doesn't bring them back (docs/village.md). `kept` is what's kept of this night, and it's changed. */
+export function loseFrom(kept, who) {
+  const { night, village } = kept;
+  if (!village.sent.includes(who)) return;
+  village.trips.push({ who, night, whom: [...village.targets] });
+  goMissing(village, night, who);
+  village.sent = village.sent.filter((one) => one !== who);
+  kept.people = kept.people.filter((one) => one !== who);
+}
+/** The same, but only what there is and what can be, or null if that's no village. */
+export function cleanVillage(was) {
+  if (!PARTS.includes(was?.part) || !Number.isInteger(was.night) || was.night < 1 || was.night > NIGHTS + 1 || !was.village || typeof was.village !== "object") return null;
+  const { village } = was, list = (value) => (Array.isArray(value) ? value : []), someone = (who) => Object.hasOwn(PEOPLE, who), folk = (value) => [...new Set(list(value).filter(someone))], own = (value, all) => [...new Set(list(value).filter((one) => all.includes(one)))];
+  const people = folk(was.people), things = Object.values(WANTS), missing = list(village.missing).filter((one) => someone(one?.who) && !people.includes(one.who) && Number.isInteger(one.since)).map(({ who, since, back }) => ({ who, since, back: Number.isInteger(back) ? back : null }));
+  const targets = [...new Set(list(village.targets).filter((one) => one === POT || (someone(one) && !people.includes(one))))], day = village.day;
+  if (was.part === "day" && !day) return null;
+  return {
+    part: was.part, night: was.night, saved: Number.isInteger(was.saved) && was.saved > 0 ? was.saved : 0, people,
+    village: {
+      ...newVillage(), washed: !!village.washed, pot: !!village.pot, missing, targets, sent: own(village.sent, people), fetched: folk(village.fetched), left: folk(village.left), asked: folk(village.asked), held: own(village.held, things),
+      trips: list(village.trips).filter((one) => someone(one?.who) && Number.isInteger(one.night)).map(({ who, night, whom }) => ({ who, night, whom: list(whom) })),
+      has: Object.fromEntries(Object.entries(WANTS).filter(([who]) => village.has?.[who] === WANTS[who])), ...(someone(village.returned) ? { returned: village.returned } : {}),
+      day: day && { talked: folk(day.talked), back: own(day.back, people), up: own(day.up, people), finds: list(day.finds).filter((one) => (someone(one?.who) && one.what === SIGNS[one.who]) || (someone(one?.for) && one.what === WANTS[one.for])).map(({ what, who, for: whose }) => (who ? { what, who } : { what, for: whose })) },
+    },
+  };
+}
+/** Goes on with one that was kept. Answers which part of the day it is. */
+export function takeUpVillage(game, { part, ...kept }) {
+  startVillage(game);
+  Object.assign(game, structuredClone(kept));
+  comeOut(game, "cottage");
+  return part;
+}

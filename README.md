@@ -115,7 +115,7 @@ npm run odds -- ruin       # what each broken thing does in the ruined lighthous
 | `src/puffins.js` | The rules of the puffins, which show where danger comes next once they've been fed. Only on `test.html` so far |
 | `src/puffinart.js` | Draws them, at their burrows in the cliff by day, and in the air at night |
 | `src/puffinwords.js` | What the game says about them at night |
-| `src/village.js` | The rules of the village: who lives there, who is sent out, who's missing and when they turn up again. Only on `test.html` so far |
+| `src/village.js` | The rules of the village: who lives there, who is sent out, who's missing, when they turn up again, and what's kept of it. It's what Play starts |
 | `src/evening.js`, `evening.css`, `fire/` | Evenings at the campfire: shows the pictures, the words and what there is to pick |
 | `src/eveningwords.js` | What happens at the fire on each of the evenings, and everything that's said there |
 | `src/villagepage.js` | Puts a village together: the evenings, what's said at night, each morning, and the panel at the end |

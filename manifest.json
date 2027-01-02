@@ -1,7 +1,7 @@
 {
   "name": "Lighthaus",
   "short_name": "Lighthaus",
-  "description": "Keep the light for 8 nights, and sail home.",
+  "description": "Keep the light, and bring people home to your island.",
   "start_url": "index.html",
   "display": "fullscreen",
   "background_color": "#0a0e2b",

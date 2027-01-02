@@ -1,5 +1,5 @@
-// The five nights in the village (village.js), from the first evening to the last one: an evening at the fire (evening.js), the night after it, and the day after that (villageday.js). It's on the test page, and
-// nothing of it is kept. main.js has the nights, as it does for any other.
+// The five nights in the village (village.js), from the first evening to the last one: an evening at the fire (evening.js), the night after it, and the day after that (villageday.js). It's what Play starts
+// (the owner's choice, 2 January 2027: the game from before it is arcade mode). main.js has the nights, as it does for any other.
 import { isUp, toDoor } from "./bedtime.js";
 import { faces } from "./dayart.js";
 import { makeEvening } from "./evening.js";
@@ -7,29 +7,40 @@ import { eveningOf, VOICES, welcomeOf } from "./eveningwords.js";
 import { helpFor } from "./hint.js";
 import { nameOf } from "./peoplewords.js";
 import { nightTally } from "./results.js";
-import { isPerson, dangersOf, everybody, isDone, send, startVillage, whoCame } from "./village.js";
+import { isPerson, dangersOf, everybody, isDone, send, cleanVillage, loseFrom, startVillage, takeUpVillage, villageOf, whoCame } from "./village.js";
 import { makeVillageDay } from "./villageday.js";
 import { aboardWords, AT_NIGHT, cookSank, goneWords, inWords, morningWords, nightWords, sankWords, washedWords, WHY } from "./villagewords.js";
 
 /**
  * `tell` is what main.js does when something happens, and here are the ones that are different in the village. `goDark` starts the night, `count` shows how it went, `later` does something in a while, and
- * `again` and `leave` are the buttons at the end.
+ * `again` and `leave` are the buttons at the end, where `leaves` is what the second one says. `store` keeps it, and the test page has none: nothing is kept there.
  */
-export function makeVillage({ game, sea, sheets, sounds, calm, paint, view, feel, say, tell, goDark, openDay, showTop, count, later, again, leave }) {
-  const evening = makeEvening(sheets), day = makeVillageDay({ game, sea, sounds, calm, say, paint, evening: sit });
+export function makeVillage({ game, sea, sheets, sounds, calm, paint, view, feel, say, tell, goDark, openDay, showTop, count, later, again, leave, leaves, store = null }) {
+  const evening = makeEvening(sheets), day = makeVillageDay({ game, sea, sounds, calm, say, paint, evening: sit, changed: () => keep("day") });
   let before = [], bells = 0, hadPot = false, darkAt = 0, foggy = false, welcomed = false, sits = false;
 
+  let kept = null; // what's kept of it right now
+  function keep(part) {
+    kept = villageOf(game, part);
+    store?.keep(kept);
+  }
   async function sit() {
     say("");
     showTop();
+    keep("evening");
     const sent = await evening.play(game.people, eveningOf(game));
     if (!sent || !game.village) return;
     if (isDone(game)) return evening.close(), ends();
     send(game, sent);
+    evening.close();
+    night();
+  }
+  /** With whoever was sent. */
+  function night() {
+    keep("night");
     before = [...game.people];
     [bells, hadPot, darkAt, welcomed] = [0, game.village.pot, 0, false];
     game.tonight = { set: dangersOf(game) };
-    evening.close();
     goDark();
     say(nightWords(game));
   }
@@ -41,7 +52,7 @@ export function makeVillage({ game, sea, sheets, sounds, calm, paint, view, feel
     const came = whoCame(game, before);
     if (!came.length) return null;
     sits = true;
-    const here = [...new Set([...game.people, ...came])].filter((who) => VOICES[who]), washed = !game.people.includes(came[0]), lost = game.village.sent.filter((who) => !game.people.includes(who));
+    const here = [...new Set([...game.people, ...came])].filter((who) => VOICES[who]), washed = !game.people.includes(came[0]), lost = [...game.village.sent.filter((who) => !game.people.includes(who)), ...game.village.missing.filter(({ since }) => since === game.night).map(({ who }) => who)];
     evening.play(here, welcomeOf(came, { washed, lost })).then(() => {
       if (!sits) return;
       sits = false;
@@ -53,9 +64,10 @@ export function makeVillage({ game, sea, sheets, sounds, calm, paint, view, feel
   }
   /** Who's there, who isn't, and what this test did that a longer game wouldn't. */
   function ends() {
+    store?.drop();
     const all = everybody(game), faced = all.map(({ who, here }) => `<span class="${here ? "" : "missing"}">${faces[who]}${nameOf(who)}${here ? "" : "<i>Missing</i>"}</span>`).join(""), { trips, missing, returned } = game.village;
-    const html = `<div class="names villagers">${faced || "<span>Only you</span>"}</div><p>${[`You sent somebody out ${trips.length === 1 ? "once" : `${trips.length} times`}.`, ...(missing.length ? [] : all.length ? ["Everybody is home."] : []), ...(returned || missing.length ? [WHY] : [])].join("\n")}</p>`;
-    const sheet = sheets.open({ name: "villageends", title: "Five nights", html, buttons: [["Play again", () => (sheet.close(), again())], ["Pick another night", () => (sheet.close(), leave()), "ghost"]] });
+    const html = `<div class="names villagers">${faced || "<span>Only you</span>"}</div><p>${[`You sent somebody out ${trips.length === 1 ? "once" : `${trips.length} times`}.`, ...(missing.length ? [] : all.length ? ["Everybody is home."] : []), ...(store ? ["That's all there is so far."] : returned || missing.length ? [WHY] : [])].join("\n")}</p>`;
+    const sheet = sheets.open({ name: "villageends", title: "Five nights", html, buttons: [["Play again", () => (sheet.close(), again())], [leaves, () => (sheet.close(), leave()), "ghost"]] });
     // At the fire a press anywhere goes on, and one too many would press a board here.
     for (const button of sheet.press) button.disabled = true;
     later(700, () => {
@@ -76,7 +88,11 @@ export function makeVillage({ game, sea, sheets, sounds, calm, paint, view, feel
       if (!who) return say(AT_NIGHT.aboard);
       say(aboardWords(who, game.boats.find(({ guests }) => guests?.includes(who))));
     },
-    driftedOff: ({ who }) => say(goneWords(who, game.village.sent.includes(who))),
+    driftedOff({ who }) {
+      say(goneWords(who, game.village.sent.includes(who)));
+      loseFrom(kept, who);
+      store?.keep(kept);
+    },
     washedUp({ who }) {
       sounds.ding();
       say(washedWords(who));
@@ -93,6 +109,7 @@ export function makeVillage({ game, sea, sheets, sounds, calm, paint, view, feel
       const tally = nightTally(game, one, 0, morningWords({ missing: one.missing, fetched, pot: game.village.pot && !hadPot }));
       // Nobody but the cook comes by on the first night.
       if (!one.of) Object.assign(tally, { fleet: null, rows: [] });
+      keep("day");
       later(900, () => count(tally, [["Start the day", openDay]]));
     },
     waiting() {}, second() {},
@@ -126,6 +143,13 @@ export function makeVillage({ game, sea, sheets, sounds, calm, paint, view, feel
       startVillage(game);
       foggy = welcomed = sits = false;
       sit();
+    },
+    /** What's kept can be gone on with, or null. */
+    get kept() { return cleanVillage(store?.read()); },
+    goOn(was) {
+      foggy = welcomed = sits = false;
+      const part = takeUpVillage(game, was);
+      ({ evening: sit, night, day: openDay })[part]();
     },
     load: evening.load,
   };
