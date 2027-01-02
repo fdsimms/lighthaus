@@ -133,7 +133,7 @@ export const DUSK = 5;
 /** `dusk` is how long until it's dark, and nothing comes before that. */
 export function startNight(game, dusk = 0) {
   const { night, place } = game;
-  Object.assign(game, { mode: "play", dusk, boats: [], monsters: [], pirates: [], packs: [], duePacks: [], cachalot: null, dueCachalot: Infinity, flock: areFed(game) ? newFlock(place) : null, spotted: {}, looked: {}, adrift: [], under: [], boarding: [], drift: [], dueGuests: [], drowned: 0, holds: null, thrown: [], sirens: null, nextMonster: night === 3 ? 14 : 5, oil: 100, dry: 0, fresh: true, stopped: 0, swing: null, unloading: 0, unloads: null, cut: 0, kaiju: null, wind: 0, windLater: 0, fog: [], restFrom: Infinity, offer: [], forecasts: [], day: null, rescued: 0, brought: 0, clock: 0, ending: 0, waiting: 0, dawn: 0, letGo: false, smelt: false });
+  Object.assign(game, { mode: "play", dusk, boats: [], monsters: [], pirates: [], packs: [], duePacks: [], cachalot: null, dueCachalot: Infinity, flock: areFed(game) ? newFlock(place) : null, spotted: {}, looked: {}, adrift: [], under: [], boarding: [], drift: [], dueGuests: [], drowned: 0, holds: null, thrown: [], sirens: null, nextMonster: night === 3 ? 14 : 5, oil: 100, dry: 0, fresh: true, stopped: 0, swing: null, unloading: 0, unloads: null, cut: 0, kaiju: null, row: null, wind: 0, windLater: 0, fog: [], restFrom: Infinity, offer: [], forecasts: [], day: null, rescued: 0, brought: 0, clock: 0, ending: 0, waiting: 0, dawn: 0, letGo: false, smelt: false });
   game.tools.bell = has(game, "bell");
   // Leftovers don't keep until the next night.
   for (const id of Object.keys(THROWN)) if (!game.eased[id]) delete game.tools[id];
