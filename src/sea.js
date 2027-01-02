@@ -21,6 +21,7 @@ import { areFed, comesTo, foresee, forget, hasCome, isDue, moveFlock, newFlock, 
 import { isSquidNear, movePacks, PACK, slowedBy, squidOf } from "./squid.js";
 import { boatsOn, bring, cargo, counted, drop, isLost, needs, startsWith } from "./supplies.js";
 import { anyLeft, findNew, has, offerThree } from "./upgrades.js";
+import { alongGlow, moveGlow, newGlow, offGlow } from "./glow.js";
 import { canFetch, countMissing, holdsOf, isLow, leakIn, newMorning, rocksFor, ROWS, rowOut } from "./village.js";
 
 /** The first two are found again in the morning. The bell and the special boats come back by themselves every night, for whoever has them. */
@@ -123,7 +124,7 @@ export function newGame(place, random = Math.random, { best = 0, found = [], let
 
 export function startOver(game) {
   // Whoever moved in is still there (people.js).
-  Object.assign(game, { night: 1, saved: 0, lost: 0, looted: 0, cleared: 0, has: {}, offer: [], forecasts: [], tonight: null, eve: null, specials: [], tools: toolsAtFirst(game), ...NOTHING_YET(), people: game.people, newcomers: game.newcomers });
+  Object.assign(game, { night: 1, saved: 0, lost: 0, looted: 0, cleared: 0, has: {}, offer: [], forecasts: [], tonight: null, eve: null, glow: null, specials: [], tools: toolsAtFirst(game), ...NOTHING_YET(), people: game.people, newcomers: game.newcomers });
   if (counted(game)) game.supplies = startsWith(game.broken);
 }
 
@@ -168,6 +169,7 @@ export function startNight(game, dusk = 0) {
   // Last, because the wind and the rocks decide where it's safe.
   if (sailsIn(debut)) bringIn(game, debut);
   if (game.village) sendOut(game);
+  if (game.glow) game.glow = newGlow();
 }
 /** Who there may be tonight that somebody can have an intro as, for `debutOf`. */
 export function comesTonight(game) {
@@ -425,6 +427,7 @@ export function step(game, dt) {
     if (game.lit && game.fresh) takeAlong(game);
     game.fresh = !game.shining || (game.fresh && !game.lit);
     if (isBroken(game, "gears")) swingOn(game, dt);
+    moveGlow(game, dt, game.lit ? lights(game)[0] : null);
     game.unloading = Math.max(0, game.unloading - dt);
     game.stopped = Math.max(0, game.stopped - dt);
     // Nobody saves oil with the kaiju out there. The light is on nearly all the time then, and it was gone before the second hit. When supplies are oil, a night uses as much either way.
@@ -718,19 +721,23 @@ function sail(game, boat, dt, happened) {
 const OUT_THERE = 30;
 /**
  * Somebody who was sent out (village.js). They follow the light and stay where they are without it, as the player's own boats do. Once they have who they went for and they're close to the dock, they row in
- * by themselves. Answers how fast they went.
+ * by themselves. Somebody who follows a glow on the water (glow.js) only leaves it for a light that's right on them, or one for somebody else would take them along. Answers how fast they went.
  */
 function row(game, boat, dt) {
-  const { dock } = game.place, far = fromDock(game, boat.x, boat.y), was = { x: boat.x, y: boat.y }, sees = seesLight(game, boat), at = sees && closestLight(game, boat);
+  const { dock } = game.place, far = fromDock(game, boat.x, boat.y), was = { x: boat.x, y: boat.y }, lit = seesLight(game, boat);
+  boat.led = lit && (boat.led || isLit(game, boat));
+  if (boat.led) offGlow(game, boat);
+  const way = !boat.led && alongGlow(game, boat), sees = lit && !way, at = way || (sees && closestLight(game, boat));
   // Somebody from a boat that has just sunk can be right by the dock.
   if (far > OUT_THERE || boat.guests.length > 1) boat.away = true;
-  if (sees) boat.seen = game.clock;
+  // Sea monsters come up right where a boat is headed when nobody leads it. On a glow that was nearly every time.
+  if (at) boat.seen = game.clock;
   if (boat.away && boat.guests.length > 1 && far < HOMEWARD && !(sees && fromDock(game, at.x, at.y) < far)) return comeIn(game, boat, dock, dt);
-  const off = sees ? Math.hypot(boat.x - at.x, boat.y - at.y) : 0;
+  const off = at ? Math.hypot(boat.x - at.x, boat.y - at.y) : 0;
   if (off < 2.5) return 0;
   turn(boat, at.x, at.y, helm(game), dt);
   // Slower at the end, or they go around and around the light.
-  const speed = goOn(game, boat, boat.speed * LIT * Math.min(1, off / 8 + 0.2), dt);
+  const speed = goOn(game, boat, boat.speed * LIT * (way && !way.isLast ? 1 : Math.min(1, off / 8 + 0.2)), dt);
   // She has seen what makes bubbles like that.
   if (!ROWS[boat.who].shy || !intoMonster(game, was, boat)) return speed;
   Object.assign(boat, was);

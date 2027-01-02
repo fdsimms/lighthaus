@@ -29,9 +29,9 @@ const KEPT = "tiny-lighthouse-test-night", MUCH = ["None", "Some", "More"], WHER
 
 /**
  * `start` is given the choice, and whether it's the same one again, and whether it begins with fishing. `introduce` shows somebody's intro, or a long scene, with what keepers left behind, and answers whether it could. `island` is what's
- * behind that in its pictures (daylight.js), and `village` starts the five nights (villagepage.js). Answers with how to show the page again, and whether it's there.
+ * behind that in its pictures (daylight.js), and `village` starts the five nights (villagepage.js), and `glow` one night with a glow on the water or without it. Answers with how to show the page again, and whether it's there.
  */
-export function tryPage(root, start, introduce, island, village) {
+export function tryPage(root, start, introduce, island, village, glow) {
   let choice = cleaned({ night: 4 });
   try { choice = cleaned(JSON.parse(localStorage.getItem(KEPT)) ?? choice); } catch {}
 
@@ -42,6 +42,11 @@ export function tryPage(root, start, introduce, island, village) {
   root.innerHTML = `<div class="setup"><h2>Test a night</h2>
 <h3>A village</h3><p class="why">${VILLAGE}</p>
 <button class="big" id="tryvillage">Start a village</button>
+<h3>A glowing path</h3><p class="why">Two people are out there, and you've sent the cook and the pirate to get them. Press Glow, hold the light on one of them, move it along the way they should go, and let go. They follow the glow while you lead the other one.
+The glow doesn't go around rocks unless you do. Hold the light right on them to take over.
+It fades after about 25 seconds. There can be one at a time. On a keyboard, press G.</p>
+<button class="big" id="tryglow">Start a night with it</button>
+<div class="picks all one"><button class="pick" id="trynoglow">Start one without it</button></div>
 <h3>Out in the boat</h3><p class="why">Somebody else works the lamp, and you're out on the water. Hold on the water to row there. Press your own boat to wave your lantern, and the light comes to you. There's another lamp far out: row to it, then row home. Hit two rocks and the boat sinks.\nPick who gets the light.</p>
 <div class="picks">${Object.keys(KEEPERS).map((who) => `<button class="pick" data-row="${who}">${faces[who]}${nameOf(who).replace(/^./, (first) => first.toUpperCase())}</button>`).join("")}</div>
 ${keepsakePicks()}
@@ -144,6 +149,7 @@ ${trials(SET)}
     // What's picked for the other nights stays as it is.
     const { intros } = choice;
     if (el.id === "tryvillage") return root.hidden = true, village();
+    if (el.id === "tryglow" || el.id === "trynoglow") return root.hidden = true, glow(el.id === "tryglow");
     if (el.dataset.row) return begin({ ...withThem(ROW_NIGHT), row: el.dataset.row });
     if (el.id === "tryfight") return begin(withThem(FIGHT));
     if (el.id === "tryfish") return begin(withThem(SIGHTS.day), false, true);

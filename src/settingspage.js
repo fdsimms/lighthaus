@@ -38,7 +38,7 @@ export function openSettings(sheets, { sounds, erase = null }) {
   });
   el.querySelector("[data-erase]")?.addEventListener("click", () => {
     const ask = sheets.open({
-      name: "ask", title: "Erase everything?", html: "<p>Your run, the keeper's log, everybody who lives on the island, and everything that keepers left there will be gone.\nThis can't be undone.</p>",
+      name: "ask", title: "Erase everything?", html: "<p>Your village, your run in arcade mode, the keeper's log, everybody who lives on the island there, and everything that keepers left there will be gone.\nThis can't be undone.</p>",
       buttons: [["Keep it all", () => ask.close()], ["Erase everything", erase, "ghost"]], back: () => ask.close(),
     });
   });

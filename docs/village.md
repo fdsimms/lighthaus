@@ -1,6 +1,8 @@
 # The village
 
-A plan. None of it is in the game yet, and the game as it is stays untouched until a small version on the test page has been played (the last part of this page).
+**This is what Play starts, and the game from before it is arcade mode** (the owner's choices, 2 January 2027: "i'm all in on the village", and "can you leave the current version of the game as like "arcade mode" or something?"). So far it's the five nights at the end of this page, and the rest is a plan. Arcade mode keeps its supplies, runs, upgrades and intros, and nothing goes from one to the other: who lives on the island, the log and its feats, coats and paint are arcade mode's alone.
+
+The village is kept in the evening, right before the night, in the morning and after everything that's done by day (`villageOf`, `src/village.js`). A night that's left starts over with the same people out there, but somebody who was sent and is lost stays lost (`loseFrom`). The opening isn't shown before it, because he lights the lamp in it, and here he's late with that.
 
 It started with the owner asking whether supplies are fun, and wanting the game to be "slightly less arcadey and more like a beloved indie game" (31 December 2026).
 
@@ -178,7 +180,7 @@ There's no counter, and running out of something never ends it. At worst everybo
 
 ## What it would change
 
-These are decisions the owner has made that this goes against. Each is asked about before it's built outside the test page.
+These hold in arcade mode, and the village does it its own way.
 
 | Now | Here |
 |---|---|
@@ -207,7 +209,7 @@ These are decisions the owner has made that this goes against. Each is asked abo
 
 ## The test
 
-**Built on 1 January 2027, and not played by the owner yet.** "Start a village" on `test.html`: five nights, about half an hour of playing, and nothing is kept from it. It's there to answer one question: **do you feel bad when somebody in particular doesn't come back?** If not, the rest of this isn't worth building.
+**Built on 1 January 2027, and not played by the owner yet.** "Start a village" on `test.html`: five nights, about half an hour of playing, and nothing is kept from it there. It's there to answer one question: **do you feel bad when somebody in particular doesn't come back?** If not, the rest of this isn't worth building.
 
 Three people, all with pictures already: the cook, the carpenter and the pirate.
 
@@ -247,3 +249,14 @@ What to look for while playing it:
 - Whether you ever keep everybody at home, and whether that felt like a choice.
 - Whether you look at the beach differently once somebody is missing.
 - Whether you closed the page to save somebody.
+
+## A glowing path
+
+On the test page (the owner's idea, 2 January 2027): "you get some kind of upgrade that lets you draw a light path for a boat to follow", so that a night with two boats out feels "less micromanagey", and "you'd still have to correct to get around rocks from time to time". It's `src/glow.js`.
+
+- **The light leaves it**, so there's still one way to move a boat. After Glow is pressed, the light leaves a glow where it goes until it's let go. The boat closest to where it starts follows it.
+- **It doesn't know about rocks.** A light right on somebody takes over, and they find the glow again afterward. One that they can only see, for somebody else, doesn't.
+- **There's one at a time, for 26 seconds**, and only somebody who was sent out follows it. If every boat did, one line to the dock would be enough for a whole night.
+- **Sea monsters take somebody on it for a boat that's being led.** Otherwise they come up right where a boat is headed, and on an upright phone that got somebody on about half of the nights.
+- **What it's worth**, for a simulated player on 80 nights like the one on the test page (upright phone, sideways, computer): without it, 57, 81 and 68% of the people out there are fetched, and everybody is done after 113, 38 and 36 seconds. With straight lines and nobody minding them it's 39, 49 and 56%. With lines around rocks, and the light back on somebody who's in danger, it's 55, 69 and 63%, after 73, 25 and 25 seconds. So it saves time and not people, and it punishes carelessness. Whether it's more fun is for the owner to say.
+- **Not decided:** when it's found. The plan is that the carpenter builds it from a load of lumber, after a night when two things come at once.

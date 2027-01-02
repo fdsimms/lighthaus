@@ -54,11 +54,13 @@ export function makeSaves({ kind = "", nothing = false }) {
     /** What `runOf` made. */
     keepRun: (run) => write("run", run),
     dropRun: () => drop("run"),
+    /** The village (village.js). It has nothing to do with a run. */
+    village: { read: () => read("village"), keep: (village) => write("village", village), drop: () => drop("village") },
     log: () => cleanLog(read("log")),
     keepLog: (log) => write("log", log),
     /** Everything but how loud it is and how much moves. */
     erase() {
-      for (const what of ["best", "homes", "letters", "found", "people", "newcomers", "broken", "keepsakes", "run", "log"]) drop(what);
+      for (const what of ["best", "homes", "letters", "found", "people", "newcomers", "broken", "keepsakes", "run", "log", "village"]) drop(what);
     },
   };
 }

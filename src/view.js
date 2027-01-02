@@ -12,6 +12,7 @@ import { LEAVING, shipIsIn } from "./home.js";
 import { copyRow, fine, fineBox, finePaper, readyFor, setSteps } from "./fine.js";
 import { inFog } from "./fog.js";
 import { drawNorthernLights, drawSnow, makeFrost } from "./frost.js";
+import { drawGlowing } from "./glowart.js";
 import { whereFoggy } from "./veil.js";
 import { drawWhale } from "./whales.js";
 import { CLIMB, isAt, onPath } from "./island.js";
@@ -1247,6 +1248,10 @@ export function makeView(canvas, icy = false) {
     }
     if (dawn < 1 && !evening) drawFog(g, game);
     if (glow > 0.02) drawLight(game);
+    if (game.glow?.path.length && !evening && !dawn) {
+      const over = [...game.boats, ...game.drift, ...game.specials, ...game.pirates, ...game.monsters, ...game.adrift].map((o) => [o, 9, 15]), rocks = game.rocks.filter((rock) => !isHidden(game, rock)).map((o) => [o, 8, 9]);
+      drawGlowing(g, game, (x, y) => [...over, ...rocks].some(([o, wide, tall]) => Math.abs(x - o.x) < wide && y > o.y - tall && y < o.y + 3), calm.matches);
+    }
     for (const m of game.monsters) if (m.eats) drawScraps(g, m, clock);
     for (const m of game.monsters) drawBubbles(m, game.tamed, m.stays);
     if (game.kaiju && !evening && !game.foretold) {

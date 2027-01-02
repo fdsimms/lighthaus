@@ -5,7 +5,7 @@ import { eveningOf, welcomeOf } from "../src/eveningwords.js";
 import { PEOPLE } from "../src/people.js";
 import { placeFor, shore } from "../src/place.js";
 import { newGame, startNight, step } from "../src/sea.js";
-import { canFetch, canSend, comeHome, countMissing, dangersOf, everybody, isDone, leakIn, newMorning, NIGHTS, pickFind, POT, send, startVillage, talk, WANTS, whoCame } from "../src/village.js";
+import { cleanVillage, loseFrom, takeUpVillage, villageOf, canFetch, canSend, comeHome, countMissing, dangersOf, everybody, isDone, leakIn, newMorning, NIGHTS, pickFind, POT, send, startVillage, talk, WANTS, whoCame } from "../src/village.js";
 import { aboardWords, AT_NIGHT, findWords, foundWords, goneWords, inWords, morningWords, nightWords, sankWords, talkWords } from "../src/villagewords.js";
 import { playVillage, seeded, villager, WINDOWS } from "./player.js";
 
@@ -205,6 +205,35 @@ test("who came is who wasn't there before and wasn't sent, and the cook even whe
   assert.deepEqual(whoCame(game, []), ["carpenter"]);
   assert.deepEqual(whoCame(game, ["carpenter"]), []);
   assert.deepEqual(whoCame(village(1, []), []), ["cook"]);
+});
+
+test("a village that's kept goes on where it was, and nothing that isn't one is taken up", () => {
+  const game = village(3, ["cook", "carpenter"], ["pirate"], { asked: ["cook"], held: ["ladle"], trips: [{ who: "pirate", night: 2, whom: ["carpenter"] }] });
+  for (const part of ["evening", "night", "day"]) {
+    const kept = villageOf(game, part), again = village(1, []);
+    assert.deepEqual(cleanVillage(JSON.parse(JSON.stringify(kept))), kept, part);
+    assert.equal(takeUpVillage(again, cleanVillage(kept)), part);
+    assert.deepEqual([again.night, again.people, again.village, again.mode], [game.night, game.people, game.village, "ashore"]);
+  }
+  for (const not of [null, undefined, 3, {}, { part: "night" }, { ...villageOf(game, "day"), night: 99 }, { ...villageOf(game, "noon") }]) assert.equal(cleanVillage(not), null);
+  const odd = villageOf(game, "evening");
+  Object.assign(odd, { people: ["cook", "nobody", "cook"] });
+  Object.assign(odd.village, { sent: ["pirate"], held: ["sword"], targets: ["cook", "moon"], missing: [{ who: "nobody", since: 1 }] });
+  const clean = cleanVillage(odd);
+  assert.deepEqual([clean.people, clean.village.sent, clean.village.held, clean.village.targets, clean.village.missing], [["cook"], [], [], [], []]);
+});
+
+test("closing the page doesn't bring back somebody who was sent and is lost", () => {
+  const game = village(3, ["cook", "carpenter"]);
+  send(game, ["carpenter"]);
+  const kept = villageOf(game, "night");
+  loseFrom(kept, "pirate");
+  assert.deepEqual(kept, villageOf(game, "night"), "somebody who wasn't sent");
+  loseFrom(kept, "carpenter");
+  takeUpVillage(game, cleanVillage(kept));
+  assert.deepEqual([game.people, game.village.sent, game.village.missing], [["cook"], [], [{ who: "carpenter", since: 3, back: 5 }]]);
+  assert.deepEqual(countMissing(game), ["carpenter"]);
+  assert.equal(game.village.missing.length, 1);
 });
 
 test("there are words for everybody by day and at night", () => {

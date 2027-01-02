@@ -62,8 +62,10 @@ import { setUp } from "./trying.js";
 import { tryPage } from "./trypage.js";
 import { has, TRIALS, UPGRADES } from "./upgrades.js";
 import { makeView } from "./view.js";
+import { PEOPLE } from "./people.js";
 import { makeVillage } from "./villagepage.js";
-import { AT_NIGHT, wetWords } from "./villagewords.js";
+import { readyGlow } from "./glow.js";
+import { AT_NIGHT, GLOW, wetWords } from "./villagewords.js";
 
 const $ = (id) => document.getElementById(id);
 /** On ice.html it's the icy sea (ice.js). */
@@ -84,13 +86,14 @@ const game = fresh();
 /** What lasts from one run to the next: the longest night, how many keepers sailed home, the upgrades and letters that were found, the people who moved in, and what
  * keepers left behind. What's still broken only changes when something is repaired: a run from before the lighthouse was a ruin has nothing broken in it (saves.js). */
 function keep() {
+  if (game.village) return;
   const { best, homes, letters, found, people, newcomers, keepsakes: left } = game;
   lasting = structuredClone({ best, homes, letters, found, people, newcomers, broken: lasting.broken, keepsakes: left && { things: left.things, painted: left.painted } });
   saves.keep(lasting);
 }
 /** Where the run would go on: in the morning, and after everything that's done by day, but never in the middle of a night. */
 function checkpoint() {
-  if (testing) return;
+  if (testing || game.village) return;
   run = runOf(game, told);
   saves.keepRun(run);
 }
@@ -100,7 +103,7 @@ function dropRun() {
 }
 /** Everything that happens goes through the log. Answers with the feats that were done by it. */
 function jot(one) {
-  if (!logs) return [];
+  if (!logs || game.village) return [];
   const done = note(log, game, one);
   saves.keepLog(log);
   return done;
@@ -190,6 +193,7 @@ function showTop() {
   $("use-bell").hidden = !has(game, "bell");
   // When supplies are oil, there's none to pour in, and none to save.
   $("use-oil").hidden = game.oily;
+  $("use-glow").hidden = !game.glow;
   for (const id of Object.keys(THROWS)) {
     $(`use-${id}`).hidden = !game.eased[id];
     $(`use-${id}`).setAttribute("aria-pressed", game.holds?.what === id);
@@ -603,7 +607,7 @@ function later(ms, act) {
   const mine = ++waits;
   setTimeout(() => mine === waits && act(), ms);
 }
-const paint = () => (logs ? log.paint : undefined);
+const paint = () => (logs && !game.village ? log.paint : undefined);
 const fitView = () => view.fit(game.place, paint(), game.broken, game.keepsakes?.pattern);
 /** One of the long scenes, and then what comes after it, right away if there's nothing to show. */
 function film(scene, after) {
@@ -634,7 +638,32 @@ function clear() {
   showHeld();
 }
 
+/** The title, with the village. What the game was before that is arcade mode (the owner's choice, 2 January 2027), and nothing goes from one to the other. */
 function showMenu() {
+  if (icy) return showArcade();
+  clear();
+  game.broken = [];
+  fitView();
+  const { kept } = village, lives = kept?.people.length;
+  village.load();
+  menu.show({
+    title: "Lighthaus", paint: log.paint, words: lives ? `${lives > 1 ? `${lives} people live` : `${PEOPLE[kept.people[0]].name} lives`} on the island with you.` : "You have the island to yourself.",
+    buttons: [
+      ...(kept ? [[`Continue ${kept.part} ${kept.night}`, () => startVillage(kept)], ["Restart", askVillage]] : [["Play", () => startVillage()]]),
+      ["Arcade", showArcade],
+      ["Settings", () => openSettings(sheets, { sounds, erase })],
+    ],
+  });
+  showTop();
+}
+function askVillage() {
+  const sheet = sheets.open({
+    name: "ask", title: "Start a new village?", html: "<p>Everybody on this island will be gone.</p>",
+    buttons: [["Start a new village", () => startVillage()], ["Keep this one", () => sheet.close(), "ghost"]], back: () => sheet.close(),
+  });
+}
+/** Runs: supplies, upgrades, and a ship home after the kaiju. */
+function showArcade() {
   clear();
   // A run that can be gone on with shows how it left the lighthouse.
   if (run && !icy) {
@@ -644,11 +673,11 @@ function showMenu() {
   const { best, homes } = lasting, words = icy ? ICE_WORDS : `Keep the light for ${LAST_NIGHT} nights to sail home.`;
   const record = homes ? `You've sailed home ${homes > 1 ? `${homes} times` : "once"}.` : best > 1 ? `Your longest run got to night ${best}.` : "";
   menu.show({
-    title: icy ? ICE_TITLE : "Lighthaus", paint: icy ? null : log.paint, words: record || words,
+    title: icy ? ICE_TITLE : "Arcade mode", words: record || words,
     buttons: [
       ...(run ? [[run.ship ? "Continue" : `Continue ${run.island.day ? "day" : "night"} ${run.night}`, goOn], ["New run", askNew]] : [["Play", newRun]]),
       ...(logs && (log.runs || homes || best) ? [["Log", () => openLog(sheets, { log, kept: lasting, sounds, looks, island: () => daylightFor(game.place, paint(), []) })]] : []),
-      ["Settings", () => openSettings(sheets, { sounds, erase })],
+      icy ? ["Settings", () => openSettings(sheets, { sounds, erase })] : ["Back", showMenu],
     ],
   });
   showTop();
@@ -676,6 +705,7 @@ function askNew() {
   });
 }
 function newRun() {
+  introduces = true;
   const first = logs && !log.welcomed, opens = first && isFirst(log, lasting);
   clear();
   dropRun();
@@ -722,6 +752,7 @@ function goUp() {
 }
 /** Goes on with the run that was kept. */
 function goOn() {
+  introduces = true;
   const was = run;
   clear();
   told = was.told;
@@ -807,16 +838,30 @@ const usualDay = makeDay({
     comesSoon();
   },
 });
-// Only on the test page so far, and with days of its own.
-const village = testing ? makeVillage({
+// With days of its own.
+const village = !icy ? makeVillage({
   game, sea, sheets, sounds, calm, paint, view, feel, say, tell, openDay, showTop, count, later,
-  goDark: fromDay, again: startVillage, leave: setUpAgain,
+  goDark: fromDay, again: () => startVillage(), leave: testing ? setUpAgain : showMenu, leaves: testing ? "Pick another night" : "Title screen", store: testing ? null : saves.village,
 }) : null;
 const day = village ? village.dayOr(usualDay) : usualDay;
-function startVillage() {
+/** `was` is one that was kept (village.js). Nobody gets an intro with a card in it. */
+function startVillage(was = null) {
   clear();
   introduces = false;
-  village.start();
+  was ? village.goOn(was) : village.start();
+  fitView();
+}
+/** One night with a glow on the water (glow.js), on the test page, or the same kind of night without it. */
+function tryGlow(glows) {
+  clear();
+  introduces = false;
+  village.tryGlow(glows, () => tryGlow(glows));
+  fitView();
+}
+function glowOn() {
+  if (game.mode !== "play" || game.dusk || !game.glow) return;
+  sounds.latch();
+  say(readyGlow(game) ? GLOW.ready : GLOW.not);
 }
 /** The day before a night, on the whole island. */
 function openDay() {
@@ -1048,6 +1093,7 @@ addEventListener("keydown", (e) => {
     if (!e.repeat) begin();
     return;
   }
+  if (key === "g" && !e.repeat) return glowOn();
   if (TOOLS[key - 1]) {
     use(TOOLS[key - 1]);
     if (isHolding()) game.holds.at ??= { ...game.aim };
@@ -1080,6 +1126,8 @@ $("start").addEventListener("click", begin);
 $("pause").innerHTML = ICONS.pause;
 $("pause").addEventListener("click", pause);
 $("kit").innerHTML = TOOLS.map((tool) => `<button id="use-${tool}" aria-label="${TOOL_WORDS[tool].name}: ${TOOL_WORDS[tool].does}" title="${TOOL_WORDS[tool].does}"><span class="sq">${ICONS[tool] ?? ""}</span>${TOOL_WORDS[tool].name}</button>`).join("");
+$("kit").insertAdjacentHTML("beforeend", `<button id="use-glow" aria-label="${GLOW.name}: ${GLOW.does}" title="${GLOW.does}" hidden><span class="sq">${ICONS.glow}</span>${GLOW.name}</button>`);
+press($("use-glow"), () => (glowOn(), sea.focus({ preventScroll: true })));
 for (const tool of TOOLS) press($(`use-${tool}`), () => {
   use(tool);
   sea.focus({ preventScroll: true });
@@ -1176,6 +1224,7 @@ function frame(now) {
   }
   if (day.isOpen) return;
   menu.move(dt, calm.matches);
+  if (game.glow) $("use-glow").setAttribute("aria-pressed", game.glow.draws);
   showOil();
   showWay(game);
   showStart();
@@ -1214,7 +1263,7 @@ function start(was) {
       }
       await closeUp.prepare(scene);
       return closeUp.isOpen || closeUp.show(scene, null, () => {});
-    }, daylightFor(game.place, paint(), game.broken), startVillage);
+    }, daylightFor(game.place, paint(), game.broken), startVillage, tryGlow);
     setup.show();
     showTop();
     fishing.load();
@@ -1236,6 +1285,6 @@ function start(was) {
 
 // Only on claude.ai, where the page reloads when a new version of it is put there: that keeps the run you're on.
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => (testing || menu.isOpen || !run ? {} : { run }));
+hot?.snapshot?.(() => (testing || menu.isOpen || game.village || !run ? {} : { run }));
 if (hot?.ready) hot.ready(start);
 else start(hot?.data);
