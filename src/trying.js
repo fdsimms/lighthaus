@@ -38,6 +38,8 @@ export const usual = (night) => ({
 /** The fight with the kaiju (kaiju.js), with nobody but two boats after it. The cook lives there, so the keeper has a bomb pie (the owner's idea, 31 December 2026). */
 export const FIGHT = { night: LAST_NIGHT, people: { cook: "here" }, dangers: { ...Object.fromEntries(Object.keys(usual(1)).map((id) => [id, 0])), kaiju: 1 } };
 
+/** A night with the keeper out in a boat and somebody else at the lamp (rowing.js): fog on the rocks, and nothing else out there. */
+export const ROW_NIGHT = { night: 6, dangers: { ...Object.fromEntries(Object.keys(usual(1)).map((id) => [id, 0])), veils: 1 } };
 /** A night with a pack of squid (squid.js), and one with two of them and the whale that eats them (cachalot.js), without pirates or sea monsters that would get in the way of trying it. Squid are the one danger that isn't in `DANGERS`, because it would be in the forecasts then. */
 export const SQUID_NIGHT = { night: 4, dangers: { ...usual(4), monsters: 0, pirates: 0, squid: 1 } }, WHALE_NIGHT = { ...SQUID_NIGHT, dangers: { ...SQUID_NIGHT.dangers, squid: 2, whale: 1 } };
 
