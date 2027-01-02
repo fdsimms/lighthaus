@@ -1014,12 +1014,16 @@ const aimAt = (e) => {
   game.aim.x = pointed(e).x;
   game.aim.y = (e.clientY - above) / game.place.size;
 };
-/** With the keeper in the boat, a press on the water is where to row, and a press on his own boat waves the lantern. */
-const WAVES_AT = 12;
+/**
+ * With the keeper in the boat, holding the water is rowing there, wherever the press is, and a short tap on his own boat waves the lantern. When any press on the
+ * boat waved, one that went on to drag didn't row, and it felt like the boat wasn't his to control (the owner, 2 January 2027).
+ */
+const WAVES_AT = 12, TAP = 250, SLIPS = 10;
+let tapped = null; // a press on his own boat that may still turn out to be a tap
 const rowTo = (e) => void Object.assign(game.row.to, pointed(e));
 function pressBoat(e) {
   const at = pointed(e), { mine } = game.row;
-  if (Math.hypot(at.x - mine.x, at.y - 3 - mine.y) < WAVES_AT) return wave(game);
+  tapped = Math.hypot(at.x - mine.x, at.y - 3 - mine.y) < WAVES_AT ? { since: e.timeStamp, x: e.clientX, y: e.clientY } : null;
   game.row.going = true;
   rowTo(e);
 }
@@ -1053,6 +1057,8 @@ for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) sea.addE
   if (e.pointerId !== holder || !held) return;
   held = false;
   if (game.row) game.row.going = false;
+  if (game.row && tapped && e.type === "pointerup" && e.timeStamp - tapped.since < TAP && Math.hypot(e.clientX - tapped.x, e.clientY - tapped.y) < SLIPS) wave(game);
+  tapped = null;
   if (day.isOpen) day.letGo(e.type === "pointerup");
 });
 sea.addEventListener("contextmenu", (e) => e.preventDefault());
