@@ -56,6 +56,8 @@ import { canStay, counted, CREW, isLost, MOST_LOST, mostYet, needs, perBoat } fr
 import { showTally } from "./tally.js";
 import { showRuin } from "./ruinpage.js";
 import { brokenTonight, TAKEN } from "./ruinwords.js";
+import { LOST, startRow, stepRow, wave } from "./rowing.js";
+import { ROW_ENDS, ROW_SAYS } from "./rowwords.js";
 import { setUp } from "./trying.js";
 import { tryPage } from "./trypage.js";
 import { has, TRIALS, UPGRADES } from "./upgrades.js";
@@ -1001,6 +1003,7 @@ const keys = new Set();
 let threw = false; // with the space bar, which doesn't turn the light on before it has been let go
 function letGo() {
   held = false;
+  if (game.row) game.row.going = false;
   keys.clear();
 }
 /** Where that is in the game. */
@@ -1011,6 +1014,15 @@ const aimAt = (e) => {
   game.aim.x = pointed(e).x;
   game.aim.y = (e.clientY - above) / game.place.size;
 };
+/** With the keeper in the boat, a press on the water is where to row, and a press on his own boat waves the lantern. */
+const WAVES_AT = 12;
+const rowTo = (e) => void Object.assign(game.row.to, pointed(e));
+function pressBoat(e) {
+  const at = pointed(e), { mine } = game.row;
+  if (Math.hypot(at.x - mine.x, at.y - 3 - mine.y) < WAVES_AT) return wave(game);
+  game.row.going = true;
+  rowTo(e);
+}
 sea.addEventListener("pointerdown", (e) => {
   if (paused || menu.isOpen || sheets.isOpen || setup?.open) return;
   e.preventDefault();
@@ -1021,6 +1033,7 @@ sea.addEventListener("pointerdown", (e) => {
   finger = { x: e.clientX, y: e.clientY };
   if (day.isOpen) day.press(e);
   else if (canWalk()) walkTo(game, pointed(e).x, pointed(e).y);
+  else if (game.mode === "play" && game.row) pressBoat(e);
   else if (game.mode === "play") {
     aimAt(e);
     game.pressed = pointed(e);
@@ -1030,13 +1043,16 @@ sea.addEventListener("pointerdown", (e) => {
 });
 sea.addEventListener("pointermove", (e) => {
   if (held && e.pointerId === holder) finger = { x: e.clientX, y: e.clientY };
-  if (game.mode === "play" && (held ? e.pointerId === holder : e.pointerType === "mouse")) aimAt(e);
+  if (game.row) {
+    if (held && e.pointerId === holder && game.row.going) rowTo(e);
+  } else if (game.mode === "play" && (held ? e.pointerId === holder : e.pointerType === "mouse")) aimAt(e);
   if (isHolding() && e.pointerType === "mouse") game.holds.at = pointed(e);
   if (canWalk() && held) walkTo(game, pointed(e).x, pointed(e).y);
 });
 for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) sea.addEventListener(end, (e) => {
   if (e.pointerId !== holder || !held) return;
   held = false;
+  if (game.row) game.row.going = false;
   if (day.isOpen) day.letGo(e.type === "pointerup");
 });
 sea.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -1133,6 +1149,34 @@ function hear(dt) {
   playAmbience(dt, { day: light, wind: Math.min(1, Math.abs(game.wind) / 3.4), fire: village?.evening.fire || (at ? day.fire : 0), shore: at && day.shore });
 }
 
+/** With the keys, the boat rows the way the arrows point, and Space waves. */
+let keyed = false;
+function steer() {
+  if (keys.has(" ")) wave(game);
+  let x = 0, y = 0;
+  for (const key of keys) (x += MOVES[key][0]), (y += MOVES[key][1]);
+  const { mine, to } = game.row;
+  if (x || y) Object.assign(to, { x: mine.x + x * 30, y: mine.y + y * 24 });
+  if (x || y || keyed) game.row.going = !!(x || y) || held;
+  keyed = !!(x || y);
+}
+/** What happened out in the boat, and how it ended. */
+function rowed({ what }) {
+  if (!what.startsWith("row")) return;
+  if (what === "rowKnock") return sounds.crash(), say(ROW_SAYS.rowKnock);
+  if (what === "rowFound") return sounds.ding(), say(ROW_SAYS.rowFound(LOST));
+  if (what === "rowSunk") sounds.crash();
+  else sounds.ding();
+  const { title, line } = ROW_ENDS[what](LOST), who = game.row.who;
+  letGo();
+  later(1600, () => {
+    // He might have picked another night meanwhile.
+    if (game.row?.who !== who || setup.open) return;
+    $("top").hidden = true;
+    const sheet = sheets.open({ name: "rowed", title, html: `<p>${line}</p>`, buttons: [["Row again", () => (sheet.close(), clear(), setup.again())], ["Pick another night", () => (sheet.close(), setUpAgain()), "ghost"]] });
+  });
+}
+
 let last = 0;
 function frame(now) {
   // A slow frame moves the game on by less, instead of letting a boat jump over a rock.
@@ -1155,19 +1199,21 @@ function frame(now) {
   if (!paused) {
     walk(game, goes, canWalk() ? way() : 0, held && canWalk());
     if (going && Math.abs(game.keeper.to - game.keeper.far) < 0.5) goDark(DUSK);
-    if (game.mode === "play") for (const key of keys) {
+    if (game.mode === "play" && game.row) steer();
+    else if (game.mode === "play") for (const key of keys) {
       // With leftovers in his hands, the keys move where those go.
       const at = game.holds ? (game.holds.at ??= { ...game.aim }) : game.aim;
       at.x += MOVES[key][0] * 95 * dt;
       at.y += MOVES[key][1] * 76 * dt;
       if (game.holds) Object.assign(at, onWater(game.place, at));
     }
-    game.shining = game.mode === "play" && (held || (keys.size > 0 && !game.holds));
+    game.shining = game.mode === "play" && (!!game.row || held || (keys.size > 0 && !game.holds));
     // The sea stands still between nights for anyone who has asked for less that moves.
     // Holding on makes the ship go faster, as it does the evening.
-    const happened = opens(dt) || village?.welcomes() || (isAshore() && calm.matches) || !goes ? [] : step(game, game.mode === "sailing" && held ? goes * 4 : goes);
+    const happened = opens(dt) || village?.welcomes() || (isAshore() && calm.matches) || !goes ? [] : game.row && game.mode === "play" ? stepRow(game, goes) : step(game, game.mode === "sailing" && held ? goes * 4 : goes);
     view.move(game, dt);
-    for (const one of happened) happen(one);
+    // Out in the boat, what the light does isn't the keeper's doing, so nothing is said about it.
+    for (const one of happened) game.row ? rowed(one) : happen(one);
     nameTag.move(game, dt, view.cam);
     for (const boat of game.boats) if (boat.seen && !met.has(boat)) {
       met.add(boat);
@@ -1200,6 +1246,12 @@ function start(was) {
       setUp(game, choice);
       fitView();
       game.day ? openDay() : shipIsIn(game) ? toShip() : goDark(0);
+      if (choice.row) {
+        startRow(game, choice.row);
+        say(ROW_SAYS.start(choice.row));
+        // No oil, and nothing to press.
+        $("low").hidden = true;
+      } else $("low").hidden = false;
       // Without its pictures it looks as it does in the game.
       if (fishes) fishing.load().then(() => day.isOpen && day.fish());
     }, async (who, keepsakes) => {

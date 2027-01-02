@@ -22,6 +22,7 @@ import { drawAim, drawGuns, drawKaiju, drawShells, drawTail, kickOf, sculptNext,
 import { drawKeepsakes, drawOnWall, lightKeepsakes, marksUntil } from "./keepsakeart.js";
 import { liftOf } from "./knithat.js";
 import { goBy, pace } from "./pace.js";
+import { folk } from "./dayart.js";
 import { adriftOn, blinded, boatPicture, cargoes, catches, isFarOut, keeperOf, leaping, bigMonster, monster, notes, paper, rockPicture, siren, sizeOf } from "./pictures.js";
 import { shore } from "./place.js";
 import { drawScenery } from "./scenery.js";
@@ -587,6 +588,10 @@ export function makeView(canvas, icy = false) {
         p.fillRect(gx + 1, gy - up, 2, 1);
       }
     }
+    if (boat.keeper) {
+      const { still } = keeperOf(game);
+      p.drawImage(still, 0, 0, 12, 8 + liftOf(still), x + (w >> 1) - (boat.guests.length ? 10 : 5), y + h - 9 - liftOf(still), 12, 8 + liftOf(still));
+    }
     // Somebody who could move in, once they're on it. The ones with a boat of their own are in its picture.
     boat.guests?.forEach((who, i) => {
       if ((who === boat.who && !boat.rower) || game.boarding.some((one) => one.who === who)) return;
@@ -939,6 +944,11 @@ export function makeView(canvas, icy = false) {
    * idea, 29 December 2026: he used to be up there all at once), and in the morning the same way back.
    */
   function drawUpThere(p, game, who, isDay) {
+    // The keeper is out in the boat, so it's somebody else up there (rowing.js).
+    if (game.row) {
+      const picture = folk[game.row.who][0], { tower, lamp } = game.place;
+      return p.drawImage(picture, tower - picture.width - 1, lamp + 10 - picture.height);
+    }
     const { place: { tower, lamp, top }, keeper: { inside }, ending } = game;
     // How far out of the hatch he is, from 0 to 1. At the end of the night he goes to bed (bedtime.js), and when a run is lost he comes down after a moment.
     const down = calm.matches ? null : wayDown(game), out = calm.matches ? 1 : down ? ease(down.out ?? 0, 0, 1) : inside < CLIMB + RISE ? ease(inside, CLIMB, CLIMB + RISE) : 1 - ease(ending, 1, 1 + RISE);
